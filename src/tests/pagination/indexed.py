@@ -7,12 +7,13 @@ from base_api import BaseCore
 from base_api.modules.config import RuntimeConfig
 
 from .common import OUTPUT, ic
+from .full import ObserveCore
 
 
 async def check_profile(site, url):
     cfg = RuntimeConfig()
     cfg.request_attempts = 3
-    async with BaseCore(configuration=cfg) as core:
+    async with ObserveCore(configuration=cfg) as core:
         m = importlib.import_module(site + "_api.api")
         obj = (m.User if site == "xnxx" else m.Channel)(url=url, core=core)
         base = (
@@ -32,18 +33,24 @@ async def check_profile(site, url):
             want = expected
             got = actual
             assert got == want, f"page {page} mismatch expected {len(want)} actual {len(got)}"
-        # Full JSON profile, independently enumerate all wire pages.
-        expected = []
-        for p in range(last):
-            data = json.loads(await core.fetch_text(base + f"/videos/best/{p}"))
-            expected += [str(v["id"]) for v in data["videos"]]
+        # Decode the exact listing responses so live reordering between requests
+        # cannot turn a correct stream into an apparent mismatch.
+        core.received = []
+        core.record = True
         async with aclosing(obj.videos(pages="all", iterator_config=ic)) as stream:
             actual = [str(r.unwrap().video_id) async for r in stream]
+        source_pages = [json.loads(text) for text in core.received]
+        assert source_pages and stream.summary.exhausted
+        assert [int(page["current_page"]) for page in source_pages] == list(range(len(source_pages)))
+        terminal = source_pages[-1]
+        size = int(terminal["nb_per_page"])
+        assert len(source_pages) == (int(terminal["nb_videos"]) + size - 1) // size
+        expected = [str(row["id"]) for page in source_pages for row in page["videos"]]
         assert expected == actual, "full JSON profile mismatch"
         return {
             "provider": site,
             "status": "PASS",
-            "pages": last,
+            "pages": len(source_pages),
             "expected": len(expected),
             "actual": len(actual),
             "boundary_pages": [1, 2, last, last + 1],

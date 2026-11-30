@@ -4,6 +4,7 @@ import json
 import runpy
 import sys
 import sysconfig
+from importlib import import_module
 from pathlib import Path
 from PyInstaller.config import CONF
 from PyInstaller.utils.hooks import collect_data_files
@@ -15,7 +16,11 @@ tor_data = [(str(tor_root / "notices"), "src/shared/tor/notices"),
             (str(tor_root / "provenance.json"), "src/shared/tor")] if tor_root.is_dir() else []
 
 # Provider clients are loaded by import_module; everything else uses Python imports.
-providers = runpy.run_path(str(Path(project_root) / "src/shared/provider_routing.py"))["PROVIDER_MODULES"]
+sys.path.insert(0, project_root)
+try:
+    providers = import_module("src.shared.provider_routing").PROVIDER_MODULES
+finally:
+    sys.path.pop(0)
 hiddenimports = list(providers.values())
 
 # Python 3.15 abi3t extensions also need python3t.dll on a GIL-enabled host.

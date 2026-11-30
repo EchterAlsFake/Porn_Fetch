@@ -128,7 +128,7 @@ def source_rows(site, requested, content):
         anchors = [card.css_first('a[href*="view_video"]') for card in root.css("li.pcVideoListItem, li.videoBox")]
         anchors = [anchor for anchor in anchors if anchor is not None]
     elif site == "eporner":
-        anchors = tree.css("#vidresults div.mb p.mbtit a[href]")
+        anchors = tree.css("#vidresults div.mb p.mbtit a[href], .profilemain #vidresultstop p.mbtit a[href]")
     elif site in {"empflix", "tnaflix"}:
         anchors = tree.css("div[data-vid] a.video-thumb[href], div[data-vid] a.thumb[href]")
     elif site == "porntrex":
