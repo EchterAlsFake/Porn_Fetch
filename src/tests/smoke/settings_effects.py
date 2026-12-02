@@ -589,7 +589,7 @@ async def errors(gui, lab):
     broken.write_text("A real file blocks creation of the output directory.")
     await change(gui, "output_path", str(broken))
     deliveries = []
-    with patch.object(error_reporting, "ERROR_REPORT_URL", lab.url + "/report"):
+    with patch.object(error_reporting, "ERROR_REPORT_URL", lab.url + "/report"), patch.object(error_reporting.random, "random", return_value=1):
         for suppress, reporting in ((False, False), (True, True)):
             await change(gui, "supress_errors", suppress)
             await change(gui, "enable_logging", reporting)
@@ -609,7 +609,7 @@ async def errors(gui, lab):
             received = [r for r in lab.requests if r["target"] == "/report"][before:]
             require(len(received) == int(reporting), "Error-report consent did not control real HTTP delivery")
             if received:
-                message = json.loads(received[0]["body"])["message"]
+                message = json.loads(received[0]["body"].splitlines()[2])["extra"]["diagnostic"]
                 require(video.url in message and "Traceback (most recent call last):" in message,
                         "Consented error report omitted the video URL or traceback")
             deliveries.append(len(received))

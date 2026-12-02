@@ -50,6 +50,7 @@ except (ModuleNotFoundError, ImportError):
 
 from src.shared.errors import InvalidInput
 from src.backend.config import app_settings
+from src.shared.error_reporting import measure_video_lookup
 from base_api.modules.config import config # This is the global configuration instance of base core config
 from typing import Any, List, TypeAlias, Dict
 from pornhub_api import Video as ph_Video, Short as ph_Short
@@ -450,8 +451,9 @@ async def get_video(url: str | AnyVideoClass) -> AnyVideoClass:
         raise InvalidInput from error
     if route.kind != ContentKind.VIDEO:
         raise InvalidInput
-    return await resolve_video(client_for(route.provider), route,
-                               strict_language=app_settings.strict_enforcement)
+    with measure_video_lookup(lambda: app_settings.enable_logging):
+        return await resolve_video(client_for(route.provider), route,
+                                   strict_language=app_settings.strict_enforcement)
 
 
 def client_for(provider: str) -> Any:

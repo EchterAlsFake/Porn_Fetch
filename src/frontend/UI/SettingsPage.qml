@@ -920,10 +920,10 @@ Pane {
                             }
                             CheckBox {
                                 objectName: "enableLoggingCheckBox"
-                                Accessible.name: qsTr("Send private error reports")
+                                Accessible.name: qsTr("Share private errors and sampled lookup times")
                                 Accessible.description: backend.errorReportDisclosure
                                 // Use \n for multi-line text
-                                text: qsTr("Send private error reports")
+                                text: qsTr("Share private errors and sampled lookup times")
                                 Layout.fillWidth: true
                                 checked: appSettings.enable_logging
                                 onToggled: appSettings.enable_logging  = checked

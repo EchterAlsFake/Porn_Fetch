@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import tempfile
 import traceback
@@ -17,8 +18,8 @@ from src.shared.error_reporting import (
     ERROR_REPORT_DISCLOSURE,
     ERROR_REPORT_EXAMPLE,
     MAX_BODY_BYTES,
-    _payload_bytes,
     build_error_report,
+    measure_video_lookup,
     redact_log_text,
     report_exception,
     report_public_error,
@@ -79,8 +80,7 @@ class ErrorReportFormattingTests(unittest.TestCase):
         self.assertIn("https://example.com/video/42?account=private", message)
         self.assertIn("error_type=RuntimeError", message)
         self.assertIn(expected_traceback, message)
-        self.assertGreater(len(_payload_bytes(message)), 4096)
-        self.assertEqual(set(json.loads(_payload_bytes(message))), {"message"})
+        self.assertGreater(len(message.encode()), 4096)
 
     def test_basic_report_omits_tracebacks_messages_urls_and_paths(self) -> None:
         try:
@@ -125,7 +125,10 @@ class ErrorReportDeliveryTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertTrue(delivered)
         _, kwargs = session.post.await_args
-        self.assertEqual(json.loads(kwargs["content"]), {"message": message})
+        header, item, event = map(json.loads, kwargs["content"].splitlines())
+        self.assertEqual(header["event_id"], event["event_id"])
+        self.assertEqual(item["type"], "event")
+        self.assertEqual(event["extra"], {"diagnostic": message})
         self.assertFalse(kwargs["allow_redirects"])
         session.close.assert_awaited_once()
 
@@ -133,6 +136,26 @@ class ErrorReportDeliveryTests(unittest.IsolatedAsyncioTestCase):
         with patch("src.shared.error_reporting.AsyncSession") as session:
             self.assertFalse(await report_public_error("x" * MAX_BODY_BYTES))
         session.assert_not_called()
+
+    async def test_sampled_timing_is_minimal_and_rechecks_consent(self) -> None:
+        enabled = True
+        with patch("src.shared.error_reporting.random.random", return_value=0), patch(
+            "src.shared.error_reporting._deliver", new_callable=AsyncMock,
+        ) as send:
+            with measure_video_lookup(lambda: enabled):
+                enabled = False
+            await asyncio.sleep(0)
+            await asyncio.sleep(0)
+            send.assert_not_awaited()
+            enabled = True
+            with measure_video_lookup(lambda: enabled):
+                pass
+            await asyncio.sleep(0)
+            _, item, event = map(json.loads, send.await_args.args[0].splitlines())
+            self.assertEqual(item, {"type": "transaction"})
+            self.assertEqual(event["transaction"], "video.metadata")
+            self.assertEqual(set(event["tags"]), {"platform"})
+            self.assertFalse({"user", "request", "extra", "breadcrumbs"} & event.keys())
 
     async def test_disabled_reporting_does_not_send(self) -> None:
         with patch(

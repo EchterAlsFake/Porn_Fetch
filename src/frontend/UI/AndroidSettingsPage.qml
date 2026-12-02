@@ -543,8 +543,8 @@ Pane {
                     onChanged: function(selected) { appSettings.anonymous_mode = selected }
                 }
                 ToggleRow {
-                    label: qsTr("Send private error reports")
-                    detail: qsTr("I never share reports with anyone. I use them only to fix errors, not to see what you watch or download.")
+                    label: qsTr("Share private errors and sampled lookup times")
+                    detail: qsTr("Basic and Full both send the duration of 1% of successful metadata lookups to my GlitchTip server. Timings exclude video URLs.")
                     helpText: backend.errorReportDisclosure
                     value: appSettings.enable_logging
                     onChanged: function(selected) { appSettings.set_error_reporting_consent(selected) }

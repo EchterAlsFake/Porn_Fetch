@@ -39,7 +39,7 @@ class WizardContext:
         self.console = console or terminal_console()
         self.model_store = model_store or ModelStore()
         config = self.settings.to_runtime_config()
-        self.pool = pool or ClientPool(config)
+        self.pool = pool or ClientPool(config, reporting_enabled=lambda: self.settings.error_reporting)
         self.license_service = license_service or create_license_service(config)
         self.account_service = AccountService(self.pool)
 
@@ -72,7 +72,7 @@ class WizardContext:
         configure_tor_transport(self.settings)
         old_lic = self.license_service
         config = self.settings.to_runtime_config()
-        self.pool = ClientPool(config)
+        self.pool = ClientPool(config, reporting_enabled=lambda: self.settings.error_reporting)
         self.license_service = create_license_service(config)
         await self.check_license()
         self.account_service = AccountService(self.pool)

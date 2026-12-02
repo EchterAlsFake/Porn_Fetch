@@ -1222,13 +1222,13 @@
     </message>
     <message>
         <location line="+5"/>
-        <source>Send private error reports</source>
-        <translation>Enviar informes de errores privados</translation>
+        <source>Share private errors and sampled lookup times</source>
+        <translation>Compartir errores privados y tiempos de consulta</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>I never share reports with anyone. I use them only to fix errors, not to see what you watch or download.</source>
-        <translation>Nunca comparto los informes con nadie. Solo los uso para corregir errores, no para averiguar lo que ves o descargas.</translation>
+        <source>Basic and Full both send the duration of 1% of successful metadata lookups to my GlitchTip server. Timings exclude video URLs.</source>
+        <translation>Los informes básicos y completos envían la duración, la versión de la aplicación y la plataforma de una muestra del 1 % de las consultas de metadatos de vídeo completadas correctamente a mi servidor GlitchTip. Las mediciones no incluyen la URL del vídeo ni el nombre del proveedor.</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -4575,7 +4575,7 @@ Usa las teclas de flecha para cambiar la calidad o el valor numérico del contro
     <name>ErrorReporting</name>
     <message>
         <location filename="../../../shared/error_reporting.py" line="+28"/>
-        <source>Error reports are optional and disabled until you explicitly enable them. If enabled, Porn Fetch automatically sends a report after an operation fails. You can decline and still use all app features.
+        <source>Error reports are optional and disabled until you explicitly enable them. If enabled, Porn Fetch automatically sends a report after an operation fails. Both reporting levels also share the duration of a random 1% of successful video metadata lookups, with app version and platform. These timings contain no video, provider, URL, account or device identifier. You can decline and still use all app features.
 
 Your reports stay private with me. I never publish them or share them with anyone. I am not interested in what you watch or download. I do not go through reported video URLs to see what you watched; I use diagnostic information only to reproduce and fix application errors.
 
@@ -4596,20 +4596,20 @@ What a report contains
 These details can reveal which adult content you accessed. URLs, error messages and file paths can contain sensitive or personal information, such as account details, URL tokens or your local username. Reports are not anonymous. Python local-variable dumps, browsing history and download records are not collected. The app does not attach account credentials, cookies or authorization headers, but sensitive values may appear in the traceback or URLs.
 
 How reports are sent
-Reports are sent over HTTPS directly to my server at api.pornfetch.to/error_log. I store them securely, never share them with third parties and use them only to reproduce, diagnose and fix application errors. Media-provider proxy settings do not control this connection; the app&apos;s All app traffic Tor setting applies separately.
+Reports are sent over HTTPS directly to my self-hosted GlitchTip at errors.ops.echteralsfake.me. I store them securely, never share them with third parties and use them only to reproduce, diagnose and fix errors and slow operations. Media-provider proxy settings do not control this connection; the app's All app traffic Tor setting applies separately.
 
 The server receives connection metadata while handling the request. It is configured not to log or store client IP addresses in diagnostic records. If sending a report fails, your download continues.
 
 Storage and deletion
-I store reports privately in PocketBase and delete them manually. I plan to delete them when I publish the next version. There is no fixed storage period or automatic cleanup.
+My GlitchTip server is configured to retain error events and performance measurements for 90 days.
 
 Turning this off stops future reports. It does not delete reports already sent or change the lawfulness of their earlier processing. To request deletion, send the correlation ID to support@echteralsfake.me.
 
-If you previously enabled reports containing only structural diagnostics, you must choose again before these more detailed reports can be sent.
+If you enabled reporting in an earlier version, choose again to send reports and timings to GlitchTip.
 
 Privacy details: https://pornfetch.to/privacy_policy</source>
         <extracomment>Full privacy disclosure in first-run setup and Settings. Preserve its meaning and first-person voice.</extracomment>
-        <translation>Los informes de errores son opcionales. Solo se envían si activas la opción expresamente. Si la activas, Porn Fetch envía un informe de forma automática cuando falla una operación. Puedes dejarla desactivada y seguir usando todas las funciones de la aplicación.
+        <translation>Los informes de errores son opcionales. Solo se envían si activas la opción expresamente. Si la activas, Porn Fetch envía un informe de forma automática cuando falla una operación. Puedes dejarla desactivada y seguir usando todas las funciones de la aplicación. Los informes básicos y completos envían la duración, la versión de la aplicación y la plataforma de una muestra del 1 % de las consultas de metadatos de vídeo completadas correctamente a mi servidor GlitchTip. Las mediciones no incluyen la URL del vídeo ni el nombre del proveedor.
 
 Tus informes son confidenciales. Nunca los publico ni los comparto con nadie. No me interesa lo que ves o descargas. No abro las URL de los videos incluidos en los informes para averiguar qué viste. Solo uso los datos de diagnóstico para reproducir y corregir errores de la aplicación.
 
@@ -4630,16 +4630,16 @@ Qué contiene un informe
 Estos datos pueden revelar a qué contenido para adultos accediste. Las URL, los mensajes de error y las rutas de archivos pueden contener datos sensibles o personales, como información de tu cuenta, tokens en las URL o tu nombre de usuario local. Los informes no son anónimos. No se recopilan volcados de variables locales de Python, el historial de navegación ni los registros de descargas. La aplicación no adjunta credenciales de cuenta, cookies ni encabezados de autorización, pero las trazas y las URL pueden incluir valores sensibles.
 
 Cómo se envían los informes
-Los informes se envían por HTTPS directamente a mi servidor en api.pornfetch.to/error_log. Los guardo de forma segura, nunca los comparto con terceros y solo los uso para reproducir, diagnosticar y corregir errores de la aplicación. La configuración de proxy para los proveedores de contenido no controla esta conexión. La opción de enviar todo el tráfico de la aplicación por Tor se aplica por separado.
+Los informes se envían por HTTPS directamente a mi servidor en errors.ops.echteralsfake.me. Los guardo de forma segura, nunca los comparto con terceros y solo los uso para reproducir, diagnosticar y corregir errores de la aplicación. La configuración de proxy para los proveedores de contenido no controla esta conexión. La opción de enviar todo el tráfico de la aplicación por Tor se aplica por separado.
 
 El servidor recibe metadatos de la conexión al procesar la solicitud. Está configurado para no registrar ni guardar las direcciones IP de los clientes en los registros de diagnóstico. Si falla el envío de un informe, la descarga continúa.
 
 Almacenamiento y eliminación
-Guardo los informes de forma privada en PocketBase y los elimino manualmente. Tengo previsto eliminarlos cuando publique la próxima versión. No hay un plazo fijo de almacenamiento ni un borrado automático.
+Mi servidor GlitchTip está configurado para conservar los errores y las mediciones de rendimiento durante 90 días.
 
 Si desactivas esta opción, no se envían más informes. Esto no elimina los informes que ya se enviaron ni cambia la licitud del tratamiento anterior. Para solicitar que elimine un informe, envía su identificador de correlación a support@echteralsfake.me.
 
-Si antes activaste los informes que solo contenían datos de diagnóstico estructurales, debes volver a elegir una opción antes de que se puedan enviar estos informes más detallados.
+Si activaste los informes en una versión anterior, vuelve a elegir antes de enviar informes y mediciones a GlitchTip.
 
 Información de privacidad: https://pornfetch.to/privacy_policy</translation>
     </message>
@@ -4733,8 +4733,8 @@ Información de privacidad: https://pornfetch.to/privacy_policy</translation>
     </message>
     <message>
         <location line="+7"/>
-        <source>I am not interested in what you watch or download. I do not go through reported video URLs to see what you watched. These reports help me reproduce failures and improve the app.</source>
-        <translation>No me interesa lo que ves o descargas. No abro las URL de los videos incluidos en los informes para averiguar qué viste. Estos informes me ayudan a reproducir fallos y mejorar la aplicación.</translation>
+        <source>Basic and Full also send timing samples to my GlitchTip server for 1% of successful video metadata lookups. Each sample contains the duration, app version and platform. Video URLs and provider names are excluded from timings.</source>
+        <translation>Los informes básicos y completos envían la duración, la versión de la aplicación y la plataforma de una muestra del 1 % de las consultas de metadatos de vídeo completadas correctamente a mi servidor GlitchTip. Las mediciones no incluyen la URL del vídeo ni el nombre del proveedor.</translation>
     </message>
     <message>
         <location line="+9"/>
@@ -6971,8 +6971,8 @@ Detener descargas y guardar estado de la aplicación.</translation>
     <message>
         <location line="+11"/>
         <location line="+3"/>
-        <source>Send private error reports</source>
-        <translation>Enviar informes de errores privados</translation>
+        <source>Share private errors and sampled lookup times</source>
+        <translation>Compartir errores privados y tiempos de consulta</translation>
     </message>
     <message>
         <location line="+11"/>

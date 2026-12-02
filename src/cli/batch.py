@@ -87,7 +87,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--error-reporting",
         action=argparse.BooleanOptionalAction,
         default=None,
-        help="enable or disable private automatic error reports; remember the choice",
+        help="save your choice for private GlitchTip errors and 1% sampling of video lookup duration",
     )
     parser.add_argument("--error-reporting-full-traceback", action=argparse.BooleanOptionalAction, default=None,
                         help="explicitly include or exclude Python tracebacks and video URLs in reports")
@@ -289,7 +289,7 @@ async def run_batch(args: argparse.Namespace) -> int:
 
     from src.shared.tor_transport import configure as configure_tor_transport
     configure_tor_transport(settings)
-    pool = ClientPool(settings.to_runtime_config())
+    pool = ClientPool(settings.to_runtime_config(), reporting_enabled=lambda: settings.error_reporting)
     license_service = create_license_service(settings.to_runtime_config())
     failures = 0
     try:

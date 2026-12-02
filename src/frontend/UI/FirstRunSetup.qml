@@ -351,7 +351,7 @@ Dialog {
                     }
                     Label {
                         Layout.fillWidth: true
-                        text: qsTr("I am not interested in what you watch or download. I do not go through reported video URLs to see what you watched. These reports help me reproduce failures and improve the app.")
+                        text: qsTr("Basic and Full also send timing samples to my GlitchTip server for 1% of successful video metadata lookups. Each sample contains the duration, app version and platform. Video URLs and provider names are excluded from timings.")
                         color: Theme.muted
                         wrapMode: Text.Wrap
                     }

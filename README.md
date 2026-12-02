@@ -70,10 +70,11 @@
 - Actively maintained (yes, also for the next 5 years)
 
 # Privacy and Anonymity
-- The Server for Porn Fetch does NOT log nor track any of your data 
 - You can route Porn Fetch's entire server traffic including error reports, licensing, updating through Tor
 - I actually care about your privacy, which is the reason why I said no to: Cloudflare, Easy VPS routing, Cloud Hosting
 - Porn Fetch's entire infrastructure lives in my home and is fully independent of Big Tech
+
+Optional diagnostics go to my self-hosted GlitchTip. Basic and Full reporting both sample 1% of successful video metadata lookups for duration, app version and platform. Timing samples omit the provider and video URL. Basic errors omit exception messages, tracebacks, paths and video URLs. Full reports may contain those details, including tokens in URLs or messages. Previous opt-ins require a fresh choice. The server is configured to retain error events and transactions for 90 days. [Inspect the payload and transport](src/shared/error_reporting.py).
 
 ## 📦 Installation & Building from Source
 

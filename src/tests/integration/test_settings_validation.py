@@ -158,7 +158,7 @@ class TestSettingsAccessibility(SettingsGUITestBase):
             ("pagesConcurrencySpinBox", "Pages Concurrency"),
             ("updateChecksCheckBox", "Check for updates at startup"),
             ("supressErrorsCheckBox", "Reduce repeated error announcements"),
-            ("enableLoggingCheckBox", "Send private error reports"),
+            ("enableLoggingCheckBox", "Share private errors and sampled lookup times"),
             ("reportTracebacksCheckBox", "Include full Python tracebacks and video URLs"),
             ("trustEnvironmentCheckBox", "Trust Environment"),
             ("debugModeCheckBox", "Enable Debug Mode"),

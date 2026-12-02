@@ -6,6 +6,7 @@ from dataclasses import replace
 from typing import Any, AsyncIterator, Callable, Mapping
 
 from src.shared.account_capabilities import ACCOUNT_PROVIDERS
+from src.shared.error_reporting import measure_video_lookup
 from src.shared.provider_routing import (
     PROVIDER_MODULES as PROVIDER_MODULES,
 )
@@ -46,7 +47,9 @@ class ClientPool:
         *,
         client_factories: Mapping[str, Callable[..., Any]] | None = None,
         core_factory: Callable[..., Any] | None = None,
+        reporting_enabled: Callable[[], bool] = lambda: False,
     ) -> None:
+        self.reporting_enabled = reporting_enabled
         self.runtime_config = runtime_config
         self._factories = dict(client_factories or {})
         self._core_factory = core_factory
@@ -116,7 +119,8 @@ class ClientPool:
         client = self.client(route.provider)
         if route.kind == ContentKind.VIDEO:
             try:
-                return route, await resolve_video(client, route)
+                with measure_video_lookup(self.reporting_enabled):
+                    return route, await resolve_video(client, route)
             except RestrictedMediaError:
                 raise
             except Exception as error:
