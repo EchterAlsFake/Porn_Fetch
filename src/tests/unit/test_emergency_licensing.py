@@ -193,6 +193,21 @@ class EmergencyServerTests(unittest.IsolatedAsyncioTestCase):
                             server=('127.0.0.1', 8014)), receive, send)
         return messages[0]['status'], json.loads(messages[1]['body'])
 
+    async def test_expiring_vps_lease(self):
+        import time
+        from deploy.emergency.server import create_app
+        lease = self.enabled.with_name("lease")
+        self.enabled.touch()  # The legacy manual flag cannot override VPS health.
+        self.app = create_app(dict(public_key=PUBLIC, account_id=ACCOUNT, product_id=PRODUCT, policy_id=POLICY),
+                              SIGNER, enabled_path=self.enabled, lease_path=lease, clock=lambda: NOW)
+        for text, expected in [(None, 503), (str(time.monotonic()+64), 200),
+                               (str(time.monotonic()-1), 503), ("invalid", 503)]:
+            if text is not None:
+                lease.write_text(text)
+            self.assertEqual((await self.post(self.data))[0], expected)
+        lease.unlink()
+        self.assertEqual((await self.post(self.data))[0], 503)
+
     async def test_manual_switch_and_valid_issuance(self):
         self.assertEqual((await self.post(self.data))[0], 503)
         self.enabled.touch()

@@ -1,38 +1,8 @@
 # Emergency licensing
 
-The service at `https://echteralsfake.me/api/pornfetch-emergency/v1/permit`
-accepts a valid Keygen-signed production lifetime key and returns a separate,
-seven-day Ed25519 JWS permit. It has no customer database and makes no requests
-to Keygen. New installations and unlimited license sharing are intentionally
-allowed while issuance is enabled. Revocations are not available offline.
+New builds use the independent Privex endpoint at `https://fallback.echteralsfake.me/api/pornfetch-emergency/v1/permit` and pin its dedicated Ed25519 public key. Older builds retain their original Acer endpoint and signer. The service validates a signed production lifetime key without a customer database. During a primary outage it can issue a seven-day permit, including on a new installation. Offline validation cannot enforce revocations or installation limits.
 
-## Operate the deployed service
-
-On `asuna@192.168.178.200` (`eaf-node`), only enable issuance when the primary
-licensing service is genuinely unavailable:
-
-```sh
-sudo pornfetch-emergencyctl enable
-sudo pornfetch-emergencyctl status
-sudo pornfetch-emergencyctl disable
-```
-
-The service runs continuously but starts disabled after every service restart
-or host reboot. Turning it off prevents new permits. Existing permits remain
-valid for their remaining lifetime, up to seven days. An authoritative primary
-rejection takes precedence as soon as the app can reach the primary again.
-The service cannot distinguish deliberately blocked primary connections from
-an actual outage; the manual issuance switch is the control for this.
-
-Check deployment without enabling issuance:
-
-```sh
-systemctl status pornfetch-emergency
-curl -i -X POST -H 'Content-Type: application/json' --data '{}' \
-  https://echteralsfake.me/api/pornfetch-emergency/v1/permit
-```
-
-The expected response is HTTP 503 with `{"error":"emergency_disabled"}`.
+Privex probes the real Keygen validation route every 15 seconds with a fixed nonexistent key. Three consecutive transport failures or qualifying HTTP failures enable issuance. Two successive healthy responses disable it. An unexpected application response stops issuance; the short renewable lease also expires if the watcher stops. Disabling issuance stops new permits. An existing permit remains subject to expiry and the client’s normal primary validation.
 
 ## Client and protocol
 
@@ -45,7 +15,7 @@ primary validation removes the emergency permit and restores normal enforcement.
 Each request contains exactly `license_key`, `installation_id` (existing UUIDv4),
 and `nonce` (32 random bytes encoded as 64 lowercase hex characters).
 The response contains `permit`, a compact JWS with a fixed EdDSA algorithm and
-`emergency-2026-01` key ID. Its signature binds version, issuer, audience,
+`privex-emergency-2026-01` key ID. Its signature binds version, issuer, audience,
 license ID, SHA-256 of the complete license key, installation ID, nonce, issue
 time and expiry. The original license is independently verified on both sides.
 Only the public emergency key ships in `src/licensing/production.json`.
@@ -65,50 +35,11 @@ endpoint or its verification key.
 
 ## Deployment and key custody
 
-The deployed backend listens on `127.0.0.1:8014`; the existing Caddy site imports
-`/etc/caddy/pornfetch-emergency.caddy`. No DNS or VPS changes were needed. The
-Acer origin is independent of the MSI primary, but the documented topology uses
-the same public VPS relay. Failure of that shared edge can affect both services.
+For fallback requests, the client sends the signed license key, installation UUID and one-time nonce to Privex in Sweden over HTTPS. The VPS processes these values in memory to issue the permit, with no customer database or HTTP access log.
 
-Runtime files:
+The VPS terminates TLS only for its dedicated fallback hostname and forwards the exact permit POST to a loopback-only process. Source configuration for the VPS watcher, routing, service units and recovery is in the private infrastructure repository. Pin the VPS public key in `src/licensing/production.json` and rebuild Qt resources for releases. The signing private key stays in the VPS systemd credential store. Key replacement requires planned client distribution.
 
-- `/opt/pornfetch-emergency`: minimal server package and isolated Python environment.
-- `/etc/pornfetch-emergency`: public Keygen configuration and emergency public key.
-- `/etc/credstore.encrypted/pornfetch-emergency-signing`: TPM/host-encrypted key.
-- `/run/pornfetch-emergency-control/enabled`: root-controlled volatile issuance flag.
-- `/var/backups/pornfetch-emergency`: pre-deployment Caddy configuration backups.
-
-The private key was generated on the fallback host and piped into `systemd-creds`
-without saving a plaintext file. The service receives it through
-`LoadCredentialEncrypted`. Request/access logs are disabled and error responses
-never include credentials. A single worker applies a global token bucket
-(120-request burst, 10 requests/second); this does not count installations or
-licenses. Requests are limited to 20 KiB, 10 seconds to read the body, and 64
-concurrent connections.
-
-For a first installation, bundle this directory with `src/licensing/crypto.py`
-as `crypto.py` and `src/licensing/production.json` as `production.json`, then run
-`sudo bash install.sh` on the fallback host. Review its existing-site anchor and
-port first. The script backs up Caddy, validates the candidate, and starts issuance
-disabled. Copy the generated public key into the app configuration and rebuild
-resources before shipping. The installer refuses to overwrite a running service.
-For upgrades, disable issuance, install reviewed code from the same source,
-restart, verify disabled status, and manually re-enable only if the outage persists.
-Never regenerate the signing key during an ordinary update.
-
-Keep an independent encrypted offline backup of the signing key before relying
-on recovery of the fallback host itself. The TPM-sealed file alone is not a
-portable backup. On a trusted host console, decrypt with `systemd-creds decrypt
---name=signing.pem` and pipe directly into an authenticated encryption tool such
-as `age`, using an independently held recipient key. Do not print the decrypted
-key or put it in source control. Restore through a pipe into `systemd-creds
-encrypt --name=signing.pem` on the replacement host; verify the resulting public
-key matches the bundled app key. No portable private-key backup was created by
-this deployment. A new key requires a client update.
-
-To roll back routing, disable issuance and restore the saved Caddyfile, validate
-it, and reload Caddy. Stop/disable `pornfetch-emergency` once routing is removed.
-Retain the encrypted signing key and public configuration for recovery.
+The original installer and manual control utility in this directory describe the older Acer deployment. Existing Acer clients require its original deployed service code, hostname and key. Do not deploy the Privex client configuration over the legacy signer.
 
 ## Verify changes
 

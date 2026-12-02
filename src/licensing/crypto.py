@@ -13,10 +13,10 @@ from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 WEEK = 604800
-EMERGENCY_URL = "https://echteralsfake.me/api/pornfetch-emergency/v1/permit"
-EMERGENCY_ISSUER = "https://echteralsfake.me/pornfetch-emergency"
+EMERGENCY_URL = "https://fallback.echteralsfake.me/api/pornfetch-emergency/v1/permit"
+EMERGENCY_ISSUER = "https://fallback.echteralsfake.me/pornfetch-emergency"
 EMERGENCY_AUDIENCE = "pornfetch-premium-emergency"
-EMERGENCY_KEY_ID = "emergency-2026-01"
+EMERGENCY_KEY_ID = "privex-emergency-2026-01"
 BETA_MESSAGE = "This beta license belongs to an older licensing system and is no longer valid for the production release."
 BETA_POLICY = "564897fa-b8d9-4871-82a4-0b49fd50bc1e"
 BETA_ACCOUNT = "2779db33-8e9b-4c5f-b1b5-ee5957939c20"

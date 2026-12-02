@@ -27,16 +27,25 @@ CONTROL = Path('/run/pornfetch-emergency-control/enabled')
 MAX_BODY = 20 * 1024
 
 
-def create_app(config: dict, signing_key, *, enabled_path: Path = CONTROL, clock=time.time):
+def create_app(config: dict, signing_key, *, enabled_path: Path = CONTROL, clock=time.time, lease_path: Path | None = None):
     public_key = Ed25519PublicKey.from_public_bytes(bytes.fromhex(config['public_key']))
     tokens, last = 120.0, time.monotonic()
+
+    def enabled():
+        if lease_path is None:
+            return enabled_path.is_file()
+        try:
+            remaining = float(lease_path.read_text()) - time.monotonic()
+            return 0 < remaining <= 65
+        except (OSError, ValueError):
+            return False
 
     def response(body, status):
         return JSONResponse(body, status_code=status, headers={'Cache-Control': 'no-store'})
 
     async def issue(request: Request):
         nonlocal tokens, last
-        if not enabled_path.is_file():
+        if not enabled():
             return response({'error': 'emergency_disabled'}, 503)
         current = time.monotonic()
         tokens = min(120.0, tokens + (current - last) * 10)
@@ -67,7 +76,7 @@ def create_app(config: dict, signing_key, *, enabled_path: Path = CONTROL, clock
         except (ValueError, TypeError, KeyError, AttributeError, TimeoutError, ClientDisconnect):
             return response({'error': 'invalid_request_or_license'}, 400)
         # Recheck after reading: disabling must also stop requests awaiting a body.
-        if not enabled_path.is_file():
+        if not enabled():
             return response({'error': 'emergency_disabled'}, 503)
         token = jwt.encode(payload, signing_key, algorithm='EdDSA', headers={'kid': EMERGENCY_KEY_ID})
         return response({'permit': token}, 200)
@@ -78,4 +87,7 @@ def create_app(config: dict, signing_key, *, enabled_path: Path = CONTROL, clock
 def production_app():
     config = json.loads(Path('/etc/pornfetch-emergency/production.json').read_text())
     private_key = load_pem_private_key((Path(os.environ['CREDENTIALS_DIRECTORY']) / 'signing.pem').read_bytes(), password=None)
-    return create_app(config, private_key)
+    lease = os.environ.get("EMERGENCY_LEASE_FILE")
+    if lease and private_key.public_key().public_bytes_raw().hex() != config["emergency_public_key"]:
+        raise ValueError("Emergency signer does not match the client pin")
+    return create_app(config, private_key, lease_path=Path(lease) if lease else None)
