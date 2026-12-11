@@ -27,7 +27,11 @@ DEFAULT_MODEL = "gpt-6.1-terra"
 LOCALE_BRIEFS = {
     "de_DE": "German for Germany. Use concise standard German and neutral phrasing or informal du.",
     "es": "Neutral Spanish for a general international audience. Use consistent singular tú.",
+    "fr": "French. Address the reader as vous and use infinitives for action labels.",
+    "nl": "Dutch. Use je for the reader and concise infinitives for action labels.",
+    "pt_BR": "Brazilian Portuguese. Use você and familiar Brazilian software terminology.",
     "hi_IN": "Hindi as used in India, in Devanagari. Use respectful आप and familiar software vocabulary.",
+    "bn": "Bengali in Bengali script. Use respectful আপনি and natural imperative forms for actions.",
     "zh_CN": "Simplified Chinese as used in mainland China. Use established software terminology.",
 }
 RESPONSE_SCHEMA = {

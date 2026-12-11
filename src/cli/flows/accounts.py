@@ -4,7 +4,9 @@ from __future__ import annotations
 from contextlib import aclosing
 
 from src.shared.account_capabilities import account_providers
+from src.shared.download_options import is_redgifs_image
 from src.shared.media import VideoObject
+from src.shared.provider_accounts import account_list_name, parse_cookie_header
 from src.shared.public_media import account_video_row
 
 from .. import prompts as questionary
@@ -61,7 +63,15 @@ async def handle_account_auth(ctx: WizardContext) -> None:
             if not provider or provider == "Cancel":
                 continue
 
-            if providers[provider].login == "tokens":
+            if providers[provider].login == "cookie_header":
+                header = await questionary.password(f"{provider} Cookie header:", style=WIZARD_STYLE).ask_async()
+                if header:
+                    try:
+                        await ctx.account_service.login(provider, tokens=parse_cookie_header(header))
+                        print_success(ctx.console, "Authentication", f"Connected to {provider}.")
+                    except Exception:
+                        print_error(ctx.console, "Authentication failed", f"Check your {provider} session cookies and try again.")
+            elif providers[provider].login == "tokens":
                 token = await questionary.password("Enter XVideos session_token:", style=WIZARD_STYLE).ask_async()
                 token_auth = await questionary.password("Enter XVideos session_token_auth:", style=WIZARD_STYLE).ask_async()
                 if not token or not token_auth:
@@ -109,16 +119,9 @@ async def handle_account_auth(ctx: WizardContext) -> None:
             ).ask_async()
             if not provider or provider == "Cancel":
                 continue
-            username = ""
-            if providers[provider].browser_import == "username":
-                username = await questionary.text(
-                    f"{provider} username for this browser session (not email):", style=WIZARD_STYLE,
-                ).ask_async() or ""
-                if not username.strip():
-                    continue
             with ctx.console.status(f"[bold cyan]Importing browser cookies for {provider}...[/]", spinner="dots"):
                 try:
-                    ok = await ctx.account_service.login(provider, username=username, browser=True)
+                    ok = await ctx.account_service.login(provider, browser=True)
                     if ok:
                         print_success(ctx.console, "Cookie Import", f"Successfully logged into {provider} with browser cookies!")
                     else:
@@ -159,15 +162,32 @@ async def handle_account_auth(ctx: WizardContext) -> None:
                     f"Enter {prov} account playlist URL:", style=WIZARD_STYLE,
                 ).ask_async() or ""
 
-            items: list[VideoObject] = []
+            selection = {}
+            if collection.choose_list:
+                try:
+                    lists = await ctx.account_service.lists(prov, selected_col)
+                except Exception:
+                    print_error(ctx.console, "Account lists", "Could not read the list. Check the connection and try again.")
+                    continue
+                if not lists:
+                    ctx.console.print("This account list is empty.")
+                    continue
+                choice = await questionary.select(collection.label, choices=[
+                    questionary.Choice(account_list_name(item), value=i) for i, item in enumerate(lists)
+                ], style=WIZARD_STYLE).ask_async()
+                if choice is None:
+                    continue
+                selection["container"] = lists[choice]
+            items: list[tuple[VideoObject, str]] = []
             with ctx.console.status(f"[bold cyan]Fetching account videos from {prov}...[/]", spinner="dots"):
                 try:
-                    stream, label = ctx.account_service.collection(prov, selected_col, playlist_url)
+                    stream, label = ctx.account_service.collection(prov, selected_col, playlist_url, **selection)
                     provider_key = providers[prov].key
                     async with aclosing(stream) as collection_items:
                         async for result in collection_items:
                             source = unwrap_scrape_result(result)
-                            items.append(account_video_row(source, provider_key))
+                            kind = "Image" if is_redgifs_image(source) else "GIF"
+                            items.append((account_video_row(source, provider_key), kind))
                             if len(items) >= ctx.settings.result_limit:
                                 break
                 except Exception as error:
@@ -185,9 +205,12 @@ async def handle_account_auth(ctx: WizardContext) -> None:
             col_table = Table(title=f"{label} ({len(items)} items)", border_style="#00e5ff", header_style="bold cyan")
             col_table.add_column("Index", style="cyan", justify="right")
             col_table.add_column("Title", style="white")
+            if provider_key == "redgifs":
+                col_table.add_column("Type")
             col_table.add_column("Duration", style="magenta")
             col_table.add_column("Access")
-            for idx, med in enumerate(items, 1):
-                col_table.add_row(str(idx), med.title, f"{med.length} min" if med.length else "-",
+            for idx, (med, kind) in enumerate(items, 1):
+                media_type = [kind] if provider_key == "redgifs" else []
+                col_table.add_row(str(idx), med.title, *media_type, f"{med.length} min" if med.length else "-",
                                   "Restricted" if med.provider_restricted else "Public access unchecked")
             ctx.console.print(col_table)

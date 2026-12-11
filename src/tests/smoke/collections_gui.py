@@ -150,13 +150,8 @@ class CollectionChecks:
         self.probe.stage = stage
         self.settings.result_limit = limit
         self.settings.processing_delay = 0
-        for name, prop, value in (("downloadStartIndex", "value", start), ("downloadEndIndex", "value", end),
-                                   ("downloadTitleRegex", "text", title), ("downloadAuthorRegex", "text", author),
-                                   ("downloadMinimumDuration", "value", minimum), ("downloadMaximumDuration", "value", 0),
-                                   ("downloadTagsRegex", "text", ""), ("downloadMinimumQuality", "currentIndex", 0),
-                                   ("downloadMaximumQuality", "currentIndex", 0), ("downloadAfterDate", "text", ""),
-                                   ("downloadBeforeDate", "text", "")):
-            self.control(name).setProperty(prop, value)
+        self.gui.set_selection({"start_index": start, "end_index": end, "title_regex": title,
+                                "author_regex": author, "duration_minimum": minimum or None})
         self.control("downloadTitlePattern").setProperty("text", "$index-$video_id.mp4")
         field = "modelUrlInput" if self.case["kind"] == "model" else "playlistUrlInput"
         button = "getModelVideosButton" if self.case["kind"] == "model" else "getPlaylistVideosButton"
@@ -512,7 +507,7 @@ async def offline_contract(args, directory):
 
     from base_api import BaseCore
     from curl_cffi.requests import AsyncSession
-    from PySide6.QtCore import QObject, QSettings
+    from PySide6.QtCore import QSettings
 
     from src.backend.config import app_settings
     from src.tests.smoke.download_gui import DownloadWindow
@@ -544,18 +539,19 @@ async def offline_contract(args, directory):
                                            ("invalid-regex", "https://www.pornhub.com/model/catalina-days" if kind == "model"
                                             else "https://www.pornhub.com/playlist/119820351", "[")):
                     gui.errors.clear()
-                    title_filter = gui.window.findChild(QObject, "downloadTitleRegex")
-                    assert title_filter is not None
-                    title_filter.setProperty("text", regex)
+                    valid = gui.set_selection({"title_regex": regex})
                     gui.control(field).setProperty("text", url)
                     gui.pump()
-                    gui.click(button)
+                    if valid:
+                        gui.click(button)
+                    else:
+                        require(not gui.control(button).isEnabled(), "Invalid filter enabled loading")
                     task = gui.backend._video_fetch_task
                     if task is not None:
                         await asyncio.wait_for(task, 5)
                         await asyncio.sleep(0)
                     gui.pump()
-                    require(len(gui.errors) == 1 and not gui.backend.busy and not jobs(gui),
+                    require(len(gui.errors) == int(valid) and not gui.backend.busy and not jobs(gui),
                             f"{kind}.{label} did not reject input cleanly: {gui.errors}")
                     require(not gui.control("cancelLoadingButton").isEnabled(), "Invalid input left Cancel Loading enabled")
                     report["results"].append({"id": kind + "." + label, "status": "PASS"})

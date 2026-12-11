@@ -10,9 +10,16 @@ Pane {
     objectName: "creatorsPage"
     padding: width < 600 ? 12 : 24
     background: Rectangle { color: Theme.background }
+    property alias addActionButton: addButton
+    property alias scanActionButton: scanButton
+    property alias recentActionButton: historyButton
+    property alias retryActionButton: retryButton
+    property alias settingsActionButton: sourceSettings
     property alias previewModel: mockData
     property var dataSource: typeof creatorBridge !== "undefined" ? liveData : mockData
     CreatorController { id: liveData; bridge: typeof creatorBridge !== "undefined" ? creatorBridge : null }
+    readonly property var importAccounts: !dataSource.isPreview && typeof backend !== "undefined" && backend
+        ? (backend.accountProviders || []).filter(p => p.creatorImport && backend.accountStates[p.key]?.phase === "connected") : []
     property string selectedId: ""
     property int sourceFilter: 0
     property int videoFilter: 0
@@ -101,6 +108,11 @@ Pane {
             if (root.showBackButton) backButton.forceActiveFocus(Qt.TabFocusReason)
             else videoStatusFilter.forceActiveFocus(Qt.TabFocusReason)
         })
+    }
+    function restoreSource(id) {
+        if (selectedId === id) return
+        if (id && dataSource.source(id)) openSource(id)
+        else goBack()
     }
     function goBack() {
         if (!detailOpen) return false
@@ -220,6 +232,24 @@ Pane {
                     CreatorButton { id: addButton; objectName: "creatorAddButton"; enabled: root.dataSource.available && !root.dataSource.transferBusy; text: root.compact ? qsTr("+ Add", "Short button that opens the creator subscription form") : qsTr("+ Add subscription"); highlighted: true; onClicked: subscriptionDialog.present("", this) }
                     CreatorButton { objectName: "creatorImportButton"; text: qsTr("Import library"); enabled: root.dataSource.available && !root.dataSource.transferBusy; onClicked: storageDialog.presentMigration("import", this) }
                     CreatorButton { objectName: "creatorExportButton"; text: qsTr("Export library"); enabled: root.dataSource.available && !root.dataSource.transferBusy; onClicked: storageDialog.presentMigration("export", this) }
+                }
+            }
+            ColumnLayout {
+                visible: root.dataSource.available && root.importAccounts.length > 0 && !root.detailOpen
+                Layout.fillWidth: true
+                spacing: 4
+                Label {
+                    text: qsTr("Follow creators from your accounts")
+                    color: Theme.ink; font.bold: true; wrapMode: Text.Wrap; Layout.fillWidth: true
+                }
+                Repeater {
+                    model: root.importAccounts
+                    CreatorAccountImport {
+                        required property var modelData
+                        provider: modelData
+                        library: liveData.bridge
+                        Layout.fillWidth: true
+                    }
                 }
             }
             Frame {
@@ -395,8 +425,8 @@ Pane {
                     Layout.fillWidth: true; spacing: 8
                     CreatorButton { objectName: "creatorDownloadButton"; text: !root.dataSource.premium ? (root.selectedCounts.paused > 0 ? qsTr("Resume free preview") : qsTr("Download free preview")) : qsTr("Download all videos"); highlighted: true; enabled: root.selectedCounts.newCount + root.selectedCounts.paused + root.selectedCounts.failed > 0; onClicked: dataSource.bulk(root.selectedId, "download") }
                     CreatorButton { text: qsTr("Pause downloads"); enabled: root.selectedCounts.pending + root.selectedCounts.downloading > 0; onClicked: dataSource.bulk(root.selectedId, "pause") }
-                    CreatorButton { objectName: "creatorScanButton"; text: root.selectedSource && root.selectedSource.scan === "scanning" ? qsTr("Stop scan") : qsTr("Scan now"); onClicked: dataSource.scan(root.selectedId) }
-                    CreatorButton { text: qsTr("Settings"); onClicked: subscriptionDialog.present(root.selectedId, this) }
+                    CreatorButton { id: scanButton; objectName: "creatorScanButton"; text: root.selectedSource && root.selectedSource.scan === "scanning" ? qsTr("Stop scan") : qsTr("Scan now"); onClicked: dataSource.scan(root.selectedId) }
+                    CreatorButton { id: sourceSettings; text: qsTr("Settings"); onClicked: subscriptionDialog.present(root.selectedId, this) }
                     CreatorButton { objectName: "creatorMoveLocationButton"; text: qsTr("Move location…"); enabled: !root.dataSource.transferBusy; onClicked: storageDialog.present(root.selectedSource ? root.selectedSource.folder : "", this) }
                 }
                 Label {
@@ -460,7 +490,7 @@ Pane {
                     DetailTile { caption: qsTr("Last attempt"); valueName: "creatorLastAttemptValue"; value: root.selectedSource ? root.dateText(root.selectedSource.last_scan || root.selectedSource.lastScan) : ""; tone: root.infoTone }
                     DetailTile { caption: qsTr("Last complete scan"); valueName: "creatorLastCompleteValue"; value: root.selectedSource ? root.dateText(root.selectedSource.last_success) : ""; tone: root.selectedSource && root.selectedSource.last_success ? root.successTone : root.waitingTone; note: root.dataSource.premium ? "" : qsTr("Full scans require Premium.") }
                 }
-                CreatorButton { objectName: "creatorScanHistoryButton"; text: root.historyOpen ? qsTr("Hide recent scans") : qsTr("Show recent scans"); flat: true; onClicked: root.historyOpen = !root.historyOpen }
+                CreatorButton { id: historyButton; objectName: "creatorScanHistoryButton"; text: root.historyOpen ? qsTr("Hide recent scans") : qsTr("Show recent scans"); flat: true; onClicked: root.historyOpen = !root.historyOpen }
                 ColumnLayout {
                     visible: root.historyOpen; Layout.fillWidth: true; spacing: 10
                     Label { text: qsTr("Recent scans (latest 10)"); color: Theme.ink; font.bold: true }
@@ -528,7 +558,7 @@ Pane {
                 Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.outline; opacity: 0.3 }
                 RowLayout {
                     Layout.fillWidth: true
-                    CreatorButton { text: qsTr("Retry failed"); enabled: root.selectedCounts.failed > 0; onClicked: dataSource.bulk(root.selectedId, "retry") }
+                    CreatorButton { id: retryButton; text: qsTr("Retry failed"); enabled: root.selectedCounts.failed > 0; onClicked: dataSource.bulk(root.selectedId, "retry") }
                     Item { Layout.fillWidth: true }
                     CreatorButton { text: qsTr("Remove subscription"); flat: true; onClicked: { removeDialog.returnFocusItem = this; removeDialog.open() } }
                 }

@@ -195,6 +195,7 @@ class EmergencyServerTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_expiring_vps_lease(self):
         import time
+
         from deploy.emergency.server import create_app
         lease = self.enabled.with_name("lease")
         self.enabled.touch()  # The legacy manual flag cannot override VPS health.

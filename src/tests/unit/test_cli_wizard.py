@@ -109,6 +109,11 @@ class WizardRenderingTests(unittest.TestCase):
 
 
 class WizardFlowTests(unittest.IsolatedAsyncioTestCase):
+    @staticmethod
+    def connected_provider_names():
+        from src.shared.account_capabilities import ACCOUNT_PROVIDERS
+        return [provider.name for provider in ACCOUNT_PROVIDERS.values()]
+
     async def asyncSetUp(self):
         self.temp_dir = tempfile.TemporaryDirectory()
         self.root = Path(self.temp_dir.name)
@@ -259,8 +264,17 @@ class WizardFlowTests(unittest.IsolatedAsyncioTestCase):
         )
 
         self.assertEqual(
-            mock_select.call_args_list[1].kwargs["choices"], ["PornHub", "XHamster", "XVideos", "Cancel"],
+            mock_select.call_args_list[1].kwargs["choices"], [*self.connected_provider_names(), "Cancel"],
         )
+
+    @patch("src.cli.prompts.text")
+    @patch("src.cli.prompts.select")
+    async def test_pornhub_browser_login_uses_the_session_identity(self, select, text):
+        select.side_effect = [FakeQuestionaryPrompt(choice) for choice in ("cookies", "PornHub", "back")]
+        self.ctx.account_service.login = AsyncMock(return_value=True)
+        await handle_account_auth(self.ctx)
+        text.assert_not_called()
+        self.ctx.account_service.login.assert_awaited_once_with("PornHub", browser=True)
 
     @patch("src.cli.prompts.select")
     async def test_account_status_shows_unavailable_providers_without_creating_clients(self, mock_select):
@@ -274,7 +288,7 @@ class WizardFlowTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Account access unavailable", output)
         self.assertEqual(
             [call.args[0] for call in self.ctx.account_service.logged_in.call_args_list],
-            ["PornHub", "XHamster", "XVideos"],
+            self.connected_provider_names(),
         )
 
     @patch("src.cli.prompts.select")

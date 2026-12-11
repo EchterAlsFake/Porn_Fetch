@@ -88,6 +88,7 @@ plist_path = output / "Info.plist"
 info = plistlib.loads(plist_path.read_bytes())
 info["CFBundleShortVersionString"] = config["ios"]["version"]
 info["CFBundleVersion"] = config["ios"]["version"]
+info["NSFaceIDUsageDescription"] = "Unlock your saved Porn Fetch account session."
 plist_path.write_bytes(plistlib.dumps(info))
 text = project.read_text()
 # Qt's iOS generator leaves its Resources phase empty, even with an app icon
@@ -133,6 +134,9 @@ if notification_source.is_file():
         raise SystemExit("Cannot locate the generated iOS entry point for notifications")
     entry = candidates[0]
     entry.write_text(entry.read_text() + '\n#include "' + str(notification_source) + '"\n')
+    vault_source = app / "src/backend/native/ios_vault.mm"
+    if vault_source.is_file():
+        entry.write_text(entry.read_text() + '\n#include "' + str(vault_source) + '"\n')
     if entry.suffix != ".mm":
         entry.rename(entry.with_suffix(".mm"))
     text = project.read_text().replace("main.cpp", "main.mm")
@@ -149,5 +153,9 @@ if notification_source.is_file():
                   add_notification_framework, text)
     if "UserNotifications" not in text:
         text = text.replace("buildSettings = {", 'buildSettings = {\nOTHER_LDFLAGS = ("$(inherited)", "-framework", "UserNotifications");')
+    if vault_source.is_file():
+        text = text.replace('"-framework", "UserNotifications"',
+            '"-framework", "UserNotifications", "-framework", "Security", "-framework", "LocalAuthentication", '
+            '"-Wl,-u,_pf_vault_key", "-Wl,-export_dynamic"')
     project.write_text(text)
 print(project)

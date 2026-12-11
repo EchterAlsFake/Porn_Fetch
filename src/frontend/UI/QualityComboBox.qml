@@ -93,7 +93,7 @@ AppComboBox {
             ScrollBar.vertical: ScrollBar {
                 policy: ScrollBar.AsNeeded
                 active: size < 1.0 || hovered || pressed
-                        || qualityWheelHandler.scrolling
+                        || qualityWheelHandler.active
             }
         }
     }

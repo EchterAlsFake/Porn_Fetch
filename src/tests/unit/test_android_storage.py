@@ -108,6 +108,9 @@ class AndroidActivityTests(unittest.TestCase):
             self.assertIn('PornFetchStorage.install(this);', activity.read_text())
             self.assertLess(activity.read_text().index('PornFetchStorage.install(this);'),
                             activity.read_text().index('super.onCreate(savedInstanceState);'))
+            self.assertTrue((activity.parent / 'PornFetchVault.java').exists())
+            self.assertLess(activity.read_text().index('PornFetchVault.install(this);'),
+                            activity.read_text().index('super.onCreate(savedInstanceState);'))
             first = activity.read_text()
             before_apk_assemble(SimpleNamespace(_dist=SimpleNamespace(dist_dir=directory)))
             self.assertEqual(activity.read_text(), first)

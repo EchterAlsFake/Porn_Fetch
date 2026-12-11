@@ -12,6 +12,7 @@
         <file>graphics/settings/shield.svg</file>
         <file>graphics/settings/palette.svg</file>
         <file>graphics/settings/trash.svg</file>
+        <file>graphics/search.svg</file>
         <file>graphics/download.svg</file>
         <file>graphics/download.png</file>
         <file>graphics/information.svg</file>
@@ -19,6 +20,14 @@
         <file>graphics/settings.svg</file>
         <file>graphics/settings.png</file>
         <file>graphics/logo_transparent.png</file>
+        <file>graphics/accounts/attention.svg</file>
+        <file>graphics/accounts/clock.svg</file>
+        <file>graphics/accounts/connected.svg</file>
+        <file>graphics/accounts/feed.svg</file>
+        <file>graphics/accounts/heart.svg</file>
+        <file>graphics/accounts/history.svg</file>
+        <file>graphics/accounts/playlist.svg</file>
+        <file>graphics/accounts/sparkles.svg</file>
         <file>graphics/account.svg</file>
         <file>graphics/creators.svg</file>
         <file>graphics/account.png</file>
@@ -64,7 +73,11 @@
         <file alias="en.qm">translations/qm/en.qm</file>
         <file alias="de_DE.qm">translations/qm/de_DE.qm</file>
         <file alias="es.qm">translations/qm/es.qm</file>
+        <file alias="fr.qm">translations/qm/fr.qm</file>
+        <file alias="nl.qm">translations/qm/nl.qm</file>
+        <file alias="pt_BR.qm">translations/qm/pt_BR.qm</file>
         <file alias="hi_IN.qm">translations/qm/hi_IN.qm</file>
+        <file alias="bn.qm">translations/qm/bn.qm</file>
         <file alias="zh_CN.qm">translations/qm/zh_CN.qm</file>
     </qresource>
 </RCC>

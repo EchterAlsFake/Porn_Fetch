@@ -125,6 +125,15 @@ ApplicationWindow {
         from PySide6.QtGui import QGuiApplication
         QGuiApplication.processEvents()
 
+    def set_selection(self, filters):
+        from PySide6.QtCore import QObject
+
+        from src.shared.video_selection import from_filters
+        editor = self.window.findChild(QObject, "videoSelection")
+        editor.setDraft(from_filters(filters), False)
+        self.pump()
+        return editor.property("valid")
+
     def controls(self, name, job=None):
         from src.backend.account_diagnostics import visual_items
         root = self.window.contentItem()

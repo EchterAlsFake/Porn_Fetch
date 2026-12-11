@@ -1,8 +1,14 @@
 # GUI translations
 
-The 4.0 target languages are German (Germany), neutral Spanish, Hindi (India)
-and Simplified Chinese (mainland China). The CLI uses English. The GUI
-language is separate from the setting that requests localized provider titles.
+The GUI and website offer English, German, Spanish, French, Dutch, Brazilian
+Portuguese, Hindi, Bengali and Simplified Chinese. The CLI uses English. The
+GUI language is separate from the setting that requests localized provider titles.
+
+To translate by hand, run `scripts/translations.py extract` with the project's
+Python interpreter, then edit the target catalog in `src/frontend/translations/ts/`
+with Qt Linguist or a text editor. Mark each reviewed translation as finished.
+Run `scripts/translations.py check` and `scripts/translations.py build` with
+the same interpreter, then select the language in the app and restart.
 
 ## Generate translations
 

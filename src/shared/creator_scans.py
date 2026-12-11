@@ -33,7 +33,7 @@ async def discover(target, route, *, iterator_config=None, progress=None):
             streams.append(target.get_videos(**options))
         streams.append(target.get_uploads(**options))
     else:
-        name = "items" if route.provider == "redgifs" and hasattr(target, "collection_id") else next(
+        name = "items" if route.provider == "redgifs" and hasattr(target, "items") else next(
             (n for n in ("get_videos", "videos") if callable(getattr(target, n, None))), None)
         if name is None:
             raise ValueError("This source does not expose a video listing.")
@@ -51,10 +51,6 @@ async def discover(target, route, *, iterator_config=None, progress=None):
                     if isinstance(page_index, int):
                         progress["pages"] = max(progress.get("pages", 0), completed_pages + page_index + 1)
                     video = unwrap_scrape_result(result)
-                    if route.provider == "redgifs":
-                        from redgifs_api import Image
-                        if isinstance(video, Image):
-                            continue
                     if route.provider == "porn" and urlsplit(loaded(video, "link_url", "")).path.startswith("/out/"):
                         continue
                     key = identity(route.provider, video.url, loaded(video, "video_id"))

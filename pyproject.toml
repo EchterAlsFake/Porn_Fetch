@@ -34,8 +34,8 @@ dependencies = [
     "unofficial-api-for-pornhat>=0.2.0",
     "unofficial-api-for-pornhub>=6.0.3",
     "unofficial-api-for-porntrex>=2.0.0",
-    "unofficial-api-for-redgifs>=1.1.0",
-    "unofficial-api-for-redtube>=2.0.1",
+    "unofficial-api-for-redgifs==1.2.0",
+    "unofficial-api-for-redtube==2.1.0",
     "unofficial-api-for-spankbang>=3.0.0",
     "unofficial-api-for-thumbzilla>=2.0.0",
     "unofficial-api-for-tnaflix>=2.0.0",
@@ -44,7 +44,7 @@ dependencies = [
     "unofficial-api-for-xhamster>=3.0.0",
     "unofficial-api-for-xnxx>=3.0.0",
     "unofficial-api-for-xvideos>=3.0.0",
-    "unofficial-api-for-youporn>=2.0.0",
+    "unofficial-api-for-youporn==2.1.0",
     "unofficial-api-for-youjizz>=0.2.0",
 ]
 
@@ -58,6 +58,8 @@ porn-fetch = "src.backend.application:main"
 emergency-server = ["starlette>=0.49", "uvicorn>=0.38"]
 gui = [
     "PySide6==6.12.0",
+    "fido2>=2.0,<3 ; sys_platform == 'darwin' or sys_platform == 'linux' or sys_platform == 'win32'",
+    "keyring>=25,<26 ; sys_platform == 'darwin' or sys_platform == 'linux' or sys_platform == 'win32'",
     "pydivert>=3.1.3; sys_platform == 'linux' or (sys_platform == 'win32' and (platform_machine == 'AMD64' or platform_machine == 'x86_64'))",
     "rich-argparse>=1.8.0",
     "truststore",

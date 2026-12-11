@@ -88,14 +88,34 @@ async def _resolution(core: Any, url: str) -> int:
     raise ValueError("RedGIFs MP4 has no readable resolution metadata")
 
 
+def _jpeg_resolution(data: bytes) -> int:
+    """Read the dimensions in a JPEG start-of-frame marker."""
+    if data.startswith(b"\xff\xd8"):
+        offset = 2
+        while offset + 9 <= len(data) and data[offset] == 0xff:
+            marker = data[offset + 1]
+            if marker == 0xff:
+                offset += 1
+                continue
+            if marker in {0xc0, 0xc1, 0xc2, 0xc3}:
+                height = int.from_bytes(data[offset + 5:offset + 7], "big")
+                width = int.from_bytes(data[offset + 7:offset + 9], "big")
+                if min(height, width) > 0:
+                    return min(height, width)
+                break
+            length = int.from_bytes(data[offset + 2:offset + 4], "big")
+            if length < 2 or marker == 0xda:
+                break
+            offset += 2 + length
+    raise ValueError("RedGIFs image dimensions could not be read")
+
+
 async def rendition_map(video: Any) -> dict[int, str]:
     await video.load_fields("sources", "media_type")
-    if video.media_type != 1:
-        raise ValueError("Use a RedGIFs video/GIF URL; still images are not supported")
     sources = {label: url for label, url in (video.sources or {}).items() if label in {"sd", "hd"}}
     fingerprint = hashlib.sha256(json.dumps(sources, sort_keys=True).encode()).hexdigest()
     key = RequestCacheKey(
-        method="MP4-RENDITIONS",
+        method="JPEG-RENDITIONS" if video.media_type == 2 else "MP4-RENDITIONS",
         url=video.url,
         allow_redirects=True,
         params_fingerprint=fingerprint,
@@ -109,7 +129,11 @@ async def rendition_map(video: Any) -> dict[int, str]:
     result = {}
     for label in ("sd", "hd"):
         if label in sources:
-            result[await _resolution(video.core, sources[label])] = label
+            if video.media_type == 2:
+                resolution = _jpeg_resolution(await _range(video.core, sources[label], 0, _HEADER_SIZE - 1))
+            else:
+                resolution = await _resolution(video.core, sources[label])
+            result[resolution] = label
     if not result:
         raise ValueError("RedGIFs exposes no downloadable video renditions")
     video.core.cache.set_response(key, json.dumps(result))

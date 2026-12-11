@@ -41,8 +41,7 @@ def checked(callback):
             application.app.quit()
     return run
 
-def offer():
-    window = application.engine.rootObjects()[-1]
+def offer(window):
     backend = application.engine.rootContext().contextProperty('backend')
     verify_startup(window, backend)
     details = dict(version='999.0.0', automatic=True, install_allowed=True,
@@ -172,7 +171,10 @@ def verify_manual_download():
     application.app.quit()
 
 single_shot = QTimer.singleShot
-single_shot(100, checked(offer))
+def window_created(window, url):
+    if url.fileName() in ("Main.qml", "AndroidMain.qml"):
+        single_shot(100, checked(lambda: offer(window)))
+application.engine.objectCreated.connect(window_created)
 def delay_smoke_exit(delay, *args):
     return single_shot(10000 if delay == 250 else delay, *args)
 with patch.object(QTimer, 'singleShot', side_effect=delay_smoke_exit):

@@ -1,18 +1,64 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Dialogs as Dialogs
+import QtQuick.Templates as T
 import QtQuick.Layouts
-import QtQuick.Window
-import QtQuick.Controls.impl
 import QtQuick.Controls.Material
 
 Pane {
     font.pointSize: androidLayoutMode ? Math.max(12, appSettings.font_size) : appSettings.font_size
-    id: window // 'id' allows us to reference this window from other parts of the code
+    id: window
+    property alias section: stackLayout.currentIndex
     readonly property bool materialStyle: appSettings.core_style === "Material"
     readonly property bool compact: width < 700
     readonly property bool androidLayoutMode: Qt.platform.os === "android"
                                               || (typeof androidLayout !== "undefined" && androidLayout)
+
+    // Use the existing editor labels so changing a preference also updates action search.
+    function preferenceActions(openPage) {
+        const actions = []
+        function collect(item, sectionIndex, scroll, label) {
+            if (item instanceof HelpButton || item instanceof T.Label
+                    || (item instanceof LightThemeBrightness && appSettings.dark_mode)) return
+            if (item instanceof T.TextField || item instanceof T.ComboBox || item instanceof T.SpinBox || item instanceof T.Slider
+                    || item instanceof T.AbstractButton) {
+                // Search takes the user to an editor. Never expose a maintenance button as a preference.
+                if (item instanceof T.AbstractButton && !item.checkable) return
+                const name = label || item.Accessible.name || (item instanceof T.AbstractButton ? item.text : "")
+                if (name) actions.push({
+                    label: name, keywords: item.Accessible.name, group: sectionNames[sectionIndex],
+                    available: item.enabled,
+                    run: () => {
+                        openPage()
+                        section = sectionIndex
+                        Qt.callLater(() => {
+                            if (!item.visible || !item.enabled) return
+                            item.forceActiveFocus(Qt.ShortcutFocusReason)
+                            const flick = scroll.contentItem
+                            const y = item.mapToItem(flick.contentItem, 0, 0).y
+                            flick.contentY = Math.max(0, Math.min(y - 16, flick.contentHeight - flick.height))
+                        })
+                    }
+                })
+                return
+            }
+            if (item instanceof Preference) label = item.label
+            for (const child of item.children) collect(child, sectionIndex, scroll, label)
+        }
+        for (let i = 0; i < stackLayout.count; ++i) {
+            const scroll = stackLayout.itemAt(i)
+            for (const group of scroll.groups) {
+                if (group instanceof LibraryExportSettings && appSettings.library_export_supported && !window.androidLayoutMode) {
+                    collect(group.contentItem, i, scroll, "")
+                } else if (group instanceof SettingsGroup) {
+                    for (const control of group.controls) {
+                        if (control.children !== undefined) collect(control, i, scroll, "")
+                    }
+                }
+            }
+        }
+        return actions
+    }
 
     component DecimalSpinBox: AppSpinBox {
         property int decimals: 2
@@ -72,11 +118,21 @@ Pane {
         }
     }
 
-    background: Rectangle {
-        color: "transparent"
-        border.width: 2
-        border.color: Theme.outline
-        radius: 10
+    Dialog {
+        id: licenseDialog
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: Math.min(window.width - 24, 540)
+        height: Math.min(window.height - 24, 660)
+        title: qsTr("Manage license")
+        focus: true
+        modal: true
+        standardButtons: Dialog.Close
+        ContrastPopupBackground { popup: licenseDialog }
+        contentItem: SmoothScrollView {
+            clip: true
+            LicenseWidget { width: parent.width; height: implicitHeight }
+        }
     }
 
     ProxyWindow {
@@ -107,486 +163,384 @@ Pane {
             proxyWindow.showSslWarning(proxyUrl, message)
         }
     }
-    // We set a slightly custom background color.
-    // Since we enabled Material Dark theme in Python, most things will automatically be dark,
-    // but setting a specific background ensures a clean, cohesive look.
-    // ColumnLayout arranges its children vertically.
-    // This is the main structure: Main Content Area on top, Action Buttons on the bottom.
-    ColumnLayout {
-        anchors.fill: parent // Make the layout fill the entire window
-        anchors.margins: window.compact ? 8 : 20
-        spacing: window.compact ? 8 : 20
+    readonly property var sectionNames: [qsTr("Downloads"), qsTr("Performance"), qsTr("System & data"),
+                                         qsTr("Privacy & network"), qsTr("Appearance"), qsTr("License")]
+    readonly property var sectionIcons: ["settings/video.svg", "settings/gauge.svg", "settings/settings.svg",
+                                         "settings/shield.svg", "settings/palette.svg", "lock.png"]
 
-        RowLayout {
-            visible: window.compact
-            Layout.fillWidth: true
-            AppComboBox {
-                Layout.fillWidth: true
-                model: [qsTr("Video"), qsTr("Performance"), qsTr("System"), qsTr("Privacy"), qsTr("UI")]
-                currentIndex: stackLayout.currentIndex
-                onActivated: stackLayout.currentIndex = currentIndex
-            }
-            AppButton {
-                text: qsTr("Actions")
-                onClicked: mobileActions.open()
-                Menu {
-                    id: mobileActions
-                    MenuItem { text: qsTr("Get lifetime Premium"); onTriggered: Qt.openUrlExternally("https://pornfetch.to/") }
-                    MenuItem { text: qsTr("Import License File"); onTriggered: mobileLicenseDialog.open() }
-                    MenuItem { text: qsTr("Reset settings"); onTriggered: backend.reset_pornfetch() }
-                    MenuItem { text: qsTr("Clear temporary files"); onTriggered: backend.clear_temporary_files() }
-                }
-            }
+    padding: 0
+    background: Rectangle { radius: 12; color: Theme.settingsCanvas }
+
+    component SectionLink: SettingsDestination {
+        required property int sectionIndex
+        text: window.sectionNames[sectionIndex]
+        icon.source: "qrc:/images/graphics/" + window.sectionIcons[sectionIndex]
+        highlighted: stackLayout.currentIndex === sectionIndex
+        onClicked: stackLayout.currentIndex = sectionIndex
+    }
+
+    component SettingsScroll: SmoothScrollView {
+        id: scroll
+        default property alias groups: body.data
+        clip: true
+        ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+        ColumnLayout {
+            id: body
+            width: scroll.availableWidth
+            spacing: 20
         }
+    }
 
-        Dialog {
-            id: mobileLicenseDialog
-            ContrastPopupBackground { popup: mobileLicenseDialog }
-            parent: Overlay.overlay
-            anchors.centerIn: parent
-            width: Math.min(window.width - 24, 520)
-            height: Math.min(window.height - 24, 650)
-            modal: true
-            title: qsTr("Import License File")
-            contentItem: ScrollView {
-                contentWidth: availableWidth
-                clip: true
-                LicenseWidget { width: parent.width; height: implicitHeight }
-            }
-        }
-
+    component Preference: ColumnLayout {
+        id: row
+        property string label: ""
+        property string helpText: ""
+        default property alias editor: field.data
+        Layout.fillWidth: true
+        spacing: 0
         Label {
-            objectName: "settingsRestartNotice"
+            visible: row.label !== ""
             Layout.fillWidth: true
-            visible: typeof noticeCenter !== "undefined" && noticeCenter.restartRequired
-            text: qsTr("Restart Porn Fetch to apply your changed settings.")
-            font.bold: true
+            Layout.minimumWidth: 0
+            text: row.label
             color: Theme.ink
             wrapMode: Text.Wrap
         }
-
-        // RowLayout arranges its children horizontally.
-        // This splits the upper part into Left (Sidebar) and Right (Settings Content)
         RowLayout {
-            Layout.fillHeight: true // Take up all available vertical space
-            Layout.fillWidth: true // Take up all available horizontal space
-            spacing: 20 // Space between sidebar and content
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            spacing: 4
+            RowLayout {
+                id: field
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+            }
+            SettingsHelp {
+                visible: row.helpText !== ""
+                helpText: row.helpText
+            }
+        }
+    }
 
-            // ---------------------------------------------------------
-            // LEFT SIDEBAR: Navigation Menu
-            // ---------------------------------------------------------
-            // Frame provides a modern, elevated background panel for the sidebar
-            Frame {
-                visible: !window.compact
+    RowLayout {
+        anchors.fill: parent
+        anchors.margins: window.compact ? 14 : 24
+        spacing: 24
+        ColumnLayout {
+            visible: !window.compact
+            Layout.preferredWidth: 196
+            Layout.minimumWidth: 196
+            Layout.maximumWidth: 196
+            Layout.fillHeight: true
+            spacing: 12
+            Label {
+                Layout.leftMargin: 12
+                text: qsTr("Settings")
+                font.pixelSize: Math.round(23 * appSettings.font_size / 12)
+                font.weight: Font.DemiBold
+                color: Theme.ink
+                Accessible.role: Accessible.Heading
+            }
+            SmoothScrollView {
+                id: sidebarScroll
+                Layout.fillWidth: true
                 Layout.fillHeight: true
-                Layout.preferredWidth: visible ? 200 : 0
-                padding: 0 // Remove internal padding so items go edge-to-edge
-
-                // ListView displays a scrollable list of items based on a model
-                ListView {
-                    id: navList
-                    Accessible.role: Accessible.List
-                    Accessible.name: qsTr("Settings sections")
-
-                    anchors.fill: parent // Fill the frame
-
-                    // Keep the selection synced with the content currently displayed
-                    currentIndex: stackLayout.currentIndex
-
-                    // The 'model' is the data. Here it's just a simple list of strings.
-                    model: [qsTr("Video"), qsTr("Performance"), qsTr("System"), qsTr("Privacy"), qsTr("Appearance")]
-
-                    SmoothWheelHandler {
-                        id: navigationWheelHandler
-                        flickable: navList
+                clip: true
+                ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+                ColumnLayout {
+                    width: sidebarScroll.availableWidth
+                    spacing: 2
+                    SectionLink { sectionIndex: 0 }
+                    SectionLink { sectionIndex: 4 }
+                    SectionLink { sectionIndex: 3 }
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.margins: 10
+                        implicitHeight: 1
+                        color: Theme.settingsDivider
                     }
-
-                    ScrollBar.vertical: ScrollBar {
-                        policy: ScrollBar.AsNeeded
-                        active: size < 1.0 || hovered || pressed
-                                || navigationWheelHandler.scrolling
-                    }
-
-                    // 'delegate' defines how each individual item in the list looks
-                    delegate: ItemDelegate {
-                        Accessible.role: Accessible.ListItem
-                        Accessible.name: qsTr("%1 settings").arg(modelData)
-                        font.pixelSize: 15 * appSettings.font_size / 12
-                        // Make font bold if this item is currently selected
-                        font.weight: ListView.isCurrentItem ? Font.Bold : Font.Normal
-                        height: 50
-                        highlighted: ListView.isCurrentItem // Visual highlight
-
-                        icon.source: "qrc:/images/graphics/settings/"
-                                     + ["video", "gauge", "settings", "shield", "palette"][index] + ".svg"
-                        icon.width: 22
-                        icon.height: 22
-                        display: AbstractButton.TextBesideIcon
-                        text: modelData // 'modelData' refers to the string ("Video", etc.)
-                        width: navList.width // Span full width of sidebar
-
-                        // When clicked, switch both the list highlight and the content view
-                        onClicked: {
-                            stackLayout.currentIndex = index;
-                            navList.currentIndex = index;
-                        }
-                    }
+                    SectionLink { sectionIndex: 1 }
+                    SectionLink { sectionIndex: 2 }
+                    SectionLink { sectionIndex: 5 }
                 }
             }
-
-            // ---------------------------------------------------------
-            // RIGHT CONTENT AREA: The actual settings forms
-            // ---------------------------------------------------------
-            Frame {
-                Layout.fillHeight: true
+        }
+        Rectangle {
+            visible: !window.compact
+            Layout.fillHeight: true
+            implicitWidth: 1
+            color: Theme.settingsDivider
+        }
+        ColumnLayout {
+            Layout.fillHeight: true
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            spacing: 16
+            AppComboBox {
+                visible: window.compact
                 Layout.fillWidth: true
-                padding: window.compact ? 8 : 20
-
-                // StackLayout allows having multiple children, but only ONE is visible at a time.
-                // It acts exactly like QStackedWidget from Qt Widgets.
-                StackLayout {
-                    objectName: "settingsStack"
-                    id: stackLayout
-
-                    anchors.fill: parent
-                    currentIndex: 0 // Start by showing the first item (Video)
-
-                    // ==========================================
-                    // TAB 1: VIDEO SETTINGS
-                    // ==========================================
-                    // ScrollView ensures that if the window is too small, the user can scroll.
-                    SmoothScrollView {
-                        id: "scrollviewVideo"
-                        clip: true // Prevents content from drawing outside the scroll view
-
-                        // GridLayout arranges items in a grid.
-                        // Here we use 2 columns: Label on the left, Control on the right.
-
-                        ColumnLayout {
-                            id: videoSettingsLayout
-                            width: scrollviewVideo.availableWidth
-                            Layout.fillWidth: true
-
-                            GridLayout {
-                                columns: window.compact ? 1 : 3
-                                columnSpacing: 15
-                                rowSpacing: 15
+                Accessible.name: qsTr("Settings sections")
+                model: window.sectionNames
+                currentIndex: stackLayout.currentIndex
+                onActivated: function(index) { stackLayout.currentIndex = index }
+            }
+            Label {
+                visible: !window.compact
+                Layout.fillWidth: true
+                text: window.sectionNames[stackLayout.currentIndex]
+                font.pixelSize: Math.round(28 * appSettings.font_size / 12)
+                font.weight: Font.DemiBold
+                color: Theme.ink
+                wrapMode: Text.Wrap
+                Accessible.role: Accessible.Heading
+            }
+            Label {
+                objectName: "settingsRestartNotice"
+                Layout.fillWidth: true
+                visible: typeof noticeCenter !== "undefined" && noticeCenter.restartRequired
+                text: qsTr("Restart Porn Fetch to apply your changed settings.")
+                color: Theme.ink
+                wrapMode: Text.Wrap
+            }
+            StackLayout {
+                id: stackLayout
+                objectName: "settingsStack"
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                Layout.fillHeight: true
+                SettingsScroll {
+                    id: scrollviewVideo
+                    SettingsGroup {
+                        heading: qsTr("Download defaults")
+                        Preference {
+                            label: qsTr("Default quality")
+                            helpText: AppStrings.videoQualityHelp
+                            AppComboBox {
+                                id: defaultQualityCombo
+                                objectName: "defaultQualityCombo"
+                                Accessible.name: qsTr("Quality")
+                                Accessible.description: AppStrings.videoQualityHelp
                                 Layout.fillWidth: true
+                                model: [qsTr("Best available"), qsTr("Middle quality"), qsTr("Lowest quality"), "2160p", "1440p", "1080p", "720p", "540p", "480p", "360p", "250p", "240p", "144p"]
+                                currentIndex: appSettings.quality
 
-                                // --- Row 1: Quality ---
-                                HelpButton {
-                                    Layout.fillWidth: false
-                                    helpText: AppStrings.videoQualityHelp
+                                function qualityRequiresLicense(index) {
+                                    return index === 0 || index === 1
+                                            || index === 3 || index === 4 || index === 5
                                 }
-                                Label {
-                                    Layout.fillWidth: false
-                                    text: qsTr("Quality")
-                                }
-                                AppComboBox {
-                                    id: defaultQualityCombo
-                                    objectName: "defaultQualityCombo"
-                                    Accessible.name: qsTr("Quality")
-                                    Accessible.description: AppStrings.videoQualityHelp
-                                    Layout.fillWidth: true
-                                    model: [qsTr("Best available"), qsTr("Middle quality"), qsTr("Lowest quality"), "2160p", "1440p", "1080p", "720p", "540p", "480p", "360p", "250p", "240p", "144p"]
-                                    currentIndex: appSettings.quality
 
-                                    function qualityRequiresLicense(index) {
-                                        return index === 0 || index === 1
-                                                || index === 3 || index === 4 || index === 5
+                                onActivated: (index) => {
+                                    if (qualityRequiresLicense(index)
+                                            && !(bridge && bridge.isPremium)) {
+                                        currentIndex = Qt.binding(function() {
+                                            return appSettings.quality
+                                        })
+                                        return
                                     }
+                                    backend.set_default_quality(index)
+                                }
 
-                                    onActivated: (index) => {
-                                        if (qualityRequiresLicense(index)
-                                                && !(bridge && bridge.isPremium)) {
-                                            currentIndex = Qt.binding(function() {
-                                                return appSettings.quality
-                                            })
-                                            return
+                                delegate: ItemDelegate {
+                                    id: qualityDelegate
+                                    width: defaultQualityCombo.width
+                                    highlighted: defaultQualityCombo.highlightedIndex === index
+                                    readonly property bool qualityLocked:
+                                        defaultQualityCombo.qualityRequiresLicense(index)
+                                        && !(bridge && bridge.isPremium)
+                                    enabled: !qualityLocked
+
+                                    contentItem: RowLayout {
+                                        Label {
+                                            Layout.fillWidth: true
+                                            text: modelData
+                                            color: window.materialStyle
+                                                   ? (qualityDelegate.enabled
+                                                      ? qualityDelegate.Material.foreground
+                                                      : qualityDelegate.Material.hintTextColor)
+                                                   : (qualityDelegate.enabled
+                                                      ? qualityDelegate.palette.text
+                                                      : qualityDelegate.palette.mid)
+                                            verticalAlignment: Text.AlignVCenter
                                         }
-                                        backend.set_default_quality(index)
-                                    }
 
-                                    delegate: ItemDelegate {
-                                        id: qualityDelegate
-                                        width: defaultQualityCombo.width
-                                        highlighted: defaultQualityCombo.highlightedIndex === index
-                                        readonly property bool qualityLocked:
-                                            defaultQualityCombo.qualityRequiresLicense(index)
-                                            && !(bridge && bridge.isPremium)
-                                        enabled: !qualityLocked
-
-                                        contentItem: RowLayout {
-                                            Label {
-                                                Layout.fillWidth: true
-                                                text: modelData
-                                                color: window.materialStyle
-                                                       ? (qualityDelegate.enabled
-                                                          ? qualityDelegate.Material.foreground
-                                                          : qualityDelegate.Material.hintTextColor)
-                                                       : (qualityDelegate.enabled
-                                                          ? qualityDelegate.palette.text
-                                                          : qualityDelegate.palette.mid)
-                                                verticalAlignment: Text.AlignVCenter
-                                            }
-
-                                            Image {
-                                                source: "qrc:/images/graphics/lock.png"
-                                                visible: qualityDelegate.qualityLocked
-                                                Layout.preferredWidth: 16
-                                                Layout.preferredHeight: 16
-                                                fillMode: Image.PreserveAspectFit
-                                                Layout.alignment: Qt.AlignVCenter
-                                            }
+                                        Image {
+                                            source: "qrc:/images/graphics/lock.png"
+                                            visible: qualityDelegate.qualityLocked
+                                            Layout.preferredWidth: 16
+                                            Layout.preferredHeight: 16
+                                            fillMode: Image.PreserveAspectFit
+                                            Layout.alignment: Qt.AlignVCenter
                                         }
-                                    }
-                                }
-
-                                // --- Row 2: Model Videos ---
-                                HelpButton {
-                                    Layout.fillWidth: false
-                                    helpText: AppStrings.modelVideosHelp
-                                }
-                                Label {
-                                    Layout.fillWidth: false
-                                    text: qsTr("Model Videos")
-                                }
-                                AppComboBox {
-                                    objectName: "modelVideosCombo"
-                                    Accessible.name: qsTr("Model Videos")
-                                    Accessible.description: AppStrings.modelVideosHelp
-                                    Layout.fillWidth: true
-                                    model: [qsTr("Both"), qsTr("Uploaded videos"), qsTr("Featured videos")]
-                                    currentIndex: appSettings.model_videos
-                                    onActivated: appSettings.model_videos = currentIndex
-                                }
-
-                                // --- Row 3: Content Language ---
-                                HelpButton {
-                                    Layout.fillWidth: false
-                                    helpText: AppStrings.contentLanguageHelp
-                                }
-                                Label {
-                                    Layout.fillWidth: false
-                                    text: qsTr("Content Language")
-                                }
-                                ContentLanguageComboBox {
-                                    Layout.fillWidth: true
-                                }
-
-                                // --- Row 4: Strict Enforcement ---
-                                HelpButton {
-                                    Layout.fillWidth: false
-                                    helpText: AppStrings.strictEnforcementHelp
-                                }
-                                CheckBox {
-                                    objectName: "strictEnforcementCheckBox"
-                                    Accessible.name: qsTr("Strict Enforcement for content language")
-                                    Accessible.description: AppStrings.strictEnforcementHelp
-                                    Layout.columnSpan: 2
-                                    Layout.fillWidth: true
-                                    text: qsTr("Strict Enforcement for content language")
-                                    checked: appSettings.strict_enforcement
-                                    onToggled: appSettings.strict_enforcement = checked
-                                }
-
-                                // --- Row 5: Max Result Limit ---
-                                HelpButton {
-                                    Layout.fillWidth: false
-                                    helpText: AppStrings.resultLimitHelp
-                                }
-                                Label {
-                                    Layout.fillWidth: false
-                                    text: qsTr("Max Result Limit")
-                                }
-                                AppSpinBox {
-                                    objectName: "resultLimitSpinBox"
-                                    Accessible.name: qsTr("Max Result Limit")
-                                    Accessible.description: AppStrings.resultLimitHelp
-                                    Layout.fillWidth: true
-                                    editable: true
-                                    to: 5000
-                                    value: appSettings.result_limit
-                                    onValueModified: appSettings.result_limit = value
-                                }
-
-                                // --- Row 6: Output Path ---
-                                Item { Layout.fillWidth: false } // Empty spacer for 1st column alignment
-                                Label {
-                                    Layout.fillWidth: false
-                                    text: qsTr("Output Path")
-                                }
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 10
-
-                                    AppTextField {
-                                        id: outputPathInput
-                                        objectName: "outputPathInput"
-                                        Accessible.name: qsTr("Output Path")
-                                        Accessible.description: qsTr("Directory where downloaded videos are saved")
-                                        placeholderText: qsTr("Enter the output path for the videos...")
-                                        Layout.fillWidth: true
-                                        readOnly: window.androidLayoutMode
-                                        text: appSettings.output_path
-                                        onEditingFinished: {
-                                            var trimmed = text.trim()
-                                            if (trimmed.length > 0)
-                                                appSettings.output_path = trimmed
-                                            else
-                                                text = appSettings.output_path
-                                        }
-                                    }
-                                    AppButton {
-                                        Accessible.name: qsTr("Choose video output folder")
-                                        Layout.fillWidth: false
-                                        visible: !window.androidLayoutMode
-                                        text: qsTr("Choose Folder…")
-                                        onClicked: outputFolderDialog.open()
-                                    }
-                                }
-
-                                // --- Row 7: Write Metadata ---
-                                HelpButton {
-                                    Layout.fillWidth: false
-                                    helpText: AppStrings.writeMetadataHelp
-                                }
-                                CheckBox {
-                                    objectName: "writeMetadataCheckBox"
-                                    Accessible.name: qsTr("Write metadata")
-                                    Accessible.description: AppStrings.writeMetadataHelp
-                                    Layout.columnSpan: 2
-                                    Layout.fillWidth: true
-                                    text: qsTr("Write metadata")
-                                    checked: appSettings.write_metadata
-                                    onToggled: appSettings.write_metadata = checked
-                                }
-
-                                // --- Row 8: Skip Existing Files ---
-                                HelpButton {
-                                    Layout.fillWidth: false
-                                    helpText: AppStrings.skipExistingFilesHelp
-                                }
-                                CheckBox {
-                                    objectName: "skipExistingFilesCheckBox"
-                                    Accessible.name: qsTr("Skip existing files")
-                                    Accessible.description: AppStrings.skipExistingFilesHelp
-                                    Layout.columnSpan: 2
-                                    Layout.fillWidth: true
-                                    text: qsTr("Skip existing files")
-                                    checked: appSettings.skip_existing_files
-                                    onToggled: appSettings.skip_existing_files = checked
-                                }
-
-                                HelpButton {
-                                    Layout.fillWidth: false
-                                    helpText: AppStrings.trackVideosHelp
-                                }
-                                CheckBox {
-                                    objectName: "trackVideosCheckBox"
-                                    Accessible.name: window.androidLayoutMode ? qsTr("Track Videos") : qsTr("Track Videos in PocketBase")
-                                    Accessible.description: AppStrings.trackVideosHelp
-                                    Layout.columnSpan: 2
-                                    Layout.fillWidth: true
-                                    text: window.androidLayoutMode ? qsTr("Track Videos") : qsTr("Track Videos (PocketBase)")
-                                    checked: appSettings.track_videos
-                                    onToggled: appSettings.track_videos = checked
-                                }
-
-                                Item { Layout.fillWidth: false } // Empty spacer for 1st column alignment
-                                Label {
-                                    Layout.fillWidth: false
-                                    text: window.androidLayoutMode ? qsTr("History Data Folder") : qsTr("PocketBase Data Folder")
-                                }
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 10
-
-                                    AppTextField {
-                                        id: databasePathInput
-                                        objectName: "databasePathInput"
-                                        Accessible.name: qsTr("PocketBase Data Folder")
-                                        Accessible.description: qsTr("Directory where PocketBase data files are stored")
-                                        placeholderText: qsTr("Enter the PocketBase data directory")
-                                        Layout.fillWidth: true
-                                        readOnly: window.androidLayoutMode
-                                        text: appSettings.pocketbase_data_path
-                                        onEditingFinished: {
-                                            var trimmed = text.trim()
-                                            if (trimmed.length > 0)
-                                                appSettings.pocketbase_data_path = trimmed
-                                            else
-                                                text = appSettings.pocketbase_data_path
-                                        }
-                                    }
-                                    AppButton {
-                                        Accessible.name: qsTr("Choose PocketBase data folder")
-                                        Layout.fillWidth: false
-                                        visible: !window.androidLayoutMode
-                                        text: qsTr("Choose Folder…")
-                                        onClicked: pocketbaseFolderDialog.open()
                                     }
                                 }
                             }
-                            LibraryExportSettings {
-                                visible: appSettings.library_export_supported && !window.androidLayoutMode
-                                scrollView: scrollviewVideo
+                        }
+                        Preference {
+                            label: qsTr("Save videos to")
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 10
+
+                                AppTextField {
+                                    id: outputPathInput
+                                    objectName: "outputPathInput"
+                                    Accessible.name: qsTr("Output Path")
+                                    Accessible.description: qsTr("Directory where downloaded videos are saved")
+                                    Layout.fillWidth: true
+                                    readOnly: window.androidLayoutMode
+                                    text: appSettings.output_path
+                                    onEditingFinished: {
+                                        var trimmed = text.trim()
+                                        if (trimmed.length > 0)
+                                            appSettings.output_path = trimmed
+                                        else
+                                            text = appSettings.output_path
+                                    }
+                                }
+                                AppButton {
+                                    Accessible.name: qsTr("Choose video output folder")
+                                    Layout.fillWidth: false
+                                    visible: !window.androidLayoutMode
+                                    text: qsTr("Browse…")
+                                    onClicked: outputFolderDialog.open()
+                                }
+                            }
+                        }
+                        Preference {
+                            helpText: AppStrings.skipExistingFilesHelp
+                            CheckBox {
+                                objectName: "skipExistingFilesCheckBox"
+                                Accessible.name: qsTr("Skip existing files")
+                                Accessible.description: AppStrings.skipExistingFilesHelp
+                                Layout.fillWidth: true
+                                text: qsTr("Skip existing files")
+                                checked: appSettings.skip_existing_files
+                                onToggled: appSettings.skip_existing_files = checked
                             }
                         }
                     }
-
-                    // ==========================================
-                    // TAB 2: LEISTUNG SETTINGS (Performance)
-                    // ==========================================
-                    SmoothScrollView {
-                        id: "scrollviewPerformance"
-                        clip: true
-
-                        GridLayout {
-                            columnSpacing: 15
-                            columns: window.compact ? 1 : 3
-                            width: scrollviewPerformance.availableWidth
-                            Layout.fillWidth: true
-                            rowSpacing: 15
-
-                            // Left Pair                        // Right Pair
-                            HelpButton {Layout.fillWidth: false; helpText: AppStrings.downloadWorkersHelp}
-                            Label {
-                                Layout.fillWidth: false
-                                text: qsTr("Download workers:")
+                    SettingsGroup {
+                        heading: qsTr("Video preferences")
+                        Preference {
+                            label: qsTr("Model videos")
+                            helpText: AppStrings.modelVideosHelp
+                            AppComboBox {
+                                objectName: "modelVideosCombo"
+                                Accessible.name: qsTr("Model Videos")
+                                Accessible.description: AppStrings.modelVideosHelp
+                                Layout.fillWidth: true
+                                model: [qsTr("Both"), qsTr("Uploaded videos"), qsTr("Featured videos")]
+                                currentIndex: appSettings.model_videos
+                                onActivated: appSettings.model_videos = currentIndex
                             }
+                        }
+                        Preference {
+                            label: qsTr("Content language")
+                            helpText: AppStrings.contentLanguageHelp
+                            ContentLanguageComboBox {
+                                Layout.fillWidth: true
+                            }
+                        }
+                        Preference {
+                            helpText: AppStrings.strictEnforcementHelp
+                            CheckBox {
+                                objectName: "strictEnforcementCheckBox"
+                                Accessible.name: qsTr("Strict Enforcement for content language")
+                                Accessible.description: AppStrings.strictEnforcementHelp
+                                Layout.fillWidth: true
+                                text: qsTr("Prefer titles in the selected language")
+                                checked: appSettings.strict_enforcement
+                                onToggled: appSettings.strict_enforcement = checked
+                            }
+                        }
+                        Preference {
+                            label: qsTr("Maximum results")
+                            helpText: AppStrings.resultLimitHelp
                             AppSpinBox {
-                                objectName: "downloadWorkersSpinBox"
-                                Accessible.name: qsTr("Download workers")
-                                Accessible.description: AppStrings.downloadWorkersHelp
+                                Layout.maximumWidth: 200
+                                objectName: "resultLimitSpinBox"
+                                Accessible.name: qsTr("Max Result Limit")
+                                Accessible.description: AppStrings.resultLimitHelp
                                 Layout.fillWidth: true
                                 editable: true
-                                to: 100
-                                value: appSettings.download_workers
-                                onValueModified: appSettings.download_workers = value
+                                to: 5000
+                                value: appSettings.result_limit
+                                onValueModified: appSettings.result_limit = value
                             }
-                            HelpButton {Layout.fillWidth: false; helpText: AppStrings.networkDelayHelp}
-                            Label {
-                                text: qsTr("Delay between requests (seconds):")
-                            }
-                            AppSpinBox {
-                                objectName: "networkDelaySpinBox"
-                                Accessible.name: qsTr("Network delay")
-                                Accessible.description: AppStrings.networkDelayHelp
+                        }
+                    }
+                    SettingsGroup {
+                        heading: qsTr("Metadata and history")
+                        Preference {
+                            helpText: AppStrings.writeMetadataHelp
+                            CheckBox {
+                                objectName: "writeMetadataCheckBox"
+                                Accessible.name: qsTr("Write metadata")
+                                Accessible.description: AppStrings.writeMetadataHelp
                                 Layout.fillWidth: true
-                                editable: true
-                                to: 100
-                                value: appSettings.network_delay
-                                onValueModified: appSettings.network_delay = value
+                                text: qsTr("Write metadata")
+                                checked: appSettings.write_metadata
+                                onToggled: appSettings.write_metadata = checked
                             }
-                            HelpButton {
-                                Layout.fillWidth: false
-                                helpText: AppStrings.parallelDownloadsHelp
+                        }
+                        Preference {
+                            helpText: AppStrings.trackVideosHelp
+                            CheckBox {
+                                objectName: "trackVideosCheckBox"
+                                Accessible.name: window.androidLayoutMode ? qsTr("Track Videos") : qsTr("Track Videos in PocketBase")
+                                Accessible.description: AppStrings.trackVideosHelp
+                                Layout.fillWidth: true
+                                text: window.androidLayoutMode ? qsTr("Track Videos") : qsTr("Track Videos (PocketBase)")
+                                checked: appSettings.track_videos
+                                onToggled: appSettings.track_videos = checked
                             }
-                            Label {
-                                text: qsTr("Parallel Downloads:")
+                        }
+                        Preference {
+                            label: qsTr("History data folder")
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 10
+
+                                AppTextField {
+                                    id: databasePathInput
+                                    objectName: "databasePathInput"
+                                    Accessible.name: qsTr("PocketBase Data Folder")
+                                    Accessible.description: qsTr("Directory where PocketBase data files are stored")
+                                    Layout.fillWidth: true
+                                    readOnly: window.androidLayoutMode
+                                    text: appSettings.pocketbase_data_path
+                                    onEditingFinished: {
+                                        var trimmed = text.trim()
+                                        if (trimmed.length > 0)
+                                            appSettings.pocketbase_data_path = trimmed
+                                        else
+                                            text = appSettings.pocketbase_data_path
+                                    }
+                                }
+                                AppButton {
+                                    Accessible.name: qsTr("Choose PocketBase data folder")
+                                    Layout.fillWidth: false
+                                    visible: !window.androidLayoutMode
+                                    text: qsTr("Browse…")
+                                    onClicked: pocketbaseFolderDialog.open()
+                                }
                             }
+                        }
+                    }
+                    LibraryExportSettings {
+                        Layout.alignment: Qt.AlignTop
+                        visible: appSettings.library_export_supported && !window.androidLayoutMode
+                        scrollView: scrollviewVideo
+                    }
+                }
+                SettingsScroll {
+                    SettingsGroup {
+                        heading: qsTr("Download speed")
+                        Preference {
+                            label: qsTr("Parallel Downloads")
+                            helpText: AppStrings.parallelDownloadsHelp
                             AppSpinBox {
+                                Layout.maximumWidth: 200
                                 objectName: "parallelDownloadsSpinBox"
                                 Accessible.name: qsTr("Parallel Downloads")
                                 Accessible.description: AppStrings.parallelDownloadsHelp
@@ -597,65 +551,12 @@ Pane {
                                 value: appSettings.parallel_downloads
                                 onValueModified: backend.set_parallel_downloads(value)
                             }
-                            HelpButton {
-                                Layout.fillWidth: false
-                                helpText: AppStrings.retriesHelp
-                            }
-                            Label {
-                                text: qsTr("Maximum retries:")
-                            }
-                            AppSpinBox {
-                                objectName: "retriesSpinBox"
-                                Accessible.name: qsTr("Maximum retries")
-                                Accessible.description: AppStrings.retriesHelp
-                                Layout.fillWidth: true
-                                editable: true
-                                to: 100
-                                value: appSettings.retries
-                                onValueModified: appSettings.retries = value
-                            }
-                            HelpButton {
-                                Layout.fillWidth: false
-                                helpText: AppStrings.timeoutHelp
-                            }
-                            Label {
-                                text: qsTr("Maximum timeout:")
-                            }
-                            AppSpinBox {
-                                objectName: "timeoutSpinBox"
-                                Accessible.name: qsTr("Maximum timeout")
-                                Accessible.description: AppStrings.timeoutHelp
-                                Layout.fillWidth: true
-                                editable: true
-                                to: 100
-                                value: appSettings.timeout
-                                onValueModified: appSettings.timeout = value
-                            }
-                            HelpButton {
-                                Layout.fillWidth: false
-                                helpText: AppStrings.processingDelay
-                            }
-                            Label {
-                                text: qsTr("Processing delay (seconds):")
-                            }
-                            AppSpinBox {
-                                objectName: "processingDelaySpinBox"
-                                Accessible.name: qsTr("Processing Delay")
-                                Accessible.description: AppStrings.processingDelay
-                                Layout.fillWidth: true
-                                editable: true
-                                to: 100
-                                value: appSettings.processing_delay
-                                onValueModified: appSettings.processing_delay = value
-                            }
-                            HelpButton {
-                                Layout.fillWidth: false
-                                helpText: AppStrings.speedLimitHelp
-                            }
-                            Label {
-                                text: qsTr("Speed Limit (MB/s):")
-                            }
+                        }
+                        Preference {
+                            label: qsTr("Speed Limit (MB/s)")
+                            helpText: AppStrings.speedLimitHelp
                             DecimalSpinBox {
+                                Layout.maximumWidth: 200
                                 objectName: "speedLimitSpinBox"
                                 Accessible.name: qsTr("Speed Limit")
                                 Accessible.description: AppStrings.speedLimitHelp
@@ -665,14 +566,90 @@ Pane {
                                 realValue: appSettings.speed_limit
                                 onRealValueModified: (newValue) => appSettings.speed_limit = newValue
                             }
-                            HelpButton {
-                                Layout.fillWidth: false
-                                helpText: AppStrings.videosConcurrencyHelp
-                            }
-                            Label {
-                                text: qsTr("Videos Concurrency:")
-                            }
+                        }
+                        Preference {
+                            label: qsTr("Download workers")
+                            helpText: AppStrings.downloadWorkersHelp
                             AppSpinBox {
+                                Layout.maximumWidth: 200
+                                objectName: "downloadWorkersSpinBox"
+                                Accessible.name: qsTr("Download workers")
+                                Accessible.description: AppStrings.downloadWorkersHelp
+                                Layout.fillWidth: true
+                                editable: true
+                                to: 100
+                                value: appSettings.download_workers
+                                onValueModified: appSettings.download_workers = value
+                            }
+                        }
+                    }
+                    SettingsGroup {
+                        heading: qsTr("Requests")
+                        Preference {
+                            label: qsTr("Maximum retries")
+                            helpText: AppStrings.retriesHelp
+                            AppSpinBox {
+                                Layout.maximumWidth: 200
+                                objectName: "retriesSpinBox"
+                                Accessible.name: qsTr("Maximum retries")
+                                Accessible.description: AppStrings.retriesHelp
+                                Layout.fillWidth: true
+                                editable: true
+                                to: 100
+                                value: appSettings.retries
+                                onValueModified: appSettings.retries = value
+                            }
+                        }
+                        Preference {
+                            label: qsTr("Maximum timeout")
+                            helpText: AppStrings.timeoutHelp
+                            AppSpinBox {
+                                Layout.maximumWidth: 200
+                                objectName: "timeoutSpinBox"
+                                Accessible.name: qsTr("Maximum timeout")
+                                Accessible.description: AppStrings.timeoutHelp
+                                Layout.fillWidth: true
+                                editable: true
+                                to: 100
+                                value: appSettings.timeout
+                                onValueModified: appSettings.timeout = value
+                            }
+                        }
+                        Preference {
+                            label: qsTr("Delay between requests (seconds)")
+                            helpText: AppStrings.networkDelayHelp
+                            AppSpinBox {
+                                Layout.maximumWidth: 200
+                                objectName: "networkDelaySpinBox"
+                                Accessible.name: qsTr("Network delay")
+                                Accessible.description: AppStrings.networkDelayHelp
+                                Layout.fillWidth: true
+                                editable: true
+                                to: 100
+                                value: appSettings.network_delay
+                                onValueModified: appSettings.network_delay = value
+                            }
+                        }
+                        Preference {
+                            label: qsTr("Processing delay (seconds)")
+                            helpText: AppStrings.processingDelay
+                            AppSpinBox {
+                                Layout.maximumWidth: 200
+                                objectName: "processingDelaySpinBox"
+                                Accessible.name: qsTr("Processing Delay")
+                                Accessible.description: AppStrings.processingDelay
+                                Layout.fillWidth: true
+                                editable: true
+                                to: 100
+                                value: appSettings.processing_delay
+                                onValueModified: appSettings.processing_delay = value
+                            }
+                        }
+                        Preference {
+                            label: qsTr("Videos Concurrency")
+                            helpText: AppStrings.videosConcurrencyHelp
+                            AppSpinBox {
+                                Layout.maximumWidth: 200
                                 objectName: "videosConcurrencySpinBox"
                                 Accessible.name: qsTr("Videos Concurrency")
                                 Accessible.description: AppStrings.videosConcurrencyHelp
@@ -682,14 +659,12 @@ Pane {
                                 value: appSettings.videos_concurrency
                                 onValueModified: appSettings.videos_concurrency = value
                             }
-                            HelpButton {
-                                Layout.fillWidth: false
-                                helpText: AppStrings.pagesConcurrencyHelp
-                            }
-                            Label {
-                                text: qsTr("Pages concurrency:")
-                            }
+                        }
+                        Preference {
+                            label: qsTr("Pages concurrency")
+                            helpText: AppStrings.pagesConcurrencyHelp
                             AppSpinBox {
+                                Layout.maximumWidth: 200
                                 objectName: "pagesConcurrencySpinBox"
                                 Accessible.name: qsTr("Pages Concurrency")
                                 Accessible.description: AppStrings.pagesConcurrencyHelp
@@ -699,14 +674,15 @@ Pane {
                                 value: appSettings.pages_concurrency
                                 onValueModified: appSettings.pages_concurrency = value
                             }
-
-                            HelpButton { helpText: AppStrings.responseCacheSizeHelp }
-                            Label {
-                                Layout.maximumWidth: window.compact ? scrollviewPerformance.availableWidth : 320
-                                wrapMode: Text.Wrap
-                                text: qsTr("Response cache size (MB)")
-                            }
+                        }
+                    }
+                    SettingsGroup {
+                        heading: qsTr("Cache")
+                        Preference {
+                            label: qsTr("Response cache size (MB)")
+                            helpText: AppStrings.responseCacheSizeHelp
                             AppSpinBox {
+                                Layout.maximumWidth: 200
                                 objectName: "responseCacheSizeSpinBox"
                                 Accessible.name: qsTr("Response cache size (MB)")
                                 Accessible.description: AppStrings.responseCacheSizeHelp
@@ -716,14 +692,12 @@ Pane {
                                 value: appSettings.response_cache_size
                                 onValueModified: appSettings.response_cache_size = value
                             }
-
-                            HelpButton { helpText: AppStrings.responseCacheTTLHelp }
-                            Label {
-                                Layout.maximumWidth: window.compact ? scrollviewPerformance.availableWidth : 320
-                                wrapMode: Text.Wrap
-                                text: qsTr("Response cache lifetime (seconds)")
-                            }
+                        }
+                        Preference {
+                            label: qsTr("Response cache lifetime (seconds)")
+                            helpText: AppStrings.responseCacheTTLHelp
                             AppSpinBox {
+                                Layout.maximumWidth: 200
                                 objectName: "responseCacheTTLSpinBox"
                                 Accessible.name: qsTr("Response cache lifetime (seconds)")
                                 Accessible.description: AppStrings.responseCacheTTLHelp
@@ -733,14 +707,12 @@ Pane {
                                 value: appSettings.response_cache_ttl
                                 onValueModified: appSettings.response_cache_ttl = value
                             }
-
-                            HelpButton { helpText: AppStrings.segmentCacheSizeHelp }
-                            Label {
-                                Layout.maximumWidth: window.compact ? scrollviewPerformance.availableWidth : 320
-                                wrapMode: Text.Wrap
-                                text: qsTr("Segment-list cache size (MB)")
-                            }
+                        }
+                        Preference {
+                            label: qsTr("Segment-list cache size (MB)")
+                            helpText: AppStrings.segmentCacheSizeHelp
                             AppSpinBox {
+                                Layout.maximumWidth: 200
                                 objectName: "segmentCacheSizeSpinBox"
                                 Accessible.name: qsTr("Segment-list cache size (MB)")
                                 Accessible.description: AppStrings.segmentCacheSizeHelp
@@ -750,14 +722,12 @@ Pane {
                                 value: appSettings.segment_cache_size
                                 onValueModified: appSettings.segment_cache_size = value
                             }
-
-                            HelpButton { helpText: AppStrings.segmentCacheTTLHelp }
-                            Label {
-                                Layout.maximumWidth: window.compact ? scrollviewPerformance.availableWidth : 320
-                                wrapMode: Text.Wrap
-                                text: qsTr("Segment-list cache lifetime (seconds)")
-                            }
+                        }
+                        Preference {
+                            label: qsTr("Segment-list cache lifetime (seconds)")
+                            helpText: AppStrings.segmentCacheTTLHelp
                             AppSpinBox {
+                                Layout.maximumWidth: 200
                                 objectName: "segmentCacheTTLSpinBox"
                                 Accessible.name: qsTr("Segment-list cache lifetime (seconds)")
                                 Accessible.description: AppStrings.segmentCacheTTLHelp
@@ -767,14 +737,15 @@ Pane {
                                 value: appSettings.segment_cache_ttl
                                 onValueModified: appSettings.segment_cache_ttl = value
                             }
-
-                            HelpButton { helpText: AppStrings.retryInitialDelayHelp }
-                            Label {
-                                Layout.maximumWidth: window.compact ? scrollviewPerformance.availableWidth : 320
-                                wrapMode: Text.Wrap
-                                text: qsTr("Initial retry wait (seconds)")
-                            }
+                        }
+                    }
+                    SettingsGroup {
+                        heading: qsTr("Retry timing")
+                        Preference {
+                            label: qsTr("Initial retry wait (seconds)")
+                            helpText: AppStrings.retryInitialDelayHelp
                             DecimalSpinBox {
+                                Layout.maximumWidth: 200
                                 objectName: "requestInitialRetryDelaySpinBox"
                                 Accessible.name: qsTr("Initial retry wait (seconds)")
                                 Accessible.description: AppStrings.retryInitialDelayHelp
@@ -783,14 +754,12 @@ Pane {
                                 realValue: appSettings.request_initial_retry_delay
                                 onRealValueModified: (newValue) => appSettings.request_initial_retry_delay = newValue
                             }
-
-                            HelpButton { helpText: AppStrings.retryMaxDelayHelp }
-                            Label {
-                                Layout.maximumWidth: window.compact ? scrollviewPerformance.availableWidth : 320
-                                wrapMode: Text.Wrap
-                                text: qsTr("Maximum retry wait (seconds)")
-                            }
+                        }
+                        Preference {
+                            label: qsTr("Maximum retry wait (seconds)")
+                            helpText: AppStrings.retryMaxDelayHelp
                             DecimalSpinBox {
+                                Layout.maximumWidth: 200
                                 objectName: "requestRetryMaxDelaySpinBox"
                                 Accessible.name: qsTr("Maximum retry wait (seconds)")
                                 Accessible.description: AppStrings.retryMaxDelayHelp
@@ -799,14 +768,12 @@ Pane {
                                 realValue: appSettings.request_retry_max_delay
                                 onRealValueModified: (newValue) => appSettings.request_retry_max_delay = newValue
                             }
-
-                            HelpButton { helpText: AppStrings.retryMultiplierHelp }
-                            Label {
-                                Layout.maximumWidth: window.compact ? scrollviewPerformance.availableWidth : 320
-                                wrapMode: Text.Wrap
-                                text: qsTr("Retry wait multiplier")
-                            }
+                        }
+                        Preference {
+                            label: qsTr("Retry wait multiplier")
+                            helpText: AppStrings.retryMultiplierHelp
                             DecimalSpinBox {
+                                Layout.maximumWidth: 200
                                 objectName: "requestRetryMultiplierSpinBox"
                                 Accessible.name: qsTr("Retry wait multiplier")
                                 Accessible.description: AppStrings.retryMultiplierHelp
@@ -815,14 +782,12 @@ Pane {
                                 realValue: appSettings.request_retry_multiplier
                                 onRealValueModified: (newValue) => appSettings.request_retry_multiplier = newValue
                             }
-
-                            HelpButton { helpText: AppStrings.retryJitterHelp }
-                            Label {
-                                Layout.maximumWidth: window.compact ? scrollviewPerformance.availableWidth : 320
-                                wrapMode: Text.Wrap
-                                text: qsTr("Random extra retry wait (seconds)")
-                            }
+                        }
+                        Preference {
+                            label: qsTr("Random extra retry wait (seconds)")
+                            helpText: AppStrings.retryJitterHelp
                             DecimalSpinBox {
+                                Layout.maximumWidth: 200
                                 objectName: "requestRetryJitterSpinBox"
                                 Accessible.name: qsTr("Random extra retry wait (seconds)")
                                 Accessible.description: AppStrings.retryJitterHelp
@@ -831,35 +796,14 @@ Pane {
                                 realValue: appSettings.request_retry_jitter
                                 onRealValueModified: (newValue) => appSettings.request_retry_jitter = newValue
                             }
-                            // Empty spaces for layout balance where the right side has no items
-                            Item {
-                                Layout.fillWidth: false
-                            }
-                            Item {
-                                Layout.columnSpan: 3
-                                Layout.fillHeight: true
-                            }
                         }
                     }
-
-                    // ==========================================
-                    // TAB 3: SYSTEM SETTINGS
-                    // ==========================================
-                    SmoothScrollView {
-                        clip: true
-                        id: "scrollviewSettings"
-
-                        GridLayout {
-                            columnSpacing: 15
-                            columns: 2
-                            width: scrollviewSettings.availableWidth
-                            Layout.fillWidth: true
-                            rowSpacing: 15
-
-                            HelpButton {
-                                Layout.fillWidth: false
-                                helpText: AppStrings.updateChecks
-                            }
+                }
+                SettingsScroll {
+                    SettingsGroup {
+                        heading: qsTr("Updates")
+                        Preference {
+                            helpText: AppStrings.updateChecks
                             CheckBox {
                                 objectName: "updateChecksCheckBox"
                                 Accessible.name: qsTr("Check for updates at startup")
@@ -869,23 +813,24 @@ Pane {
                                 checked: appSettings.update_checks
                                 onToggled: appSettings.update_checks = checked
                             }
-                            UpdateChannelSelector { Layout.columnSpan: 2 }
-                            AppButton {
-                                text: qsTr("Check for app updates")
-                                Layout.columnSpan: 2
-                                Layout.fillWidth: true
-                                onClicked: backend.check_for_updates()
-                            }
-                            CheckBox {
-                                Layout.columnSpan: 2
-                                Layout.fillWidth: true
-                                text: qsTr("Show a dialog when an update is available")
-                                checked: appSettings.update_prompts
-                                onToggled: appSettings.update_prompts = checked
-                            }
-                            HelpButton {
-                                helpText: AppStrings.systemNotificationsHelp
-                            }
+                        }
+                        CheckBox {
+                            Layout.fillWidth: true
+                            text: qsTr("Show a dialog when an update is available")
+                            checked: appSettings.update_prompts
+                            onToggled: appSettings.update_prompts = checked
+                        }
+                        UpdateChannelSelector {}
+                        AppButton {
+                            text: qsTr("Check for app updates")
+                            Layout.fillWidth: true
+                            onClicked: backend.check_for_updates()
+                        }
+                    }
+                    SettingsGroup {
+                        heading: qsTr("Notifications")
+                        Preference {
+                            helpText: AppStrings.systemNotificationsHelp
                             CheckBox {
                                 Layout.fillWidth: true
                                 text: qsTr("System notifications when the app is inactive")
@@ -893,18 +838,16 @@ Pane {
                                 checked: appSettings.system_notifications
                                 onToggled: appSettings.system_notifications = checked
                             }
-                            Label {
-                                Layout.fillWidth: true
-                                Layout.columnSpan: 2
-                                visible: text !== ""
-                                text: typeof systemNotifier !== "undefined" ? systemNotifier.status : ""
-                                textFormat: Text.PlainText
-                                wrapMode: Text.Wrap
-                            }
-                            HelpButton {
-                                Layout.fillWidth: false
-                                helpText: AppStrings.supressErrors
-                            }
+                        }
+                        Label {
+                            Layout.fillWidth: true
+                            visible: text !== ""
+                            text: typeof systemNotifier !== "undefined" ? systemNotifier.status : ""
+                            textFormat: Text.PlainText
+                            wrapMode: Text.Wrap
+                        }
+                        Preference {
+                            helpText: AppStrings.supressErrors
                             CheckBox {
                                 objectName: "supressErrorsCheckBox"
                                 Accessible.name: qsTr("Reduce repeated error announcements")
@@ -914,24 +857,92 @@ Pane {
                                 checked: appSettings.supress_errors
                                 onToggled: appSettings.supress_errors = checked
                             }
-                            HelpButton {
-                                Layout.fillWidth: false
-                                helpText: backend.errorReportDisclosure
+                        }
+                    }
+                    SettingsGroup {
+                        heading: qsTr("Maintenance")
+                        AppButton {
+                            text: qsTr("Clear temporary files")
+                            onClicked: backend.clear_temporary_files()
+                        }
+                        AppButton {
+                            objectName: "resetSettingsButton"
+                            Accessible.name: qsTr("Reset Porn Fetch to default settings")
+                            Accessible.description: qsTr("Restores all application settings to their default values")
+                            text: qsTr("Reset settings")
+                            onClicked: backend.reset_pornfetch()
+                        }
+                        AppButton {
+                            visible: backend.maintenance_available
+                            objectName: "manageInstallationButton"
+                            text: qsTr("Add or remove components")
+                            onClicked: backend.open_maintenance("components")
+                        }
+                        AppButton {
+                            visible: backend.maintenance_available
+                            objectName: "uninstallButton"
+                            text: qsTr("Uninstall Porn Fetch")
+                            onClicked: backend.open_maintenance("uninstall")
+                        }
+                    }
+                    SettingsGroup {
+                        heading: qsTr("Diagnostics")
+                        Preference {
+                            helpText: AppStrings.debugModeHelp
+                            CheckBox {
+                                objectName: "debugModeCheckBox"
+                                Accessible.name: qsTr("Enable Debug Mode")
+                                Accessible.description: AppStrings.debugModeHelp
+                                text: qsTr("Enable Debug Mode (Not recommended)")
+                                Layout.fillWidth: true
+                                checked: appSettings.debug_mode
+                                onToggled: appSettings.debug_mode = checked
                             }
+                        }
+                        Preference {
+                            label: qsTr("Log level")
+                            helpText: AppStrings.logLevel
+                            AppComboBox {
+                                objectName: "logLevelComboBox"
+                                Accessible.name: qsTr("Log Level")
+                                Accessible.description: AppStrings.logLevel
+                                Layout.fillWidth: true
+                                model: ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
+                                currentIndex: appSettings.log_level
+                                onActivated: appSettings.log_level = currentIndex
+                            }
+                        }
+                    }
+                }
+                SettingsScroll {
+                    SettingsGroup {
+                        heading: qsTr("Privacy")
+                        Preference {
+                            helpText: AppStrings.anonymousModeHelp
+                            CheckBox {
+                                objectName: "anonymousModeCheckBox"
+                                Accessible.name: qsTr("Anonymous Mode")
+                                Accessible.description: AppStrings.anonymousModeHelp
+                                text: qsTr("Anonymous Mode")
+                                Layout.fillWidth: true
+                                checked: appSettings.anonymous_mode
+                                onToggled: appSettings.anonymous_mode = checked
+                            }
+                        }
+                        Preference {
+                            helpText: backend.errorReportDisclosure
                             CheckBox {
                                 objectName: "enableLoggingCheckBox"
                                 Accessible.name: qsTr("Share private errors and sampled lookup times")
                                 Accessible.description: backend.errorReportDisclosure
-                                // Use \n for multi-line text
                                 text: qsTr("Share private errors and sampled lookup times")
                                 Layout.fillWidth: true
                                 checked: appSettings.enable_logging
                                 onToggled: appSettings.enable_logging  = checked
                             }
-                            HelpButton {
-                                Layout.fillWidth: false
-                                helpText: backend.errorReportDisclosure
-                            }
+                        }
+                        Preference {
+                            helpText: backend.errorReportDisclosure
                             CheckBox {
                                 objectName: "reportTracebacksCheckBox"
                                 Accessible.name: qsTr("Include full Python tracebacks and video URLs")
@@ -942,52 +953,173 @@ Pane {
                                 checked: appSettings.error_reporting_full_traceback
                                 onToggled: appSettings.error_reporting_full_traceback = checked
                             }
-                            HelpButton {
-                                Layout.fillWidth: false
-                                helpText: AppStrings.trustEnvironmentHelp
+                        }
+                    }
+                    SettingsGroup {
+                        heading: qsTr("Connection protection")
+                        Preference {
+                            helpText: AppStrings.encryptedCHHelp
+                            CheckBox {
+                                objectName: "encryptedCHCheckBox"
+                                Accessible.name: qsTr("Encrypted Client Hello")
+                                Accessible.description: AppStrings.encryptedCHHelp
+                                text: qsTr("Encrypted Client Hello")
+                                Layout.fillWidth: true
+                                checked: appSettings.encrypted_ch
+                                onToggled: appSettings.encrypted_ch = checked
                             }
+                        }
+                        Preference {
+                            helpText: AppStrings.dnsOverHTTPSHelp
+                            CheckBox {
+                                objectName: "dnsOverHTTPSCheckBox"
+                                Accessible.name: qsTr("DNS over HTTPS")
+                                Accessible.description: AppStrings.dnsOverHTTPSHelp
+                                text: qsTr("DNS over HTTPS")
+                                Layout.fillWidth: true
+                                checked: appSettings.dns_over_https
+                                onToggled: appSettings.dns_over_https = checked
+                            }
+                        }
+                        Preference {
+                            label: qsTr("Primary DNS server")
+                            helpText: AppStrings.dnsPrimaryHelp
+                            AppTextField {
+                                id: "dnsPrimaryInput"
+                                objectName: "dnsPrimaryInput"
+                                Accessible.name: qsTr("Primary DNS over HTTPS Server")
+                                Accessible.description: AppStrings.dnsPrimaryHelp
+                                placeholderText: qsTr("Enter Primary DNS (Must support DNS over HTTPS)")
+                                Layout.fillWidth: true
+                                text: appSettings.dns_server
+                                validator: RegularExpressionValidator {
+                                    regularExpression: /^(https?:\/\/\S+|(\d{1,3}\.){3}\d{1,3}(:\d+)?|[a-zA-Z0-9.\-_]+|\[[0-9a-fA-F:]+\](:\d+)?)$/
+                                }
+                                color: acceptableInput ? (window.materialStyle ? Material.foreground : palette.text) : "#ef4444"
+                                onEditingFinished: {
+                                    if (acceptableInput)
+                                        appSettings.dns_server = text
+                                    else
+                                        text = appSettings.dns_server
+                                }
+                            }
+                        }
+                        Preference {
+                            label: qsTr("Fallback DNS server")
+                            helpText: AppStrings.fallbackDNSHelp
+                            AppTextField {
+                                id: "dnsFallbackInput"
+                                objectName: "dnsFallbackInput"
+                                Accessible.name: qsTr("Fallback DNS over HTTPS Server")
+                                Accessible.description: AppStrings.fallbackDNSHelp
+                                placeholderText: qsTr("Enter Fallback DNS (Must support DNS over HTTPS)")
+                                Layout.fillWidth: true
+                                text: appSettings.fallback_dns
+                                validator: RegularExpressionValidator {
+                                    regularExpression: /^(https?:\/\/\S+|(\d{1,3}\.){3}\d{1,3}(:\d+)?|[a-zA-Z0-9.\-_]+|\[[0-9a-fA-F:]+\](:\d+)?)$/
+                                }
+                                color: acceptableInput ? (window.materialStyle ? Material.foreground : palette.text) : "#ef4444"
+                                onEditingFinished: {
+                                    if (acceptableInput)
+                                        appSettings.fallback_dns = text
+                                    else
+                                        text = appSettings.fallback_dns
+                                }
+                            }
+                        }
+                        Preference {
+                            helpText: AppStrings.sniObfuscationHelp
+                            CheckBox {
+                                objectName: "sniObfuscationCheckBox"
+                                Accessible.name: qsTr("SNI Obfuscation")
+                                Accessible.description: AppStrings.sniObfuscationHelp
+                                text: qsTr("SNI Obfuscation (restart required)")
+                                Layout.fillWidth: true
+                                checked: appSettings.sni_obfuscation
+                                onToggled: appSettings.sni_obfuscation = checked
+                            }
+                        }
+                        GridLayout {
+                            Layout.fillWidth: true
+                            columns: 1
+                            columnSpacing: 15
+                            rowSpacing: 15
+
+                            ButtonGroup {
+                                id: sniModeGroup
+                            }
+
+                            RadioButton {
+                                objectName: "sniLiteRadio"
+                                Accessible.name: qsTr("Lite SNI Obfuscation")
+                                text: qsTr("Lite SNI Obfuscation")
+                                Layout.fillWidth: false
+                                enabled: appSettings.sni_obfuscation
+                                ButtonGroup.group: sniModeGroup
+                                checked: appSettings.sni_obfuscation_lite
+                                onClicked: appSettings.set_sni_obfuscation_mode("lite")
+                            }
+                            RadioButton {
+                                objectName: "sniStrictRadio"
+                                Accessible.name: qsTr("Strict SNI Obfuscation")
+                                text: qsTr("Strict SNI Obfuscation (Requires Admin / root rights)")
+                                Layout.fillWidth: false
+                                visible: !window.androidLayoutMode
+                                enabled: appSettings.sni_obfuscation
+                                ButtonGroup.group: sniModeGroup
+                                checked: appSettings.sni_obfuscation_strict
+                                onClicked: appSettings.set_sni_obfuscation_mode("strict")
+                            }
+                            AppComboBox {
+                                id: strictProfileCombo
+                                objectName: "strictProfileCombo"
+                                Accessible.name: qsTr("Strict SNI Obfuscation Profile")
+                                Layout.fillWidth: true
+                                visible: !window.androidLayoutMode && appSettings.sni_obfuscation && appSettings.sni_obfuscation_strict
+                                enabled: appSettings.sni_obfuscation && appSettings.sni_obfuscation_strict
+                                model: ["Strict Fragmentation", "Strict Reverse", "Strict Desync"]
+                                currentIndex: Math.max(0, model.indexOf(appSettings.sni_obfuscation_strict_profile))
+                                onActivated: {
+                                    appSettings.sni_obfuscation_strict_profile = currentText
+                                }
+                            }
+                        }
+                    }
+                    SettingsGroup {
+                        heading: qsTr("Routing")
+                        TorRouting {
+                            Layout.fillWidth: true
+                        }
+                        Preference {
+                            helpText: AppStrings.proxySetupHelp
+                            AppButton {
+                                Accessible.name: qsTr("Proxy Configuration")
+                                Accessible.description: AppStrings.proxySetupHelp
+                                Layout.fillWidth: true
+                                text: appSettings.proxy.length > 0
+                                      ? qsTr("Configure or test proxy…")
+                                      : qsTr("Set up proxy…")
+                                onClicked: proxyWindow.openWithProxy(appSettings.proxy)
+                            }
+                        }
+                        Preference {
+                            helpText: AppStrings.trustEnvironmentHelp
                             CheckBox {
                                 objectName: "trustEnvironmentCheckBox"
                                 Accessible.name: qsTr("Trust Environment")
                                 Accessible.description: AppStrings.trustEnvironmentHelp
-                                // Use \n for multi-line text
                                 text: qsTr("Trust Environment (Advanced)")
                                 Layout.fillWidth: true
                                 checked: appSettings.trust_environment
                                 onToggled: appSettings.trust_environment  = checked
                             }
-                            HelpButton {
-                                Layout.fillWidth: false
-                                helpText: AppStrings.debugModeHelp
-                            }
-                            CheckBox {
-                                objectName: "debugModeCheckBox"
-                                Accessible.name: qsTr("Enable Debug Mode")
-                                Accessible.description: AppStrings.debugModeHelp
-                                text: qsTr("Enable Debug Mode (Not recommended)")
-                                Layout.fillWidth: true
-                                checked: appSettings.debug_mode
-                                onToggled: appSettings.debug_mode = checked
-                            }
-
-                            HelpButton {
-                                Layout.fillWidth: false
-                                helpText: AppStrings.logLevel
-                            }
-                            AppComboBox {
-                                objectName: "logLevelComboBox"
-                                Accessible.name: qsTr("Log Level")
-                                Accessible.description: AppStrings.logLevel
-                                Layout.fillWidth: true
-                                model: ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
-                                currentIndex: appSettings.log_level
-                                onActivated: appSettings.log_level = currentIndex
-                            }
-                                
-                            HelpButton {
-                                Layout.fillWidth: false
-                                helpText: AppStrings.httpVersionHelp
-                            }
+                        }
+                    }
+                    SettingsGroup {
+                        heading: qsTr("Advanced connection settings")
+                        Preference {
+                            label: qsTr("HTTP version")
+                            helpText: AppStrings.httpVersionHelp
                             AppTextField {
                                 id: "httpVersion"
                                 objectName: "httpVersionInput"
@@ -1007,10 +1139,10 @@ Pane {
                                         text = appSettings.http_version
                                 }
                             }
-                            HelpButton {
-                                Layout.fillWidth: false
-                                helpText: AppStrings.impersonationHelp
-                            }
+                        }
+                        Preference {
+                            label: qsTr("Browser impersonation target")
+                            helpText: AppStrings.impersonationHelp
                             AppTextField {
                                 id: "impersonation"
                                 objectName: "impersonationInput"
@@ -1030,10 +1162,10 @@ Pane {
                                         text = appSettings.impersonation
                                 }
                             }
-                            HelpButton {
-                                Layout.fillWidth: false
-                                helpText: AppStrings.customJA3Help
-                            }
+                        }
+                        Preference {
+                            label: qsTr("Custom JA3 string")
+                            helpText: AppStrings.customJA3Help
                             AppTextField {
                                 id: "customJA3"
                                 objectName: "customJA3Input"
@@ -1053,10 +1185,10 @@ Pane {
                                         text = appSettings.custom_ja3
                                 }
                             }
-                            HelpButton {
-                                Layout.fillWidth: false
-                                helpText: AppStrings.interfaceHelp
-                            }
+                        }
+                        Preference {
+                            label: qsTr("Network interface or IP")
+                            helpText: AppStrings.interfaceHelp
                             AppTextField {
                                 id: "interface"
                                 objectName: "interfaceInput"
@@ -1078,251 +1210,13 @@ Pane {
                             }
                         }
                     }
-
-                    // ===============
-                    // TAB 4: Privacy Settings
-                    // ===============
-
-                    SmoothScrollView {
-                        clip: true
-                        id: "scrollviewPrivacy"
-
-                        GridLayout {
-                            columnSpacing: 15
-                            columns: 2
-                            width: scrollviewPrivacy.availableWidth
-                            Layout.fillWidth: true
-                            rowSpacing: 15
-
-                            HelpButton {
-                                Layout.fillWidth: false
-                                Layout.alignment: Qt.AlignTop
-                                helpText: AppStrings.anonymousModeHelp
-                            }
-                            CheckBox {
-                                objectName: "anonymousModeCheckBox"
-                                Accessible.name: qsTr("Anonymous Mode")
-                                Accessible.description: AppStrings.anonymousModeHelp
-                                text: qsTr("Anonymous Mode")
-                                Layout.fillWidth: true
-                                checked: appSettings.anonymous_mode
-                                onToggled: appSettings.anonymous_mode = checked
-                            }
-                            HelpButton {
-                                Layout.fillWidth: false
-                                Layout.alignment: Qt.AlignTop
-                                helpText: AppStrings.encryptedCHHelp
-                            }
-                            CheckBox {
-                                objectName: "encryptedCHCheckBox"
-                                Accessible.name: qsTr("Encrypted Client Hello")
-                                Accessible.description: AppStrings.encryptedCHHelp
-                                text: qsTr("Encrypted Client Hello")
-                                Layout.fillWidth: true
-                                checked: appSettings.encrypted_ch
-                                onToggled: appSettings.encrypted_ch = checked
-                            }
-                            HelpButton {
-                                Layout.fillWidth: false
-                                Layout.alignment: Qt.AlignTop
-                                helpText: AppStrings.dnsOverHTTPSHelp
-                            }
-                            CheckBox {
-                                objectName: "dnsOverHTTPSCheckBox"
-                                Accessible.name: qsTr("DNS over HTTPS")
-                                Accessible.description: AppStrings.dnsOverHTTPSHelp
-                                text: qsTr("DNS over HTTPS")
-                                Layout.fillWidth: true
-                                checked: appSettings.dns_over_https
-                                onToggled: appSettings.dns_over_https = checked
-                            }
-
-                            TorRouting {
-                                Layout.columnSpan: 2
-                                Layout.fillWidth: true
-                            }
-
-                            HelpButton {
-                                Layout.fillWidth: false
-                                Layout.alignment: Qt.AlignTop
-                                helpText: AppStrings.dnsPrimaryHelp
-                            }
-                            AppTextField {
-                                id: "dnsPrimaryInput"
-                                objectName: "dnsPrimaryInput"
-                                Accessible.name: qsTr("Primary DNS over HTTPS Server")
-                                Accessible.description: AppStrings.dnsPrimaryHelp
-                                placeholderText: qsTr("Enter Primary DNS (Must support DNS over HTTPS)")
-                                Layout.fillWidth: true
-                                text: appSettings.dns_server
-                                validator: RegularExpressionValidator {
-                                    regularExpression: /^(https?:\/\/\S+|(\d{1,3}\.){3}\d{1,3}(:\d+)?|[a-zA-Z0-9.\-_]+|\[[0-9a-fA-F:]+\](:\d+)?)$/
-                                }
-                                color: acceptableInput ? (window.materialStyle ? Material.foreground : palette.text) : "#ef4444"
-                                onEditingFinished: {
-                                    if (acceptableInput)
-                                        appSettings.dns_server = text
-                                    else
-                                        text = appSettings.dns_server
-                                }
-                            }
-                            HelpButton {
-                                Layout.fillWidth: false
-                                Layout.alignment: Qt.AlignTop
-                                helpText: AppStrings.fallbackDNSHelp
-                            }
-                            AppTextField {
-                                id: "dnsFallbackInput"
-                                objectName: "dnsFallbackInput"
-                                Accessible.name: qsTr("Fallback DNS over HTTPS Server")
-                                Accessible.description: AppStrings.fallbackDNSHelp
-                                placeholderText: qsTr("Enter Fallback DNS (Must support DNS over HTTPS)")
-                                Layout.fillWidth: true
-                                text: appSettings.fallback_dns
-                                validator: RegularExpressionValidator {
-                                    regularExpression: /^(https?:\/\/\S+|(\d{1,3}\.){3}\d{1,3}(:\d+)?|[a-zA-Z0-9.\-_]+|\[[0-9a-fA-F:]+\](:\d+)?)$/
-                                }
-                                color: acceptableInput ? (window.materialStyle ? Material.foreground : palette.text) : "#ef4444"
-                                onEditingFinished: {
-                                    if (acceptableInput)
-                                        appSettings.fallback_dns = text
-                                    else
-                                        text = appSettings.fallback_dns
-                                }
-                            }
-                            HelpButton {
-                                Layout.fillWidth: false
-                                Layout.alignment: Qt.AlignTop
-                                helpText: AppStrings.sniObfuscationHelp
-                            }
-                            CheckBox {
-                                    objectName: "sniObfuscationCheckBox"
-                                    Accessible.name: qsTr("SNI Obfuscation")
-                                    Accessible.description: AppStrings.sniObfuscationHelp
-                                    text: qsTr("SNI Obfuscation (restart required)")
-                                    Layout.fillWidth: true
-                                    checked: appSettings.sni_obfuscation
-                                    onToggled: appSettings.sni_obfuscation = checked
-                                }
-
-                            GridLayout {
-                                Layout.columnSpan: 2
-                                Layout.fillWidth: true
-                                columns: window.compact ? 1 : 2
-                                columnSpacing: 15
-                                rowSpacing: 15
-
-                                ButtonGroup {
-                                    id: sniModeGroup
-                                }
-
-                                RadioButton {
-                                    objectName: "sniLiteRadio"
-                                    Accessible.name: qsTr("Lite SNI Obfuscation")
-                                    text: qsTr("Lite SNI Obfuscation")
-                                    Layout.fillWidth: false
-                                    enabled: appSettings.sni_obfuscation
-                                    ButtonGroup.group: sniModeGroup
-                                    checked: appSettings.sni_obfuscation_lite
-                                    onClicked: appSettings.set_sni_obfuscation_mode("lite")
-                                }
-                                RadioButton {
-                                    objectName: "sniStrictRadio"
-                                    Accessible.name: qsTr("Strict SNI Obfuscation")
-                                    text: qsTr("Strict SNI Obfuscation (Requires Admin / root rights)")
-                                    Layout.fillWidth: false
-                                    visible: !window.androidLayoutMode
-                                    enabled: appSettings.sni_obfuscation
-                                    ButtonGroup.group: sniModeGroup
-                                    checked: appSettings.sni_obfuscation_strict
-                                    onClicked: appSettings.set_sni_obfuscation_mode("strict")
-                                }
-                                AppComboBox {
-                                    id: strictProfileCombo
-                                    objectName: "strictProfileCombo"
-                                    Accessible.name: qsTr("Strict SNI Obfuscation Profile")
-                                    Layout.fillWidth: true
-                                    visible: !window.androidLayoutMode && appSettings.sni_obfuscation && appSettings.sni_obfuscation_strict
-                                    enabled: appSettings.sni_obfuscation && appSettings.sni_obfuscation_strict
-                                    model: ["Strict Fragmentation", "Strict Reverse", "Strict Desync"]
-                                    currentIndex: Math.max(0, model.indexOf(appSettings.sni_obfuscation_strict_profile))
-                                    onActivated: {
-                                        appSettings.sni_obfuscation_strict_profile = currentText
-                                    }
-                                }
-                            }
-                            HelpButton {
-                                Layout.fillWidth: false
-                                Layout.alignment: Qt.AlignTop
-                                helpText: AppStrings.proxySetupHelp
-                            }
-                            AppButton {
-                                Accessible.name: qsTr("Proxy Configuration")
-                                Accessible.description: AppStrings.proxySetupHelp
-                                Layout.fillWidth: true
-                                text: appSettings.proxy.length > 0
-                                      ? qsTr("Configure or test proxy…")
-                                      : qsTr("Set up proxy…")
-                                onClicked: proxyWindow.openWithProxy(appSettings.proxy)
-                            }
-
-
-                        }
-                    }
-                    // ==========================================
-                    // TAB 4: UI SETTINGS
-                    // ==========================================
-                    SmoothScrollView {
-                        id: "scrollviewUI"
-                        clip: true
-
-                        GridLayout {
-                            width: scrollviewUI.availableWidth
-                            columnSpacing: 15
-                            columns: window.compact ? 1 : 3
-                            rowSpacing: 15
-                            Layout.fillWidth: true
-
-                            HelpButton {
-                                Layout.fillWidth: false
-                                helpText: AppStrings.guiLanguageHelp
-                            }
-                            GuiLanguageSelector {
-                                Layout.columnSpan: window.compact ? 1 : 2
-                                Layout.fillWidth: true
-                            }
-                            HelpButton {
-                                Layout.fillWidth: false
-                                helpText: AppStrings.fontSizeHelp
-                            }
-                            Label {
-                                text: qsTr("Font Size:")
-                            }
-                            AppSpinBox {
-                                objectName: "fontSizeSpinBox"
-                                Accessible.name: qsTr("Font Size")
-                                Accessible.description: AppStrings.fontSizeHelp
-                                Layout.fillWidth: true
-                                from: 5
-                                to: 72
-                                value: appSettings.font_size
-                                onValueModified: appSettings.font_size = value
-                            }
-                            HelpButton { Layout.fillWidth: false; helpText: AppStrings.appStyleHelp }
-                            Label { text: qsTr("Application Style (Requires Restart):") }
-                            AppComboBox {
-                                objectName: "coreStyleComboBox"
-                                Accessible.name: qsTr("Application Style")
-                                Accessible.description: AppStrings.appStyleHelp
-                                Layout.fillWidth: true
-                                model: ["Material", "Fusion", "Universal", "Windows"]
-                                currentIndex: Math.max(0, find(appSettings.core_style))
-                                onActivated: appSettings.core_style = currentText
-                            }
-
-                            // 2. Dark/Light Mode
-                            HelpButton { Layout.fillWidth: false; helpText: AppStrings.darkModeHelp }
-                            Label { text: qsTr("Dark Mode:") }
+                }
+                SettingsScroll {
+                    SettingsGroup {
+                        heading: qsTr("Theme")
+                        Preference {
+                            label: qsTr("Dark mode")
+                            helpText: AppStrings.darkModeHelp
                             Switch {
                                 objectName: "darkModeSwitch"
                                 Accessible.name: qsTr("Dark Mode")
@@ -1331,45 +1225,13 @@ Pane {
                                 checked: appSettings.dark_mode
                                 onToggled: appSettings.dark_mode = checked
                             }
-
-                            LightThemeBrightness {
-                                Layout.columnSpan: window.compact ? 1 : 3
-                                Layout.fillWidth: true
-                            }
-                            Label {
-                                Layout.columnSpan: window.compact ? 1 : 3
-                                text: qsTr("Theme accessibility")
-                            }
-                            CheckBox {
-                                Layout.columnSpan: window.compact ? 1 : 3
-                                text: qsTr("High contrast")
-                                checked: appSettings.high_contrast
-                                onToggled: appSettings.high_contrast = checked
-                            }
-                            CheckBox {
-                                Layout.columnSpan: window.compact ? 1 : 3
-                                text: qsTr("Reduce motion")
-                                checked: appSettings.reduced_motion
-                                onToggled: appSettings.reduced_motion = checked
-                            }
-
-                            HelpButton {
-                                Layout.fillWidth: false
-                                helpText: qsTr("Show a glowing border while the app is busy.")
-                            }
-                            Label { text: qsTr("Activity glow") }
-                            Switch {
-                                objectName: "activityGlowSwitch"
-                                Accessible.name: qsTr("Activity glow")
-                                Accessible.description: qsTr("Show a glowing border while the app is busy.")
-                                Layout.alignment: Qt.AlignLeft
-                                checked: appSettings.activity_glow_enabled
-                                onToggled: appSettings.activity_glow_enabled = checked
-                            }
-
-                            // 3. Accent Color
-                            HelpButton { Layout.fillWidth: false; helpText: AppStrings.accentColorHelp }
-                            Label { text: qsTr("Accent Color:") }
+                        }
+                        LightThemeBrightness {
+                            Layout.fillWidth: true
+                        }
+                        Preference {
+                            label: qsTr("Accent color")
+                            helpText: AppStrings.accentColorHelp
                             AppComboBox {
                                 objectName: "accentColorComboBox"
                                 Accessible.name: qsTr("Application Accent Color")
@@ -1387,111 +1249,92 @@ Pane {
                                 currentIndex: Math.max(0, indexOfValue(appSettings.accent_color))
                                 onActivated: appSettings.accent_color = currentValue
                             }
-
+                        }
+                        Preference {
+                            label: qsTr("Activity glow")
+                            helpText: qsTr("Show a glowing border while the app is busy.")
+                            Switch {
+                                objectName: "activityGlowSwitch"
+                                Accessible.name: qsTr("Activity glow")
+                                Accessible.description: qsTr("Show a glowing border while the app is busy.")
+                                Layout.alignment: Qt.AlignLeft
+                                checked: appSettings.activity_glow_enabled
+                                onToggled: appSettings.activity_glow_enabled = checked
+                            }
+                        }
+                        Preference {
+                            label: qsTr("Application style (restart required)")
+                            helpText: AppStrings.appStyleHelp
+                            AppComboBox {
+                                objectName: "coreStyleComboBox"
+                                Accessible.name: qsTr("Application Style")
+                                Accessible.description: AppStrings.appStyleHelp
+                                Layout.fillWidth: true
+                                model: ["Material", "Fusion", "Universal", "Windows"]
+                                currentIndex: Math.max(0, find(appSettings.core_style))
+                                onActivated: appSettings.core_style = currentText
+                            }
+                        }
+                    }
+                    SettingsGroup {
+                        heading: qsTr("Accessibility")
+                        Preference {
+                            label: qsTr("Text size")
+                            helpText: AppStrings.fontSizeHelp
+                            AppSpinBox {
+                                Layout.maximumWidth: 200
+                                objectName: "fontSizeSpinBox"
+                                Accessible.name: qsTr("Font Size")
+                                Accessible.description: AppStrings.fontSizeHelp
+                                Layout.fillWidth: true
+                                from: 5
+                                to: 72
+                                value: appSettings.font_size
+                                onValueModified: appSettings.font_size = value
+                            }
+                        }
+                        CheckBox {
+                            text: qsTr("High contrast")
+                            checked: appSettings.high_contrast
+                            onToggled: appSettings.high_contrast = checked
+                        }
+                        CheckBox {
+                            text: qsTr("Reduce motion")
+                            checked: appSettings.reduced_motion
+                            onToggled: appSettings.reduced_motion = checked
+                        }
+                    }
+                    SettingsGroup {
+                        heading: qsTr("Language")
+                        Preference {
+                            helpText: AppStrings.guiLanguageHelp
+                            GuiLanguageSelector {
+                                Layout.fillWidth: true
+                            }
                         }
                     }
                 }
-            }
-        }
-
-        // ---------------------------------------------------------
-        // HORIZONTAL SEPARATOR LINE
-        // ---------------------------------------------------------
-        // A simple Rectangle acts as a line to visually separate content from bottom buttons
-        Rectangle {
-            visible: !window.compact
-            Layout.fillWidth: true
-            height: 1
-        }
-
-        // ---------------------------------------------------------
-        // BOTTOM GLOBAL ACTION BUTTONS
-        // ---------------------------------------------------------
-        // A ColumnLayout containing 3 RowLayouts to perfectly align the buttons in a grid structure
-        ColumnLayout {
-            visible: !window.compact
-            Layout.fillWidth: true
-            spacing: 10 // Space between rows of buttons
-
-            // Row 1
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 10
-
-                AppButton {
-                    Accessible.name: qsTr("Get lifetime Premium")
-                    Layout.fillWidth: true
-                    // Material styling overrides for specific buttons to make them stand out
-                    Material.background: "#6366f1" // Premium Indigo color
-                    Material.foreground: "white"   // White text
-                    font.bold: true // Make text bold
-                    text: qsTr("Get lifetime Premium")
-
-                    onClicked: {
-                        Qt.openUrlExternally("https://pornfetch.to/")
-                    }
-
-                }
-                AppButton {
-                    Accessible.name: qsTr("Import License File")
-                    Layout.fillWidth: true
-                    text: qsTr("Import License File")
-                    // No custom colors here, defaults to normal Material dark button
-                    onClicked: {
-                        var component = Qt.createComponent("LicenseWindow.qml")
-                        if (component.status == Component.Ready) {
-                            var win = component.createObject(this)
-                            win.show()
-                        } else {
-                            console.error("Error loading LicenseWindow:", component.errorString())
+                SettingsScroll {
+                    SettingsGroup {
+                        heading: bridge && bridge.isPremium ? qsTr("Premium active") : qsTr("Premium access")
+                        inset: 4
+                        rowSpacing: 0
+                        SettingsDestination {
+                            text: qsTr("Manage license")
+                            detail: qsTr("Import a license, refresh it or manage this device.")
+                            icon.source: "qrc:/images/graphics/lock.png"
+                            divider: true
+                            showArrow: true
+                            onClicked: licenseDialog.open()
                         }
-
+                        SettingsDestination {
+                            text: qsTr("Get lifetime Premium")
+                            detail: "pornfetch.to"
+                            icon.source: "qrc:/images/graphics/payments/check.svg"
+                            showArrow: true
+                            onClicked: Qt.openUrlExternally("https://pornfetch.to/")
+                        }
                     }
-
-                }
-            }
-
-            // Row 2
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 10
-
-                AppButton {
-                    objectName: "resetSettingsButton"
-                    Accessible.name: qsTr("Reset Porn Fetch to default settings")
-                    Accessible.description: qsTr("Restores all application settings to their default values")
-                    Layout.fillWidth: true
-                    Material.background: "#ef4444" // Danger Red color
-                    Material.foreground: "white"
-                    text: qsTr("Reset Porn Fetch to default settings")
-                    onClicked: {backend.reset_pornfetch()}
-                }
-                AppButton {
-                    Accessible.name: qsTr("Clear Temporary Files")
-                    Layout.fillWidth: true
-                    text: qsTr("Clear Temporary Files")
-                    onClicked: {backend.clear_temporary_files()}
-                }
-
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 10
-                visible: backend.maintenance_available
-                AppButton {
-                    objectName: "manageInstallationButton"
-                    Layout.fillWidth: true
-                    text: qsTr("Add or remove components")
-                    Accessible.name: text
-                    onClicked: backend.open_maintenance("components")
-                }
-                AppButton {
-                    objectName: "uninstallButton"
-                    Layout.fillWidth: true
-                    text: qsTr("Uninstall Porn Fetch")
-                    Accessible.name: text
-                    onClicked: backend.open_maintenance("uninstall")
                 }
             }
         }

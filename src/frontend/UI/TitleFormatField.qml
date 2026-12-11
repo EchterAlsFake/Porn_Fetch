@@ -1,11 +1,12 @@
 import QtQuick
-import QtQuick.Controls
+import QtQuick.Controls.Basic as Basic
 
-TextArea {
+Basic.TextArea {
     id: control
     implicitWidth: 240
     implicitHeight: Math.max(48, contentHeight + topPadding + bottomPadding)
     padding: 12
+    verticalAlignment: TextEdit.AlignVCenter
     textFormat: TextEdit.PlainText
     wrapMode: TextEdit.Wrap
     selectByMouse: true

@@ -80,12 +80,10 @@ ApplicationWindow {
         automaticFocus: window.keyboardNavigation
         suspended: window.onboardingActive && !tvWebLinkDialog.visible && !vehicleRestrictionDialog.visible
     }
-    property var pageHistory: []
     property int previousPage: 0
-    property bool restoringPage: false
     property bool navigationReady: false
     property var pageFocus: ({})
-    readonly property bool canGoBack: (pageIndex === 7 && creatorsPage.detailOpen) || settingsDetail || pageHistory.length > 0 || pageIndex !== 0
+    readonly property bool canGoBack: history.canGoBack
 
     onPageIndexChanged: {
         if (!navigationReady) return
@@ -95,8 +93,6 @@ ApplicationWindow {
                 break
             }
         }
-        if (!restoringPage)
-            pageHistory = pageHistory.concat([previousPage])
         previousPage = pageIndex
         Qt.callLater(restorePageFocus)
     }
@@ -134,21 +130,7 @@ ApplicationWindow {
     }
 
     function goBack() {
-        if (pageIndex === 7 && creatorsPage.goBack()) return
-        if (settingsDetail) {
-            settingsPage.goBack()
-            Qt.callLater(restorePageFocus)
-        } else if (pageHistory.length > 0) {
-            var history = pageHistory.slice()
-            var destination = history.pop()
-            pageHistory = history
-            restoringPage = true
-            pageIndex = destination
-            restoringPage = false
-        } else if (pageIndex !== 0) {
-            pageIndex = 0
-            pageHistory = []
-        }
+        if (history.step(-1)) Qt.callLater(restorePageFocus)
     }
 
     onClosing: function(event) {
@@ -176,10 +158,8 @@ ApplicationWindow {
         function onAnonymousModeChanged() {
             if (appSettings.anonymous_mode) {
                 // Back must not reopen pages hidden by anonymous mode.
-                window.restoringPage = true
                 if (window.pageIndex > 2) window.pageIndex = 0
-                window.restoringPage = false
-                window.pageHistory = window.pageHistory.filter(function(page) { return page < 3 })
+                history.keepPages(page => page < 3)
             }
         }
     }
@@ -441,7 +421,7 @@ ApplicationWindow {
                     currentIndex: window.pageIndex
 
                     AndroidDownloadsPage { onOpenManager: window.pageIndex = 6 }
-                    AndroidAccountPage {}
+                    AndroidAccountPage { id: accountsPage }
                     AndroidSettingsPage { id: settingsPage; objectName: "androidSettingsPage" }
                     AndroidInfoPage { visible: !appSettings.anonymous_mode }
                     SupportedWebsitesPage { showBackButton: !window.systemNavigation; onBackRequested: window.goBack() }
@@ -527,6 +507,21 @@ ApplicationWindow {
                     }
 
                 }
+            }
+        }
+        NavigationHistory {
+            id: history
+            location: ({
+                page: window.pageIndex,
+                section: window.pageIndex === 2 ? settingsPage.section : -1,
+                provider: window.pageIndex === 1 && accountsPage.narrow && accountsPage.showDetail ? accountsPage.selectedKey : "",
+                creator: window.pageIndex === 7 ? creatorsPage.selectedId : ""
+            })
+            onRestore: function(destination) {
+                window.pageIndex = destination.page
+                if (destination.page === 1 && accountsPage.narrow) accountsPage.restoreProvider(destination.provider)
+                if (destination.page === 2) settingsPage.section = destination.section
+                if (destination.page === 7) creatorsPage.restoreSource(destination.creator)
             }
         }
         Repeater {

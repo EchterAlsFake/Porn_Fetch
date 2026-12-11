@@ -189,6 +189,8 @@ def collect_library_metadata(provider: str, source, prepared) -> LibraryMetadata
     if url is None:
         raise ValueError("Metadata needs a public video page URL without credentials")
     kind, identity = source_identity(provider, url, source)
+    if provider == "redgifs" and getattr(type(source), "expected_type", None) == 2:
+        kind = "image"
     snapshot = LibraryMetadata(provider, kind, identity, url, prepared.title)
     snapshot.description = text(value(source, description))
     if snapshot.description == text(prepared.title):

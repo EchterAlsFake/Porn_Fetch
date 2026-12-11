@@ -6,6 +6,7 @@ each other.
 """
 # config.py
 import hashlib
+import json
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -68,6 +69,7 @@ class SettingsManager(QObject):
     networkLoggingChanged = Signal(bool)
     errorReportingDecisionChanged = Signal(bool)
     ukraineMessageSeenChanged = Signal()
+    accountNoticeSeenChanged = Signal()
     licenseOfferSeenChanged = Signal()
     setupChanged = Signal()
     errorReportingTracebackChanged = Signal(bool)
@@ -170,6 +172,24 @@ class SettingsManager(QObject):
             self._settings = self._custom_settings
         else:
             self._settings = QSettings(__org_name__, __app_name__)
+
+    @Slot(result="QVariantMap")
+    def video_selection(self):
+        from src.shared.video_selection import from_filters, TEXT_FIELDS, BOUNDS
+        stored = self._settings.value("VideoSelection/v1", "{}")
+        rows = json.loads(stored) if isinstance(stored, str) else stored
+        # Accept the backend wire shape as well as operator-aware editor rows.
+        wire_keys = set(TEXT_FIELDS.values()).union(*BOUNDS.values())
+        return from_filters(rows) if rows.keys() & wire_keys else rows
+
+    @Slot("QVariantMap", result="QVariantMap")
+    @Slot("QVariantMap", bool, result="QVariantMap")
+    def edit_video_selection(self, rows, commit=True):
+        from src.shared.video_selection import compile_selection
+        result = compile_selection(rows)
+        if commit and not result["errors"] and rows != self.video_selection():
+            self._settings.setValue("VideoSelection/v1", json.dumps(rows, ensure_ascii=False))
+        return result
 
     def sync(self):
         self._settings.sync()
@@ -749,6 +769,17 @@ class SettingsManager(QObject):
         self._settings.sync()
         self.setupChanged.emit()
         return True
+
+    @Property(bool, notify=accountNoticeSeenChanged)
+    def account_notice_seen(self) -> bool:
+        return self.get_bool("Accounts/notice_seen", False)
+
+    @Slot()
+    def dismiss_account_notice(self) -> None:
+        if not self.account_notice_seen:
+            self._settings.setValue("Accounts/notice_seen", True)
+            self._settings.sync()
+            self.accountNoticeSeenChanged.emit()
 
     @Property(bool, notify=licenseOfferSeenChanged)
     def license_offer_seen(self) -> bool:

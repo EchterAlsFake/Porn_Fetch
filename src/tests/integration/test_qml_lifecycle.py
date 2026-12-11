@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-from PySide6.QtCore import QSettings, QUrl
+from PySide6.QtCore import QSettings, QUrl, qVersion
 from PySide6.QtQml import QQmlApplicationEngine
 from shiboken6 import isValid
 
@@ -21,6 +21,40 @@ ROOT = Path(__file__).resolve().parents[3]
 
 
 class QmlLifecycleTests(unittest.TestCase):
+    @unittest.skipUnless(sys.platform == "linux" and os.environ.get("WAYLAND_DISPLAY")
+                         and qVersion() == "6.12.0", "requires a native Wayland session and Qt 6.12.0")
+    def test_wayland_fullscreen_during_startup_avoids_native_swipe_callback(self):
+        script = """
+import os
+import sys
+from PySide6.QtCore import QTimer
+sys.argv = ["main.py", "--smoke-test"]
+from src.backend import application
+assert application.app.platformName().startswith("wayland")
+assert "test_existing_entry" in os.environ["QT_WAYLAND_DISABLED_INTERFACES"].split(",")
+application.splash.splash_window.showFullScreen()
+application.app.processEvents()
+def opened(window, url):
+    if url.fileName() == "Main.qml":
+        window.showMaximized()
+        QTimer.singleShot(0, window.showFullScreen)
+application.engine.objectCreated.connect(opened)
+application.main()
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            env = dict(os.environ, QT_QPA_PLATFORM="wayland", WAYLAND_DEBUG="client",
+                       QT_WAYLAND_DISABLED_INTERFACES="test_existing_entry",
+                       XDG_CONFIG_HOME=directory + "/config", XDG_DATA_HOME=directory + "/data",
+                       XDG_CACHE_HOME=directory + "/cache", PORN_FETCH_LOG_DIR=directory + "/logs")
+            env.pop("PORN_FETCH_TEST_ENV", None)
+            run = subprocess.run([sys.executable, "-c", script], cwd=ROOT, env=env,
+                                 capture_output=True, text=True, timeout=30)
+        self.assertEqual(run.returncode, 0, run.stderr[-2000:])
+        self.assertIn("GUI smoke test passed", run.stdout)
+        self.assertIn(".set_maximized(", run.stderr)
+        self.assertGreaterEqual(run.stderr.count(".set_fullscreen("), 2)
+        self.assertNotRegex(run.stderr, r'\.bind\(\d+, "zwp_pointer_gestures_v1"')
+
     def test_retained_engine_destroys_windows_before_context_provider(self):
         with tempfile.TemporaryDirectory() as directory:
             engine = QQmlApplicationEngine()

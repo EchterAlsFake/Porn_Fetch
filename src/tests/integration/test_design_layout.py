@@ -27,6 +27,8 @@ ApplicationWindow {
     property string applicationLicenseText: "License"
     property string thirdPartyNoticesText: "Notices"
     property QtObject appSettings: QtObject {
+        function video_selection() { return ({}) }
+        function edit_video_selection(rows) { return {errors: {}, filters: {}} }
         signal anonymousModeChanged(bool anonymous)
         property int font_size: 12
         property bool high_contrast: false
@@ -41,7 +43,10 @@ ApplicationWindow {
         property bool loginInProgress: false
         property bool accountFetchInProgress: false
         property var accountProviders: sampleAccountProviders
-        property var accountLoginStatus: ({"PornHub": true})
+        property var accountStates: ({"pornhub": {phase: "connected", configured: true}})
+        property var accountSources: ({})
+        property string lastAccountProvider: ""
+        function select_account_provider(key) {}
         property var downloads: sampleModel
         function highlight_title_format(document, dark, highContrast) {}
     }
@@ -51,13 +56,13 @@ ApplicationWindow {
 
 
 class DesignLayoutTests(unittest.TestCase):
-    def load(self, page):
+    def load(self, page, providers=None):
         self.engine = QQmlApplicationEngine()
         self.model = QueueModel()
         self.engine.rootContext().setContextProperty("sampleModel", self.model)
         from src.backend.application import Backend
 
-        self.engine.rootContext().setContextProperty("sampleAccountProviders", Backend.accountProviders.fget(None))
+        self.engine.rootContext().setContextProperty("sampleAccountProviders", providers or Backend.accountProviders.fget(None))
         self.warnings = []
         self.engine.warnings.connect(lambda errors: self.warnings.extend(e.toString() for e in errors))
         self.engine.loadData(HARNESS.replace("PAGE", page).encode(), QUrl.fromLocalFile(str(UI / "DesignTest.qml")))
@@ -86,7 +91,7 @@ class DesignLayoutTests(unittest.TestCase):
             self.assertLessEqual(stop.mapToItem(self.page, QPointF(stop.width(), 0)).x(),
                                  progress.mapToItem(self.page, QPointF()).x())
             self.assertGreaterEqual(viewport.property("contentWidth"), viewport.width())
-        QMetaObject.invokeMethod(self.items("Advanced Configuration")[0], "clicked")
+        QMetaObject.invokeMethod(self.window.findChild(QQuickItem, "downloadAdvancedButton"), "clicked")
         QTest.qWait(50)
         QMetaObject.invokeMethod(self.items("Options")[0], "clicked")
         QTest.qWait(80)
@@ -95,23 +100,33 @@ class DesignLayoutTests(unittest.TestCase):
         self.assertTrue(any("$output_path" in item.property("text") for item in messages))
         self.assertEqual(self.warnings, [])
 
-    def test_account_collections_share_a_row_below_full_width_login(self):
-        self.load('AccountPage { objectName: "page"; anchors.fill: parent; backendController: backend }')
-        login = self.items("Login")[0]
-        buttons = [self.items(text)[0] for text in ("Get Watch History", "Get Recommended Videos",
-                                                   "Get Subscription Feed", "Get Favorite Videos")]
-        for width in (900, 1280):
-            self.window.resize(width, 800)
-            QTest.qWait(50)
-            positions = [button.mapToItem(self.page, QPointF()) for button in buttons]
-            self.assertLess(max(p.y() for p in positions) - min(p.y() for p in positions), 1)
-            self.assertGreater(login.width(), self.page.width() - 40)
-            for button, pos in zip(buttons, positions):
-                self.assertLessEqual(pos.x() + button.width(), self.page.width())
-            browser = self.items("Login with Browser Cookies")[0]
-            self.assertGreater(browser.mapToItem(self.page, QPointF()).y(), positions[0].y())
-        QMetaObject.invokeMethod(self.items("How to login")[0], "clicked")
+    def test_account_list_keeps_search_selection_and_narrow_back_navigation(self):
+        providers = [{"key": f"fixture-{n}", "name": f"Example provider {n:02}",
+                      "login": "password", "browserImport": "", "collections": []}
+                     for n in range(14)]
+        self.load('AccountPage { objectName: "page"; anchors.fill: parent; backendController: backend }', providers)
+        self.assertEqual(self.page.property("selectedKey"), "")
+        row = next(item for item in visual_items(self.page)
+                   if item.objectName() == "accountProvider-fixture-3" and item.isVisible())
+        row.forceActiveFocus()
+        from PySide6.QtCore import Qt
+        QTest.keyClick(self.window, Qt.Key_Space)
+        self.assertEqual(self.page.property("selectedKey"), "fixture-3")
+        search = self.window.findChild(QQuickItem, "accountSearch")
+        search.setProperty("text", "XYZ")
+        QTest.qWait(20)
+        self.assertTrue(any(item.isVisible() for item in self.items("No providers found.")))
+        self.assertTrue(any(item.isVisible() for item in self.items("Selected provider")))
+        self.assertEqual(sum(item.isVisible() and item.objectName().startswith("accountProvider-")
+                             for item in visual_items(self.page)), 1)
+        self.window.resize(360, 720)
         QTest.qWait(50)
+        self.assertFalse(search.isVisible())
+        QMetaObject.invokeMethod(self.items("Back to providers")[0], "clicked")
+        QTest.qWait(20)
+        self.assertTrue(search.isVisible())
+        self.assertEqual(search.property("text"), "XYZ")
+        self.assertEqual(self.page.property("selectedKey"), "fixture-3")
         self.assertEqual(self.warnings, [])
 
     def test_credit_cards_and_their_text_do_not_overlap_after_resizing(self):

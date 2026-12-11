@@ -46,6 +46,11 @@ class TranslationTests(unittest.TestCase):
         self.assertEqual(catalog_for_locale("de_AT"), "de_DE")
         self.assertEqual(catalog_for_locale("es_MX"), "es")
         self.assertEqual(catalog_for_locale("hi"), "hi_IN")
+        self.assertEqual(catalog_for_locale("fr_CA"), "fr")
+        self.assertEqual(catalog_for_locale("nl_BE"), "nl")
+        self.assertEqual(catalog_for_locale("pt-br"), "pt_BR")
+        self.assertEqual(catalog_for_locale("bn_BD"), "bn")
+        self.assertEqual(catalog_for_locale("zh-hans"), "zh_CN")
         self.assertEqual(catalog_for_locale("zh_Hans_SG"), "zh_CN")
         self.assertIsNone(catalog_for_locale("zh_TW"))
         self.assertIsNone(catalog_for_locale("zh_Hant_HK"))
@@ -63,6 +68,27 @@ Item {
     property string missing: qsTranslate("DownloadsPage", "Untranslated fixture")
 }''', QUrl.fromLocalFile(str(ui / 'TranslationFixture.qml')))
         return engine, translation
+
+    def test_new_release_languages_are_selectable_and_load_after_restart(self):
+        labels = {
+            "Français": ("fr", "Obtenir la vidéo"),
+            "Nederlands": ("nl", "Video ophalen"),
+            "Português (Brasil)": ("pt_BR", "Obter vídeo"),
+            "বাংলা": ("bn", "ভিডিও সংগ্রহ করুন"),
+        }
+        with patch.dict(os.environ, {"PORN_FETCH_PREVIEW_TRANSLATIONS": "0"}):
+            engine, translation = self._load_translated_gui()
+            options = {option["label"]: option["index"] for option in translation.languages}
+            for label, (locale, action) in labels.items():
+                with self.subTest(locale=locale):
+                    self.settings.language = options[label]
+                    self.assertEqual(self.store.value("UI/language_locale"), locale)
+                    restarted, translated = self._load_translated_gui()
+                    self.assertTrue(translated.catalog_loaded)
+                    root = restarted.rootObjects()[0]
+                    self.assertEqual(root.property("label"), action)
+                    picker = root.findChild(QObject, "guiLanguageComboBox")
+                    self.assertEqual(picker.property("currentText"), label)
 
     def test_language_change_is_applied_on_restart_with_english_fallback(self):
         language_path = ":/translations/de_DE.qm"

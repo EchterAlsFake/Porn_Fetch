@@ -307,6 +307,9 @@ async def download_video(
 
     require_public_media(video)
     target = Path(path)
+    from src.shared.download_options import is_redgifs_image, video_file_path
+    if is_redgifs_image(video):
+        target = video_file_path(target, video)
     state_directory = controller.state_directory if controller else None
     paused_store = controller.paused_store if controller else PausedStore()
     resuming = has_resume_state(target, state_directory=state_directory) or any(

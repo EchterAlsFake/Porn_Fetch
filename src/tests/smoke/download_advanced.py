@@ -21,14 +21,6 @@ from src.shared.media import VideoFilters, VideoObject
 from src.tests.smoke.download_lifecycle import lifecycle_fixtures, require, validate_media
 from src.tests.unit.test_download_options import TITLES
 
-FIELDS = {
-    "title_regex": ("downloadTitleRegex", "text", ""), "author_regex": ("downloadAuthorRegex", "text", ""),
-    "tags_regex": ("downloadTagsRegex", "text", ""), "duration_minimum": ("downloadMinimumDuration", "value", 0),
-    "duration_maximum": ("downloadMaximumDuration", "value", 0), "quality_minimum": ("downloadMinimumQuality", "currentIndex", 0),
-    "quality_maximum": ("downloadMaximumQuality", "currentIndex", 0), "published_after": ("downloadAfterDate", "text", ""),
-    "published_before": ("downloadBeforeDate", "text", ""), "start_index": ("downloadStartIndex", "value", 0),
-    "end_index": ("downloadEndIndex", "value", 0),
-}
 QUALITIES = ("Any", "144p", "240p", "360p", "480p", "720p", "1080p", "1440p", "4k")
 LIVE = ("real-metadata", "real-regexes", "real-numeric-date-filters", "real-combined-filters", "real-gui-submit", "real-video-range", "real-formatted-download")
 OFFLINE = ("input-validation", "unusual-title-fixtures", "output-templates", "options-and-shortcuts")
@@ -50,11 +42,7 @@ class AdvancedChecks:
 
     def configure(self, values=None, pattern="$index-$title.mp4"):
         values = values or {}
-        for key, (name, prop, default) in FIELDS.items():
-            value = values.get(key, default)
-            if key.startswith("quality_"):
-                value = QUALITIES.index(value) if value else 0
-            self.control(name).setProperty(prop, value)
+        self.gui.set_selection(values)
         self.control("downloadTitlePattern").setProperty("text", pattern)
         self.gui.pump()
 
@@ -215,10 +203,23 @@ class AdvancedChecks:
             self.clear()
             self.configure(values, pattern)
             self.control("videoUrlInput").setProperty("text", "https://www.eporner.com/video-invalid/unused/")
-            self.gui.click("getVideoButton")
+            if values:
+                require(not self.control("getVideoButton").isEnabled(), "Invalid selection enabled loading")
+            else:
+                self.gui.click("getVideoButton")
             require(self.gui.backend._video_fetch_task is None and not self.gui.backend.busy,
                     "Invalid options started network preparation")
-            require(len(self.gui.errors) == 1, "Invalid options did not produce one actionable GUI error")
+            require(self.control("videoSelection").property("errors") if values else len(self.gui.errors) == 1, "Missing validation feedback")
+        # A partial scope edit must not broaden the applied range during typing.
+        self.configure({"start_index": 2, "end_index": 50})
+        editor = self.control("videoSelection")
+        editor.change("scope", {"hi": ""})
+        require(not editor.property("valid") and self.filters()["end_index"] == 50,
+                "Clearing the optional end committed an unconfirmed range")
+        require(not self.control("getVideoButton").isEnabled(), "Pending range allowed loading")
+        editor.setDraft(self.settings.video_selection(), False)
+        require(editor.property("valid") and self.filters()["end_index"] == 50,
+                "Undo did not restore the last applied range")
         self.gui.errors.clear()
         return {"invalid_inputs_rejected_before_fetch": len(cases)}
 
@@ -287,14 +288,16 @@ class AdvancedChecks:
 
     async def dialogs(self):
         from PySide6.QtCore import QMetaObject
-        for button, dialog, phrase in (("downloadTitleOptionsButton", "titleOptionsDialog", "$title"),
-                                       ("downloadKeyboardButton", "downloadKeyboardDialog", "Enter")):
-            self.control(button).clicked.emit()
-            self.gui.pump()
-            popup = self.control(dialog)
-            require(popup.property("visible") and phrase in popup.property("message"), "Advanced help button did not open its dialog")
-            QMetaObject.invokeMethod(popup, "close")
-            self.gui.pump()
+        from PySide6.QtTest import QSignalSpy
+        self.control("downloadTitleOptionsButton").clicked.emit()
+        self.gui.pump()
+        popup = self.control("titleOptionsDialog")
+        require(popup.property("visible") and "$title" in popup.property("message"), "Missing title formatting help")
+        QMetaObject.invokeMethod(popup, "close")
+        self.gui.pump()
+        requested = QSignalSpy(self.page.shortcutsRequested)
+        self.control("downloadKeyboardButton").clicked.emit()
+        require(requested.count() == 1, "Keyboard help did not request the desktop shortcut reference")
         return {"formatting_options_and_keyboard_help": True}
 
     async def download(self):

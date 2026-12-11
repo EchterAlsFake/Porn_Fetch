@@ -116,7 +116,9 @@ class DownloadRemoteTests(downloads.AndroidDownloadLayoutTests):
         opener = next(item for item in downloads.visual_items(self.page) if item.property("text") == "Add videos")
         opener.forceActiveFocus(Qt.TabFocusReason)
         self.key(Qt.Key_Enter)
-        self.page.setProperty("showFilters", True)
+        output = next(item for item in downloads.visual_items(self.window.contentItem())
+                      if item.property("text") == "Output" and item.property("checkable"))
+        output.setProperty("checked", True)
         QTest.qWait(30)
         drawer = self.window.findChild(QObject, "mobileAddSheet")
         # Drawers live in the window overlay, outside the page's visual children.

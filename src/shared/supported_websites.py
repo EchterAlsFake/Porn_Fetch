@@ -12,7 +12,7 @@ WEBSITES = {
     "pornhat": ("Pornhat", "pornhat.com", "Videos: /video/<slug>. Profiles: /models/<slug> or /sites/<slug>. Also accepts pornhat.one."),
     "pornhub": ("PornHub", "pornhub.com", "Individual videos and Shorts, model, pornstar, user and channel pages, and public playlists."),
     "porntrex": ("PornTrex", "porntrex.com", "Individual videos, model pages and channels."),
-    "redgifs": ("RedGIFs", "redgifs.com", "Watch/embed and CDN MP4 links. Users go in Model URL; niches and public user collections go in Playlist/Collection URL. Still images are excluded."),
+    "redgifs": ("RedGIFs", "redgifs.com", "Watch/embed and CDN MP4 links. Users go in Model URL; niches and public user collections go in Playlist/Collection URL. Account likes, collections and followed creators support GIFs and still images."),
     "redtube": ("RedTube", "redtube.com", "Individual videos, pornstar, channel, amateur and user pages, and public playlists."),
     "spankbang": ("SpankBang", "spankbang.com", "Individual videos and pornstar, creator, profile or channel pages."),
     "thumbzilla": ("Thumbzilla", "thumbzilla.com", "Individual videos, pornstar, channel and amateur pages, and public playlists."),

@@ -10,16 +10,14 @@ Pane {
     property int section: -1
     readonly property bool tablet: width >= 740
     readonly property int activeSection: section < 0 ? 0 : section
-    readonly property color pageColor: appSettings.high_contrast ? Theme.background : appSettings.dark_mode ? "#101319" : Theme.lightShade("#f7f8fc")
-    readonly property color cardColor: appSettings.high_contrast ? Theme.background : appSettings.dark_mode ? "#1b202a" : Theme.lightShade("#ffffff")
-    readonly property color textColor: appSettings.high_contrast ? Theme.ink : appSettings.dark_mode ? "#f0f2f8" : "#202431"
-    readonly property color mutedColor: appSettings.high_contrast ? Theme.ink : appSettings.dark_mode ? "#aeb6c5" : "#616b7d"
-    readonly property color accentColor: appSettings.high_contrast ? Theme.accent : appSettings.accent_color
+    readonly property color textColor: Theme.ink
+    readonly property color mutedColor: Theme.muted
+    readonly property int gutter: tablet ? 24 : 16
     readonly property var titles: [qsTr("Downloads"), qsTr("Performance"), qsTr("Privacy & network"),
                                    qsTr("Appearance"), qsTr("System & data"), qsTr("License")]
-    readonly property var subtitles: [qsTr("Quality, sources and files"), qsTr("Speed and reliability"),
-                                      qsTr("Privacy and connections"), qsTr("Theme and language"),
-                                      qsTr("App behavior and maintenance"), qsTr("Premium access")]
+    readonly property var subtitles: [qsTr("Video options and saved files"), qsTr("Download speed and request limits"),
+                                      qsTr("Anonymous mode, Tor and proxy"), qsTr("Theme, text size and language"),
+                                      qsTr("Notifications, updates and reset"), qsTr("Premium access")]
 
     function goBack() {
         if (!tablet && section >= 0) {
@@ -29,42 +27,7 @@ Pane {
         return false
     }
 
-    background: Rectangle { color: root.pageColor }
-
-    component SettingCard: Rectangle {
-        id: card
-        property string heading: ""
-        property string description: ""
-        default property alias controls: cardBody.data
-        Layout.fillWidth: true
-        implicitHeight: cardBody.implicitHeight + 24
-        radius: 20
-        color: root.cardColor
-        ColumnLayout {
-            id: cardBody
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.margins: 12
-            spacing: 8
-            Label {
-                Layout.fillWidth: true
-                text: card.heading
-                color: root.textColor
-                font.pixelSize: 17 * appSettings.font_size / 12
-                font.bold: true
-                wrapMode: Text.Wrap
-            }
-            Label {
-                Layout.fillWidth: true
-                visible: card.description !== ""
-                text: card.description
-                color: root.mutedColor
-                font.pixelSize: 13 * appSettings.font_size / 12
-                wrapMode: Text.Wrap
-            }
-        }
-    }
+    background: Rectangle { color: Theme.settingsCanvas }
 
     component ToggleRow: RowLayout {
         id: row
@@ -78,6 +41,7 @@ Pane {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 2
+            TapHandler { onTapped: row.changed(!row.value) }
             Label {
                 Layout.fillWidth: true
                 text: row.label
@@ -93,17 +57,17 @@ Pane {
                 wrapMode: Text.Wrap
             }
         }
+        SettingsHelp { visible: row.helpText !== ""; helpText: row.helpText }
         Switch {
-            Layout.minimumHeight: Theme.carMode ? 64 : 0
+            Layout.minimumHeight: Theme.carMode ? 64 : 48
             Layout.minimumWidth: Theme.carMode ? 64 : 0
             checked: row.value
             Accessible.name: row.label
             onToggled: row.changed(checked)
         }
-        HelpButton { visible: row.helpText !== ""; helpText: row.helpText }
     }
 
-    component NumberRow: RowLayout {
+    component NumberRow: GridLayout {
         id: row
         property string label: ""
         property string helpText: ""
@@ -112,15 +76,22 @@ Pane {
         property int maximum: 9999
         signal changed(int number)
         Layout.fillWidth: true
-        spacing: 8
-        Label {
+        columns: width < 310 * appSettings.font_size / 12 ? 1 : 2
+        columnSpacing: 8
+        rowSpacing: 0
+        RowLayout {
             Layout.fillWidth: true
-            text: row.label
-            color: root.textColor
-            wrapMode: Text.Wrap
+            Label {
+                Layout.fillWidth: true
+                text: row.label
+                color: root.textColor
+                wrapMode: Text.Wrap
+            }
+            SettingsHelp { visible: row.helpText !== ""; helpText: row.helpText }
         }
         AppSpinBox {
-            Layout.preferredWidth: 130
+            Layout.preferredWidth: 132
+            Layout.fillWidth: row.columns === 1
             from: row.minimum
             to: row.maximum
             value: row.number
@@ -128,7 +99,6 @@ Pane {
             Accessible.name: row.label
             onValueModified: row.changed(value)
         }
-        HelpButton { visible: row.helpText !== ""; helpText: row.helpText }
     }
 
     component ChoiceRow: ColumnLayout {
@@ -144,7 +114,7 @@ Pane {
         RowLayout {
             Layout.fillWidth: true
             Label { Layout.fillWidth: true; text: row.label; color: root.textColor; wrapMode: Text.Wrap }
-            HelpButton { visible: row.helpText !== ""; helpText: row.helpText }
+            SettingsHelp { visible: row.helpText !== ""; helpText: row.helpText }
         }
         AppComboBox {
             id: choiceCombo
@@ -198,7 +168,7 @@ Pane {
         RowLayout {
             Layout.fillWidth: true
             Label { Layout.fillWidth: true; text: row.label; color: root.textColor; wrapMode: Text.Wrap }
-            HelpButton { visible: row.helpText !== ""; helpText: row.helpText }
+            SettingsHelp { visible: row.helpText !== ""; helpText: row.helpText }
         }
         AppTextField {
             Layout.fillWidth: true
@@ -209,6 +179,17 @@ Pane {
                 if (!row.locked && text.trim() !== "") row.submitted(text.trim())
             }
         }
+    }
+
+    component DefaultQuality: ChoiceRow {
+        label: qsTr("Default quality"); helpText: AppStrings.videoQualityHelp
+        choices: [qsTr("Best available"), qsTr("Middle quality"), qsTr("Lowest quality"), "2160p", "1440p", "1080p", "720p",
+                  "540p", "480p", "360p", "250p", "240p", "144p"]
+        selected: appSettings.quality
+        allowed: function(index) {
+            return bridge.isPremium || [0, 1, 3, 4, 5].indexOf(index) === -1
+        }
+        onChosen: function(index) { backend.set_default_quality(index) }
     }
 
     ProxyWindow {
@@ -257,84 +238,70 @@ Pane {
         return root.currentOutputFolderName
     }
 
+    component CategoryRow: SettingsDestination {
+        required property int sectionIndex
+        text: root.titles[sectionIndex]
+        detail: root.subtitles[sectionIndex]
+        highlighted: root.tablet && root.activeSection === sectionIndex
+        showArrow: !root.tablet
+        icon.source: "qrc:/images/graphics/" + ["settings/video.svg", "settings/gauge.svg", "settings/shield.svg",
+                                               "settings/palette.svg", "settings/settings.svg", "lock.png"][sectionIndex]
+        onClicked: root.section = sectionIndex
+    }
+
     RowLayout {
         anchors.fill: parent
-        anchors.margins: 8
-        spacing: root.tablet ? 18 : 0
+        anchors.leftMargin: root.gutter
+        anchors.rightMargin: root.gutter
+        anchors.topMargin: 8
+        spacing: root.tablet ? 24 : 0
 
         ScrollView {
             id: categoryScroll
             visible: root.tablet || root.section < 0
-            Layout.preferredWidth: root.tablet ? 260 : root.width - 16
+            Layout.preferredWidth: root.tablet ? Math.min(root.width * 0.34, 340) : 0
+            Layout.fillWidth: !root.tablet
+            Layout.minimumWidth: 0
             Layout.fillHeight: true
             contentWidth: availableWidth
             clip: true
 
             ColumnLayout {
                 width: categoryScroll.availableWidth
-                spacing: 8
-                Repeater {
-                    model: root.titles
-                    delegate: ItemDelegate {
-                        id: categoryDelegate
-                        required property int index
-                        required property string modelData
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 72
-                        onClicked: root.section = index
-                        scale: pressed ? 0.98 : hovered ? 1.015 : 1
-                        Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-                        background: Rectangle {
-                            radius: 18
-                            color: root.activeSection === index && root.tablet
-                                   ? Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.18)
-                                   : categoryDelegate.hovered
-                                     ? Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.10)
-                                   : root.cardColor
-                            Behavior on color { ColorAnimation { duration: 150 } }
-                        }
-                        contentItem: RowLayout {
-                            spacing: 12
-                            Rectangle {
-                                Layout.preferredWidth: 40
-                                Layout.preferredHeight: 40
-                                radius: 13
-                                color: Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.16)
-                                Label {
-                                    anchors.centerIn: parent
-                                    text: String(index + 1)
-                                    color: root.accentColor
-                                    font.bold: true
-                                }
-                            }
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                spacing: 1
-                                Label {
-                                    Layout.fillWidth: true
-                                    text: modelData
-                                    color: root.textColor
-                                    font.bold: true
-                                    elide: Text.ElideRight
-                                }
-                                Label {
-                                    Layout.fillWidth: true
-                                    text: root.subtitles[index]
-                                    color: root.mutedColor
-                                    font.pixelSize: 11 * appSettings.font_size / 12
-                                    elide: Text.ElideRight
-                                }
-                            }
-                            Label {
-                                visible: !root.tablet
-                                text: "›"
-                                color: root.mutedColor
-                                font.pixelSize: 26 * appSettings.font_size / 12
-                            }
-                        }
+                spacing: 20
+
+                SettingsGroup {
+                    visible: !root.tablet
+                    heading: qsTr("Download defaults")
+                    DefaultQuality {}
+                    Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.settingsDivider }
+                    SettingsDestination {
+                        text: appSettings.anonymous_mode ? qsTr("Choose download folder") : qsTr("Save videos to")
+                        detail: appSettings.anonymous_mode ? "" : root.currentOutputFolderName
+                        icon.source: "qrc:/images/graphics/download.svg"
+                        showArrow: true
+                        leftPadding: 0
+                        rightPadding: 0
+                        onClicked: outputFolderDialog.open()
                     }
                 }
-                Item { Layout.preferredHeight: 12 }
+                SettingsGroup {
+                    heading: qsTr("Preferences")
+                    inset: 4
+                    rowSpacing: 0
+                    CategoryRow { sectionIndex: 0; divider: true }
+                    CategoryRow { sectionIndex: 3; divider: true }
+                    CategoryRow { sectionIndex: 2 }
+                }
+                SettingsGroup {
+                    heading: qsTr("Application")
+                    inset: 4
+                    rowSpacing: 0
+                    CategoryRow { sectionIndex: 1; divider: true }
+                    CategoryRow { sectionIndex: 4; divider: true }
+                    CategoryRow { sectionIndex: 5 }
+                }
+                Item { Layout.preferredHeight: 4 }
             }
         }
 
@@ -387,6 +354,7 @@ Pane {
                 clip: true
                 Loader {
                     id: sectionLoader
+                    onLoaded: detailScroll.contentItem.contentY = 0
                     width: detailScroll.availableWidth
                     sourceComponent: [downloadsSection, performanceSection, privacySection,
                                       appearanceSection, systemSection, licenseSection][root.activeSection]
@@ -399,20 +367,10 @@ Pane {
         id: downloadsSection
         ColumnLayout {
             width: sectionLoader.width
-            spacing: 14
-            SettingCard {
+            spacing: 20
+            SettingsGroup {
                 heading: qsTr("Video preferences")
-                description: qsTr("Choose how links and model pages are processed.")
-                ChoiceRow {
-                    label: qsTr("Default quality"); helpText: AppStrings.videoQualityHelp
-                    choices: [qsTr("Best available"), qsTr("Middle quality"), qsTr("Lowest quality"), "2160p", "1440p", "1080p", "720p",
-                              "540p", "480p", "360p", "250p", "240p", "144p"]
-                    selected: appSettings.quality
-                    allowed: function(index) {
-                        return bridge.isPremium || [0, 1, 3, 4, 5].indexOf(index) === -1
-                    }
-                    onChosen: function(index) { backend.set_default_quality(index) }
-                }
+                DefaultQuality {}
                 ChoiceRow {
                     label: qsTr("Model videos"); helpText: AppStrings.modelVideosHelp
                     choices: [qsTr("Both"), qsTr("Uploaded"), qsTr("Featured")]
@@ -432,7 +390,7 @@ Pane {
                     onChanged: function(selected) { appSettings.strict_enforcement = selected }
                 }
             }
-            SettingCard {
+            SettingsGroup {
                 heading: qsTr("Files")
                 ToggleRow {
                     label: qsTr("Write metadata"); helpText: AppStrings.writeMetadataHelp
@@ -444,33 +402,11 @@ Pane {
                     value: appSettings.skip_existing_files
                     onChanged: function(selected) { appSettings.skip_existing_files = selected }
                 }
-                RowLayout {
-                    Layout.fillWidth: true
-                    Label {
-                        Layout.fillWidth: true
-                        text: qsTr("Folder access")
-                        color: root.textColor
-                    }
-                    AppButton {
-                        text: qsTr("Choose folder")
-                        onClicked: outputFolderDialog.open()
-                    }
-                }
-                Label {
-                    Layout.fillWidth: true
+                SettingsDestination {
                     text: qsTr("Save completed videos to")
-                    color: root.textColor
-                    font.bold: true
-                }
-                Label {
-                    Layout.fillWidth: true
-                    text: root.currentOutputFolderName
-                    color: root.mutedColor
-                    wrapMode: Text.Wrap
-                }
-                AppButton {
-                    Layout.fillWidth: true
-                    text: qsTr("Choose folder")
+                    detail: root.currentOutputFolderName
+                    showArrow: true
+                    icon.source: "qrc:/images/graphics/download.svg"
                     onClicked: outputFolderDialog.open()
                 }
                 AppButton {
@@ -486,13 +422,7 @@ Pane {
                     flat: true
                     onClicked: appSettings.android_output_folder = ""
                 }
-                Label {
-                    Layout.fillWidth: true
-                    text: qsTr("Completed videos are saved to this folder automatically.")
-                    color: root.mutedColor
-                    wrapMode: Text.Wrap
-                    font.pixelSize: 12 * appSettings.font_size / 12
-                }
+
             }
             Item { Layout.preferredHeight: 14 }
         }
@@ -502,8 +432,8 @@ Pane {
         id: performanceSection
         ColumnLayout {
             width: sectionLoader.width
-            spacing: 14
-            SettingCard {
+            spacing: 20
+            SettingsGroup {
                 heading: qsTr("Download speed")
                 NumberRow { label: qsTr("Parallel downloads"); helpText: AppStrings.parallelDownloadsHelp; number: appSettings.parallel_downloads; minimum: 1; maximum: bridge.isPremium ? 20 : 1; onChanged: function(n) { backend.set_parallel_downloads(n) } }
                 NumberRow { label: qsTr("Download workers"); helpText: AppStrings.downloadWorkersHelp; number: appSettings.download_workers; minimum: 1; maximum: 64; onChanged: function(n) { appSettings.download_workers = n } }
@@ -516,7 +446,7 @@ Pane {
                     }
                 }
             }
-            SettingCard {
+            SettingsGroup {
                 heading: qsTr("Requests")
                 NumberRow { label: qsTr("Retries"); helpText: AppStrings.retriesHelp; number: appSettings.retries; maximum: 30; onChanged: function(n) { appSettings.retries = n } }
                 NumberRow { label: qsTr("Timeout in seconds"); helpText: AppStrings.timeoutHelp; number: appSettings.timeout; minimum: 1; maximum: 600; onChanged: function(n) { appSettings.timeout = n } }
@@ -533,8 +463,8 @@ Pane {
         id: privacySection
         ColumnLayout {
             width: sectionLoader.width
-            spacing: 14
-            SettingCard {
+            spacing: 20
+            SettingsGroup {
                 heading: qsTr("Privacy")
                 ToggleRow {
                     label: qsTr("Anonymous mode"); helpText: AppStrings.anonymousModeHelp
@@ -550,7 +480,7 @@ Pane {
                     onChanged: function(selected) { appSettings.set_error_reporting_consent(selected) }
                 }
             }
-            SettingCard {
+            SettingsGroup {
                 heading: qsTr("Report details")
                 ToggleRow {
                     label: qsTr("Include full Python tracebacks and video URLs")
@@ -561,7 +491,7 @@ Pane {
                     onChanged: function(selected) { appSettings.error_reporting_full_traceback = selected }
                 }
             }
-            SettingCard {
+            SettingsGroup {
                 heading: qsTr("Connection protection")
                 ToggleRow { label: qsTr("DNS over HTTPS"); helpText: AppStrings.dnsOverHTTPSHelp; value: appSettings.dns_over_https; onChanged: function(v) { appSettings.dns_over_https = v } }
                 ToggleRow { label: qsTr("Encrypted Client Hello"); helpText: AppStrings.encryptedCHHelp; value: appSettings.encrypted_ch; onChanged: function(v) { appSettings.encrypted_ch = v } }
@@ -580,12 +510,53 @@ Pane {
         id: appearanceSection
         ColumnLayout {
             width: sectionLoader.width
-            spacing: 14
-            SettingCard {
+            spacing: 20
+            SettingsGroup {
                 heading: qsTr("Theme")
-                description: qsTr("A Material look designed for your phone and tablet.")
-                ToggleRow { label: qsTr("Dark mode"); helpText: AppStrings.darkModeHelp; value: appSettings.dark_mode; onChanged: function(v) { appSettings.dark_mode = v } }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+                    Repeater {
+                        model: [qsTr("Light"), qsTr("Dark")]
+                        delegate: AppButton {
+                            id: scheme
+                            required property int index
+                            required property string modelData
+                            Layout.fillWidth: true
+                            Layout.preferredWidth: 1
+                            Layout.minimumHeight: Theme.carMode ? 64 : 48
+                            text: modelData
+                            checked: appSettings.dark_mode === (index === 1)
+                            Accessible.role: Accessible.RadioButton
+                            Accessible.checked: checked
+                            onClicked: appSettings.dark_mode = index === 1
+                            contentItem: Label {
+                                color: Theme.ink
+                                text: scheme.text
+                                font.weight: scheme.checked ? Font.DemiBold : Font.Normal
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                            }
+                            background: Rectangle {
+                                radius: 8
+                                color: scheme.checked || scheme.down ? Qt.alpha(Theme.accent, 0.18) : "transparent"
+                                border.color: scheme.visualFocus ? Theme.ink : scheme.checked ? Theme.accent : Theme.settingsDivider
+                                border.width: scheme.checked || scheme.visualFocus ? 2 : 1
+                            }
+                        }
+                    }
+                    SettingsHelp { helpText: AppStrings.darkModeHelp }
+                }
                 LightThemeBrightness { Layout.fillWidth: true }
+                ChoiceRow {
+                    label: qsTr("Accent color"); helpText: AppStrings.accentColorHelp
+                    choices: [qsTr("Indigo"), qsTr("Red"), qsTr("Green"), qsTr("Orange"), qsTr("Purple")]
+                    selected: Math.max(0, ["#6366f1", "#f44336", "#4caf50", "#ff9800", "#9c27b0"].indexOf(appSettings.accent_color))
+                    onChosen: function(index) { appSettings.accent_color = ["#6366f1", "#f44336", "#4caf50", "#ff9800", "#9c27b0"][index] }
+                }
+            }
+            SettingsGroup {
+                heading: qsTr("Accessibility")
                 ToggleRow { label: qsTr("High contrast"); value: appSettings.high_contrast; onChanged: function(v) { appSettings.high_contrast = v } }
                 ToggleRow { label: qsTr("Reduce motion"); value: appSettings.reduced_motion; onChanged: function(v) { appSettings.reduced_motion = v } }
                 ToggleRow {
@@ -601,14 +572,8 @@ Pane {
                     onChanged: function(v) { appSettings.activity_glow_enabled = v }
                 }
                 NumberRow { label: qsTr("Text size"); helpText: AppStrings.fontSizeHelp; number: appSettings.font_size; minimum: 8; maximum: 32; onChanged: function(n) { appSettings.font_size = n } }
-                ChoiceRow {
-                    label: qsTr("Accent color"); helpText: AppStrings.accentColorHelp
-                    choices: [qsTr("Indigo"), qsTr("Red"), qsTr("Green"), qsTr("Orange"), qsTr("Purple")]
-                    selected: Math.max(0, ["#6366f1", "#f44336", "#4caf50", "#ff9800", "#9c27b0"].indexOf(appSettings.accent_color))
-                    onChosen: function(index) { appSettings.accent_color = ["#6366f1", "#f44336", "#4caf50", "#ff9800", "#9c27b0"][index] }
-                }
             }
-            SettingCard {
+            SettingsGroup {
                 heading: qsTr("Language")
                 GuiLanguageSelector { Layout.fillWidth: true }
                 Label { text: qsTr("Content language") }
@@ -622,8 +587,8 @@ Pane {
         id: systemSection
         ColumnLayout {
             width: sectionLoader.width
-            spacing: 14
-            SettingCard {
+            spacing: 20
+            SettingsGroup {
                 heading: qsTr("App behavior")
                 ToggleRow {
                     label: qsTr("System notifications when the app is inactive"); helpText: AppStrings.systemNotificationsHelp
@@ -646,7 +611,7 @@ Pane {
                 ToggleRow { label: qsTr("Use system proxy settings"); helpText: AppStrings.trustEnvironmentHelp; value: appSettings.trust_environment; onChanged: function(v) { appSettings.trust_environment = v } }
                 ToggleRow { label: qsTr("Debug mode"); helpText: AppStrings.debugModeHelp; value: appSettings.debug_mode; onChanged: function(v) { appSettings.debug_mode = v } }
             }
-            SettingCard {
+            SettingsGroup {
                 heading: qsTr("Maintenance")
                 UpdateChannelSelector {}
                 ToggleRow { label: qsTr("Check for updates at startup"); value: appSettings.update_checks; onChanged: function(v) { appSettings.update_checks = v } }
@@ -663,8 +628,8 @@ Pane {
         id: licenseSection
         ColumnLayout {
             width: sectionLoader.width
-            spacing: 14
-            SettingCard {
+            spacing: 20
+            SettingsGroup {
                 heading: bridge.isValid ? qsTr("Premium active")
                          : bridge.state === "reactivation_required" ? qsTr("Reactivation required") : qsTr("No active license")
                 description: bridge.reason
@@ -749,7 +714,7 @@ Pane {
                     wrapMode: Text.Wrap
                 }
             }
-            SettingCard {
+            SettingsGroup {
                 heading: qsTr("Production license")
                 description: qsTr("Pay €29.99 once for permanent Premium, including all future versions. No subscription or paid renewal.")
                 AppButton {

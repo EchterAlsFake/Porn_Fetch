@@ -30,13 +30,14 @@ class IOSPreparationTests(unittest.TestCase):
             notification_source = source / "src/backend/native/ios_notifications.mm"
             notification_source.parent.mkdir(parents=True)
             shutil.copyfile(ROOT / "src/backend/native/ios_notifications.mm", notification_source)
+            shutil.copyfile(ROOT / "src/backend/native/ios_vault.mm", notification_source.with_name("ios_vault.mm"))
             vendor = root / "lab/pornfetch/vendor"
             vendor.mkdir(parents=True)
             (vendor / "dependency.py").write_text("value = 1\n")
             shutil.copyfile(ROOT / "ios-lab/pornfetch/pure-requirements.txt", vendor.parent / "pure-requirements.txt")
             provider_versions = {
                 "unofficial-api-for-pornhub": ("6.0.1", "6.0.3"),
-                "unofficial-api-for-redtube": ("2.0.0", "2.0.1"),
+                "unofficial-api-for-redtube": ("2.0.1", "2.1.0"),
                 "unofficial-api-for-tube8": ("2.0.0", "2.0.1"),
             }
             for package, (old, _) in provider_versions.items():
@@ -107,6 +108,7 @@ class IOSPreparationTests(unittest.TestCase):
             info = plistlib.loads((project.parent.parent / "Info.plist").read_bytes())
             self.assertEqual(info["CFBundleShortVersionString"], "3.9.77")
             self.assertEqual(info["CFBundleVersion"], "3.9.77")
+            self.assertTrue(info["NSFaceIDUsageDescription"])
             self.assertEqual(config["ios"]["xcframework_path"], environment["IOS_PYTHON_XCFRAMEWORK"])
             self.assertEqual(config["ios"]["wheel_pyside"],
                              str(wheels / "pyside6-6.12.0-6.12.0-cp315-cp315-ios_arm64.whl"))
@@ -122,6 +124,10 @@ class IOSPreparationTests(unittest.TestCase):
             entry = project.parent.parent / "main.mm"
             self.assertTrue(entry.is_file())
             self.assertIn("ios_notifications.mm", entry.read_text())
+            self.assertIn("ios_vault.mm", entry.read_text())
+            self.assertIn('"-Wl,-u,_pf_vault_key"', project.read_text())
+            for framework in ("Security", "LocalAuthentication"):
+                self.assertIn(f'"{framework}"', project.read_text())
             self.assertIn('"UserNotifications"', project.read_text())
             self.assertIn("sourcecode.cpp.objcpp", project.read_text())
 

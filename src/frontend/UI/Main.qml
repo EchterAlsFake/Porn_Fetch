@@ -54,6 +54,47 @@ ApplicationWindow {
         animationAllowed: window.visibility !== Window.Minimized && window.visibility !== Window.Hidden
     }
 
+    NavigationHistory {
+        id: history
+        enabled: !window.onboardingActive
+        location: ({
+            page: window.showingWebsites ? 7 : navigation.currentIndex,
+            section: !window.showingWebsites && navigation.currentIndex === 4 ? settingsPage.section : -1,
+            provider: !window.showingWebsites && navigation.currentIndex === 1 && accountsPage.narrow && accountsPage.showDetail ? accountsPage.selectedKey : "",
+            creator: !window.showingWebsites && navigation.currentIndex === 2 ? creatorsPage.selectedId : ""
+        })
+        onRestore: function(destination) {
+            if (destination.page !== 7) navigation.currentIndex = destination.page
+            window.showingWebsites = destination.page === 7
+            if (destination.page === 1 && accountsPage.narrow) accountsPage.restoreProvider(destination.provider)
+            if (destination.page === 4) settingsPage.section = destination.section
+            if (destination.page === 2) creatorsPage.restoreSource(destination.creator)
+        }
+    }
+
+    function openDesktopPage(index) {
+        if (index === 7) {
+            window.showingWebsites = true
+            websitesPage.focusInitial()
+        } else {
+            window.showingWebsites = false
+            navigation.currentIndex = index
+            navigation.itemAt(index).forceActiveFocus(Qt.ShortcutFocusReason)
+            if (index === 2) creatorsPage.focusInitial()
+        }
+    }
+
+    DesktopActions {
+        id: actions
+        shell: window
+        tabs: navigation
+        downloads: downloadsPage
+        accounts: accountsPage
+        creators: creatorsPage
+        settings: settingsPage
+        pageHistory: history
+    }
+
     function continueStartup() {
         if (startupContinued)
             return
@@ -375,6 +416,7 @@ ApplicationWindow {
                 TabButton {
                     objectName: "creatorsTab"
                     text: qsTr("Creators")
+                    display: window.width < 1150 ? AbstractButton.IconOnly : AbstractButton.TextBesideIcon
                     icon.source: "qrc:/images/graphics/creators.svg"
                     icon.width: 24
                     icon.height: 24
@@ -427,10 +469,23 @@ ApplicationWindow {
                     objectName: "downloadManagerTab"
                     onClicked: window.showingWebsites = false
                     text: qsTr("Manager")
+                    icon.source: "qrc:/images/graphics/download.svg"
+                    icon.color: Theme.ink
+                    display: window.width < 1150 ? AbstractButton.IconOnly : AbstractButton.TextBesideIcon
                     Accessible.name: qsTr("Download manager")
                     ToolTip.visible: hovered
                     ToolTip.text: Accessible.name
                 }
+            }
+            ToolButton {
+                objectName: "findActionButton"
+                icon.source: "qrc:/images/graphics/search.svg"
+                icon.color: Theme.ink
+                display: AbstractButton.IconOnly
+                Accessible.name: actions.findLabel
+                ToolTip.visible: hovered
+                ToolTip.text: actions.findLabel + "  " + actions.findKeys
+                onClicked: actions.present(false)
             }
             NotificationPanel {
                 blocked: window.onboardingActive
@@ -454,18 +509,21 @@ ApplicationWindow {
             currentIndex: window.showingWebsites ? 7 : [0, 1, 6, 2, 3, 4, 5][navigation.currentIndex]
 
             DownloadsPage {
+                id: downloadsPage
+                urlShortcut: actions.urlKeys
+                downloadShortcut: actions.downloadKeys
+                onShortcutsRequested: actions.present(true)
             }
 
             AccountPage {
+                id: accountsPage
                 backendController: backend
             }
 
             StatisticsPage {
             }
 
-            SettingsPage {
-                // Pass a settings controller here when necessary.
-            }
+            SettingsPage { id: settingsPage }
 
             Item {
                 InfoPage {
@@ -486,7 +544,7 @@ ApplicationWindow {
             SupportedWebsitesPage {
                 id: websitesPage
                 onBackRequested: {
-                    window.showingWebsites = false
+                    history.step(-1)
                     websitesButton.forceActiveFocus(Qt.BacktabFocusReason)
                 }
             }

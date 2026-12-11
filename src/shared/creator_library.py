@@ -145,7 +145,7 @@ class CreatorLibrary:
             result.append(row)
         return result
 
-    async def save(self, id, values, resolve):
+    async def save(self, id, values, resolve, *, skip_existing=False):
         adding = not id
         name = str(values.get("name", "")).strip()
         if not name:
@@ -173,8 +173,12 @@ class CreatorLibrary:
                     raise ValueError("Add a new subscription to follow a different URL.")
                 await self.repo.put(SUBSCRIPTIONS, id, data)
             else:
+                if skip_existing and await self.repo.find(SUBSCRIPTIONS, f"url = {quoted(url)}"):
+                    return None
                 route, canonical, kind = await resolve(url)
                 if await self.repo.find(SUBSCRIPTIONS, f"url = {quoted(canonical)}"):
+                    if skip_existing:
+                        return None
                     raise ValueError("That source is already in your subscriptions.")
                 row = await self.repo.create(SUBSCRIPTIONS, {**data, "url": canonical, "provider": route.provider,
                     "kind": kind, "mode": route.profile_mode or "videos", "status": "stopped"})

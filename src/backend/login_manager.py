@@ -6,6 +6,7 @@ import asyncio
 import http.cookiejar
 import re
 from collections.abc import AsyncIterator, Mapping
+from functools import partial
 
 from base_api import ErrorAction, ErrorMode, ScrapeErrorContext, make_iterator_config
 from base_api.modules.config import IteratorConfig
@@ -19,8 +20,12 @@ from src.shared.logging_setup import configure_app_logging
 from src.shared.provider_accounts import (
     connect_pornhub_cookies,
     connect_xvideos_cookies,
+    connect_account_cookies,
+    import_account_browser,
+    parse_cookie_header,
     valid_xhamster_playlist_url,
     verify_account_session,
+    account_videos,
 )
 
 logger = configure_app_logging(logger_name="PornFetch - [Login Manager]")
@@ -54,6 +59,8 @@ def provider_is_logged_in(provider: str) -> bool:
         return bool(clients.ph_client.logged)
     if provider_key == "xhamster":
         return clients.xh_client.account is not None
+    if provider_key in {"redtube", "youporn", "redgifs"}:
+        return getattr(clients.account_client(provider_key), "account", None) is not None
     if provider_key == "xvideos":
         return clients.xv_client.account is not None
     return False
@@ -63,6 +70,7 @@ def get_account_video_iterator(
     provider: str,
     collection: str,
     playlist_url: str = "",
+    *, container=None,
 ) -> tuple[AsyncIterator, str]:
     """Return a provider account iterator and its user-facing source name."""
     provider_key = account_provider_key(provider)
@@ -113,6 +121,10 @@ def get_account_video_iterator(
                 ),
                 "XHamster account playlist",
             )
+
+    elif provider_key in {"redtube", "youporn", "redgifs"}:
+        return account_videos(provider_key, clients.account_client(provider_key).account, collection_key,
+                              {"iterator_config": _account_video_iterator_config()}, container)
 
     elif provider_key == "xvideos":
         account = clients.xv_client.account
@@ -184,21 +196,26 @@ def get_site_cookies(website: str, *, browser_name: str | None = None) -> http.c
 
 
 class LoginPornhub:
+    @classmethod
+    async def authenticate(cls, client, identity, secret, browser):
+        return await cls.login(email=identity, password=secret, from_browser=browser, client=client)
+
     @staticmethod
-    async def login(email: str = "", password: str = "", from_browser: bool = False) -> bool:
+    async def login(email: str = "", password: str = "", from_browser: bool = False, *, client=None) -> bool:
+        client = client if client is not None else clients.ph_client
         if from_browser:
             logger.info("Trying Login for PornHub... [Cookies - Browser]")
             cookies = await asyncio.to_thread(get_site_cookies, "pornhub")
             if cookies:
                 logger.info("Injecting Cookies!")
-                return await connect_pornhub_cookies(clients.ph_client, cookies, email)
+                return await connect_pornhub_cookies(client, cookies, email)
 
             raise CookiesNotFound
 
         try:
             logger.info("Trying Login for PornHub.... [Authentication]")
-            clients.ph_client.credentials.update({"email": email, "password": password})
-            if await clients.ph_client.login():
+            client.credentials.update({"email": email, "password": password})
+            if await client.login():
                 logger.info("Login Successful!")
                 return True
 
@@ -216,37 +233,43 @@ class LoginPornhub:
 
 
 class LoginXhamster:
+    @classmethod
+    async def authenticate(cls, client, identity, secret, browser):
+        return await cls.login(username=identity, password=secret, from_browser=browser, client=client)
+
     @staticmethod
     async def login(
         username: str | None = None,
         password: str | None = None,
         custom_cookies: Mapping[str, str] | None = None,
         from_browser: bool = False,
+        *, client=None,
     ) -> bool:
+        client = client if client is not None else clients.xh_client
         try:
             if custom_cookies:
                 logger.info("Trying Login for XHamster [Cookies]")
-                clients.xh_client.account = None
-                clients.xh_client.core.initialize_session()
-                session = clients.xh_client.core.session
+                client.account = None
+                client.core.initialize_session()
+                session = client.core.session
                 if session is None:
                     raise LoginError("Could not initialize the XHamster session")
                 session.cookies.clear()
-                account = await clients.xh_client.login(
+                account = await client.login(
                     username="",
                     password="",
                     cookies=dict(custom_cookies),
                 )
-                await verify_account_session(clients.xh_client, "xhamster")
-                clients.xh_client.account = account
+                await verify_account_session(client, "xhamster")
+                client.account = account
                 return account is not None
 
             if username and password:
                 if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", username.strip()):
                     raise LoginError("XHamster requires your email address, not your username.")
                 logger.info("Trying Login for Xhamster [Authentication]")
-                account = await clients.xh_client.login(username=username, password=password)
-                clients.xh_client.account = account
+                account = await client.login(username=username, password=password)
+                client.account = account
                 return account is not None
 
             if from_browser:
@@ -254,36 +277,43 @@ class LoginXhamster:
                 cookies = await asyncio.to_thread(get_site_cookies, "xhamster")
                 if cookies:
                     logger.info("Injecting Cookies!")
-                    clients.xh_client.account = None
-                    clients.xh_client.core.initialize_session()
-                    session = clients.xh_client.core.session
+                    client.account = None
+                    client.core.initialize_session()
+                    session = client.core.session
                     if session is None:
                         raise LoginError("Could not initialize the XHamster session")
                     session.cookies.clear()
-                    account = await clients.xh_client.login(
+                    account = await client.login(
                         username="",
                         password="",
                         cookies=cookies,
                     )
-                    await verify_account_session(clients.xh_client, "xhamster")
-                    clients.xh_client.account = account
+                    await verify_account_session(client, "xhamster")
+                    client.account = account
                     return account is not None
 
                 raise CookiesNotFound
 
             return False
 
-        except xhLoginFailed as e:
-            logger.info(f"Login failed due to an unknown reason! ->: {e}")
+        except xhLoginFailed:
+            logger.info("XHamster login failed")
             raise
 
 
 class LoginXVideos:
+    @classmethod
+    async def authenticate(cls, client, identity, secret, browser):
+        tokens = None if browser else {"session_token": identity, "session_token_auth": secret.strip()}
+        return await cls.login(custom_cookies=tokens, from_browser=browser, client=client)
+
     @staticmethod
     async def login(
         custom_cookies: Mapping[str, str] | None = None,
         from_browser: bool = False,
+        *, client=None,
     ) -> bool:
+        client = client if client is not None else clients.xv_client
         browser_jar = None
         if from_browser:
             logger.info("Trying Login for XVideos [Cookies - Browser]")
@@ -311,4 +341,19 @@ class LoginXVideos:
             )
 
         logger.info("Trying Login for XVideos [Cookies]")
-        return await connect_xvideos_cookies(clients.xv_client, cookies, browser_jar=browser_jar)
+        return await connect_xvideos_cookies(client, cookies, browser_jar=browser_jar)
+
+
+class CookieHeaderLogin:
+    def __init__(self, provider):
+        self.provider = provider
+
+    async def authenticate(self, client, identity, secret, browser):
+        if browser:
+            return await import_account_browser(client, self.provider, partial(get_site_cookies, self.provider + ".com"))
+        return await connect_account_cookies(client, self.provider, parse_cookie_header(secret))
+
+
+ACCOUNT_LOGIN_ADAPTERS = {"pornhub": LoginPornhub, "xhamster": LoginXhamster, "xvideos": LoginXVideos,
+                          "redgifs": CookieHeaderLogin("redgifs"),
+                          "youporn": CookieHeaderLogin("youporn"), "redtube": CookieHeaderLogin("redtube")}

@@ -19,3 +19,8 @@ ContrastPopupBackground 1.0 ContrastPopupBackground.qml
 TitleFormatField 1.0 TitleFormatField.qml
 
 UpdateChannelSelector 1.0 UpdateChannelSelector.qml
+SettingsGroup 1.0 SettingsGroup.qml
+SettingsDestination 1.0 SettingsDestination.qml
+SettingsHelp 1.0 SettingsHelp.qml
+DesktopActions 1.0 DesktopActions.qml
+ActionPicker 1.0 ActionPicker.qml

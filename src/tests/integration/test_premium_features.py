@@ -120,7 +120,9 @@ class GuiPremiumFeatures(unittest.IsolatedAsyncioTestCase):
             backend = SimpleNamespace(has_premium_access=lambda: premium, notifications=Mock(),
                                       tr=lambda text: text, process_videos=process, showMessage=Mock(),
                                       _iterator_display_name=lambda *args: "source", logger=Mock(),
-                                      accountFetchStateChanged=Mock(), _account_fetch_in_progress=False)
+                                      accountFetchStateChanged=Mock(), _account_fetch_in_progress=False,
+                                      _account_entries=Backend._account_entries, _account_generation={}, _account_jobs={},
+                                      _preparation_had_errors=False, _prepared_items=0)
             for kind, method in ((ContentKind.PROFILE, Backend._process_model_url),
                                  (ContentKind.COLLECTION, Backend._process_playlist_url)):
                 fetched.clear()

@@ -1,4 +1,4 @@
-from PySide6.QtCore import QAbstractListModel, QModelIndex, QObject, Qt, Signal
+from PySide6.QtCore import Property, QAbstractListModel, QModelIndex, QObject, Qt, Signal
 
 from src.backend.config import app_settings
 from src.shared.media import VideoFilters as VideoFilters
@@ -62,6 +62,12 @@ class SessionDownloadModel(QAbstractListModel):
 
 
 class DownloadListModel(QAbstractListModel):
+    selectedCountChanged = Signal()
+
+    @Property(int, notify=selectedCountChanged)
+    def selectedCount(self):
+        return self._selected_count
+
     # The roles define the data source, so QML knows what to ask for
     JobIdRole = Qt.ItemDataRole.UserRole + 1
     TitleRole = Qt.ItemDataRole.UserRole + 2
@@ -77,6 +83,7 @@ class DownloadListModel(QAbstractListModel):
     def __init__(self, parent=None, premium_access=None):
         super().__init__(parent)
         self._items = []
+        self._selected_count = 0
         self._row_by_id: dict[str, int] = {}  # O(1) row lookup cache because why not optimizing for nanoseconds xD
         self._premium_access = premium_access or (lambda: False) # The function which checks if user has premium access
         self.session_history = SessionDownloadModel(self)
@@ -156,15 +163,14 @@ class DownloadListModel(QAbstractListModel):
 
         return None
 
+    def _display_duration(self, video: VideoObject) -> str:
+        metadata = getattr(video, "library_metadata", None)
+        if metadata and metadata.media_kind == "image":
+            return self.tr("Image")
+        return self.tr("%d min") % int(video.length) if video.length is not None else "N/A"
+
     def add_video(self, video: VideoObject, preferred_quality: str) -> str:
-        """This function is called by the Backend class and adds an actual video. QML picks it up and creates the row"""
-        if video.length is None: # Not all videos have a length attribute
-            display_duration = "N/A"
-
-        else:
-            # Provider normalization and duration filters use rounded minutes.
-            display_duration = self.tr("%d min") % int(video.length)
-
+        """Add a prepared media row to the downloads model."""
         selected_quality = select_allowed_quality(
             preferred_quality,
             video.qualities or [],
@@ -177,7 +183,7 @@ class DownloadListModel(QAbstractListModel):
             "jobId": str(job_id),
             "title": video.title,
             "author": video.author,
-            "duration": display_duration,
+            "duration": self._display_duration(video),
             "availableQualities": [str(quality) for quality in video.qualities],
             "selectedQuality": selected_quality,
             "progress": 0,  # Starts at 0%
@@ -199,9 +205,13 @@ class DownloadListModel(QAbstractListModel):
         if row is None:
             return False
         self.beginRemoveRows(QModelIndex(), row, row)
-        self._items.pop(row)
+        removed = self._items.pop(row)
+        if removed["selected"]:
+            self._selected_count -= 1
         self._row_by_id = {item["jobId"]: index for index, item in enumerate(self._items)}
         self.endRemoveRows()
+        if removed["selected"]:
+            self.selectedCountChanged.emit()
         if row < len(self._items):
             self.dataChanged.emit(self.index(row, 0), self.index(len(self._items) - 1, 0), [self.TitleRole])
         return True
@@ -243,7 +253,7 @@ class DownloadListModel(QAbstractListModel):
         item = self._items[row]
         video = item["_video"]
         item.update(title=video.title, author=video.author,
-                    duration=self.tr("%d min") % int(video.length) if video.length is not None else "N/A",
+                    duration=self._display_duration(video),
                     availableQualities=[str(quality) for quality in video.qualities])
         index = self.index(row, 0)
         self.dataChanged.emit(index, index, [self.TitleRole, self.AuthorRole, self.DurationRole, self.AvailableQualitiesRole])
@@ -269,6 +279,8 @@ class DownloadListModel(QAbstractListModel):
         selected = bool(selected)
         if item.get("selected") != selected:
             item["selected"] = selected
+            self._selected_count += 1 if selected else -1
+            self.selectedCountChanged.emit()
             idx = self.index(row, 0)
             self.dataChanged.emit(idx, idx, [self.SelectedRole])
         return True
@@ -285,6 +297,8 @@ class DownloadListModel(QAbstractListModel):
                 changed_rows.append(row)
 
         if changed_rows:
+            self._selected_count = len(self._items) if selected else 0
+            self.selectedCountChanged.emit()
             first = self.index(changed_rows[0], 0)
             last = self.index(changed_rows[-1], 0)
             self.dataChanged.emit(first, last, [self.SelectedRole])

@@ -1,4 +1,4 @@
-from contextlib import AsyncExitStack
+from contextlib import AsyncExitStack, aclosing
 import os
 import sys
 import shutil
@@ -7,7 +7,7 @@ import traceback
 from pathlib import Path
 import multiprocessing as mp
 
-from PySide6.QtCore import QCoreApplication, QResource
+from PySide6.QtCore import QCoreApplication, QResource, qVersion
 _native_android = (
     sys.platform == "android" or hasattr(sys, "getandroidapilevel")
     or "ANDROID_ARGUMENT" in os.environ or "ANDROID_BOOTSTRAP" in os.environ
@@ -46,6 +46,15 @@ splash = None
 
 if is_main_process:
     install_wayland_message_filter()
+    if sys.platform == "linux" and not _native_android and qVersion() == "6.12.0":
+        # Qt Wayland can dereference a null wl_surface in its native swipe-begin
+        # callback during the splash handoff. Our navigation uses wheel/touch
+        # events. Qt reads this list when the first application is constructed.
+        disabled = os.environ.get("QT_WAYLAND_DISABLED_INTERFACES", "")
+        if "zwp_pointer_gestures_v1" not in disabled.split(","):
+            os.environ["QT_WAYLAND_DISABLED_INTERFACES"] = (
+                f"{disabled},zwp_pointer_gestures_v1" if disabled else "zwp_pointer_gestures_v1"
+            )
     if sys.platform == "win32":
         import ctypes
 
@@ -134,6 +143,8 @@ import src.backend.config as config
 from src.backend.license_bridge import LicenseBridge, load_production_config
 from src.licensing.service import create_license_service
 from src.shared.paths import shared_data_dir
+from src.shared.session_vault import SessionVault
+from src.backend import account_session_vault
 from src.shared.release import GITHUB_RELEASES_URL
 from src.backend.config import (__version__, IS_SOURCE_RUN, TEMP_DIRECTORY,
                                 TEMP_DIRECTORY_STATES, TEMP_DIRECTORY_SEGMENTS, app_settings)
@@ -143,15 +154,13 @@ from src.backend.helper_functions import safe_rmtree
 from src.shared.error_reporting import ERROR_REPORT_DISCLOSURE, ERROR_REPORT_EXAMPLE, report_exception
 from src.shared.metadata import write_tags
 from src.shared.provider_routing import ContentKind, container_stream, resolve_container, route_url
+from src.shared.provider_accounts import AccountSessionError, SessionExpired, SessionUnconfirmed, verify_account_session, account_list_name, account_lists
 from src.backend.login_manager import (
-    LoginPornhub,
-    LoginXVideos,
-    LoginXhamster,
+    ACCOUNT_LOGIN_ADAPTERS,
     get_account_video_iterator,
     provider_is_logged_in,
 )
 from pornhub_api.modules.errors import LoginFailed as phLoginFailed
-from pornhub_api.modules.errors import ClientAlreadyLogged
 from xhamster_api.modules.errors import LoginFailed as xhLoginFailed
 from src.backend.update_service import AutoUpdater, CheckUpdates, find_maintenance_tool, launch_maintenance_tool
 from src.backend.sni_proxy_manager import SNIProxyManager
@@ -168,7 +177,7 @@ from src.backend.download_manager import (
     select_allowed_quality,
 )
 from src.shared.access import bulk_video_requires_premium, download_parallelism, public_collection_items
-from src.shared.account_capabilities import ACCOUNT_PROVIDERS, account_provider_key, account_providers
+from src.shared.account_capabilities import ACCOUNT_PROVIDERS, account_provider_key
 from src.backend.video_processor import ProcessVideos
 from src.database.bridge import DatabaseBridge
 from src.backend.proxy_tester import test_proxy as run_proxy_test, validate_proxy_url
@@ -243,8 +252,7 @@ class Backend(QObject):
         self._library_selection = None
         self._library_pending = {}
         self._activity_active = False
-        self._login_task: asyncio.Task[object] | None = None
-        self._login_in_progress = False
+        self._init_account_operations()
         self._account_fetch_task: asyncio.Task[object] | None = None
         self._account_fetch_in_progress = False
         self._video_fetch_task: asyncio.Task[object] | None = None
@@ -326,7 +334,7 @@ class Backend(QObject):
 
     @Property(bool, notify=loginStateChanged)
     def loginInProgress(self) -> bool:
-        return self._login_in_progress
+        return bool(self._account_tasks)
 
     @Property(bool, notify=accountFetchStateChanged)
     def accountFetchInProgress(self) -> bool:
@@ -366,26 +374,96 @@ class Backend(QObject):
             self._activity_active = active
             self.activityChanged.emit()
 
+    def _init_account_operations(self, directory=None):
+        if directory is None:
+            if _native_android and os.environ.get("ANDROID_PRIVATE"):
+                directory = Path(os.environ["ANDROID_PRIVATE"]).parent / "no_backup"
+            elif is_ios:
+                directory = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppLocalDataLocation))
+            else:
+                directory = shared_data_dir()
+        self._vault = SessionVault(directory / "account-sessions")
+        self._saved_methods = {key: self._vault.method(key) for key in ACCOUNT_PROVIDERS}
+        self._login_task = None
+        self._account_tasks = {}
+        self._account_states = {}
+        self._account_generation = {}
+        self._account_jobs = {}
+        self._account_lists = {}
+        self._active_account_source = None
+
+    @Property(str, constant=True)
+    def lastAccountProvider(self):
+        return str(app_settings._settings.value("Accounts/selectedProvider", ""))
+
+    @Slot(str)
+    def select_account_provider(self, key):
+        if key in ACCOUNT_PROVIDERS:
+            app_settings._settings.setValue("Accounts/selectedProvider", key)
+
+    def _connection(self, key):
+        if key in self._account_states:
+            return self._account_states[key]
+        if self._saved_methods.get(key):
+            return {"phase": "locked", "configured": True}
+        live = provider_is_logged_in(key)
+        client = clients.account_client(key)
+        configured = live or bool(any(getattr(client, "credentials", {}).values()))
+        # A pre-existing handle or identifier is configuration, not proof that
+        # this connection was authenticated by the adapter.
+        return {"phase": "pending" if configured else "disconnected", "configured": configured}
+
+    @staticmethod
+    def _account_identity(key):
+        if key == "pornhub":
+            return getattr(clients.account_client(key).account, "name", "") or ""
+        return ""
+
+    @Property("QVariantMap", notify=accountStateChanged)
+    def accountStates(self):
+        return {key: dict(self._connection(key), savedMethod=self._saved_methods.get(key, ""))
+                for key in ACCOUNT_PROVIDERS}
+
+    @Property("QStringList", constant=True)
+    def vaultMethods(self):
+        return list(self._vault.methods)
+
+    @Property("QVariantMap", notify=accountFetchStateChanged)
+    def accountSources(self):
+        sources = {}
+        for key, jobs in self._account_jobs.items():
+            sources[key] = {}
+            for source, job in jobs.items():
+                sources[key][source] = dict(job)
+                items = self._account_lists.get(key, {}).get(source)
+                if items is not None:
+                    sources[key][source]["choices"] = [account_list_name(item) for item in items]
+        return sources
+
     @Property("QVariantList", constant=True)
     def accountProviders(self) -> list[dict]:
         return [
             {
+                "key": provider.key,
+                "icon": provider.icon,
                 "name": provider.name,
                 "login": provider.login or "",
                 "browserImport": provider.browser_import or "",
+                "creatorImport": provider.creator_import,
                 "emailRequired": provider.email_required,
                 "collections": [
-                    {"key": collection.key, "label": collection.label, "urlHint": collection.url_hint}
+                    {"key": collection.key, "label": collection.label, "urlHint": collection.url_hint,
+                     "chooseList": collection.choose_list}
                     for collection in provider.collections
                 ],
             }
-            for provider in account_providers()
+            for provider in ACCOUNT_PROVIDERS.values()
         ]
 
     @Property("QVariantMap", notify=accountStateChanged)
     def accountLoginStatus(self) -> dict[str, bool]:
         return {
-            provider.name: provider_is_logged_in(provider.key)
+            provider.name: self._connection(provider.key)["phase"] == "connected"
             for provider in ACCOUNT_PROVIDERS.values()
         }
 
@@ -1193,7 +1271,7 @@ class Backend(QObject):
 
                 output_path = Path(video.output_path or video.title)
                 from src.shared.download_options import video_file_path
-                output_path = video_file_path(output_path)
+                output_path = video_file_path(output_path, video.source_video)
                 if not is_mobile and self.has_premium_access():
                     from src.shared.library_export import ExportOptions, library_video_path
                     # A restored/paused destination must keep its existing bytes.
@@ -1492,12 +1570,16 @@ class Backend(QObject):
         if self._video_fetch_task is task:
             self._video_fetch_task = None
             self.busyChanged.emit()
-            if not self._is_shutting_down:
+            if not self._is_shutting_down and not task.get_name().startswith("browse-account-"):
                 message = (self.tr("Loading stopped. Items added: %s") if stop_flag.is_set()
                            else self.tr("Loading finished. Items added: %s")) % self._prepared_items
                 self.notifications.publish(message, self.tr("Download list"), "info", key="preparation",
                                            quiet=self._preparation_had_errors)
-        if self._account_fetch_task is task and self._account_fetch_in_progress:
+        if self._account_fetch_task is task:
+            source = self._active_account_source
+            self._active_account_source = None
+            if source and task.cancelled() and source[0] in self._account_jobs:
+                self._account_jobs[source[0]][source[1]] = {"phase": "cancelled", "count": self._prepared_items}
             self._account_fetch_in_progress = False
             self.accountFetchStateChanged.emit()
 
@@ -1772,156 +1854,313 @@ class Backend(QObject):
         collection: str,
         playlist_url: str = "",
     ) -> None:
-        if self.busy or (self._account_fetch_task is not None and not self._account_fetch_task.done()):
+        key = account_provider_key(provider)
+        if key not in ACCOUNT_PROVIDERS or self.busy or self._is_shutting_down or key in self._account_tasks:
             return
-
+        source = next((s for s in ACCOUNT_PROVIDERS[key].collections if s.key == collection), None)
+        if source is None:
+            return
+        if self._connection(key)["phase"] != "connected":
+            return
+        browse = source.choose_list and not playlist_url
+        self._active_account_source = (key, collection)
+        self._account_jobs.setdefault(key, {})[collection] = {"phase": "loading"}
         self._account_fetch_in_progress = True
-        self.accountFetchStateChanged.emit()
         self._account_fetch_task = self._start_video_fetch(
-            self._run_fetch_account_videos(provider, collection, playlist_url),
-            name=f"account-{provider.casefold()}-{collection.casefold()}",
+            self._run_fetch_account_videos(key, collection, playlist_url),
+            name=f"browse-account-{collection}" if browse else f"account-{key}-{collection}",
         )
+        self.accountFetchStateChanged.emit()
 
-    async def _run_fetch_account_videos(
-        self,
-        provider: str,
-        collection: str,
-        playlist_url: str = "",
-    ) -> None:
+    async def _run_fetch_account_videos(self, provider, collection, playlist_url=""):
+        key = account_provider_key(provider)
+        generation = self._account_generation.get(key, 0)
+        phase = "failed"
         try:
+            selected = {}
+            if key in {"redtube", "youporn", "redgifs"} and collection in {"collections", "playlists", "subscriptions"}:
+                if not playlist_url:
+                    items = await account_lists(clients.account_client(key).account, collection)
+                    if generation == self._account_generation.get(key, 0):
+                        self._account_lists.setdefault(key, {})[collection] = items
+                    phase = "listed" if items else "empty"
+                    return
+                items = self._account_lists.get(key, {}).get(collection, ())
+                if not playlist_url.isdecimal() or int(playlist_url) >= len(items):
+                    raise LoginError("Choose an entry from this account list.")
+                selected["container"] = items[int(playlist_url)]
             iterator, source_name = get_account_video_iterator(
-                provider=provider,
-                collection=collection,
-                playlist_url=playlist_url,
+                provider=provider, collection=collection, playlist_url=playlist_url, **selected,
             )
-            await self.process_videos(
-                iterator=iterator,
-                custom_options="",
-                filters=VideoFilters(),
-                origin_iterator_name=source_name,
-            )
-        except LoginError as error:
-            self.showMessage.emit(str(error))
-        except (phLoginFailed, xhLoginFailed):
-            self.showMessage.emit(
-                self.tr("Your %s login is no longer valid. Please log in again.") % provider
-            )
+            await self.process_videos(iterator=self._account_entries(iterator), custom_options="", filters=VideoFilters(),
+                                      origin_iterator_name=source_name)
+            phase = "partial" if self._preparation_had_errors else "complete"
+        except asyncio.CancelledError:
+            phase = "cancelled"
+            raise
+        except LoginError:
+            phase = "invalid" if collection == "playlist" else "failed"
         except Exception as error:
-            self.logger.exception(
-                "Could not fetch %s account collection %s",
-                provider,
-                collection,
-            )
-            await report_exception(
-                error,
-                operation="fetch account collection",
-                location="Backend._run_fetch_account_videos",
-                context={"provider": provider, "collection": collection, "playlist_url": playlist_url},
-                enabled=app_settings.enable_logging,
-                include_traceback=app_settings.error_reporting_full_traceback,
-                version=__version__,
-            )
-            self.showMessage.emit(
-                self.tr("Could not fetch the account videos. Please check the log for details.")
-            )
+            phase = self._account_page_failure(error)
+            if phase == "expired" and generation == self._account_generation.get(key, 0):
+                self._account_states[key] = {"phase": "expired", "configured": True}
+                self.accountStateChanged.emit()
+            self.logger.warning("Account list %s/%s: %s", key, collection, phase)
         finally:
+            if generation == self._account_generation.get(key, 0):
+                self._account_jobs.setdefault(key, {})[collection] = {
+                    "phase": "cancelled" if stop_flag.is_set() else phase, "count": self._prepared_items}
             self._account_fetch_in_progress = False
             self.accountFetchStateChanged.emit()
 
-    @Slot(str, str, str, bool)
-    def login_account(
-        self,
-        provider: str,
-        identity: str,
-        secret: str,
-        from_cookies: bool = False,
-    ) -> None:
-        if self._login_task is not None and not self._login_task.done():
+    @staticmethod
+    def _account_page_failure(error):
+        while error is not None:
+            status = getattr(error, "status_code", None)
+            if status == 401 or isinstance(error, (SessionExpired, phLoginFailed, xhLoginFailed)):
+                return "expired"
+            if status in (403, 451):
+                return "denied"
+            if status == 429:
+                return "limited"
+            error = error.__cause__
+        return "failed"
+
+    @classmethod
+    async def _account_entries(cls, iterator):
+        # Providers can yield page failures instead of raising them. An item
+        # denial (e.g. a private video) says nothing about the login session.
+        async with aclosing(iterator):
+            async for entry in iterator:
+                if getattr(entry, "stage", None) == "page" and cls._account_page_failure(entry.error) != "failed":
+                    raise entry.error
+                yield entry
+
+    def _begin_account_operation(self, key, phase, run):
+        if (key not in ACCOUNT_PROVIDERS or key in self._account_tasks or self._is_shutting_down
+                or (self._active_account_source and self._active_account_source[0] == key)):
             return
+        previous = self._connection(key)
+        generation = self._account_generation.get(key, 0) + 1
+        self._account_generation[key] = generation
+        self._account_states[key] = dict(previous, phase=phase, error="")
+        task = self._spawn(run(generation, previous), name=f"{phase}-{key}")
+        self._account_tasks[key] = (task, previous)
+        self._login_task = task
 
-        self._login_in_progress = True
+        def finished(done):
+            if key in self._account_tasks and self._account_tasks[key][0] is done:
+                del self._account_tasks[key]
+                if done.cancelled():
+                    self._account_states[key] = previous
+                self.accountStateChanged.emit()
+                self.loginStateChanged.emit()
+        task.add_done_callback(finished)
+        self.accountStateChanged.emit()
         self.loginStateChanged.emit()
-        self._login_task = self._spawn(
-            self._run_login_account(
-                provider=provider,
-                identity=identity,
-                secret=secret,
-                from_cookies=from_cookies,
-            ),
-            name=f"login-{provider.casefold()}",
-        )
 
-    async def _run_login_account(
-        self,
-        provider: str,
-        identity: str,
-        secret: str,
-        from_cookies: bool = False,
-    ) -> None:
-        provider_key = account_provider_key(provider)
+    @Slot(str, str, str, bool)
+    def login_account(self, provider, identity, secret, from_cookies=False):
+        key = account_provider_key(provider)
+        if self._saved_methods.get(key):
+            return
+        self._begin_account_operation(key, "authenticating", lambda generation, previous:
+            self._authenticate(key, identity, secret, from_cookies, generation, previous))
 
+    async def _authenticate(self, key, identity, secret, browser, generation, previous):
+        candidate = None
         try:
-            if provider_key == "pornhub":
-                succeeded = await LoginPornhub.login(
-                    email=identity.strip(),
-                    password=secret,
-                    from_browser=from_cookies,
-                )
-            elif provider_key == "xhamster":
-                succeeded = await LoginXhamster.login(
-                    username=identity.strip(),
-                    password=secret,
-                    from_browser=from_cookies,
-                )
-            elif provider_key == "xvideos":
-                token_cookies = None
-                if not from_cookies:
-                    token_cookies = {
-                        "session_token": identity.strip(),
-                        "session_token_auth": secret.strip(),
-                    }
-                succeeded = await LoginXVideos.login(
-                    custom_cookies=token_cookies,
-                    from_browser=from_cookies,
-                )
-            else:
-                self.showMessage.emit(self.tr("The selected login provider is not supported."))
-                return
-
-            if succeeded:
-                self.notifications.publish(self.tr("You have successfully logged in."), self.tr("Login successful"), "success", key="account-login")
-            else:
-                self.showMessage.emit(self.tr("The login failed. Please verify your account details."))
-        except CookiesNotFound as error:
-            self.showMessage.emit(str(error))
-        except (phLoginFailed, xhLoginFailed):
-            self.showMessage.emit(
-                self.tr("%s rejected the login. Please verify your account details.") % provider
-            )
-        except ClientAlreadyLogged:
-            self.notifications.publish(self.tr("You are already logged in."), self.tr("Account"), "info", key="account-login")
-        except LoginError as error:
-            self.showMessage.emit(str(error))
+            candidate = clients.new_account_client(key)
+            ok = await ACCOUNT_LOGIN_ADAPTERS[key].authenticate(candidate, identity.strip(), secret, browser)
+            if not ok:
+                raise LoginError("Sign-in rejected")
+            if generation == self._account_generation[key]:
+                previous_client = clients.replace_account_client(key, candidate)
+                candidate = None
+                self._spawn(previous_client.core.close(), name=f"close-previous-{key}")
+                self._account_states[key] = {"phase": "connected", "configured": True,
+                                             "identity": self._account_identity(key)}
+                self._account_jobs.pop(key, None)
+                self._account_lists.pop(key, None)
+                self.accountFetchStateChanged.emit()
+        except asyncio.CancelledError:
+            raise
         except Exception as error:
-            self.logger.exception("Unexpected %s login failure", provider)
-            await report_exception(
-                error,
-                operation="log in to provider",
-                location="Backend._run_login_account",
-                context={"provider": provider},
-                enabled=app_settings.enable_logging,
-                include_traceback=app_settings.error_reporting_full_traceback,
-                version=__version__,
-            )
-            self.showMessage.emit(
-                self.tr("An unexpected login error occurred. Please check the log for details.")
-            )
+            if generation == self._account_generation[key]:
+                if isinstance(error, CookiesNotFound):
+                    reason = "cookies"
+                elif isinstance(error, SessionExpired):
+                    reason = "expired"
+                elif isinstance(error, (phLoginFailed, xhLoginFailed, LoginError)):
+                    reason = "rejected" if error.__cause__ is None else "unknown"
+                elif isinstance(error, SessionUnconfirmed):
+                    reason = "unknown"
+                elif isinstance(error, AccountSessionError):
+                    reason = "unconfirmed"
+                else:
+                    reason = "unknown"
+                # A failed replacement leaves an existing working connection intact.
+                state = dict(previous, error=reason)
+                if previous["phase"] != "connected":
+                    if reason == "expired":
+                        state.update(phase="expired", configured=True)
+                    elif reason == "unknown":
+                        state.update(phase="unknown")
+                self._account_states[key] = state
         finally:
-            # Cookie/token validation can clear an old account before failing.
-            # Notify QML on failure/cancellation as well as successful login.
+            if candidate is not None:
+                await candidate.core.close()
+
+    @Slot(str, str, str)
+    def save_account_session(self, key, method, secret):
+        if (key in ACCOUNT_PROVIDERS and self._connection(key)["phase"] == "connected"
+                and not self._saved_methods.get(key) and method in self._vault.methods):
+            self._begin_account_operation(key, "saving", lambda generation, previous:
+                self._save_account_session(key, method, secret, generation, previous))
+
+    async def _save_account_session(self, key, method, secret, generation, previous):
+        import json
+        record = None
+        try:
+            payload = account_session_vault.snapshot(clients.account_client(key), key)
+            worker = asyncio.create_task(asyncio.to_thread(self._vault.prepare, key, method, secret, payload))
+            try:
+                record = await asyncio.shield(worker)
+            except asyncio.CancelledError:
+                # A native prompt can outlive cancellation. Dispose its new key, never publish it.
+                record = await worker
+                raise
+            if generation == self._account_generation[key] and not self._is_shutting_down:
+                self._vault.publish(key, record)
+                self._saved_methods[key] = method
+                record = None
+                self._account_states[key] = dict(previous, error="")
+        except Exception:
+            if generation == self._account_generation[key]:
+                self._account_states[key] = dict(previous, error="vault_save")
+        finally:
+            if record:
+                await asyncio.to_thread(self._vault.release, json.loads(record)["header"])
+
+    @Slot(str, str)
+    def unlock_account_session(self, key, secret):
+        if (key in ACCOUNT_PROVIDERS and self._saved_methods.get(key) in self._vault.methods
+                and self._connection(key)["phase"] == "locked"):
+            self._begin_account_operation(key, "unlocking", lambda generation, previous:
+                self._unlock_account_session(key, secret, generation))
+
+    async def _unlock_account_session(self, key, secret, generation):
+        candidate = None
+        issue = "vault_unlock"
+        try:
+            rows = await asyncio.to_thread(self._vault.open, key, secret)
+            if generation != self._account_generation[key]:
+                return
+            candidate = clients.new_account_client(key)
+            issue = "unknown"
+            identity = await account_session_vault.restore(candidate, key, rows)
+            if generation == self._account_generation[key] and not self._is_shutting_down:
+                previous = clients.replace_account_client(key, candidate)
+                candidate = None
+                self._spawn(previous.core.close(), name=f"close-previous-{key}")
+                self._account_states[key] = {"phase": "connected", "configured": True, "identity": identity}
+                return
+        except SessionExpired:
+            issue = "expired"
+        except Exception:
+            pass
+        finally:
+            if candidate is not None:
+                await candidate.core.close()
+        if generation == self._account_generation[key]:
+            self._account_states[key] = {"phase": "locked", "configured": True, "error": issue}
+
+    @Slot(str)
+    def lock_account_session(self, key):
+        if (self._saved_methods.get(key) and self._connection(key)["phase"] != "locked"
+                and not self._is_shutting_down):
+            self._drop_account_client(key)
+
+    def lock_saved_accounts_on_suspend(self, state):
+        if state == Qt.ApplicationState.ApplicationSuspended:
+            for key, method in self._saved_methods.items():
+                if method:
+                    self.lock_account_session(key)
+
+    @Slot(str)
+    def verify_account(self, key):
+        if key in ACCOUNT_PROVIDERS and self._connection(key)["configured"] and self._connection(key)["phase"] != "locked":
+            self._begin_account_operation(key, "checking", lambda generation, previous:
+                self._verify_connection(key, generation, previous))
+
+    async def _verify_connection(self, key, generation, previous):
+        try:
+            identity = await verify_account_session(clients.account_client(key), key)
+            # Collection adapters also need the native account handle.
+            ready = provider_is_logged_in(key)
+            state = {"phase": "connected" if ready else "pending", "needsLogin": not ready,
+                     "configured": True, "identity": identity}
+        except SessionExpired:
+            state = {"phase": "expired", "configured": True}
+        except Exception:
+            state = dict(previous, phase="unknown", error="unknown")
+        if generation == self._account_generation[key]:
+            self._account_states[key] = state
+
+    @Slot(str)
+    def cancel_account_operation(self, key):
+        operation = self._account_tasks.get(key)
+        if operation is not None and not operation[0].done():
+            task, previous = self._account_tasks.pop(key)
+            self._account_generation[key] += 1
+            task.cancel()
+            self._account_states[key] = previous
             self.accountStateChanged.emit()
-            self._login_in_progress = False
             self.loginStateChanged.emit()
+
+    @Slot(str)
+    def disconnect_account(self, key):
+        if key not in ACCOUNT_PROVIDERS:
+            return
+        try:
+            removed = self._vault.remove_file(key)
+        except OSError:
+            self._account_states[key] = dict(self._connection(key), error="vault_remove")
+            self.accountStateChanged.emit()
+            return
+        if removed:
+            self._spawn(asyncio.to_thread(self._vault.release, removed), name="remove-vault-key")
+        self._saved_methods.pop(key, None)
+        self._drop_account_client(key)
+
+    def _drop_account_client(self, key):
+        if key not in ACCOUNT_PROVIDERS:
+            return
+        self._account_generation[key] = self._account_generation.get(key, 0) + 1
+        operation = self._account_tasks.pop(key, None)
+        if operation is not None:
+            operation[0].cancel()
+        if self._active_account_source and self._active_account_source[0] == key:
+            self.cancel_fetching()
+        old = clients.replace_account_client(key, clients.new_account_client(key))
+        # Prepared items may still reference the old client. Revoke its active session as well.
+        if old.core.session is not None:
+            old.core.session.cookies.clear()
+        if getattr(old, "credentials", None):
+            old.credentials.clear()
+        if key == "pornhub":
+            old.logged = False
+        elif getattr(old, "account", None):
+            if key == "xvideos" and getattr(old.account, "cookies", None):
+                old.account.cookies.clear()
+            old.account = None
+        self._spawn(old.core.close(), name=f"disconnect-{key}")
+        self._account_states.pop(key, None)
+        self._account_jobs.pop(key, None)
+        self._account_lists.pop(key, None)
+        self.accountStateChanged.emit()
+        self.accountFetchStateChanged.emit()
+        self.loginStateChanged.emit()
 
     @staticmethod
     def _iterator_display_name(iterator_object, url: str, source_kind: str) -> str:
@@ -2104,6 +2343,8 @@ def main() -> None:
 
     # The backend instance handles the main logic, see class above
     backend_instance = Backend(parent=engine, mobile_layout=is_mobile or args.android)
+    if is_mobile:
+        app.applicationStateChanged.connect(backend_instance.lock_saved_accounts_on_suspend)
 
     # The test mode runs an automated test with the real QML / Backend environment, it tests basically everything
     if test_mode:
@@ -2204,6 +2445,9 @@ def main() -> None:
     if not window_roots:
         print("Failed to load QML file.")
         sys.exit(-1)
+
+    from src.frontend.navigation_gestures import NavigationGestures
+    NavigationGestures(window_roots[0])
 
     if splash:
         splash.finish()

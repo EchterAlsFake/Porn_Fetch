@@ -9,11 +9,12 @@ os.environ.setdefault("QT_QUICK_BACKEND", "software")
 os.environ["QML_DISABLE_DISK_CACHE"] = "1"
 
 from PySide6.QtCore import QMetaObject, QObject, QPoint, Qt, QUrl
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtGui import QGuiApplication, QWheelEvent
 from PySide6.QtQml import QQmlApplicationEngine, QQmlComponent
 from PySide6.QtQuick import QQuickItem
 from PySide6.QtTest import QTest
 
+from src.frontend.navigation_gestures import NavigationGestures
 from src.frontend.UI import resources  # noqa: F401
 
 _app = QGuiApplication.instance() or QGuiApplication([])
@@ -24,7 +25,7 @@ class AndroidNavigationTests(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory(prefix="android-navigation-")
         root = Path(self.directory.name)
-        for name in ("AndroidMain.qml", "BackSwipeArea.qml", "RemoteNavigation.qml"):
+        for name in ("AndroidMain.qml", "BackSwipeArea.qml", "RemoteNavigation.qml", "NavigationHistory.qml"):
             (root / name).write_text((UI / name).read_text())
         (root / "qmldir").write_text("singleton Theme 1.0 Theme.qml\n")
         (root / "Theme.qml").write_text('''pragma Singleton
@@ -52,12 +53,15 @@ QtObject {
             }''',
             "AndroidSettingsPage": '''property bool tablet: false; property int section: -1
                 property var titles: ["Downloads", "Performance"]
-                function goBack() { section = -1 }''',
+                function goBack() { section = -1 }
+                ComboBox { objectName: "settingsCombo"; x: 120; y: 180; width: 220
+                    model: ["First", "Second"]; visible: parent.section >= 0
+                }''',
             "AndroidInfoPage": "",
             "SupportedWebsitesPage": "property bool showBackButton: true; signal backRequested()",
             "AndroidMorePage": "signal openActivity(); signal openPage(int index)",
             "DownloadManagerPage": "",
-            "CreatorsPage": 'objectName: "creatorsPage"; property bool showBackButton: true; property bool detailOpen: false; function goBack() { if (!detailOpen) return false; detailOpen = false; return true }',
+            "CreatorsPage": 'objectName: "creatorsPage"; property bool showBackButton: true; property string selectedId: ""; readonly property bool detailOpen: selectedId !== ""; function restoreSource(id) { selectedId = id }',
         }
         for name, body in stubs.items():
             (root / f"{name}.qml").write_text("import QtQuick\nimport QtQuick.Controls\nItem { " + body + " }")
@@ -100,6 +104,7 @@ QtObject {
         self.engine.load(QUrl.fromLocalFile(str(root / "AndroidMain.qml")))
         self.assertTrue(self.engine.rootObjects(), self.warnings)
         self.window = self.engine.rootObjects()[0]
+        NavigationGestures(self.window)
         QTest.qWait(50)
         self.device = QTest.createTouchDevice()
 
@@ -135,10 +140,133 @@ QtObject {
         QTest.touchEvent(self.window, self.device).release(0, QPoint(*end), self.window).commit()
         QTest.qWait(10)
 
+    def two_finger_swipe(self, dx, dy=0, x=190, y=320, staggered=False, before_release=None):
+        points = [QPoint(x, y), QPoint(x + 24, y + 70)]
+        sequence = QTest.touchEvent(self.window, self.device)
+        sequence.press(0, points[0], self.window)
+        if staggered:
+            sequence.commit()
+            sequence.stationary(0)
+        sequence.press(1, points[1], self.window)
+        sequence.commit()
+        for step in range(1, 6):
+            offset = QPoint(round(dx * step / 5), round(dy * step / 5))
+            for i, p in enumerate(points):
+                sequence.move(i, p + offset, self.window)
+            sequence.commit()
+            QTest.qWait(8)
+        if before_release:
+            before_release()
+        for i, p in enumerate(points):
+            sequence.release(i, p + QPoint(dx, dy), self.window)
+        sequence.commit()
+        QTest.qWait(20)
+
+    def test_two_finger_history_includes_sections_and_discards_forward_branch(self):
+        self.window.setProperty("pageIndex", 2)
+        settings = self.window.findChild(QQuickItem, "androidSettingsPage")
+        settings.setProperty("section", 1)
+        self.two_finger_swipe(130)
+        self.assertEqual(settings.property("section"), -1)
+        self.two_finger_swipe(-130)
+        self.assertEqual(settings.property("section"), 1)
+        self.two_finger_swipe(130, x=10)
+        self.assertEqual(self.window.property("pageIndex"), 2)
+        self.assertEqual(settings.property("section"), -1)
+        self.window.setProperty("pageIndex", 1)
+        self.two_finger_swipe(-130)
+        self.two_finger_swipe(25, 140)
+        self.assertEqual(self.window.property("pageIndex"), 1)
+        dialog = self.window.findChild(QObject, "updateDialog")
+        QMetaObject.invokeMethod(dialog, "open")
+        QTest.qWait(100)
+        self.two_finger_swipe(130)
+        self.assertEqual(self.window.property("pageIndex"), 1)
+        self.assertEqual(self.warnings, [])
+
+    def test_swiping_over_a_combo_box_does_not_open_it(self):
+        self.window.setProperty("pageIndex", 2)
+        settings = self.window.findChild(QQuickItem, "androidSettingsPage")
+        settings.setProperty("section", 1)
+        combo = self.window.findChild(QQuickItem, "settingsCombo")
+        origin = combo.mapToScene(combo.boundingRect().center()).toPoint()
+        for dx, expected in ((-100, 1), (100, -1), (-100, 1)):
+            self.two_finger_swipe(dx, x=origin.x(), y=origin.y(), staggered=True)
+            self.assertEqual(settings.property("section"), expected)
+            self.assertFalse(combo.property("down"))
+
+    def test_swipe_indicator_tracks_progress_and_clears_after_release(self):
+        self.window.setProperty("pageIndex", 2)
+        indicator = self.visual_item("historySwipeIndicator")
+
+        def verify(back, ready):
+            self.assertTrue(indicator.property("showing"))
+            self.assertEqual(indicator.property("ready"), ready)
+            self.assertEqual(indicator.property("back"), back)
+            self.assertEqual(indicator.x() < self.window.width() / 2, back)
+
+        self.two_finger_swipe(40, before_release=lambda: verify(True, False))
+        self.assertFalse(indicator.property("showing"))
+        self.assertEqual(self.window.property("pageIndex"), 2)
+        self.two_finger_swipe(130, before_release=lambda: verify(True, True))
+        self.assertEqual(self.window.property("pageIndex"), 0)
+        self.context_objects[0].setProperty("reduced_motion", True)
+        self.two_finger_swipe(-130, before_release=lambda: verify(False, True))
+        self.assertEqual(self.window.property("pageIndex"), 2)
+        self.assertAlmostEqual(indicator.x() + indicator.width(), self.window.width())
+        QTest.qWait(320)
+        self.assertFalse(indicator.isVisible())
+        self.two_finger_swipe(15, 120, before_release=lambda: self.assertFalse(indicator.property("showing")))
+
+    def test_touchpad_swipe_navigates_once_per_scroll_sequence(self):
+        self.window.setProperty("pageIndex", 1)
+        self.window.setProperty("pageIndex", 2)
+        pos = QPoint(180, 400)
+
+        def wheel(dx, dy, phase, inverted=True, pixels=True):
+            event = QWheelEvent(pos, self.window.mapToGlobal(pos), QPoint(dx, dy) if pixels else QPoint(),
+                                QPoint(dx, dy), Qt.NoButton, Qt.NoModifier, phase, inverted)
+            QGuiApplication.sendEvent(self.window, event)
+
+        def stroke(dx, dy, inverted=True, pixels=True):
+            wheel(0, 0, Qt.ScrollBegin, inverted, pixels)
+            for _ in range(10):
+                wheel(dx, dy, Qt.ScrollUpdate, inverted, pixels)
+            wheel(0, 0, Qt.ScrollEnd, inverted, pixels)
+
+        stroke(-30, 0)  # No forward history yet.
+        stroke(15, 35)
+        stroke(120, 0, pixels=False)
+        self.assertEqual(self.window.property("pageIndex"), 2)
+        indicator = self.visual_item("historySwipeIndicator")
+        wheel(0, 0, Qt.ScrollBegin)
+        wheel(24, 0, Qt.ScrollUpdate)
+        self.assertTrue(indicator.property("showing"))
+        first_x = indicator.x()
+        wheel(32, 0, Qt.ScrollUpdate)
+        QTest.qWait(80)
+        self.assertGreater(indicator.x(), first_x)
+        wheel(0, 0, Qt.ScrollEnd)
+        self.assertFalse(indicator.property("showing"))
+        stroke(30, 2)
+        self.assertEqual(self.window.property("pageIndex"), 1)
+        QTest.qWait(270)
+        self.assertTrue(indicator.property("showing"))
+        QTest.qWait(480)
+        self.assertFalse(indicator.isVisible())
+        stroke(30, 0, inverted=False)
+        self.assertEqual(self.window.property("pageIndex"), 2)
+        dialog = self.window.findChild(QObject, "updateDialog")
+        QMetaObject.invokeMethod(dialog, "open")
+        QTest.qWait(100)
+        stroke(30, 0)
+        self.assertEqual(self.window.property("pageIndex"), 2)
+        self.assertEqual(self.warnings, [])
+
     def test_creator_detail_returns_to_library_before_leaving_page(self):
         self.window.setProperty("pageIndex", 7)
         page = self.window.findChild(QObject, "creatorsPage")
-        page.setProperty("detailOpen", True)
+        page.setProperty("selectedId", "example")
         self.back()
         self.assertEqual(self.window.property("pageIndex"), 7)
         self.assertFalse(page.property("detailOpen"))

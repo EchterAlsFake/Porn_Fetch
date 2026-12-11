@@ -4,327 +4,236 @@ import QtQuick.Layouts
 
 Pane {
     id: root
-
     required property var backendController
-    property bool compact: Qt.platform.os === "android"
-                           || (typeof androidLayout !== "undefined" && androidLayout)
-    readonly property var accountProvider: (backendController.accountProviders || [])[providerSelector.currentIndex]
-                                           || ({})
+    property bool compact: Qt.platform.os === "android" || (typeof androidLayout !== "undefined" && androidLayout)
+    readonly property real scale: Math.max(1, font.pointSize / 12)
+    readonly property bool narrow: availableWidth < 650 * scale
+    readonly property var providers: backendController.accountProviders || []
+    readonly property var states: backendController.accountStates || ({})
+    property string selectedKey: ""
+    readonly property var accountProvider: providers.find(p => p.key === selectedKey) || ({})
     readonly property string selectedProvider: accountProvider.name || ""
-    readonly property bool usesAccountCredentials: accountProvider.login === "password"
-    readonly property bool usesSessionTokens: accountProvider.login === "tokens"
-    readonly property bool browserImportAvailable: !compact && Boolean(accountProvider.browserImport)
-    readonly property bool browserUsernameRequired: accountProvider.browserImport === "username"
-    readonly property bool accountAvailable: usesAccountCredentials || usesSessionTokens || browserImportAvailable
-    readonly property var accountCollections: accountAvailable ? (accountProvider.collections || []) : []
-    readonly property bool invalidAccountEmail: Boolean(accountProvider.emailRequired)
-                                                && identityField.text.trim().length > 0
-                                                && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identityField.text.trim())
-    readonly property bool providerLoggedIn:
-        Boolean(backendController.accountLoginStatus[selectedProvider])
-    readonly property bool accountBusy: backendController.loginInProgress
-                                        || backendController.accountFetchInProgress
+    property bool showDetail: false
+    property var membership: ({})
+    readonly property string query: search.text.trim().toLocaleLowerCase()
+    readonly property bool hiddenSelection: selectedKey !== "" && !matches(accountProvider)
+    readonly property bool hasResults: providers.some(p => matches(p))
+    padding: compact ? 12 : 20
+    background: Rectangle { radius: 10; color: Theme.settingsCanvas }
 
-    padding: compact ? 16 : 8
-
-    background: Rectangle {
-        color: "transparent"
-        border.width: root.compact ? 0 : 2
-        border.color: Theme.outline
-        radius: 10
+    property alias accountPanel: detail
+    function focusSearch() {
+        if (narrow) showDetail = false
+        search.forceActiveFocus(Qt.ShortcutFocusReason)
+        search.selectAll()
+    }
+    function openSelected() {
+        if (!selectedKey) return
+        selectProvider(selectedKey)
+        detail.focusFirst()
     }
 
-    component CollectionButton: AppButton {
-        id: actionButton
-        Layout.fillWidth: true
-        Layout.fillHeight: true
-        Layout.minimumWidth: 0
-        Layout.preferredWidth: 1
-        implicitHeight: Math.max(48, contentItem.implicitHeight + topPadding + bottomPadding)
-        contentItem: Label {
-            text: actionButton.text
-            font: actionButton.font
-            color: actionButton.enabled ? actionButton.palette.buttonText : actionButton.palette.mid
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
-            wrapMode: Text.WordWrap
+    function matches(p) { return !query || (p.name || "").toLocaleLowerCase().includes(query) }
+    function status(key) {
+        const s = states[key] || {}
+        switch (s.phase) {
+        case "locked": return qsTr("Session locked")
+        case "saving": return qsTr("Protecting session")
+        case "unlocking": return qsTr("Unlocking session")
+        case "connected": return qsTr("Connected")
+        case "authenticating": return qsTr("Signing in")
+        case "checking": return qsTr("Checking connection")
+        case "pending": return qsTr("Verification pending")
+        case "expired": return qsTr("Session expired")
+        case "unknown": return qsTr("Connection unverified")
+        default: return qsTr("Not connected")
         }
     }
+    function statusIcon(phase) {
+        switch (phase) {
+        case "connected": return "qrc:/images/graphics/accounts/connected.svg"
+        case "pending": case "authenticating": case "checking": case "saving": case "unlocking": return "qrc:/images/graphics/accounts/clock.svg"
+        case "locked": return "qrc:/images/graphics/settings/shield.svg"
+        case "expired": case "unknown": return "qrc:/images/graphics/accounts/attention.svg"
+        default: return ""
+        }
+    }
+    function statusColor(phase) {
+        if (phase === "connected" && !Theme.highContrast) return Theme.dark ? "#72dba5" : "#166540"
+        return Theme.muted
+    }
+    function regroup() {
+        // Keep rows anchored while the pointer or keyboard is using the list.
+        if (listHover.hovered || listScroll.activeFocus) return
+        let groups = {}
+        for (const p of providers) groups[p.key] = Boolean(states[p.key]?.configured)
+        if (providers.every(p => groups[p.key] === membership[p.key])) return
+        const flick = listScroll.contentItem
+        const top = flick.contentY
+        const anchor = providerRows.visibleChildren.find(row => row.providerKey
+                             && row.y + row.height > top && row.y < top + flick.height)
+        const key = anchor?.providerKey
+        const offset = anchor ? top - anchor.y : 0
+        membership = groups
+        if (key && top > 0) Qt.callLater(() => {
+            const row = providerRows.visibleChildren.find(r => r.providerKey === key)
+            if (row) flick.contentY = Math.max(0, Math.min(row.y + offset, flick.contentHeight - flick.height))
+        })
+    }
+    function selectProvider(key) {
+        selectedKey = key
+        backendController.select_account_provider(key)
+        showDetail = true
+        if (narrow) Qt.callLater(() => detail.focusFirst())
+    }
+    function restoreProvider(key) {
+        if (!key) { if (narrow && showDetail) backToList(); return }
+        if (providers.some(p => p.key === key)) selectProvider(key)
+    }
+    function backToList() {
+        showDetail = false
+        Qt.callLater(() => {
+            for (const button of providerRows.visibleChildren) {
+                if (button.providerKey === selectedKey) { button.forceActiveFocus(); return }
+            }
+            search.forceActiveFocus()
+        })
+    }
+    onStatesChanged: Qt.callLater(regroup)
+    Component.onCompleted: {
+        regroup()
+        const previous = backendController.lastAccountProvider
+        selectedKey = (providers.find(p => p.key === previous)
+                       || providers.find(p => states[p.key]?.configured))?.key || ""
+    }
 
-    ScrollView {
-        id: accountScroll
+    component Heading: Label {
+        Layout.fillWidth: true
+        color: Theme.ink
+        font.bold: true
+        wrapMode: Text.Wrap
+    }
+
+    component ProviderRow: SettingsDestination {
+        required property var modelData
+        property string providerKey: modelData.key || ""
+        text: modelData.name || ""
+        readonly property string phase: root.states[providerKey]?.phase || ""
+        detail: root.status(providerKey)
+        detailIcon: root.statusIcon(phase)
+        detailIconColor: root.statusColor(phase)
+        icon.source: modelData.icon || ""
+        initials: modelData.icon || !text ? "" : (text.match(/[A-Z]/g) || [text.charAt(0)]).slice(0, 2).join("")
+        highlighted: root.selectedKey === providerKey
+        showArrow: root.narrow
+        objectName: "accountProvider-" + providerKey
+        onActiveFocusChanged: if (activeFocus) {
+            const flick = listScroll.contentItem
+            if (y < flick.contentY) flick.contentY = y
+            else if (y + height > flick.contentY + flick.height) flick.contentY = y + height - flick.height
+        }
+        onClicked: root.selectProvider(providerKey)
+    }
+
+    ColumnLayout {
         anchors.fill: parent
-        clip: true
-        contentWidth: availableWidth
-
-        ColumnLayout {
-            width: accountScroll.availableWidth
-            spacing: root.compact ? 10 : 6
-
-            Label {
-                id: providerLabel
-                text: qsTr("Choose a website")
+        spacing: 12
+        Heading { text: qsTr("Accounts"); font.pixelSize: Math.round(26 * root.scale) }
+        Label {
+            visible: !root.narrow || !root.showDetail
+            text: qsTr("Connect your accounts and load videos from your personal lists.")
+            Layout.fillWidth: true; color: Theme.muted; wrapMode: Text.Wrap
+        }
+        AccountNotice {
+            Layout.fillWidth: true
+            Layout.maximumHeight: Math.max(80, root.availableHeight * 0.45)
+            visible: !appSettings.account_notice_seen
+            onDismissed: {
+                appSettings.dismiss_account_notice()
+                if (root.narrow && root.showDetail) detail.focusFirst()
+                else search.forceActiveFocus(Qt.TabFocusReason)
             }
-
-            AppComboBox {
-                id: providerSelector
-                objectName: "accountProviderSelector"
-                Layout.fillWidth: true
-                textRole: "name"
-                model: root.backendController.accountProviders
-                Accessible.name: providerLabel.text
-                onActivated: {
-                    identityField.clear()
-                    passwordField.clear()
-                    sessionTokenField.clear()
-                    sessionTokenAuthField.clear()
-                    browserUsernameField.clear()
-                }
-            }
-
-            Label {
-                Layout.fillWidth: true
-                visible: !root.accountAvailable && root.selectedProvider.length > 0
-                text: qsTr("Account access for %1 is unavailable in Porn Fetch.").arg(root.selectedProvider)
-                wrapMode: Text.Wrap
-            }
-
-            GridLayout {
-                Layout.fillWidth: true
-                columns: root.compact || root.width < 700 ? 1 : 2
-                visible: root.usesAccountCredentials
-
-                Label {
-                    text: qsTr("Email:")
-                }
-
+        }
+        RowLayout {
+            Layout.fillWidth: true; Layout.fillHeight: true
+            spacing: root.narrow ? 0 : 20
+            ColumnLayout {
+                Layout.fillWidth: root.narrow
+                Layout.preferredWidth: root.narrow ? -1 : 235 * root.scale
+                Layout.fillHeight: true
+                visible: !root.narrow || !root.showDetail
+                spacing: 6
                 AppTextField {
-                    id: identityField
-
+                    id: search
+                    objectName: "accountSearch"
                     Layout.fillWidth: true
+                    placeholderText: qsTr("Search providers")
                     Accessible.name: placeholderText
-                    placeholderText: qsTr("Enter your email address")
-                    inputMethodHints: Qt.ImhEmailCharactersOnly
-                    Accessible.description: root.invalidAccountEmail ? emailWarning.text : ""
                     selectByMouse: true
                 }
-
-                Label {
-                    text: qsTr("Password:")
-                }
-
-                AppTextField {
-                    id: passwordField
-
-                    Layout.fillWidth: true
-
-                    echoMode: TextInput.Password
-                    Accessible.name: placeholderText
-                    placeholderText: qsTr("Enter your password")
-                    selectByMouse: true
-
-                    onAccepted: {
-                        if (loginButton.enabled)
-                            loginButton.clicked()
-                    }
-                }
-            }
-
-            Label {
-                id: emailWarning
-                objectName: "xhamsterEmailWarning"
-                Layout.fillWidth: true
-                visible: root.invalidAccountEmail
-                text: qsTr("%1 requires your email address, not your username.").arg(root.selectedProvider)
-                color: Theme.highContrast ? Theme.ink : Theme.dark ? "#fca5a5" : "#b91c1c"
-                wrapMode: Text.WordWrap
-            }
-
-            GridLayout {
-                Layout.fillWidth: true
-                columns: root.compact || root.width < 700 ? 1 : 2
-                visible: root.usesSessionTokens
-
-                Label {
-                    text: qsTr("Session token:")
-                }
-
-                AppTextField {
-                    id: sessionTokenField
-                    Layout.fillWidth: true
-                    echoMode: TextInput.Password
-                    Accessible.name: placeholderText
-                    placeholderText: qsTr("Enter session_token")
-                    selectByMouse: true
-                }
-
-                Label {
-                    text: qsTr("Session token auth:")
-                }
-
-                AppTextField {
-                    id: sessionTokenAuthField
-                    Layout.fillWidth: true
-                    echoMode: TextInput.Password
-                    Accessible.name: placeholderText
-                    placeholderText: qsTr("Enter session_token_auth")
-                    selectByMouse: true
-
-                    onAccepted: {
-                        if (loginButton.enabled)
-                            loginButton.clicked()
-                    }
-                }
-            }
-
-            AppButton {
-                id: loginButton
-                Layout.fillWidth: true
-
-                visible: root.usesAccountCredentials || root.usesSessionTokens
-                text: root.usesSessionTokens
-                      ? qsTr("Login with Session Tokens")
-                      : qsTr("Login")
-
-                enabled: !root.accountBusy
-                         && !root.invalidAccountEmail
-                         && (root.usesAccountCredentials
-                             ? identityField.text.trim().length > 0
-                               && passwordField.text.length > 0
-                             : sessionTokenField.text.trim().length > 0
-                               && sessionTokenAuthField.text.trim().length > 0)
-
-                onClicked: {
-                    root.backendController.login_account(
-                        root.selectedProvider,
-                        root.usesAccountCredentials
-                            ? identityField.text : sessionTokenField.text,
-                        root.usesAccountCredentials
-                            ? passwordField.text : sessionTokenAuthField.text,
-                        false
-                    )
-                }
-            }
-
-            GridLayout {
-                Layout.fillWidth: true
-                visible: root.accountCollections.some(collection => !collection.urlHint)
-                columns: root.compact ? 1 : (root.width < 700 ? 2 : 4)
-                uniformCellWidths: true
-                uniformCellHeights: true
-                columnSpacing: 12
-
-                Repeater {
-                    model: root.accountCollections.filter(collection => !collection.urlHint)
-
-                    CollectionButton {
-                        required property var modelData
-                        text: qsTranslate("AccountPage", modelData.label)
-                        enabled: root.providerLoggedIn && !root.accountBusy
-                        onClicked: root.backendController.fetch_account_videos(root.selectedProvider, modelData.key, "")
-                    }
-                }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                visible: root.browserImportAvailable
-
-                AppTextField {
-                    id: browserUsernameField
-                    Layout.fillWidth: true
-                    visible: root.browserUsernameRequired
-                    Accessible.name: placeholderText
-                    placeholderText: qsTr("%1 username for browser cookies (not email)").arg(root.selectedProvider)
-                    selectByMouse: true
-                }
-
-                AppButton {
-                    Layout.fillWidth: !root.browserUsernameRequired
-                    text: qsTr("Login with Browser Cookies")
-                    enabled: !root.accountBusy
-                             && (!root.browserUsernameRequired || browserUsernameField.text.trim().length > 0)
-                    onClicked: root.backendController.login_account(
-                        root.selectedProvider, root.browserUsernameRequired ? browserUsernameField.text : "", "", true)
-                }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                visible: root.accountAvailable
-                Label {
-                    Layout.fillWidth: true
-                    wrapMode: Text.Wrap
-                    text: root.providerLoggedIn
-                          ? qsTr("Logged in to %1").arg(root.selectedProvider)
-                          : qsTr("Not logged in to %1").arg(root.selectedProvider)
-                }
-                AccountLoginHelp {
-                    provider: root.selectedProvider
-                    usesSessionTokens: root.usesSessionTokens
-                    usesAccountCredentials: root.usesAccountCredentials
-                    browserUsernameRequired: root.browserUsernameRequired
-                    browserImportAvailable: root.browserImportAvailable
-                }
-            }
-
-            Repeater {
-                model: root.accountCollections.filter(collection => collection.urlHint)
-
-                GridLayout {
-                    id: urlCollection
-                    required property var modelData
-                    Layout.fillWidth: true
-                    columns: root.compact || root.width < 700 ? 1 : 3
-
-                    Label {
-                        text: qsTr("Account playlist URL:")
-                    }
-
-                    AppTextField {
-                        id: accountPlaylistField
-                        Layout.fillWidth: true
-                        Accessible.name: qsTr("Account playlist URL")
-                        placeholderText: urlCollection.modelData.urlHint
-                        inputMethodHints: Qt.ImhUrlCharactersOnly
-                        selectByMouse: true
-
-                        onAccepted: {
-                            if (accountPlaylistButton.enabled)
-                                accountPlaylistButton.clicked()
+                SmoothScrollView {
+                    id: listScroll
+                    Layout.fillWidth: true; Layout.fillHeight: true
+                    clip: true; contentWidth: availableWidth; contentHeight: providerRows.implicitHeight
+                    ScrollBar.vertical.policy: contentHeight > availableHeight ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
+                    onActiveFocusChanged: if (!activeFocus) Qt.callLater(root.regroup)
+                    HoverHandler { id: listHover; onHoveredChanged: if (!hovered) Qt.callLater(root.regroup) }
+                    ColumnLayout {
+                        id: providerRows
+                        width: listScroll.availableWidth
+                        spacing: 3
+                        Heading { visible: root.hiddenSelection; text: qsTr("Selected provider") }
+                        ProviderRow { modelData: root.accountProvider; visible: root.hiddenSelection }
+                        Label {
+                            Layout.fillWidth: true; Layout.topMargin: 8
+                            visible: !root.hasResults
+                            text: qsTr("No providers found."); color: Theme.muted; wrapMode: Text.Wrap
+                        }
+                        Heading {
+                            Layout.topMargin: 10; text: qsTr("My accounts")
+                            visible: root.providers.some(p => root.matches(p) && root.membership[p.key])
+                        }
+                        Repeater {
+                            model: root.providers
+                            ProviderRow { visible: root.matches(modelData) && Boolean(root.membership[providerKey]) }
+                        }
+                        Heading {
+                            Layout.topMargin: 10; text: qsTr("More providers")
+                            visible: root.providers.some(p => root.matches(p) && !root.membership[p.key])
+                        }
+                        Repeater {
+                            model: root.providers
+                            ProviderRow { visible: root.matches(modelData) && !root.membership[providerKey] }
                         }
                     }
-
-                    AppButton {
-                        id: accountPlaylistButton
-                        text: qsTranslate("AccountPage", urlCollection.modelData.label)
-                        enabled: root.providerLoggedIn
-                                 && !root.accountBusy
-                                 && accountPlaylistField.text.trim().length > 0
-
-                        onClicked: root.backendController.fetch_account_videos(
-                            root.selectedProvider, urlCollection.modelData.key, accountPlaylistField.text.trim())
-                    }
                 }
             }
-
             Rectangle {
-                Layout.fillWidth: true
-                implicitHeight: accountFeedback.implicitHeight + 20
-                visible: root.accountCollections.length > 0
-                color: "transparent"
-
+                visible: !root.narrow; Layout.fillHeight: true
+                implicitWidth: 1; color: Theme.settingsDivider
+            }
+            ColumnLayout {
+                visible: !root.narrow || root.showDetail
+                Layout.fillWidth: true; Layout.fillHeight: true
+                Layout.minimumWidth: 0
+                AppButton {
+                    id: back
+                    visible: root.narrow
+                    flat: true; text: qsTr("Back to providers")
+                    onClicked: root.backToList()
+                }
                 Label {
-                    id: accountFeedback
-                    anchors.fill: parent
-                    anchors.topMargin: 10
-                    anchors.bottomMargin: 10
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.Wrap
-
-                    text: root.backendController.accountFetchInProgress
-                          ? qsTr("Loading account videos...")
-                          : qsTr("Retrieved videos are added to the Downloads page")
+                    visible: !root.selectedKey
+                    Layout.fillWidth: true; Layout.fillHeight: true
+                    verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignHCenter
+                    text: qsTr("Choose a provider to manage your account.")
+                    color: Theme.muted; wrapMode: Text.Wrap
+                }
+                AccountDetail {
+                    id: detail
+                    visible: Boolean(root.selectedKey)
+                    Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumWidth: 0
+                    page: root
                 }
             }
         }

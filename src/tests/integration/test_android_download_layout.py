@@ -54,6 +54,8 @@ ApplicationWindow {
  Material.accent: "#6366f1"
  Material.primary: "#6366f1"
  property QtObject appSettings: QtObject {
+        function video_selection() { return ({}) }
+        function edit_video_selection(rows) { return {errors: {}, filters: {}} }
  property int font_size: 12
  signal anonymousModeChanged(bool anonymous)
  property bool high_contrast: false
@@ -117,7 +119,7 @@ class AndroidDownloadLayoutTests(unittest.TestCase):
         QTest.qWait(100)
         sheet = self.window.findChild(object, "mobileAddSheet")
         self.assertTrue(sheet.property("visible"))
-        self.page.setProperty("showFilters", True)
+        self.assertTrue(self.window.findChild(QQuickItem, "videoSelection").isVisible())
         QTest.qWait(50)
         self.assertEqual(self.warnings, [])
 

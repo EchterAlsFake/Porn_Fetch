@@ -196,18 +196,18 @@ core_xv = MediaCore(configuration=copy(config), settings=app_settings, account_o
 core_xh = MediaCore(configuration=copy(config), settings=app_settings, account_only=True)
 core_xn = MediaCore(configuration=config, settings=app_settings)
 core_sp = MediaCore(configuration=config, settings=app_settings)
-core_yp = MediaCore(configuration=config, settings=app_settings)
+core_yp = MediaCore(configuration=copy(config), settings=app_settings, account_only=True)
 core_bg = MediaCore(configuration=config, settings=app_settings)
 core_pt = MediaCore(configuration=config, settings=app_settings)
 core_xf = MediaCore(configuration=config, settings=app_settings)
-core_rt = MediaCore(configuration=config, settings=app_settings)
+core_rt = MediaCore(configuration=copy(config), settings=app_settings, account_only=True)
 core_th = MediaCore(configuration=config, settings=app_settings)
 core_tu = MediaCore(configuration=config, settings=app_settings)
 core_ef = MediaCore(configuration=config, settings=app_settings)
 core_tf = MediaCore(configuration=config, settings=app_settings)
 core_pd = MediaCore(configuration=config, settings=app_settings)
 core_pht = MediaCore(configuration=config, settings=app_settings)
-core_rg = MediaCore(configuration=config, settings=app_settings)
+core_rg = MediaCore(configuration=copy(config), settings=app_settings, account_only=True)
 core_bl = MediaCore(configuration=config, settings=app_settings)
 core_pc = MediaCore(configuration=config, settings=app_settings)
 core_yj = MediaCore(configuration=config, settings=app_settings)
@@ -235,7 +235,7 @@ pc_client = pc_Client(core=core_pc)
 yj_client = yj_Client(core=core_yj)
 public_clients = {
     provider: provider_client_class(provider)(core=MediaCore(configuration=config, settings=app_settings))
-    for provider in ("pornhub", "xvideos", "xhamster")
+    for provider in ("pornhub", "xvideos", "xhamster", "youporn", "redtube", "redgifs")
 }
 
 cores = [
@@ -247,6 +247,38 @@ video_objects = [ep_Video, xv_Video, xh_Video, sp_Video, xn_Video, yp_Video, bg_
            rt_Video, th_Video, tu_Video, ef_Video, tf_Video, pd_Video, pht_Video, rg_Video, bl_Video, pc_Video, yj_Video, ph_Short, xh_Short]
 
 logger.debug("Successfully initialized all clients and!")
+
+
+# Login attempts own an isolated client until the provider confirms the session.
+# Public media clients and previously prepared download rows are independent.
+_ACCOUNT_CLIENTS = {"pornhub": ("ph_client", "core_ph"), "xhamster": ("xh_client", "core_xh"),
+                    "xvideos": ("xv_client", "core_xv"), "youporn": ("yp_client", "core_yp"),
+                    "redtube": ("rt_client", "core_rt"), "redgifs": ("rg_client", "core_rg")}
+
+
+def account_client(key):
+    return globals()[_ACCOUNT_CLIENTS[key][0]]
+
+
+def new_account_client(key):
+    previous = account_client(key)
+    core = previous.core.clone_for_retry(copy(previous.core.configuration))
+    core.default_headers.update(previous.core.default_headers)
+    client = type(previous)(core=core)
+    if previous.core.session is not None:
+        core.session.curl_options.update(previous.core.session.curl_options)
+    return client
+
+
+def replace_account_client(key, client):
+    client_name, core_name = _ACCOUNT_CLIENTS[key]
+    previous = globals()[client_name]
+    cores[cores.index(globals()[core_name])] = client.core
+    globals()[core_name] = client.core
+    globals()[client_name] = client
+    if key in {"redtube", "youporn", "redgifs"} and getattr(previous, "account", None) is not None:
+        previous.account.clear_session()
+    return previous
 
 
 def refresh_clients() -> None:
@@ -430,13 +462,11 @@ async def get_video(url: str | AnyVideoClass) -> AnyVideoClass:
         if video is None:
             raise RuntimeError(f"Successful scrape does not contain a video: {url.url}")
 
-        if isinstance(video, rg_Image) or not isinstance(video, tuple(video_objects)):
+        if not isinstance(video, tuple(video_objects)):
             raise InvalidInput
         require_public_media(video)
         return video
 
-    if isinstance(url, rg_Image):
-        raise InvalidInput
     if isinstance(url, tuple(video_objects)):
         require_public_media(url)
         return url
@@ -476,8 +506,6 @@ def client_for(provider: str) -> Any:
 
 async def load_video_attributes(video: AnyVideoClass) -> VideoObject:
     require_public_media(video)
-    if isinstance(video, rg_Image):
-        raise InvalidInput
     if isinstance(video, rg_Video):
         await video.load_sources("api", "html")
     if isinstance(video, ep_Video) and (path_id := eporner_video_id(video.url)):

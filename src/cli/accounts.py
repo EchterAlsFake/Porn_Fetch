@@ -6,14 +6,19 @@ import http.cookiejar
 import logging
 import re
 from collections.abc import AsyncGenerator, Mapping
+from functools import partial
 from typing import Any
 
 from base_api import make_iterator_config
 
 from src.shared.account_capabilities import ACCOUNT_PROVIDERS, account_provider_key
 from src.shared.provider_accounts import (
+    account_lists,
+    account_videos,
+    connect_account_cookies,
     connect_pornhub_cookies,
     connect_xvideos_cookies,
+    import_account_browser,
     valid_xhamster_playlist_url,
     verify_account_session,
 )
@@ -51,6 +56,10 @@ class AccountService:
         if key not in ACCOUNT_PROVIDERS:
             raise ValueError(f"accounts are not supported for {provider}")
         client = self.pool.account_client(key)
+        if key in {"redtube", "youporn", "redgifs"}:
+            if browser:
+                return await import_account_browser(client, key, partial(_read_browser_cookies, key), browser_name)
+            return await connect_account_cookies(client, key, dict(tokens or {}))
         cookies: Any = await browser_cookies(key, browser_name=browser_name) if browser else dict(tokens or {})
         if browser or cookies:
             if key == "pornhub":
@@ -80,8 +89,14 @@ class AccountService:
                   if isinstance(cookies, http.cookiejar.CookieJar) else dict(cookies or {}))
         return await connect_xvideos_cookies(client, values, browser_jar=cookies if browser else None)
 
+    async def lists(self, provider: str, source: str):
+        key = account_provider_key(provider)
+        if key not in {"redtube", "youporn", "redgifs"} or not self.logged_in(key):
+            raise ValueError("A connected account is required.")
+        return await account_lists(self.pool.account_client(key).account, source)
+
     def collection(
-        self, provider: str, collection: str, playlist_url: str = "", *, pages: int | None = None
+        self, provider: str, collection: str, playlist_url: str = "", *, pages: int | None = None, container=None
     ) -> tuple[AsyncGenerator[Any, None], str]:
         key = account_provider_key(provider)
         name = collection.casefold()
@@ -94,6 +109,8 @@ class AccountService:
         }
         if pages is not None:
             options["pages"] = pages
+        if key in {"redtube", "youporn", "redgifs"}:
+            return account_videos(key, account, name, options, container)
         if key == "pornhub":
             methods = {"history": "get_history", "recommended": "get_recommended", "favorites": "get_favorites", "feed": "get_feed"}
         elif key == "xhamster":
@@ -134,7 +151,8 @@ def _read_browser_cookies(provider: str, *, browser_name: str | None = None) -> 
             continue
         try:
             for cookie in loader(domain_name=provider):
-                if re.search(HOST_PATTERNS[provider], cookie.domain or "", re.I):
+                if (provider == "redgifs" and cookie.domain.lstrip(".") == "auth2.redgifs.com"
+                        or re.search(HOST_PATTERNS[provider], cookie.domain or "", re.I)):
                     merged.set_cookie(cookie)
         except Exception as error:
             logger.debug(

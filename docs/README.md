@@ -8,6 +8,7 @@
 - [Work on the code](FOR_DEVELOPERS.md)
 - [Jellyfin metadata export](JELLYFIN_METADATA.md)
 - [Provider metadata capabilities and source audit](PROVIDER_METADATA.md)
+- [Remember and unlock an account on this device](ACCOUNT_SESSIONS.md)
 - [Creator subscriptions](CREATORS.md)
 - [Run tests](TESTING.md)
 - [Build and publish releases](RELEASING.md)

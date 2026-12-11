@@ -12,6 +12,7 @@ from base_api.modules.config import RuntimeConfig
 
 from src.cli.downloads import download_video
 from src.cli.providers import ClientPool
+from src.shared.account_capabilities import ACCOUNT_PROVIDERS
 from src.shared.download_recovery import prepare_public_checkpoint
 from src.shared.provider_routing import resolve_video, route_url
 from src.shared.public_media import (
@@ -28,12 +29,14 @@ class PublicMediaTests(unittest.IsolatedAsyncioTestCase):
         configuration = RuntimeConfig()
         configuration.cookies = {"login_fixture": "configured"}
         async with ClientPool(configuration) as pool:
-            for provider in ("pornhub", "xvideos", "xhamster"):
+            for provider in ACCOUNT_PROVIDERS:
                 with self.subTest(provider=provider):
                     account = pool.account_client(provider).core
+                    account.initialize_session()
                     account.session.cookies.set("account_fixture", "session-only")
                     account.session.headers["Authorization"] = "Bearer fixture"
                     public = pool.client(provider).core
+                    public.initialize_session()
                     self.assertIsNot(public.configuration, account.configuration)
                     self.assertIsNot(public.session, account.session)
                     self.assertTrue(account.account_only)

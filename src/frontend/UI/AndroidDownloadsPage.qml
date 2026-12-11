@@ -9,7 +9,6 @@ Pane {
     signal openManager()
     padding: width >= 840 ? 24 : 12
     readonly property var inputErrors: backend.inputErrors || ({})
-    property bool showFilters: false
     property bool selectionMode: false
     property string expandedJob: ""
     readonly property color pageColor: appSettings.high_contrast ? Theme.background : appSettings.dark_mode ? "#101319" : Theme.lightShade("#f7f8fc")
@@ -73,23 +72,7 @@ Pane {
         }
     }
 
-    function filterValue(field) {
-        return field.text.trim() === "" ? null : field.text.trim();
-    }
-
-    function filters() {
-        return {
-            "duration_minimum": minDuration.value || null,
-            "duration_maximum": maxDuration.value || null,
-            "author_regex": filterValue(authorRegex),
-            "tags_regex": filterValue(tagsRegex),
-            "title_regex": filterValue(titleRegex),
-            "quality_minimum": minQuality.currentIndex <= 0 ? null : minQuality.currentText,
-            "quality_maximum": maxQuality.currentIndex <= 0 ? null : maxQuality.currentText,
-            "published_after": filterValue(afterDate),
-            "published_before": filterValue(beforeDate)
-        };
-    }
+    function filters() { return selection.filters }
 
     function licensedQuality(quality) {
         var normalized = String(quality || "").trim().toLowerCase();
@@ -176,7 +159,7 @@ Pane {
                         }
                         Layout.fillWidth: true
                         text: sourceType.currentIndex === 0 ? qsTr("Get Video") : qsTr("Get Videos")
-                        enabled: urlField.text.trim().length > 0 && !backend.busy
+                        enabled: selection.valid && urlField.text.trim().length > 0 && !backend.busy
                         onClicked: {
                             if (!enabled)
                                 return;
@@ -201,112 +184,61 @@ Pane {
                         textFormat: Text.PlainText
                         wrapMode: Text.Wrap
                     }
-                    RowLayout {
+                    VideoSelection {
+                        id: selection
                         Layout.fillWidth: true
-                        visible: true
-                        Label {
-                            Layout.fillWidth: true
-                            text: qsTr("Output folder: %1").arg(root.currentOutputFolderName)
-                            color: root.mutedColor
-                            elide: Text.ElideRight
-                        }
-                        AppButton {
-                            text: qsTr("Choose folder")
-                            flat: true
-                            onClicked: outputFolderDialog.open()
-                        }
-                    }
-
-                    AppButton {
-                        Layout.fillWidth: true
-                        visible: backend.android_shared_downloads_available === true
-                        text: qsTr("Use shared Downloads/Porn Fetch")
-                        onClicked: backend.use_android_shared_downloads()
+                        Layout.leftMargin: 12
+                        Layout.rightMargin: 12
                     }
                     AppButton {
                         Layout.fillWidth: true
-                        implicitHeight: 48
-                        text: root.showFilters ? qsTr("Hide filters and options") : qsTr("Filters and options")
+                        text: qsTr("Download behavior")
+                        checkable: true
+                        id: behavior
                         flat: true
-                        onClicked: root.showFilters = !root.showFilters
                     }
                     ColumnLayout {
-                        visible: root.showFilters
+                        visible: behavior.checked
                         Layout.fillWidth: true
                         RowLayout {
-                            Layout.fillWidth: true
                             CheckBox {
                                 id: cleanupStop
-                                text: qsTr("Cleanup on stop")
-                                implicitHeight: 48
+                                text: qsTr("Delete partial files when stopping")
                             }
                             HelpButton { helpText: AppStrings.cleanupOnStopHelp }
                         }
-                        Label {
-                            text: qsTr("Duration in minutes")
-                        }
+
+                    }
+                    AppButton {
+                        id: outputOptions
+                        Layout.fillWidth: true
+                        text: qsTr("Output")
+                        checkable: true
+                        flat: true
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        visible: outputOptions.checked
                         RowLayout {
                             Layout.fillWidth: true
-                            AppSpinBox {
-                                id: minDuration
-                                Layout.fillWidth: true
-                                from: 0
-                                to: 9999
-                                editable: true
-                            }
                             Label {
-                                text: "-"
-                            }
-                            AppSpinBox {
-                                id: maxDuration
                                 Layout.fillWidth: true
-                                from: 0
-                                to: 9999
-                                editable: true
+                                text: qsTr("Output folder: %1").arg(root.currentOutputFolderName)
+                                color: root.mutedColor
+                                elide: Text.ElideRight
+                            }
+                            AppButton {
+                                text: qsTr("Choose folder")
+                                flat: true
+                                onClicked: outputFolderDialog.open()
                             }
                         }
-                        AppTextField {
-                            id: titleRegex
+
+                        AppButton {
                             Layout.fillWidth: true
-                            Accessible.name: placeholderText
-                            placeholderText: qsTr("Title regex")
-                        }
-                        AppTextField {
-                            id: authorRegex
-                            Layout.fillWidth: true
-                            placeholderText: qsTr("Author regex")
-                        }
-                        AppTextField {
-                            id: tagsRegex
-                            Layout.fillWidth: true
-                            placeholderText: qsTr("Tags regex")
-                        }
-                        Label {
-                            text: qsTr("Quality range")
-                        }
-                        RowLayout {
-                            Layout.fillWidth: true
-                            AppComboBox {
-                                id: minQuality
-                                Layout.fillWidth: true
-                                model: [qsTr("Any", "No minimum or maximum video resolution in the filter"), "144", "240", "360", "480", "720", "1080", "1440", "2160"]
-                            }
-                            AppComboBox {
-                                id: maxQuality
-                                Layout.fillWidth: true
-                                model: [qsTr("Any", "No minimum or maximum video resolution in the filter"), "144", "240", "360", "480", "720", "1080", "1440", "2160"]
-                            }
-                        }
-                        AppTextField {
-                            id: afterDate
-                            Layout.fillWidth: true
-                            Accessible.name: placeholderText
-                            placeholderText: qsTr("Published after (YYYY-MM-DD)")
-                        }
-                        AppTextField {
-                            id: beforeDate
-                            Layout.fillWidth: true
-                            placeholderText: qsTr("Published before (YYYY-MM-DD)")
+                            visible: backend.android_shared_downloads_available === true
+                            text: qsTr("Use shared Downloads/Porn Fetch")
+                            onClicked: backend.use_android_shared_downloads()
                         }
                         TitleFormatField {
                             id: customOptions

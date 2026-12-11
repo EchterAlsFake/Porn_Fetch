@@ -306,7 +306,7 @@ property bool anonymous_mode: false; property bool reduced_motion: true }''', QU
         with patch("src.database.integrity.file_digest", side_effect=AssertionError("Quick checks must use metadata")):
             self.bridge.checkIntegrity()
             await self.bridge._integrity_task
-        self.assertIn("1 files unchanged", self.bridge.integrityMessage)
+        self.assertIn("Unchanged since the last checksum check: 1. Hashed: 0.", self.bridge.integrityMessage)
         self.bridge.fullVerification()
         await self.bridge._integrity_task
         self.assertIn("Full verification: 1 files hashed", self.bridge.integrityMessage)

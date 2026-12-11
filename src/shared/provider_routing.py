@@ -340,7 +340,7 @@ async def _resolve_video(client: Any, route: Route, *, strict_language: bool | N
     if route.provider == "bellesa":
         return await _await_if_needed(client.get_video(route.url, load_api=True, load_html=False))
     if route.provider == "redgifs":
-        return await _await_if_needed(client.get_video(route.url, load_api=True, load_html=True))
+        return await _await_if_needed(client.get_media(route.url, load_html=True))
     return await _await_if_needed(client.get_video(route.url, load_html=True))
 
 

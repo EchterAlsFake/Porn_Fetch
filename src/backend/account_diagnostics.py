@@ -13,23 +13,18 @@ from urllib.parse import urlsplit
 
 from base_api import BaseCore
 from base_api.modules.static_functions import parse_retry_after
-from PySide6.QtCore import Q_ARG, QCoreApplication, QEvent, QMetaObject, Qt, QUrl
+from PySide6.QtCore import QCoreApplication, QEvent, QMetaObject, Qt, QUrl
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuick import QQuickWindow
 from PySide6.QtTest import QSignalSpy, QTest
 
 from src.backend.profile_diagnostics import make_test_backend
-from src.shared.account_capabilities import ACCOUNT_PROVIDERS, account_providers
+from src.shared.account_capabilities import ACCOUNT_PROVIDERS, account_provider_key
 
 UI = Path(__file__).resolve().parents[1] / "frontend/UI"
 PROVIDERS = tuple(provider.name for provider in ACCOUNT_PROVIDERS.values())
-COLLECTION_BUTTONS = {
-    "PornHub": {"history": "Get Watch History", "recommended": "Get Recommended Videos",
-                "feed": "Get Subscription Feed", "favorites": "Get Favorite Videos"},
-    "XHamster": {"liked": "Get Liked Videos", "playlist": "Get Playlist Videos"},
-    "XVideos": {"watch_later": "Get Watch Later Videos", "history": "Get Watch History", "liked": "Get Liked Videos"},
-}
+COLLECTIONS = {p.name: tuple(source.key for source in p.collections) for p in ACCOUNT_PROVIDERS.values()}
 
 
 def account_check_inventory(layouts, providers):
@@ -38,7 +33,7 @@ def account_check_inventory(layouts, providers):
         for provider in providers:
             checks.append(f"{layout}.{provider}.help")
             checks.append(f"{layout}.{provider}.browser-login")
-            checks.extend(f"{layout}.{provider}.{collection}" for collection in COLLECTION_BUTTONS[provider])
+            checks.extend(f"{layout}.{provider}.{collection}" for collection in COLLECTIONS[provider])
             if provider == "XVideos":
                 checks.extend((f"{layout}.{provider}.manual-tokens", f"{layout}.{provider}.token-liked"))
         checks.append(f"{layout}.validation-errors")
@@ -232,8 +227,10 @@ def make_account_backend(*, premium=False):
     backend.logger = logging.getLogger("account-diagnostics")
     backend._background_tasks = set()
     backend._activity_active = False
-    backend._login_task = None
-    backend._login_in_progress = False
+    # Diagnostics may disconnect providers. Isolate their saved sessions from the user.
+    from tempfile import TemporaryDirectory
+    backend._test_vault_directory = TemporaryDirectory()
+    backend._init_account_operations(Path(backend._test_vault_directory.name))
     backend._video_fetch_task = None
     backend._account_fetch_task = None
     backend._account_fetch_in_progress = False
@@ -293,42 +290,50 @@ ApplicationWindow {
         require(bool(items), "An expected account control is absent")
         return items[0]
 
-    def click(self, text):
-        button = self.control("text", text)
-        require(button.property("enabled"), "An expected account action is disabled")
+    def activate(self, button):
+        require(button.isEnabled(), "An expected account action is disabled")
         require(QMetaObject.invokeMethod(button, "clicked", Qt.ConnectionType.DirectConnection), "QML click failed")
         QGuiApplication.processEvents()
 
+    def click(self, text):
+        self.activate(next(item for item in self.controls("text", text) if item.inherits("QQuickAbstractButton")))
+
     def provider(self, name):
-        if self.page.property("selectedProvider") == name:
-            return
-        selector = self.control("objectName", "accountProviderSelector")
-        index = next(index for index, provider in enumerate(account_providers()) if provider.name == name)
-        require(selector.setProperty("currentIndex", index), "Could not select the provider")
-        require(QMetaObject.invokeMethod(selector, "activated", Qt.ConnectionType.DirectConnection, Q_ARG(int, index)),
-                "Could not activate the provider")
-        QGuiApplication.processEvents()
+        if self.page.property("narrow") and self.page.property("showDetail"):
+            self.click("Back to providers")
+        self.activate(self.control("objectName", "accountProvider-" + account_provider_key(name)))
         require(self.page.property("selectedProvider") == name, "Provider selection did not update")
 
-    def field(self, placeholder, text):
-        self.control("placeholderText", placeholder).setProperty("text", text)
+    def setup(self):
+        if self.controls("objectName", "accountSubmit"):
+            return
+        if self.controls("text", "Manage connection") and not self.controls("text", "Sign in again"):
+            self.click("Manage connection")
+        for action in ("Sign in again", "Connect account", "Try again"):
+            if self.controls("text", action):
+                self.click(action)
+                return
+
+    def method(self, browser):
+        selector = self.control("objectName", "accountMethod")
+        selector.setProperty("currentIndex", int(browser))
+        QGuiApplication.processEvents()
+
+    def field(self, name, text):
+        self.control("objectName", name).setProperty("text", text)
         QGuiApplication.processEvents()
 
     def collection_button(self, provider, collection):
-        return self.control("text", COLLECTION_BUTTONS[provider][collection])
+        return self.control("objectName", "accountLoad-" + collection)
 
     def verify_action_inventory(self, provider):
-        actual = {item.property("text") for item in visual_items(self.page)
-                  if item.isVisible() and item.inherits("QQuickAbstractButton")}
-        expected = {"How to login", "Login with Session Tokens" if provider == "XVideos" else "Login"}
-        expected.update(COLLECTION_BUTTONS[provider].values())
-        if self.layout == "desktop":
-            expected.add("Login with Browser Cookies")
-        selector = self.control("objectName", "accountProviderSelector")
-        require(selector.property("count") == len(account_providers()), "The provider selector is incomplete")
-        require(selector.property("currentText") == provider, "The provider selector shows another provider")
-        require(actual == expected, "Visible account actions differ from the complete action inventory")
-        return len(expected)
+        definition = ACCOUNT_PROVIDERS[account_provider_key(provider)]
+        require(self.page.property("selectedProvider") == provider, "Incorrect provider selection")
+        self.setup()
+        require(bool(self.controls("objectName", "accountSubmit")), "Sign-in action missing")
+        require(bool(self.controls("objectName", "accountMethod")) == (self.layout == "desktop"),
+                "Incorrect browser import capability")
+        return len(definition.collections)
 
     async def finish(self, task):
         require(task is not None, "The QML action did not start a backend task")
@@ -425,10 +430,10 @@ async def test_account_collection(window, provider, collection, *, playlist_url=
     window.clear_rows()
     window.provider(provider)
     if collection == "playlist":
-        window.field("https://xhamster.com/my/playlists/...", playlist_url)
+        window.field("accountPlaylist", playlist_url)
     inserted, errors = QSignalSpy(model.rowsInserted), QSignalSpy(backend.showMessage)
     states = QSignalSpy(backend.accountFetchStateChanged)
-    window.click(COLLECTION_BUTTONS[provider][collection])
+    window.activate(window.collection_button(provider, collection))
     require(backend.accountFetchInProgress and backend.busy, "Fetch did not expose its loading state")
     task = backend._account_fetch_task
     require(not window.collection_button(provider, collection).property("enabled"), "Collection controls remained enabled while loading")
@@ -436,8 +441,17 @@ async def test_account_collection(window, provider, collection, *, playlist_url=
     backend.fetch_account_videos(provider, collection, playlist_url)
     require(backend._account_fetch_task is task, "A duplicate fetch was started while busy")
     await window.finish(task)
+    if any(entry.key == collection and entry.choose_list
+           for entry in ACCOUNT_PROVIDERS[account_provider_key(provider)].collections):
+        job = backend.accountSources[account_provider_key(provider)][collection]
+        if job["phase"] == "empty":
+            return window.verify_rows(limit=items, allow_empty=True)
+        require(job["phase"] == "listed" and job["choices"], "Expected named account lists")
+        window.activate(window.control("objectName", "accountLoadChoice-" + collection))
+        await window.finish(backend._account_fetch_task)
     require(not backend.busy and not backend.accountFetchInProgress, "Fetch left the GUI busy")
     require(states.count() >= 2, "Loading notifications did not return to idle")
-    require(errors.count() == 0, "The real account pipeline reported an error")
+    require(errors.count() == 0 and backend.accountSources[account_provider_key(provider)][collection]["phase"] == "complete",
+            "The real account pipeline reported an error")
     require(inserted.count() == model.rowCount(), "Inserted rows were not signalled individually")
     return window.verify_rows(limit=items, allow_empty=True)

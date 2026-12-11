@@ -7,7 +7,6 @@ ScrollView {
     rightPadding: ScrollBar.vertical.visible ? ScrollBar.vertical.width + 6 : 0
 
     property alias wheelStep: wheelHandler.wheelStep
-    property alias wheelAnimationDuration: wheelHandler.animationDuration
 
     SmoothWheelHandler {
         id: wheelHandler
@@ -21,6 +20,6 @@ ScrollView {
         anchors.right: control.right
         orientation: Qt.Vertical
         policy: ScrollBar.AsNeeded
-        active: size < 1.0 || hovered || pressed || wheelHandler.scrolling
+        active: size < 1.0 || hovered || pressed || wheelHandler.active
     }
 }

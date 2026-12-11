@@ -27,12 +27,69 @@ Pane {
         modal: true
     }
 
-    ScrollableMessageDialog {
-        id: keyboardShortcutsDialog
-        objectName: "downloadKeyboardDialog"
-        title: qsTr("Keyboard shortcuts")
-        message: qsTr("Enter in a video, model or playlist URL field starts that fetch.\n\nTab and Shift+Tab move between controls.\nSpace activates a focused button or checkbox.\nArrow keys change a focused quality selection or number input.")
-        modal: true
+    signal shortcutsRequested()
+    property string urlShortcut: ""
+    property string downloadShortcut: ""
+    property alias selectAllButton: selectAll
+    property alias clearSelectionButton: clearSelection
+    property alias downloadButton: downloadSelected
+    property alias cancelButton: cancelLoading
+    readonly property bool queueFocused: downloadList.activeFocus && (downloadList.Window.window?.activeFocusItem === downloadList
+                                         || downloadList.Window.window?.activeFocusItem === downloadList.currentItem)
+    readonly property bool rowHasError: downloadList.currentItem?.status === "failed"
+                                         && Boolean(downloadList.currentItem.errorId)
+
+    component UrlInput: AppTextField {
+        Keys.onPressed: function(event) {
+            if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
+                    && (event.isAutoRepeat || (event.modifiers & ~Qt.KeypadModifier) !== Qt.NoModifier))
+                event.accepted = true
+        }
+    }
+
+    function focusInput(field) {
+        const input = {video: videoUrlField, model: modelUrlField, playlist: playlistUrlField, title: customOptions}[field]
+        if (input === customOptions) contentStack.currentIndex = 1
+        input.forceActiveFocus(Qt.ShortcutFocusReason)
+        input.selectAll()
+        if (input === customOptions) {
+            const flick = optionsScroll.contentItem
+            flick.contentY = Math.max(0, Math.min(input.mapToItem(flick.contentItem, 0, 0).y,
+                                                  flick.contentHeight - flick.height))
+        }
+    }
+
+    function focusQueue() {
+        contentStack.currentIndex = 0
+        if (downloadList.currentIndex < 0 && downloadList.count) downloadList.currentIndex = 0
+        downloadList.forceActiveFocus(Qt.ShortcutFocusReason)
+        if (downloadList.currentIndex >= 0) downloadList.positionViewAtIndex(downloadList.currentIndex, ListView.Contain)
+    }
+
+    function focusSelection() {
+        contentStack.currentIndex = 1
+        optionsScroll.contentItem.contentY = 0
+        selection.focusEditor()
+    }
+
+    function cycleRegion(direction) {
+        let region = 0
+        for (let item = root.Window.window.activeFocusItem; item; item = item.parent) {
+            if (item === downloadList || item === queuePane) { region = 1; break }
+            if (item === optionsScroll || item === advancedButton) { region = 2; break }
+        }
+        const next = (region + direction + 3) % 3
+        if (next === 0) focusInput("video")
+        else if (next === 1) focusQueue()
+        else focusSelection()
+    }
+
+    function showError(jobId) {
+        downloadErrorDialog.message = backend.download_error_details(jobId)
+        downloadErrorDialog.open()
+    }
+    function showCurrentError() {
+        if (rowHasError) showError(downloadList.currentItem.jobId)
     }
 
     Connections {
@@ -79,19 +136,7 @@ Pane {
     readonly property var inputErrors: backend.inputErrors || ({})
 
     function getFilters() {
-        return {
-            "duration_minimum": minDurationSpin.value === 0 ? null : minDurationSpin.value,
-            "duration_maximum": maxDurationSpin.value === 0 ? null : maxDurationSpin.value,
-            "author_regex": authorRegexField.text === "" ? null : authorRegexField.text,
-            "tags_regex": tagsRegexField.text === "" ? null : tagsRegexField.text,
-            "title_regex": titleRegexField.text === "" ? null : titleRegexField.text,
-            "quality_minimum": minQualityCombo.currentIndex <= 0 ? null : minQualityCombo.currentText,
-            "quality_maximum": maxQualityCombo.currentIndex <= 0 ? null : maxQualityCombo.currentText,
-            "published_after": afterDateField.text === "" ? null : afterDateField.text,
-            "published_before": beforeDateField.text === "" ? null : beforeDateField.text,
-            "start_index": startSpin.value,
-            "end_index": endSpin.value
-        }
+        return selection.filters
     }
 
     ColumnLayout {
@@ -114,8 +159,10 @@ Pane {
                 text: qsTr("Video URL:")
             }
 
-            AppTextField {
+            UrlInput {
                 id: videoUrlField
+                ToolTip.visible: hovered && root.urlShortcut !== ""
+                ToolTip.text: root.urlShortcut
                 Accessible.description: root.inputErrors.video || ""
                 onTextEdited: backend.clear_input_error("video")
                 objectName: "videoUrlInput"
@@ -127,7 +174,7 @@ Pane {
                 selectByMouse: true
 
                 onAccepted: {
-                    if (backend.busy || !text.trim()) return
+                    if (!selection.valid || backend.busy || !text.trim()) return
                     if (backend.process_single_url(videoUrlField.text, customOptions.text, root.getFilters()))
                         videoUrlField.text = ""
                 }
@@ -137,7 +184,7 @@ Pane {
                 objectName: "getVideoButton"
                 text: qsTr("Get Video")
 
-                enabled: videoUrlField.text.trim().length > 0
+                enabled: selection.valid && videoUrlField.text.trim().length > 0
                          && !backend.busy
 
                 onClicked: {
@@ -159,7 +206,7 @@ Pane {
                 text: qsTr("Model URL:")
             }
 
-            AppTextField {
+            UrlInput {
                 id: modelUrlField
                 Accessible.description: root.inputErrors.model || ""
                 onTextEdited: backend.clear_input_error("model")
@@ -172,7 +219,7 @@ Pane {
                 selectByMouse: true
 
                 onAccepted: {
-                    if (backend.busy || !text.trim()) return
+                    if (!selection.valid || backend.busy || !text.trim()) return
                     if (backend.process_model_url(text, customOptions.text, getFilters()))
                         modelUrlField.text = ""
                 }
@@ -182,7 +229,7 @@ Pane {
                 objectName: "getModelVideosButton"
                 text: qsTr("Get Videos")
 
-                enabled: modelUrlField.text.trim().length > 0
+                enabled: selection.valid && modelUrlField.text.trim().length > 0
                          && !backend.busy
 
                 onClicked: {
@@ -205,7 +252,7 @@ Pane {
                 text: qsTr("Playlist URL:")
             }
 
-            AppTextField {
+            UrlInput {
                 id: playlistUrlField
                 Accessible.description: root.inputErrors.playlist || ""
                 onTextEdited: backend.clear_input_error("playlist")
@@ -218,7 +265,7 @@ Pane {
                 selectByMouse: true
 
                 onAccepted: {
-                    if (backend.busy || !text.trim()) return
+                    if (!selection.valid || backend.busy || !text.trim()) return
                     if (backend.process_playlist_url(text, customOptions.text, getFilters()))
                         playlistUrlField.text = ""
                 }
@@ -228,7 +275,7 @@ Pane {
                 objectName: "getPlaylistVideosButton"
                 text: qsTr("Get Videos")
 
-                enabled: playlistUrlField.text.trim().length > 0
+                enabled: selection.valid && playlistUrlField.text.trim().length > 0
                          && !backend.busy
 
                 onClicked: {
@@ -277,7 +324,9 @@ Pane {
             AppButton {
                 Layout.fillWidth: true
 
-                text: qsTr("Advanced Configuration")
+                text: selection.valid ? qsTr("Video selection") + (selection.count ? " (" + selection.count + ")" : "")
+                        + (selection.scoped ? " · " + selection.scopeSummary : "") : qsTr("Check video selection")
+                id: advancedButton
                 objectName: "downloadAdvancedButton"
                 highlighted: contentStack.currentIndex === 1
 
@@ -290,6 +339,7 @@ Pane {
                 Layout.fillWidth: true
 
                 text: qsTr("Cancel Loading")
+                id: cancelLoading
                 objectName: "cancelLoadingButton"
                 enabled: backend.busy
 
@@ -312,6 +362,7 @@ Pane {
             // --------------------------------------
 
             Item {
+                id: queuePane
                 ColumnLayout {
                     anchors.fill: parent
                     spacing: 0
@@ -326,6 +377,7 @@ Pane {
 
                         AppButton {
                             text: qsTr("Select All")
+                            id: selectAll
                             objectName: "downloadSelectAllButton"
                             enabled: downloadList.count > 0
                             onClicked: backend.select_all_videos(true)
@@ -333,6 +385,7 @@ Pane {
 
                         AppButton {
                             text: qsTr("Clear Selection")
+                            id: clearSelection
                             objectName: "downloadClearSelectionButton"
                             enabled: downloadList.count > 0
                             onClicked: backend.select_all_videos(false)
@@ -353,9 +406,13 @@ Pane {
                         }
 
                         AppButton {
+                            id: downloadSelected
                             objectName: "downloadSelectedButton"
-                            text: qsTr("Download Selected")
-                            enabled: downloadList.count > 0
+                            readonly property int checkedCount: backend.downloads.selectedCount || 0
+                            text: checkedCount ? qsTr("Download selected (%1)").arg(checkedCount) : qsTr("Download Selected")
+                            enabled: checkedCount > 0
+                            ToolTip.visible: hovered && root.downloadShortcut !== ""
+                            ToolTip.text: text + "  " + root.downloadShortcut
                             onClicked: backend.download_selected_videos(cleanupStopCheck.checked)
                         }
                     }
@@ -458,6 +515,24 @@ Pane {
                                 spacing: 1
 
                                 model: backend.downloads
+                                activeFocusOnTab: true
+                                keyNavigationEnabled: false
+                                Accessible.role: Accessible.List
+                                Accessible.name: qsTr("Download queue")
+                                Accessible.description: currentItem ? currentItem.accessibleRow : ""
+                                Keys.onPressed: function(event) {
+                                    if (!root.queueFocused || event.modifiers !== Qt.NoModifier) return
+                                    if (event.key === Qt.Key_Up || event.key === Qt.Key_Down) {
+                                        if (count) {
+                                            currentIndex = Math.max(0, Math.min(count - 1, currentIndex + (event.key === Qt.Key_Down ? 1 : -1)))
+                                            positionViewAtIndex(currentIndex, ListView.Contain)
+                                        }
+                                    } else if (event.key === Qt.Key_Space) {
+                                        if (!event.isAutoRepeat && currentItem && !currentItem.downloadActive)
+                                            backend.set_video_selected(currentItem.jobId, !currentItem.selected)
+                                    } else return
+                                    event.accepted = true
+                                }
 
                                 SmoothWheelHandler {
                                     id: downloadWheelHandler
@@ -489,7 +564,16 @@ Pane {
 
                                     width: ListView.view.width
                                     implicitHeight: Math.max(48, rowLayout.implicitHeight + 16)
-                                    color: "transparent"
+                                    readonly property string accessibleRow: titleLabel.text + " · " + stateText
+                                    Accessible.role: Accessible.ListItem
+                                    Accessible.name: accessibleRow
+                                    Accessible.checkable: true
+                                    Accessible.checked: selected
+                                    Accessible.onToggleAction: if (!downloadActive) backend.set_video_selected(jobId, !selected)
+                                    readonly property bool cursorHere: root.queueFocused && ListView.isCurrentItem
+                                    color: cursorHere ? Qt.tint(Theme.surface, Qt.alpha(Theme.accent, 0.14)) : "transparent"
+                                    border.width: cursorHere ? 2 : 0
+                                    border.color: Theme.accent
                                     RowLayout {
                                         id: rowLayout
                                         anchors.left: parent.left
@@ -714,8 +798,7 @@ Pane {
                                                 visible: downloadRow.status === "failed" && downloadRow.errorId !== ""
                                                 text: qsTr("Error details")
                                                 onClicked: {
-                                                    downloadErrorDialog.message = backend.download_error_details(downloadRow.jobId)
-                                                    downloadErrorDialog.open()
+                                                    root.showError(downloadRow.jobId)
                                                 }
                                             }
                                         }
@@ -740,12 +823,17 @@ Pane {
                                 ScrollBar.vertical: ScrollBar {
                                     policy: ScrollBar.AsNeeded
                                     active: size < 1.0 || hovered || pressed
-                                            || downloadWheelHandler.scrolling
+                                            || downloadWheelHandler.active
                                 }
 
                                 Label {
                                     anchors.centerIn: parent
-
+                                    padding: 8
+                                    background: Rectangle {
+                                        color: "transparent"
+                                        border.width: root.queueFocused ? 2 : 0
+                                        border.color: Theme.accent
+                                    }
                                     visible: downloadList.count === 0
 
                                     text: qsTr("No downloads")
@@ -765,192 +853,32 @@ Pane {
             // --------------------------------------
 
             SmoothScrollView {
+                id: optionsScroll
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
-                contentWidth: availableWidth
+                ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
 
                 ColumnLayout {
-                    width: parent.width
+                    width: optionsScroll.availableWidth
                     spacing: 15
 
-                    // --- 1. GENERAL OPERATIONS ---
-                    GroupBox {
-                        title: qsTr("General Operations")
+                    VideoSelection {
+                        id: selection
                         Layout.fillWidth: true
-
-                        GridLayout {
-                            anchors.fill: parent
-                            columns: 2
-                            columnSpacing: 15
-                            rowSpacing: 10
-
-                            RowLayout {
-                                Layout.fillWidth: true
-                                Layout.columnSpan: 2
-                                CheckBox {
-                                    id: cleanupStopCheck
-                                    objectName: "cleanupStopCheck"
-                                    text: qsTr("Cleanup on stop")
-                                }
-                                HelpButton { helpText: AppStrings.cleanupOnStopHelp }
-                                Item { Layout.fillWidth: true }
+                    }
+                    GroupBox {
+                        title: qsTr("Download behavior")
+                        Layout.fillWidth: true
+                        RowLayout {
+                            CheckBox {
+                                id: cleanupStopCheck
+                                objectName: "cleanupStopCheck"
+                                text: qsTr("Delete partial files when stopping")
                             }
-
-                            RowLayout {
-                                Layout.fillWidth: true
-                                Label { text: qsTr("Start video:") }
-                                AppSpinBox {
-                                    id: startSpin
-                                    objectName: "downloadStartIndex"
-                                    from: 0; to: 1000000
-                                    value: 0
-                                    editable: true
-                                    Layout.fillWidth: true
-                                }
-                            }
-
-                            RowLayout {
-                                Layout.fillWidth: true
-                                Label { text: qsTr("End video:") }
-                                AppSpinBox {
-                                    id: endSpin
-                                    objectName: "downloadEndIndex"
-                                    from: 0; to: 1000000
-                                    value: 0
-                                    editable: true
-                                    Layout.fillWidth: true
-                                }
-                            }
+                            HelpButton { helpText: AppStrings.cleanupOnStopHelp }
                         }
                     }
-
-                    Label {
-                        Layout.fillWidth: true
-                        text: qsTr("Video positions are inclusive and start at 1. Use 0 for the first video or no end limit. Positions are applied before filters.")
-                        wrapMode: Text.WordWrap
-                    }
-
-                    // --- 2. VIDEO FILTERS ---
-                    GroupBox {
-                        title: qsTr("Video Filters (Applied during fetch)")
-                        Layout.fillWidth: true
-
-                        GridLayout {
-                            anchors.fill: parent
-                            columns: 2
-                            columnSpacing: 15
-                            rowSpacing: 10
-
-                            // Duration
-                            Label { text: qsTr("Duration (Minutes):") }
-                            RowLayout {
-                                Layout.fillWidth: true
-                                spacing: 10
-
-                                AppSpinBox {
-                                    id: minDurationSpin
-                                    objectName: "downloadMinimumDuration"
-                                    from: 0; to: 9999
-                                    value: 0
-                                    editable: true
-                                    Layout.fillWidth: true
-                                    // Shows "Any" when 0, otherwise "X min"
-                                    textFromValue: function(value) { return value === 0 ? qsTr("Any") : value + qsTr(" min") }
-                                }
-                                Label { text: "-" }
-                                AppSpinBox {
-                                    id: maxDurationSpin
-                                    objectName: "downloadMaximumDuration"
-                                    from: 0; to: 9999
-                                    value: 0
-                                    editable: true
-                                    Layout.fillWidth: true
-                                    textFromValue: function(value) { return value === 0 ? qsTr("Any") : value + qsTr(" min") }
-                                }
-                            }
-
-                            // Regex Filters
-                            Label { text: qsTr("Title Regex:") }
-                            AppTextField {
-                                id: titleRegexField
-                                objectName: "downloadTitleRegex"
-                                Layout.fillWidth: true
-                                Accessible.name: placeholderText
-                                placeholderText: qsTr("e.g., ^Step.*")
-                            }
-
-                            Label { text: qsTr("Author Regex:") }
-                            AppTextField {
-                                id: authorRegexField
-                                objectName: "downloadAuthorRegex"
-                                Layout.fillWidth: true
-                                placeholderText: qsTr("e.g., .*Studio$")
-                            }
-
-                            Label { text: qsTr("Tags Regex:") }
-                            AppTextField {
-                                id: tagsRegexField
-                                objectName: "downloadTagsRegex"
-                                Layout.fillWidth: true
-                                Accessible.name: placeholderText
-                                placeholderText: qsTr("e.g., pov|amateur")
-                            }
-
-                            // Quality Range
-                            Label { text: qsTr("Quality Range:") }
-                            RowLayout {
-                                Layout.fillWidth: true
-                                spacing: 10
-
-                                AppComboBox {
-                                    id: minQualityCombo
-                                    objectName: "downloadMinimumQuality"
-                                    Layout.fillWidth: true
-                                    model: [qsTr("Any", "No minimum or maximum video resolution in the filter"), "144p", "240p", "360p", "480p", "720p", "1080p", "1440p", "4k"]
-                                }
-                                Label { text: qsTr("to") }
-                                AppComboBox {
-                                    id: maxQualityCombo
-                                    objectName: "downloadMaximumQuality"
-                                    Layout.fillWidth: true
-                                    model: [qsTr("Any", "No minimum or maximum video resolution in the filter"), "144p", "240p", "360p", "480p", "720p", "1080p", "1440p", "4k"]
-                                }
-                            }
-
-                            // Dates
-                            Label { text: qsTr("Publish Date:") }
-                            RowLayout {
-                                Layout.fillWidth: true
-                                spacing: 10
-
-                                AppTextField {
-                                    id: afterDateField
-                                    objectName: "downloadAfterDate"
-                                    Layout.fillWidth: true
-                                    Accessible.name: placeholderText
-                                    placeholderText: qsTr("After (YYYY-MM-DD)")
-                                    // Forces the user to type a valid date format
-                                    validator: RegularExpressionValidator { regularExpression: /^\d{4}-\d{2}-\d{2}$/ }
-                                }
-                                Label { text: "-" }
-                                AppTextField {
-                                    id: beforeDateField
-                                    objectName: "downloadBeforeDate"
-                                    Layout.fillWidth: true
-                                    placeholderText: qsTr("Before (YYYY-MM-DD)")
-                                    validator: RegularExpressionValidator { regularExpression: /^\d{4}-\d{2}-\d{2}$/ }
-                                }
-                            }
-                        }
-                    }
-
-                    Label {
-                        Layout.fillWidth: true
-                        text: qsTr("All filters must match. Regexes ignore case; a tag regex may match any single tag. Quality range checks the highest available resolution. Date limits include the whole selected day.")
-                        wrapMode: Text.WordWrap
-                    }
-
                     // --- 3. FORMATTING & SHORTCUTS ---
                     GroupBox {
                         title: qsTr("Output")
@@ -981,7 +909,7 @@ Pane {
                     AppButton {
                         objectName: "downloadKeyboardButton"
                         text: qsTr("Keyboard shortcuts")
-                        onClicked: keyboardShortcutsDialog.open()
+                        onClicked: root.shortcutsRequested()
                         Layout.fillWidth: true
                         Layout.alignment: Qt.AlignTop
                     }

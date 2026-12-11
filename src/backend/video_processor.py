@@ -218,7 +218,10 @@ class ProcessVideos(QObject):
                     video, video_object = await safe_api_call(self.process_single_video, video)
 
                     self.logger.info("Checking Filters...")
-                    if self.process_filter(self.video_filters, video_object):
+                    matches = await asyncio.to_thread(self.process_filter, self.video_filters, video_object)
+                    if self.stop_flag.is_set():
+                        return
+                    if matches:
                         identifier = uuid.uuid4().hex
                         self.logger.info(f"Successfully received Video! [Identifier ->: {identifier}]")
                         output_path = self.create_output_path(video_object, idx, self.custom_path_options)

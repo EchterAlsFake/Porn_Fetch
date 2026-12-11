@@ -9,6 +9,10 @@ on:
           - all
           - de_DE
           - es
+          - fr
+          - nl
+          - pt_BR
+          - bn
           - hi_IN
           - zh_CN
         default: all

@@ -21,8 +21,6 @@ async def prepare_video(video: Any, provider: str) -> VideoObject:
     if source in loaders:
         await video.load_sources(source)
     if provider == "redgifs":
-        if getattr(video, "expected_type", 1) != 1:
-            raise ValueError("RedGIFs still images are not supported in the Video section")
         await video.load_sources("html")
     config = _value(_value(video, "core"), "configuration")
     if provider == "eporner" and "api" in loaders and not getattr(config, "strict_language", False):

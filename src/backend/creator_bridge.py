@@ -5,9 +5,12 @@ import asyncio
 import logging
 import threading
 import uuid
+from contextlib import aclosing
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
+from base_api import make_iterator_config
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
 from src.backend import clients
@@ -15,11 +18,14 @@ from src.backend.config import IS_ANDROID, TEMP_DIRECTORY, app_settings
 from src.backend.creator_sources import resolve_subscription, scan_subscription
 from src.database.creators import MEMBERSHIPS, SCANS, SUBSCRIPTIONS, VIDEOS, CreatorRepository, quoted
 from src.database.service import PocketBaseService
-from src.shared.creator_library import ACTIVE, CreatorLibrary, identity, source_url
+from src.shared.account_capabilities import ACCOUNT_PROVIDERS
+from src.shared.creator_library import ACTIVE, CreatorLibrary, identity, loaded, source_url
 from src.shared.download_options import filename_component
 from src.shared.download_recovery import queue_record
 from src.shared.media import VideoObject, quality_requires_premium, select_allowed_quality
-from src.shared.provider_routing import route_url
+from src.shared.provider_accounts import SessionExpired, verify_account_session
+from src.shared.provider_routing import ContentKind, route_url
+from src.shared.public_media import guest_account_url
 
 logger = logging.getLogger(__name__)
 STATES = ["", "new", "pending", "downloading", "paused", "completed", "failed", "ignored"]
@@ -29,6 +35,7 @@ class CreatorBridge(QObject):
     changed = Signal()
     aboutToChange = Signal()
     saveFinished = Signal(str, str)
+    subscriptionImportChanged = Signal()
     transferPreview = Signal(str, "QVariantMap")
     transferFinished = Signal(str)
     transferProgressChanged = Signal()
@@ -48,6 +55,8 @@ class CreatorBridge(QObject):
         self._availability_error = ""
         self._availability_task = None
         self._saving = False
+        self._import_task = None
+        self._import_state = {}
         self._transfer_busy = False
         self._transfer_progress = -1.0
         self._transfer_stage = ""
@@ -538,6 +547,89 @@ class CreatorBridge(QObject):
         except ValueError:
             return ""
 
+    @Property("QVariantMap", notify=subscriptionImportChanged)
+    def subscriptionImport(self):
+        return dict(self._import_state)
+
+    @Slot(str)
+    def importSubscriptions(self, key):
+        provider = ACCOUNT_PROVIDERS.get(key)
+        if (not provider or not provider.creator_import or not self.available or self._closing
+                or self._saving or self._transfer_busy or self.backend.accountStates[key]["phase"] != "connected"):
+            return
+        self._saving = True
+        self._import_state = {"provider": key, "phase": "loading", "added": 0, "existing": 0, "failed": 0}
+        self._import_task = self._spawn(self._import_subscriptions(key, clients.account_client(key)))
+        self.subscriptionImportChanged.emit()
+        self.changed.emit()
+
+    async def _import_subscriptions(self, key, client):
+        state = self._import_state
+
+        def session_changed():
+            return (self.backend.accountStates[key]["phase"] != "connected"
+                    or clients.account_client(key) is not client)
+
+        def cancel_on_disconnect():
+            if session_changed():
+                self._import_task.cancel()
+
+        self.backend.accountStateChanged.connect(cancel_on_disconnect)
+        try:
+            if session_changed():
+                state["phase"] = "stopped"
+                return
+            folder = self.defaultFolder
+            if not folder:
+                state["phase"] = "folder"
+                return
+            await verify_account_session(client, key)
+            config = make_iterator_config(load_specific_sources=())
+            async with aclosing(client.account.get_subscriptions(pages="all", iterator_config=config)) as stream:
+                async for result in stream:
+                    if result.error is not None and result.stage == "page":
+                        raise result.error
+                    try:
+                        creator = result.unwrap()
+                        url = guest_account_url(creator.url)
+                        route = route_url(url)
+                        if route.provider != key or route.kind != ContentKind.PROFILE:
+                            raise ValueError("Expected a creator profile from the connected provider")
+                        name = loaded(creator, "name") or unquote(urlsplit(url).path.rstrip("/").split("/")[-1])
+                        values = {"url": url, "name": name, "folder": folder, "quality": self.defaultQuality}
+                        source_id = await self.library.save("", values, resolve_subscription, skip_existing=True)
+                    except Exception:
+                        state["failed"] += 1
+                    else:
+                        if source_id:
+                            state["added"] += 1
+                            self._watch_scan(self.library.scan_tasks.get(source_id))
+                            if state["added"] == 1:
+                                self._enable_creators()
+                        else:
+                            state["existing"] += 1
+                    self.subscriptionImportChanged.emit()
+            state["phase"] = "done"
+        except asyncio.CancelledError:
+            state["phase"] = "stopped"
+            raise
+        except SessionExpired:
+            state["phase"] = "expired"
+        except Exception:
+            state["phase"] = "error"
+        finally:
+            self.backend.accountStateChanged.disconnect(cancel_on_disconnect)
+            self._saving = False
+            self._import_task = None
+            self.subscriptionImportChanged.emit()
+            self.changed.emit()
+            self.request_refresh()
+
+    @staticmethod
+    def _enable_creators():
+        app_settings._settings.setValue("Creators/enabled", True)
+        app_settings.sync()
+
     @Slot(str, "QVariantMap")
     def save(self, id, values):
         if self._saving or self._closing or self._transfer_busy:
@@ -551,8 +643,7 @@ class CreatorBridge(QObject):
         try:
             library = await self.ensure_ready()
             id = await library.save(id, values, resolve_subscription)
-            app_settings._settings.setValue("Creators/enabled", True)
-            app_settings.sync()
+            self._enable_creators()
             self._watch_scan(library.scan_tasks.get(id))
             await self._refresh()
         except Exception as exc:
@@ -778,7 +869,9 @@ class CreatorBridge(QObject):
                     video.origin_iterator_url, video.origin_iterator_name = source["url"], source["name"]
                     video.index = download_index
                     video.selected_quality = quality
-                    filename = filename_component(video.title) + " [" + filename_component(record["id"]) + "].mp4"
+                    from src.shared.download_options import video_file_path
+                    stem = filename_component(video.title) + " [" + filename_component(record["id"]) + "]"
+                    filename = video_file_path(Path(stem), native).name
                     if IS_ANDROID:
                         video.output_path = Path(TEMP_DIRECTORY) / "creator-downloads" / filename
                         video.export_destination = source["folder"]
@@ -921,6 +1014,9 @@ class CreatorBridge(QObject):
 
     async def stop(self):
         self._closing = True
+        if self._import_task is not None:
+            self._import_task.cancel()
+            await asyncio.gather(self._import_task, return_exceptions=True)
         self._integrity_stop.set()
         if self._integrity_task is not None and not self._integrity_task.done():
             await self._integrity_task

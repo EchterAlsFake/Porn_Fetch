@@ -100,6 +100,11 @@ class ClientPool:
         if self._closed:
             return
         self._closed = True
+        for provider in ("redtube", "youporn", "redgifs"):
+            client = self._accounts.get(provider)
+            account = getattr(client, "account", None)
+            if account is not None:
+                account.clear_session()
         unique = list(dict.fromkeys([*self.cores.values(), *self._account_cores.values()]))
         await _close_all(unique)
         self.clients.clear()

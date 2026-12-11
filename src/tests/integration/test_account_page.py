@@ -16,16 +16,17 @@ from unittest.mock import AsyncMock, patch
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 os.environ.setdefault("PORN_FETCH_TEST_ENV", "1")
 
-from PySide6.QtCore import Property, QObject, Signal, Slot
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtCore import Property, QObject, QSettings, QUrl, Signal, Slot
+from PySide6.QtGui import QDesktopServices, QGuiApplication
 from PySide6.QtQml import QQmlEngine, QQmlExpression
 
 _app = QGuiApplication.instance() or QGuiApplication([])
 
-from src.backend.account_diagnostics import COLLECTION_BUTTONS, PROVIDERS, AccountWindow, make_account_backend
+from src.backend.account_diagnostics import COLLECTIONS, PROVIDERS, AccountWindow, make_account_backend
 from src.backend.application import Backend
 from src.backend.download_manager import DownloadListModel
-from src.shared.errors import CookiesNotFound, LoginError
+from src.shared.account_capabilities import ACCOUNT_PROVIDERS
+from src.shared.errors import LoginError
 
 
 class RecordingAccountBridge(QObject):
@@ -50,8 +51,21 @@ class RecordingAccountBridge(QObject):
         return Backend.accountProviders.fget(self)
 
     @Property("QVariantMap", notify=accountStateChanged)
-    def accountLoginStatus(self):
-        return self.status
+    def accountStates(self):
+        return {key.lower(): {"phase": "connected" if logged else "disconnected", "configured": logged}
+                for key, logged in self.status.items()}
+
+    @Property(str, constant=True)
+    def lastAccountProvider(self):
+        return ""
+
+    @Property("QVariantMap", constant=True)
+    def accountSources(self):
+        return {}
+
+    @Slot(str)
+    def select_account_provider(self, key):
+        pass
 
     @Property(bool, notify=loginStateChanged)
     def loginInProgress(self):
@@ -89,6 +103,36 @@ class RecordingAccountBridge(QObject):
 
 
 class AccountPageControlTests(unittest.TestCase):
+    def test_account_notice_email_and_dismissal_survive_reopening(self):
+        from src.backend.config import SettingsManager
+
+        class MailHandler(QObject):
+            @Slot(QUrl)
+            def capture(self, url):
+                self.address = url.toString()
+
+        mail = MailHandler()
+        QDesktopServices.setUrlHandler("mailto", mail, "capture")
+        self.addCleanup(QDesktopServices.unsetUrlHandler, "mailto")
+        with tempfile.TemporaryDirectory() as directory:
+            path = str(Path(directory) / "settings.ini")
+            for layout, dismissed in [("desktop", False), ("mobile", False), ("desktop", True)]:
+                settings = SettingsManager(QSettings(path, QSettings.IniFormat))
+                with patch("src.backend.config.app_settings", settings):
+                    window = AccountWindow(RecordingAccountBridge(), layout)
+                    try:
+                        self.assertEqual(settings.account_notice_seen, dismissed)
+                        self.assertEqual(bool(window.controls("objectName", "accountNotice")), not dismissed)
+                        if layout == "mobile":
+                            window.activate(window.control("objectName", "accountNoticeEmail"))
+                            self.assertEqual(mail.address, "mailto:support@echteralsfake.me")
+                            self.assertFalse(settings.account_notice_seen)
+                            window.activate(window.control("objectName", "accountNoticeDismiss"))
+                            self.assertFalse(window.controls("objectName", "accountNotice"))
+                            self.assertTrue(window.control("objectName", "accountSearch").isVisible())
+                    finally:
+                        window.close()
+
     def test_prepared_account_rows_render_error_role_and_resume_action_in_both_layouts(self):
         from src.backend.account_diagnostics import visual_items
         from src.tests.integration.test_download_queue import video
@@ -127,69 +171,52 @@ class AccountPageControlTests(unittest.TestCase):
             bridge = RecordingAccountBridge()
             window = AccountWindow(bridge, layout)
             try:
+                self.assertEqual([p["name"] for p in bridge.accountProviders], list(PROVIDERS))
                 for provider in PROVIDERS:
                     with self.subTest(layout=layout, provider=provider):
+                        key = provider.lower()
                         window.provider(provider)
+                        self.assertFalse(window.controls("objectName", "accountIdentity"))
+                        self.assertFalse(window.controls("objectName", "accountLoad-history"))
                         window.verify_action_inventory(provider)
-                        for collection in COLLECTION_BUTTONS[provider]:
-                            self.assertFalse(window.collection_button(provider, collection).property("enabled"))
-                        token = provider == "XVideos"
-                        if token:
-                            fields = ("Enter session_token", "Enter session_token_auth")
-                        else:
-                            fields = ("Enter your email address", "Enter your password")
-                        window.field(fields[0], "")
-                        window.field(fields[1], "")
-                        button_text = "Login with Session Tokens" if token else "Login"
-                        button = window.control("text", button_text)
-                        self.assertFalse(button.property("enabled"))
-                        window.field(fields[0], "identity-fixture")
-                        self.assertFalse(button.property("enabled"))
-                        window.field(fields[1], "secret-fixture")
-                        identity = "identity-fixture"
-                        if provider == "XHamster":
-                            warning = window.control("objectName", "xhamsterEmailWarning")
-                            self.assertTrue(warning.property("visible"))
-                            self.assertFalse(button.property("enabled"))
-                            identity = "account@example.test"
-                            window.field(fields[0], identity)
-                            self.assertFalse(warning.property("visible"))
-                        field = window.control("placeholderText", fields[1])
-                        expression = QQmlExpression(QQmlEngine.contextForObject(field), field, "Number(echoMode)")
+                        cookie_header = ACCOUNT_PROVIDERS[key].login == "cookie_header"
+                        if cookie_header and layout == "desktop":
+                            self.assertTrue(window.controls("text", "Reuse sign-in"))
+                            window.method(False)
+                        identity = "account@example.test"
+                        secret = window.control("objectName", "accountSecret")
+                        expression = QQmlExpression(QQmlEngine.contextForObject(secret), secret, "Number(echoMode)")
                         self.assertEqual(expression.evaluate()[0], 2)
-                        window.click(button_text)
-                        self.assertEqual(bridge.logins[-1], (provider, identity, "secret-fixture", False))
-                        if layout == "desktop":
-                            if provider == "PornHub":
-                                window.field("PornHub username for browser cookies (not email)", "profile-fixture")
-                            window.click("Login with Browser Cookies")
-                            self.assertEqual(bridge.logins[-1][0], provider)
-                            self.assertEqual(bridge.logins[-1][2:], ("", True))
+                        self.assertFalse(window.control("objectName", "accountSubmit").isEnabled())
+                        if not cookie_header:
+                            window.field("accountIdentity", "fixture")
+                        window.field("accountSecret", "fixture")
+                        if provider == "XHamster":
+                            self.assertTrue(window.controls("objectName", "xhamsterEmailWarning"))
+                            self.assertFalse(window.control("objectName", "accountSubmit").isEnabled())
+                        if cookie_header:
+                            self.assertFalse(window.controls("objectName", "accountIdentity"))
+                            identity = ""
                         else:
-                            self.assertFalse(window.controls("text", "Login with Browser Cookies"))
+                            window.field("accountIdentity", identity)
+                        window.click("Sign in")
+                        self.assertEqual(bridge.logins[-1], (key, identity, "fixture", False))
+                        if layout == "desktop":
+                            window.method(True)
+                            self.assertFalse(window.controls("objectName", "accountSecret"))
+                            self.assertFalse(window.controls("objectName", "accountIdentity"))
+                            window.click("Reuse sign-in")
+                            self.assertEqual(bridge.logins[-1], (key, "", "", True))
+                        window.click("Cancel")
                         bridge.set_state(provider=provider, logged=True)
-                        for collection in COLLECTION_BUTTONS[provider]:
-                            url = ""
-                            if collection == "playlist":
-                                placeholder = "https://xhamster.com/my/playlists/..."
-                                url = "https://xhamster.com/my/favorites/videos/fixture"
-                                window.field(placeholder, " " + url + " ")
-                            window.click(COLLECTION_BUTTONS[provider][collection])
-                            self.assertEqual(bridge.fetches[-1], (provider, collection, url))
-                        for phase in ("login", "fetch"):
-                            bridge.set_state(**{phase: True})
-                            self.assertFalse(button.property("enabled"))
-                            self.assertTrue(all(not window.collection_button(provider, c).property("enabled")
-                                                for c in COLLECTION_BUTTONS[provider]))
-                            bridge.set_state()
-                            self.assertTrue(button.property("enabled"))
-                        self.assertIn(provider, window.control("text", "How to login").property("helpText"))
-                window.provider("Beeg")
-                self.assertTrue(window.controls("text", "Account access for Beeg is unavailable in Porn Fetch."))
-                for text in ("Login", "Login with Session Tokens", "Login with Browser Cookies", "How to login"):
-                    self.assertFalse(window.controls("text", text))
-                window.provider("PornHub")
-                self.assertEqual(window.control("placeholderText", "Enter your password").property("text"), "")
+                        for collection in COLLECTIONS[provider]:
+                            url = "https://xhamster.com/my/playlists/fixture" if collection == "playlist" else ""
+                            if url:
+                                window.field("accountPlaylist", " " + url + " ")
+                            window.activate(window.collection_button(provider, collection))
+                            self.assertEqual(bridge.fetches[-1], (key, collection, url))
+                        for unsupported in {"watch_later", "history", "feed", "favorites", "liked", "playlist"} - set(COLLECTIONS[provider]):
+                            self.assertFalse(window.controls("objectName", "accountLoad-" + unsupported))
                 self.assertEqual(window.warnings, [])
             finally:
                 window.close()
@@ -392,112 +419,339 @@ class AccountBackendRecoveryTests(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(await LoginXhamster.login(username="account@example.test", password="secret"))
             login.assert_awaited_once_with(username="account@example.test", password="secret")
 
-    async def test_each_native_login_dispatch_and_normal_failure(self):
-        cases = (("PornHub", "LoginPornhub", {"email": "identity", "password": "secret", "from_browser": False}),
-                 ("XHamster", "LoginXhamster", {"username": "identity", "password": "secret", "from_browser": False}),
-                 ("XVideos", "LoginXVideos", {"custom_cookies": {"session_token": "identity", "session_token_auth": "secret"}, "from_browser": False}))
-        for provider, name, options in cases:
-            for result in (True, False):
-                self.backend._login_in_progress = True
-                with patch(f"src.backend.application.{name}.login", AsyncMock(return_value=result)) as login:
-                    await self.backend._run_login_account(provider, " identity ", "secret")
-                login.assert_awaited_once_with(**options)
-                self.assertFalse(self.backend.loginInProgress)
-        with patch("src.backend.application.LoginXVideos.login", AsyncMock(return_value=True)) as login:
-            await self.backend._run_login_account("XVideos", "", "", True)
-        login.assert_awaited_once_with(custom_cookies=None, from_browser=True)
+    async def finish(self, task):
+        await asyncio.gather(task, return_exceptions=True)
+        await asyncio.sleep(0)
 
-    async def test_login_errors_always_restore_idle_and_notify_user(self):
-        from pornhub_api.modules.errors import ClientAlreadyLogged, LoginFailed
-        from xhamster_api.modules.errors import LoginFailed as XhLoginFailed
+    async def test_successful_login_opens_collection_actions_in_the_current_panel(self):
+        from types import SimpleNamespace
 
-        errors = (CookiesNotFound(), LoginFailed("rejected"), XhLoginFailed("rejected"), ClientAlreadyLogged(),
-                  LoginError("invalid input"), RuntimeError("unexpected"))
-        for error in errors:
-            self.backend._login_in_progress = True
-            before = len(self.messages)
-            with patch("src.backend.application.LoginPornhub.login", AsyncMock(side_effect=error)), \
-                    patch("src.backend.application.report_exception", AsyncMock()):
-                await self.backend._run_login_account("PornHub", "identity", "secret")
-            self.assertFalse(self.backend.loginInProgress)
-            self.assertEqual(len(self.messages), before + 1)
-        await self.backend._run_login_account("Unknown", "", "")
-        self.assertIn("not supported", self.messages[-1])
-
-    async def test_failed_token_relogin_notifies_qml_that_the_old_account_was_cleared(self):
-        from PySide6.QtTest import QSignalSpy
+        from PySide6.QtCore import QSettings
 
         from src.backend import clients
 
-        changed = QSignalSpy(self.backend.accountStateChanged)
-        old_account = clients.xv_client.account
-        self.addCleanup(setattr, clients.xv_client, "account", old_account)
-        clients.xv_client.account = object()
-        async def rejected(**kwargs):
-            clients.xv_client.account = None
-            raise LoginError("Session expired")
-        with patch("src.backend.application.LoginXVideos.login", rejected):
-            await self.backend._run_login_account("XVideos", "fixture", "fixture")
-        self.assertFalse(self.backend.property("accountLoginStatus")["XVideos"])
-        self.assertEqual(changed.count(), 1)
+        for layout in ("desktop", "mobile"):
+            with self.subTest(layout=layout), tempfile.TemporaryDirectory() as directory:
+                backend = make_account_backend()
+                settings = QSettings(str(Path(directory) / "account.ini"), QSettings.IniFormat)
+                client = SimpleNamespace(core=SimpleNamespace(close=AsyncMock()))
+                with (patch("src.backend.application.app_settings._settings", settings),
+                      patch.object(clients, "new_account_client", return_value=client),
+                      patch.object(clients, "replace_account_client", return_value=client),
+                      patch("src.backend.login_manager.LoginXVideos.login", AsyncMock(side_effect=[False, True]))):
+                    window = AccountWindow(backend, layout)
+                    try:
+                        window.provider("XVideos")
+                        window.setup()
+                        for success in (False, True):
+                            if layout == "desktop":
+                                window.method(True)
+                                window.click("Reuse sign-in")
+                            else:
+                                window.field("accountIdentity", "fixture")
+                                window.field("accountSecret", "fixture")
+                                window.click("Sign in")
+                            await window.finish(backend._login_task)
+                            self.assertEqual(window.page.property("selectedProvider"), "XVideos")
+                            self.assertEqual(bool(window.controls("objectName", "accountSubmit")), not success)
+                            self.assertEqual(bool(window.controls("objectName", "accountLoad-watch_later")), success)
+                        self.assertTrue(window.collection_button("XVideos", "watch_later").isEnabled())
+                    finally:
+                        window.close()
 
-    async def test_fetch_errors_always_restore_idle_without_rows(self):
-        from pornhub_api.modules.errors import LoginFailed
-        from xhamster_api.modules.errors import LoginFailed as XhLoginFailed
+    async def test_remember_lock_restart_wrong_unlock_and_forget(self):
+        from types import SimpleNamespace
 
-        for error in (LoginError("invalid collection"), LoginFailed("expired"), XhLoginFailed("expired"), RuntimeError("failure")):
-            self.backend._account_fetch_in_progress = True
-            before = len(self.messages)
-            with patch("src.backend.application.get_account_video_iterator", side_effect=error), \
-                    patch("src.backend.application.report_exception", AsyncMock()):
-                await self.backend._run_fetch_account_videos("PornHub", "history")
-            self.assertFalse(self.backend.accountFetchInProgress)
-            self.assertEqual(len(self.messages), before + 1)
+        from curl_cffi.requests import Cookies
+
+        from src.backend import clients
+        from src.shared.session_vault import Passphrase, SessionVault
+
+        phrase = "offline phrase for this test"
+        with tempfile.TemporaryDirectory() as directory:
+            vault = SessionVault(Path(directory), {"passphrase": Passphrase()})
+            self.backend._vault = vault
+            self.backend._account_states["pornhub"] = {"configured": True, "phase": "connected"}
+            def fresh(key):
+                return SimpleNamespace(core=SimpleNamespace(session=SimpleNamespace(cookies=Cookies()), close=AsyncMock()),
+                                       account=SimpleNamespace(), logged=False, credentials={}, get_user=AsyncMock())
+            live = fresh("pornhub")
+            live.core.session.cookies.set("session", "private-fixture", domain=".pornhub.com")
+            active = {"pornhub": live}
+            def replace(key, client):
+                old, active[key] = active[key], client
+                return old
+            with (patch.object(clients, "account_client", side_effect=lambda key: active[key] if key in active else fresh(key)),
+                  patch.object(clients, "new_account_client", side_effect=fresh),
+                  patch.object(clients, "replace_account_client", side_effect=replace),
+                  patch("src.backend.application.provider_is_logged_in", return_value=False),
+                  patch("src.backend.account_session_vault.verify_account_session",
+                        AsyncMock(return_value="fixture")) as verify):
+                window = AccountWindow(self.backend, "desktop")
+                try:
+                    window.provider("PornHub")
+                    window.click("Manage connection")
+                    window.click("Remember session on this device")
+                    window.field("vaultSecret", phrase)
+                    self.assertFalse(window.control("objectName", "accountVaultSubmit").isEnabled())
+                    window.field("vaultConfirm", phrase)
+                    window.click("Save session")
+                    await window.finish(self.backend._login_task)
+                    self.assertEqual(self.backend.accountStates["pornhub"]["savedMethod"], "passphrase")
+                    window.click("Lock account")
+                    self.assertTrue(window.controls("text", "Unlock account"))
+                    self.assertFalse(window.controls("objectName", "accountLoad-history"))
+                finally:
+                    window.close()
+                self.assertFalse(list(live.core.session.cookies.jar))
+                with patch("src.backend.application.SessionVault", return_value=vault):
+                    cold = make_account_backend()
+                self.assertEqual(cold.accountStates["pornhub"]["phase"], "locked")
+                cold.fetch_account_videos("pornhub", "history")
+                self.assertIsNone(cold._account_fetch_task)
+                cold.unlock_account_session("pornhub", "a different test phrase")
+                await self.finish(cold._login_task)
+                self.assertEqual(cold.accountStates["pornhub"]["error"], "vault_unlock")
+                verify.assert_not_awaited()
+                cold.unlock_account_session("pornhub", phrase)
+                await self.finish(cold._login_task)
+                self.assertEqual(cold.accountStates["pornhub"]["phase"], "connected")
+                self.assertEqual(cold.accountStates["pornhub"]["identity"], "fixture")
+                verify.assert_awaited_once()
+                cold.disconnect_account("pornhub")
+                self.assertFalse(vault.path("pornhub").exists())
+                self.assertEqual(cold.accountStates["pornhub"]["phase"], "disconnected")
+                await asyncio.gather(*cold._background_tasks)
+
+    async def test_cancel_native_save_releases_key_without_saving_session(self):
+        import json
+        import threading
+        from unittest.mock import Mock
+
+        from src.shared.session_vault import SessionVault
+        entered, finish = threading.Event(), threading.Event()
+        header = {"method": "test-key", "provider": "pornhub", "parameters": {}}
+        def prepare(*args):
+            entered.set()
+            if not finish.wait(5):
+                raise TimeoutError()
+            return json.dumps({"header": header}).encode()
+        with tempfile.TemporaryDirectory() as directory:
+            protector = Mock()
+            vault = SessionVault(Path(directory), {"test-key": protector})
+            self.backend._vault = vault
+            self.backend._account_states["pornhub"] = {"configured": True, "phase": "connected"}
+            with (patch.object(vault, "prepare", side_effect=prepare),
+                  patch("src.backend.account_session_vault.snapshot", return_value=[])):
+                self.backend.save_account_session("pornhub", "test-key", "")
+                task = self.backend._login_task
+                try:
+                    self.assertTrue(await asyncio.to_thread(entered.wait, 5))
+                    self.backend.cancel_account_operation("pornhub")
+                finally:
+                    finish.set()
+                await self.finish(task)
+            protector.forget.assert_called_once_with("pornhub", {})
+            self.assertFalse(vault.path("pornhub").exists())
+            self.assertEqual(self.backend.accountStates["pornhub"]["phase"], "connected")
+
+    async def test_forget_during_unlock_ignores_late_provider_verification(self):
+        entered, finish = asyncio.Event(), asyncio.Event()
+        async def late(*args):
+            entered.set()
+            try:
+                await finish.wait()
+            except asyncio.CancelledError:
+                await finish.wait()
+            return "obsolete identity"
+        self.backend._saved_methods["pornhub"] = "passphrase"
+        with (patch.object(self.backend._vault, "open", return_value=[]),
+              patch("src.backend.account_session_vault.restore", side_effect=late)):
+            self.backend.unlock_account_session("pornhub", "fixture")
+            task = self.backend._login_task
+            try:
+                await asyncio.wait_for(entered.wait(), 5)
+                self.backend.disconnect_account("pornhub")
+            finally:
+                finish.set()
+            await self.finish(task)
+            self.assertEqual(self.backend.accountStates["pornhub"]["phase"], "disconnected")
+            self.assertFalse(self.backend.accountStates["pornhub"]["savedMethod"])
+            await asyncio.gather(*self.backend._background_tasks)
+
+    async def test_selected_id_persists_without_storing_authentication(self):
+        from PySide6.QtCore import QSettings
+
+        from src.backend.config import app_settings
+        with tempfile.TemporaryDirectory() as directory:
+            settings = QSettings(str(Path(directory) / "settings.ini"), QSettings.IniFormat)
+            with patch.object(app_settings, "_settings", settings):
+                self.backend.select_account_provider("xvideos")
+                self.backend.select_account_provider("missing")
+                self.assertEqual(make_account_backend().lastAccountProvider, "xvideos")
+                self.assertEqual(settings.allKeys(), ["Accounts/selectedProvider"])
+                self.assertEqual(self.backend.accountStates["xvideos"]["phase"], "disconnected")
+
+    async def test_account_page_denials_have_source_specific_outcomes(self):
+        from types import SimpleNamespace
+
+        from base_api.modules.errors import HTTPStatusError
+
+        from src.backend.application import stop_flag
+        stop_flag.clear()
+        for code, expected in [(403, "denied"), (429, "limited"), (401, "expired")]:
+            async def pages():
+                error = HTTPStatusError("fixture", status_code=code, url="https://example.test/list")
+                yield SimpleNamespace(stage="page", error=error)
+            self.backend._account_states["pornhub"] = {"configured": True, "phase": "connected"}
+            with patch("src.backend.application.get_account_video_iterator", return_value=(pages(), "Fixture")):
+                self.backend.fetch_account_videos("pornhub", "history")
+                await self.finish(self.backend._account_fetch_task)
+            self.assertEqual(self.backend.accountSources["pornhub"]["history"]["phase"], expected)
+            self.assertEqual(self.backend.accountStates["pornhub"]["phase"], "expired" if code == 401 else "connected")
+            self.assertTrue(self.backend.accountStates["pornhub"]["configured"])
             self.assertEqual(self.backend.downloads.rowCount(), 0)
 
-    async def test_cancelling_login_restores_idle_and_duplicate_login_is_ignored(self):
-        pending = asyncio.Event()
+    async def test_real_preparation_adds_pending_rows_and_reports_empty_lists(self):
+        from src.backend.config import app_settings
+        from src.backend.video_processor import ProcessVideos
+        from src.tests.integration.test_download_queue import video
+        async def listing(values):
+            for value in values:
+                yield value
+        self.backend._account_states["pornhub"] = {"configured": True, "phase": "connected"}
+        with tempfile.TemporaryDirectory() as directory, patch.object(ProcessVideos, "process_single_video",
+                AsyncMock(return_value=(None, video("account-list-entry")))):
+            for values in (["fixture"], []):
+                with (patch("src.backend.application.get_account_video_iterator", return_value=(listing(values), "Fixture favorites")),
+                      patch.object(type(app_settings), "output_path", directory),
+                      patch.object(type(app_settings), "processing_delay", 0)):
+                    self.backend.fetch_account_videos("pornhub", "favorites")
+                    await self.finish(self.backend._account_fetch_task)
+                self.assertEqual(self.backend.accountSources["pornhub"]["favorites"], {"phase": "complete", "count": len(values)})
+            self.assertEqual(self.backend.downloads.rowCount(), 1)
+            index = self.backend.downloads.index(0, 0)
+            self.assertEqual(self.backend.downloads.data(index, self.backend.downloads.StatusRole), "pending")
+            self.assertEqual(list(Path(directory).iterdir()), [])
 
-        async def blocked(**kwargs):
-            await pending.wait()
-        with patch("src.backend.application.LoginPornhub.login", blocked):
-            self.backend.login_account("PornHub", "identity", "secret")
+    async def test_credentials_are_not_verified_and_login_attempts_are_provider_scoped(self):
+        from src.backend import clients
+        first, second = asyncio.Event(), asyncio.Event()
+        async def hold(**options):
+            first.set()
+            await second.wait()
+            return False
+        with (patch.dict(clients.ph_client.credentials, {"email": "fixture"}),
+              patch("src.backend.login_manager.LoginPornhub.login", side_effect=hold) as ph,
+              patch("src.backend.login_manager.LoginXVideos.login", AsyncMock(return_value=False)) as xv):
+            self.assertEqual(self.backend.accountStates["pornhub"]["phase"], "pending")
+            self.backend.login_account("pornhub", "fixture", "value")
             task = self.backend._login_task
-            assert task is not None
-            self.backend.login_account("XHamster", "other", "other")
-            self.assertIs(self.backend._login_task, task)
-            await asyncio.sleep(0)
-            task.cancel()
-            await asyncio.gather(task, return_exceptions=True)
-            await asyncio.sleep(0)
-        self.assertFalse(self.backend.loginInProgress)
+            await first.wait()
+            self.backend.login_account("pornhub", "ignored", "ignored")
+            self.backend.login_account("xvideos", " a ", " b ")
+            await self.finish(self.backend._login_task)
+            self.assertEqual(xv.await_args.kwargs["custom_cookies"], {"session_token": "a", "session_token_auth": "b"})
+            self.assertEqual(self.backend.accountStates["pornhub"]["phase"], "authenticating")
+            self.assertEqual(self.backend.accountStates["xvideos"]["error"], "rejected")
+            ph.assert_awaited_once()
+            self.backend.cancel_account_operation("pornhub")
+            await self.finish(task)
+            self.assertEqual(self.backend.accountStates["pornhub"]["phase"], "pending")
+            self.assertFalse(self.backend.loginInProgress)
 
-    async def test_cancelling_fetch_restores_idle_and_allows_another_request(self):
+    async def test_failed_replacement_preserves_working_session_and_redacts_error(self):
+        from src.backend import clients
+        original = clients.xv_client
+        with (patch.object(original, "account", object()),
+              patch("src.backend.login_manager.LoginXVideos.login", AsyncMock(side_effect=RuntimeError("private")))):
+            self.assertEqual(self.backend.accountStates["xvideos"]["phase"], "pending")
+            with patch("src.backend.application.verify_account_session", AsyncMock(return_value="")):
+                self.backend.verify_account("xvideos")
+                await self.finish(self.backend._login_task)
+            self.backend.login_account("xvideos", "a", "b")
+            await self.finish(self.backend._login_task)
+            state = self.backend.accountStates["xvideos"]
+            self.assertIs(clients.xv_client, original)
+            self.assertEqual((state["phase"], state["error"]), ("connected", "unknown"))
+            self.assertNotIn("private", str(state))
+
+    async def test_verification_distinguishes_network_error_and_confirmed_expiry(self):
+        from src.shared.provider_accounts import SessionExpired
+        self.backend._account_states["xvideos"] = {"configured": True, "phase": "pending"}
+        for error, phase in [(OSError(), "unknown"), (SessionExpired("signed out"), "expired")]:
+            with patch("src.backend.application.verify_account_session", AsyncMock(side_effect=error)):
+                self.backend.verify_account("xvideos")
+                self.assertEqual(self.backend.accountStates["xvideos"]["phase"], "checking")
+                await self.finish(self.backend._login_task)
+                self.assertEqual(self.backend.accountStates["xvideos"]["phase"], phase)
+                self.assertTrue(self.backend.accountStates["xvideos"]["configured"])
+
+    async def test_disconnect_and_new_login_win_over_a_late_result(self):
+        from src.backend import clients
+        for verifying in (True, False):
+            with self.subTest(verifying=verifying):
+                entered, late = asyncio.Event(), asyncio.Event()
+                async def stubborn(*args, **kwargs):
+                    entered.set()
+                    try:
+                        await late.wait()
+                    except asyncio.CancelledError:
+                        await late.wait()
+                    return "stale" if verifying else True
+                self.backend._account_states["xvideos"] = {"configured": True, "phase": "pending"}
+                method = ("src.backend.application.verify_account_session" if verifying
+                          else "src.backend.login_manager.LoginXVideos.login")
+                with patch(method, side_effect=stubborn):
+                    if verifying:
+                        self.backend.verify_account("xvideos")
+                    else:
+                        self.backend.login_account("xvideos", "a", "b")
+                    old = self.backend._login_task
+                    await entered.wait()
+                    self.backend.disconnect_account("xvideos")
+                    self.assertFalse(self.backend.accountStates["xvideos"]["configured"])
+                    with patch("src.backend.login_manager.LoginXVideos.login", AsyncMock(return_value=True)):
+                        self.backend.login_account("xvideos", "c", "d")
+                        await self.finish(self.backend._login_task)
+                    current = clients.xv_client
+                    late.set()
+                    await self.finish(old)
+                    self.assertIs(clients.xv_client, current)
+                    self.assertEqual(self.backend.accountStates["xvideos"]["identity"], "")
+                    self.backend.disconnect_account("xvideos")
+                    await asyncio.gather(*self.backend._background_tasks)
+
+    async def test_fetch_scopes_results_errors_and_cancellation_to_source(self):
         from src.backend.application import stop_flag
-
+        from src.tests.integration.test_download_queue import video
         self.addCleanup(stop_flag.clear)
-        pending = asyncio.Event()
+        self.backend._account_states["pornhub"] = {"phase": "connected", "configured": True}
         async def stream():
-            await pending.wait()
             if False:
                 yield None
-        with patch("src.backend.application.get_account_video_iterator", return_value=(stream(), "Account fixture")):
+        async def prepare(**kwargs):
+            self.assertEqual(kwargs["origin_iterator_name"], "Fixture history")
+            self.backend.video_added_signal(video("fixture"))
+        with (patch("src.backend.application.get_account_video_iterator", return_value=(stream(), "Fixture history")),
+              patch.object(self.backend, "process_videos", side_effect=prepare)):
             self.backend.fetch_account_videos("PornHub", "history")
             task = self.backend._account_fetch_task
-            await asyncio.sleep(0)
+            self.backend.fetch_account_videos("PornHub", "favorites")
+            self.assertIs(task, self.backend._account_fetch_task)
+            await self.finish(task)
+            self.assertEqual(self.backend.accountSources["pornhub"], {"history": {"phase": "complete", "count": 1}})
+            self.assertEqual(self.backend.downloads.rowCount(), 1)
+            self.backend.fetch_account_videos("PornHub", "feed")
             self.backend.cancel_fetching()
-            await asyncio.gather(task, return_exceptions=True)
-            await asyncio.sleep(0)
-        self.assertFalse(self.backend.accountFetchInProgress)
-        self.assertFalse(self.backend.busy)
-        with patch("src.backend.application.get_account_video_iterator", side_effect=LoginError("invalid collection")):
-            self.backend.fetch_account_videos("PornHub", "invalid")
-            task = self.backend._account_fetch_task
-            assert task is not None
-            await task
-            await asyncio.sleep(0)
-        self.assertFalse(stop_flag.is_set())
-        self.assertFalse(self.backend.busy)
+            await self.finish(self.backend._account_fetch_task)
+            self.assertEqual(self.backend.accountSources["pornhub"]["feed"]["phase"], "cancelled")
+            self.assertFalse(self.backend.busy)
+        with patch("src.backend.application.get_account_video_iterator", side_effect=OSError()):
+            self.backend.fetch_account_videos("PornHub", "favorites")
+            await self.finish(self.backend._account_fetch_task)
+            self.assertEqual(self.backend.accountSources["pornhub"]["favorites"]["phase"], "failed")
+            self.assertEqual(self.backend.accountStates["pornhub"]["phase"], "connected")
 
 
 if __name__ == "__main__":

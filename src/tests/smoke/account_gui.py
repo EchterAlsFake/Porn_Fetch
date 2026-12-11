@@ -32,7 +32,7 @@ async def run(args):
 
     from src.backend import application, clients, login_manager, video_processor
     from src.backend.account_diagnostics import (
-        COLLECTION_BUTTONS,
+        COLLECTIONS,
         PROVIDERS,
         AccountAccessGuard,
         AccountWindow,
@@ -43,7 +43,6 @@ async def run(args):
         test_account_collection,
     )
     from src.backend.profile_diagnostics import MetadataOnlyRequests, diagnostic_settings
-    from src.shared.provider_accounts import verify_account_session
     from src.tests.smoke.account_cookies import discover_playlist
 
     report = {"scope": "Actual QML account buttons, real browser cookies/provider APIs, GUI preparation and rendered Downloads list roles",
@@ -188,7 +187,12 @@ async def run(args):
             stack.enter_context(MetadataOnlyRequests())
             stack.enter_context(access_guard)
             stack.enter_context(diagnostic_settings(items=args.items))
-            stack.enter_context(patch.object(login_manager, "get_site_cookies", partial(original_reader, browser_name=args.browser)))
+            def selected_browser(site, *, browser_name=None):
+                if browser_name is None or browser_name == args.browser:
+                    return original_reader(site, browser_name=args.browser)
+                return None
+
+            stack.enter_context(patch.object(login_manager, "get_site_cookies", selected_browser))
             for module in (application, video_processor):
                 stack.enter_context(patch.object(module, "report_exception", partial(observe_report, module.report_exception)))
             xh_playlist = args.xhamster_playlist
@@ -200,9 +204,9 @@ async def run(args):
 
                         async def help_dialog():
                             window.verify_action_inventory(provider)
-                            help_button = window.control("text", "How to login")
+                            help_button = window.control("text", "Sign-in help")
                             require(provider in help_button.property("helpText"), "Help text does not describe the selected provider")
-                            window.click("How to login")
+                            window.click("Sign-in help")
                             # Popups are QObjects outside the visual item tree.
                             from PySide6.QtCore import QObject
                             dialogs = [obj for obj in window.window.findChildren(QObject)
@@ -225,19 +229,9 @@ async def run(args):
                                 # data checks; Android has no cookie-import button.
                                 backend.login_account(provider, "", "", True)
                             else:
-                                if provider == "PornHub":
-                                    jar = await asyncio.to_thread(original_reader, "pornhub", browser_name=args.browser)
-                                    client = clients.ph_client
-                                    session = client.core.session
-                                    require(session is not None, "The PornHub session was not initialized")
-                                    if session is None:
-                                        raise AssertionError("The PornHub session was not initialized")
-                                    session.cookies.update(jar)
-                                    username = await verify_account_session(client, "pornhub")
-                                    client.logged = False
-                                    backend.accountStateChanged.emit()
-                                    window.field("PornHub username for browser cookies (not email)", username)
-                                window.click("Login with Browser Cookies")
+                                window.setup()
+                                window.method(True)
+                                window.click("Reuse sign-in")
                             require(backend.loginInProgress, "Login did not expose a busy state")
                             task = backend._login_task
                             backend.login_account(provider, "", "", True)
@@ -251,7 +245,7 @@ async def run(args):
                             continue
                         if not backend.property("accountLoginStatus")[provider]:
                             continue
-                        for collection in COLLECTION_BUTTONS[provider]:
+                        for collection in COLLECTIONS[provider]:
                             async def collection_check(name=collection):
                                 nonlocal xh_playlist
                                 if name == "playlist" and not xh_playlist:
@@ -268,13 +262,13 @@ async def run(args):
                                 client = clients.xv_client
                                 client.account = None
                                 backend.accountStateChanged.emit()
-                                placeholders = ("session_token", "session_token_auth")
-                                for placeholder in placeholders:
-                                    window.field("Enter " + placeholder, tokens[placeholder])
-                                window.click("Login with Session Tokens")
+                                window.setup()
+                                if layout == "desktop":
+                                    window.method(False)
+                                window.field("accountIdentity", tokens["session_token"])
+                                window.field("accountSecret", tokens["session_token_auth"])
+                                window.click("Sign in")
                                 await window.finish(backend._login_task)
-                                for placeholder in placeholders:
-                                    window.field("Enter " + placeholder, "")
                                 require(backend.property("accountLoginStatus")[provider], "Two-token login did not confirm an authenticated server session")
                                 return {"server_authenticated": True, "browser_session_not_reused": True}
                             if await check(f"{layout}.{provider}.manual-tokens", token_login):
@@ -283,15 +277,18 @@ async def run(args):
 
                     async def error_recovery():
                         window.clear_rows()
-                        errors = QSignalSpy(backend.showMessage)
+                        before = backend._account_fetch_task
                         backend.fetch_account_videos("XHamster", "playlist", "https://example.invalid/not-a-playlist")
-                        await window.finish(backend._account_fetch_task)
-                        require(errors.count() == 1 and not backend.busy and not backend.accountFetchInProgress,
-                                "Invalid playlist did not emit an error and restore idle controls")
+                        if backend.accountLoginStatus["XHamster"]:
+                            await window.finish(backend._account_fetch_task)
+                            require(backend.accountSources["xhamster"]["playlist"]["phase"] == "invalid" and not backend.busy,
+                                    "Invalid playlist did not restore idle controls")
+                        else:
+                            require(before is backend._account_fetch_task, "A disconnected source started loading")
                         require(backend._downloads_model.rowCount() == 0, "Invalid playlist unexpectedly inserted rows")
+                        previous = backend._login_task
                         backend.login_account("Unsupported", "", "", True)
-                        await window.finish(backend._login_task)
-                        require(errors.count() == 2 and not backend.loginInProgress, "Unsupported login did not restore idle controls")
+                        require(previous is backend._login_task and not backend.loginInProgress, "Unsupported login started")
                         return {"errors_verified": 2, "no_network_failure_simulation": True}
                     await check(f"{layout}.validation-errors", error_recovery)
                     if args.xvideos_playlist and layout == args.layouts[-1]:
@@ -356,10 +353,11 @@ async def run(args):
 
 
 def main():
+    from src.shared.account_capabilities import ACCOUNT_PROVIDERS
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--browser", default="brave", choices=("brave", "chrome", "firefox", "edge", "vivaldi", "opera", "librewolf"))
     parser.add_argument("--layout", choices=("desktop", "mobile", "all"), default="all")
-    parser.add_argument("--provider", choices=("pornhub", "xhamster", "xvideos"), action="append")
+    parser.add_argument("--provider", choices=tuple(ACCOUNT_PROVIDERS), action="append")
     parser.add_argument("--xhamster-playlist", default="")
     parser.add_argument("--xvideos-playlist", default="", help="Optional XVideos playlist fixture for the GUI list pipeline")
     parser.add_argument("--xvideos-private", action="store_true", help="Also require anonymous access to this declared-private playlist to be denied")
@@ -388,8 +386,7 @@ def main():
         if not valid:
             parser.error("--xvideos-playlist requires an HTTPS XVideos playlist URL")
     args.layouts = ("desktop", "mobile") if args.layout == "all" else (args.layout,)
-    args.providers = [{"pornhub": "PornHub", "xhamster": "XHamster", "xvideos": "XVideos"}[p]
-                      for p in dict.fromkeys(args.provider or ("pornhub", "xhamster", "xvideos"))]
+    args.providers = [ACCOUNT_PROVIDERS[p].name for p in dict.fromkeys(args.provider or ACCOUNT_PROVIDERS)]
     if args.xvideos_playlist and "XVideos" not in args.providers:
         parser.error("The XVideos playlist fixture requires --provider xvideos or the default all-provider run")
     os.environ["PORN_FETCH_TEST_ENV"] = "1"

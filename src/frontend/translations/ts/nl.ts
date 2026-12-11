@@ -1,0 +1,8564 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE TS>
+<TS version="2.1" language="nl" sourcelanguage="en">
+<context>
+    <name>AccountDetail</name>
+    <message>
+        <location filename="../../UI/AccountDetail.qml" line="+38"/>
+        <source>No usable browser session was found. Sign in on the website first.</source>
+        <translation>Geen bruikbare browsersessie gevonden. Meld je eerst aan op de website.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Sign-in failed. Check your details and try again.</source>
+        <translation>Aanmelden mislukt. Controleer je gegevens en probeer het opnieuw.</translation>
+    </message>
+    <message>
+        <location line="-2"/>
+        <source>This session has expired. Please sign in again.</source>
+        <translation>Deze sessie is verlopen. Meld je opnieuw aan.</translation>
+    </message>
+    <message>
+        <location line="-3"/>
+        <source>The session could not be saved. Check your unlock method and try again.</source>
+        <translation>Opslaan van de sessie mislukt. Controleer de ontgrendelmethode en probeer het opnieuw.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Unlock failed or was cancelled. Your saved session is still locked.</source>
+        <translation>Ontgrendelen mislukt of geannuleerd. De opgeslagen sessie blijft vergrendeld.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The saved session could not be removed.</source>
+        <translation>De opgeslagen sessie kon niet worden verwijderd.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Remove the expired session and sign in again.</source>
+        <translation>Verwijder de verlopen sessie en meld je opnieuw aan.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>The provider could not confirm these session details.</source>
+        <translation>De aanbieder kon deze sessiegegevens niet bevestigen.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The connection could not be checked. Try again.</source>
+        <translation>Controle van de verbinding mislukt. Probeer het opnieuw.</translation>
+    </message>
+    <message>
+        <location line="+78"/>
+        <source>Connected as %1</source>
+        <translation>Aangemeld als %1</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Please sign in again.</source>
+        <translation>Meld je opnieuw aan.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The connection could not be checked.</source>
+        <translation>De verbinding kon niet worden gecontroleerd.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Check the session to use your lists.</source>
+        <translation>Controleer de sessie om je lijsten te gebruiken.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Connect this account to load these lists into Downloads.</source>
+        <translation>Koppel dit account om deze lijsten in Downloads te laden.</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <location line="+23"/>
+        <source>Sign in again</source>
+        <translation>Opnieuw aanmelden</translation>
+    </message>
+    <message>
+        <location line="-22"/>
+        <source>Try again</source>
+        <translation>Opnieuw proberen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <location line="+25"/>
+        <source>Check connection</source>
+        <translation>Verbinding controleren</translation>
+    </message>
+    <message>
+        <location line="-25"/>
+        <source>Connect account</source>
+        <translation>Account koppelen</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Manage connection</source>
+        <translation>Verbinding beheren</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Disconnect locally</source>
+        <translation>Lokaal loskoppelen</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Remove this account session from Porn Fetch? Your browser stays signed in.</source>
+        <translation>Deze accountsessie uit Porn Fetch verwijderen? Je blijft aangemeld in je browser.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <location line="+72"/>
+        <location line="+13"/>
+        <source>Cancel</source>
+        <translation>Annuleren</translation>
+    </message>
+    <message>
+        <location line="-83"/>
+        <source>Disconnect</source>
+        <translation>Loskoppelen</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <location line="+7"/>
+        <source>Sign-in method</source>
+        <translation>Aanmeldmethode</translation>
+    </message>
+    <message>
+        <location line="-1"/>
+        <source>With session tokens</source>
+        <translation>Met sessietokens</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>With credentials</source>
+        <translation>Met inloggegevens</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Reuse browser sign-in</source>
+        <translation>Browsersessie gebruiken</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>With session cookies</source>
+        <translation>Met sessiecookies</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Porn Fetch reads the existing sign-in for %1 from supported desktop browsers.</source>
+        <translation>Porn Fetch leest de bestaande aanmelding voor %1 uit ondersteunde desktopbrowsers.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Email address</source>
+        <translation>E-mailadres</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Enter a valid email address.</source>
+        <translation>Voer een geldig e-mailadres in.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Password</source>
+        <translation>Wachtwoord</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Cookie header</source>
+        <translation>Cookie-header</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Reuse sign-in</source>
+        <translation>Aanmelding hergebruiken</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Sign in</source>
+        <translation>Aanmelden</translation>
+    </message>
+    <message>
+        <location line="+32"/>
+        <source>Videos from your account</source>
+        <translation>Video’s uit je account</translation>
+    </message>
+    <message>
+        <location line="+87"/>
+        <source>Stopped. Items added: %1</source>
+        <translation>Gestopt. Toegevoegde items: %1</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Items added: %1</source>
+        <translation>Toegevoegde items: %1</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>No items added.</source>
+        <translation>Geen items toegevoegd.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Some entries could not be loaded. Items added: %1</source>
+        <translation>Sommige items konden niet worden geladen. Toegevoegde items: %1</translation>
+    </message>
+    <message>
+        <source>Loaded videos appear under Downloads.</source>
+        <translation type="vanished">Geladen video&apos;s staan onder Downloads.</translation>
+    </message>
+    <message>
+        <location line="-85"/>
+        <source>Another list is loading. You can load this list afterwards.</source>
+        <translation>Er wordt al een lijst geladen. Daarna kun je deze lijst laden.</translation>
+    </message>
+    <message>
+        <location line="+41"/>
+        <location line="+20"/>
+        <source>Load videos</source>
+        <translation>Video’s laden</translation>
+    </message>
+    <message>
+        <location line="-24"/>
+        <source>Refresh list</source>
+        <translation>Lijst vernieuwen</translation>
+    </message>
+    <message>
+        <location line="-41"/>
+        <source>GIFs and images from your account</source>
+        <translation>GIF’s en afbeeldingen uit je account</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Loaded items appear under Downloads.</source>
+        <translation>Geladen items vind je onder Downloads.</translation>
+    </message>
+    <message>
+        <location line="+40"/>
+        <source>Browse</source>
+        <translation>Bladeren</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Load images</source>
+        <translation>Afbeeldingen laden</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Load GIFs</source>
+        <translation>GIF’s laden</translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <source>Load media</source>
+        <translation>Media laden</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Playlist URL</source>
+        <translation>Afspeellijst-URL</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>This list is empty.</source>
+        <translation>Deze lijst is leeg.</translation>
+    </message>
+    <message>
+        <source>Stopped. Videos added: %1</source>
+        <translation type="vanished">Gestopt. Video’s toegevoegd: %1</translation>
+    </message>
+    <message>
+        <source>Videos added: %1</source>
+        <translation type="vanished">Video’s toegevoegd: %1</translation>
+    </message>
+    <message>
+        <source>No videos added.</source>
+        <translation type="vanished">Geen video’s toegevoegd.</translation>
+    </message>
+    <message>
+        <source>Some entries could not be loaded. Videos added: %1</source>
+        <translation type="vanished">Sommige items konden niet worden geladen. Video’s toegevoegd: %1</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Enter a valid account playlist URL.</source>
+        <translation>Voer een geldige URL van een accountafspeellijst in.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The provider denied access to this list.</source>
+        <translation>De aanbieder weigert toegang tot deze lijst.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The provider is limiting requests. Try again later.</source>
+        <translation>De aanbieder beperkt het aantal verzoeken. Probeer het later opnieuw.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>This list could not be loaded. Try again.</source>
+        <translation>Laden van deze lijst mislukt. Probeer het opnieuw.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Cancel loading</source>
+        <translation>Laden annuleren</translation>
+    </message>
+</context>
+<context>
+    <name>AccountLoginHelp</name>
+    <message>
+        <location filename="../../UI/AccountLoginHelp.qml" line="+12"/>
+        <source>Sign-in help</source>
+        <translation>Hulp bij aanmelden</translation>
+    </message>
+    <message>
+        <source>Sign in to YouPorn in your browser. Open Developer Tools, choose Network, and reload the page. Copy the Cookie request header from the YouPorn page and paste it here.</source>
+        <translation type="vanished">Log in op YouPorn in je browser. Open de ontwikkelaarstools, kies Netwerk en laad de pagina opnieuw. Kopieer de Cookie-header van het verzoek voor de YouPorn-pagina en plak deze hier.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Sign in to RedGIFs. In your browser’s developer tools, open Storage or Application, then Cookies for auth2.redgifs.com. Paste refresh_token=value using the value from that cookie.</source>
+        <translation>Meld je aan bij RedGIFs. Open in de ontwikkelaarstools van je browser Opslag of Applicatie en ga naar de cookies voor auth2.redgifs.com. Plak refresh_token=waarde en vervang waarde door de inhoud van die cookie.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Sign in to %1 in your browser. Open Developer Tools, choose Network, and reload the page. Copy the Cookie request header from the %1 page and paste it here.</source>
+        <translation>Meld je in je browser aan bij %1. Open de ontwikkelaarstools, kies Netwerk en laad de pagina opnieuw. Kopieer de Cookie-aanvraagheader van de pagina van %1 en plak deze hier.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>%1: sign in on the website in a browser. In Developer Tools, open Application or Storage, then Cookies. Copy session_token and session_token_auth into the matching fields. On Android, you can obtain both tokens from your desktop browser.</source>
+        <translation>%1: meld je in een browser aan op de website. Open in de ontwikkelaarstools Application of Storage en daarna Cookies. Kopieer session_token en session_token_auth naar de bijbehorende velden. Op Android kun je beide tokens uit je desktopbrowser overnemen.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>%1: enter your account email address and password.</source>
+        <translation>%1: voer het e-mailadres en wachtwoord van je account in.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>To import cookies, first sign in to %1 in Chrome, Firefox, Edge, Brave, Opera, Vivaldi, Safari or LibreWolf. Then return here and reuse the sign-in. Your operating system may ask for keychain access. If import fails, try closing the browser. If the session expires, sign in on the website again.</source>
+        <translation>Meld je eerst aan bij %1 in Chrome, Firefox, Edge, Brave, Opera, Vivaldi, Safari of LibreWolf om cookies te importeren. Kom hier terug en gebruik de bestaande aanmelding. Je systeem kan om toegang tot de sleutelbos vragen. Sluit de browser als importeren mislukt. Meld je opnieuw aan op de website als de sessie verloopt.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Automatic browser-cookie import is available on desktop only.</source>
+        <translation>Browsercookies automatisch importeren kan alleen op de computer.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Login cookies identify your signed-in session. Treat them like a password and keep them private.</source>
+        <translation>Aanmeldcookies identificeren je sessie. Houd ze geheim, net als een wachtwoord.</translation>
+    </message>
+</context>
+<context>
+    <name>AccountNotice</name>
+    <message>
+        <location filename="../../UI/AccountNotice.qml" line="+35"/>
+        <source>Your account could be banned</source>
+        <translation>Je account kan worden geblokkeerd</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Got it</source>
+        <translation>Begrepen</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Most sites prohibit automated access in their terms of service. A site may suspend or ban your account for using Porn Fetch.</source>
+        <translation>De meeste sites verbieden geautomatiseerde toegang in hun gebruiksvoorwaarden. Een site kan je account tijdelijk of permanent blokkeren als je Porn Fetch gebruikt.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Sign-in and personal lists depend on how each site works. A site change can break these features at any time. If something stops working, email me.</source>
+        <translation>Inloggen en persoonlijke lijsten zijn afhankelijk van de werking van elke site. Als een site iets verandert, kunnen deze functies op elk moment uitvallen. Werkt iets niet meer? Mail me dan.</translation>
+    </message>
+</context>
+<context>
+    <name>AccountPage</name>
+    <message>
+        <location filename="../../UI/AccountPage.qml" line="+40"/>
+        <source>Session locked</source>
+        <translation>Sessie vergrendeld</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Protecting session</source>
+        <translation>Sessie beveiligen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Unlocking session</source>
+        <translation>Sessie ontgrendelen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Connected</source>
+        <translation>Verbonden</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Signing in</source>
+        <translation>Bezig met aanmelden</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Checking connection</source>
+        <translation>Verbinding controleren</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Verification pending</source>
+        <translation>Wacht op verificatie</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Session expired</source>
+        <translation>Sessie verlopen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Connection unverified</source>
+        <translation>Verbinding niet gecontroleerd</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Not connected</source>
+        <translation>Niet verbonden</translation>
+    </message>
+    <message>
+        <location line="+92"/>
+        <source>Accounts</source>
+        <translation>Accounts</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Connect your accounts and load videos from your personal lists.</source>
+        <translation>Koppel je accounts en laad video&apos;s uit je persoonlijke lijsten.</translation>
+    </message>
+    <message>
+        <location line="+26"/>
+        <source>Search providers</source>
+        <translation>Aanbieders zoeken</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Selected provider</source>
+        <translation>Geselecteerde aanbieder</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>No providers found.</source>
+        <translation>Geen aanbieders gevonden.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>My accounts</source>
+        <translation>Mijn accounts</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>More providers</source>
+        <translation>Meer aanbieders</translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <source>Back to providers</source>
+        <translation>Terug naar aanbieders</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Choose a provider to manage your account.</source>
+        <translation>Kies een aanbieder om je account te beheren.</translation>
+    </message>
+    <message>
+        <location filename="../../../shared/account_capabilities.py" line="+32"/>
+        <source>Watch history</source>
+        <translation>Kijkgeschiedenis</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Liked videos</source>
+        <translation>Gelikete video&apos;s</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Recommendations</source>
+        <translation>Aanbevelingen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Subscription feed</source>
+        <translation>Abonnementenfeed</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <location line="+16"/>
+        <location line="+32"/>
+        <source>Favorites</source>
+        <translation>Favorieten</translation>
+    </message>
+    <message>
+        <location line="-42"/>
+        <source>Liked GIFs</source>
+        <translation>Gelikete GIF’s</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Liked images</source>
+        <translation>Gelikete afbeeldingen</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Following</source>
+        <translation>Gevolgde accounts</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Playlists</source>
+        <translation>Afspeellijsten</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Account playlist</source>
+        <translation>Afspeellijst van account</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Watch later</source>
+        <translation>Later bekijken</translation>
+    </message>
+    <message>
+        <location line="-26"/>
+        <location line="+39"/>
+        <source>Collections</source>
+        <translation>Collecties</translation>
+    </message>
+    <message>
+        <location line="-29"/>
+        <location line="+31"/>
+        <source>Subscriptions</source>
+        <translation>Abonnementen</translation>
+    </message>
+</context>
+<context>
+    <name>AccountVault</name>
+    <message>
+        <location filename="../../UI/AccountVault.qml" line="+35"/>
+        <location line="+48"/>
+        <source>Passphrase</source>
+        <translation>Wachtzin</translation>
+    </message>
+    <message>
+        <location line="-47"/>
+        <source>PIN and system credential store</source>
+        <translation>Pincode en systeemkluis voor inloggegevens</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>PIN and TPM</source>
+        <translation>Pincode en TPM</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>FIDO2 security key</source>
+        <translation>FIDO2-beveiligingssleutel</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Face ID or Touch ID</source>
+        <translation>Face ID of Touch ID</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Device unlock</source>
+        <translation>Apparaatontgrendeling</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Unlock method unavailable</source>
+        <translation>Ontgrendelmethode niet beschikbaar</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Remember session on this device</source>
+        <translation>Sessie op dit apparaat onthouden</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Lock account</source>
+        <translation>Account vergrendelen</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Unlock with %1</source>
+        <translation>Ontgrendelen met %1</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location line="+6"/>
+        <source>Protect this session with</source>
+        <translation>Deze sessie beveiligen met</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>This unlock method is unavailable. You can remove the saved session and sign in again.</source>
+        <translation>Deze ontgrendelmethode is niet beschikbaar. Je kunt de opgeslagen sessie verwijderen en je opnieuw aanmelden.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Use a passphrase of at least 15 characters.</source>
+        <translation>Gebruik een wachtzin van minstens 15 tekens.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Use an 8–16 digit PIN for this device.</source>
+        <translation>Gebruik een pincode van 8 tot 16 cijfers voor dit apparaat.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Connect one FIDO2 key with hmac-secret support. Touch it when prompted.</source>
+        <translation>Sluit één FIDO2-sleutel met hmac-secret aan. Raak de sleutel aan wanneer daarom wordt gevraagd.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Approve the request on your device.</source>
+        <translation>Keur het verzoek goed op je apparaat.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Security key PIN (if required)</source>
+        <translation>Pincode van beveiligingssleutel (indien nodig)</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>PIN</source>
+        <translation>Pincode</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Repeat to confirm</source>
+        <translation>Herhaal ter bevestiging</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Unlock account</source>
+        <translation>Account ontgrendelen</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Save session</source>
+        <translation>Sessie opslaan</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Cancel</source>
+        <translation>Annuleren</translation>
+    </message>
+</context>
+<context>
+    <name>ActionPicker</name>
+    <message>
+        <location filename="../../UI/ActionPicker.qml" line="+16"/>
+        <source>Keyboard shortcuts</source>
+        <translation>Sneltoetsen</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Find an action</source>
+        <translation>Actie zoeken</translation>
+    </message>
+    <message>
+        <location line="+65"/>
+        <source>Close</source>
+        <translation>Sluiten</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Search shortcuts</source>
+        <translation>Sneltoetsen zoeken</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Search actions and settings</source>
+        <translation>Acties en instellingen zoeken</translation>
+    </message>
+    <message>
+        <location line="+63"/>
+        <source>No matches</source>
+        <translation>Geen resultaten</translation>
+    </message>
+</context>
+<context>
+    <name>AndroidDownloadsPage</name>
+    <message>
+        <location filename="../../UI/AndroidDownloadsPage.qml" line="+25"/>
+        <source>App storage</source>
+        <translation>Appopslag</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Downloads/Porn Fetch</source>
+        <translation>Downloads/Porn Fetch</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Selected folder</source>
+        <translation>Gekozen map</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Choose where to save videos</source>
+        <translation>Kies waar video&apos;s worden opgeslagen</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Download failed</source>
+        <translation>Download mislukt</translation>
+    </message>
+    <message>
+        <location line="+44"/>
+        <location line="+171"/>
+        <location line="+273"/>
+        <source>Add videos</source>
+        <translation>Video&apos;s toevoegen</translation>
+    </message>
+    <message>
+        <location line="-439"/>
+        <source>Close</source>
+        <translation>Sluiten</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Video URL</source>
+        <translation>Video-URL</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Model URL</source>
+        <translation>Model-URL</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Playlist URL</source>
+        <translation>Afspeellijst-URL</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Free preview: first 5 videos. Activate a premium license to load the full model, channel or playlist.</source>
+        <translation>Gratis voorbeeld: de eerste 5 video&apos;s. Activeer Premium om het volledige modelprofiel, kanaal of de hele afspeellijst te laden.</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Paste a video, model or playlist URL</source>
+        <translation>Plak een video-, model- of afspeellijst-URL</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Get Video</source>
+        <translation>Video ophalen</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Get Videos</source>
+        <translation>Video’s ophalen</translation>
+    </message>
+    <message>
+        <location line="+70"/>
+        <source>Choose folder</source>
+        <translation>Map kiezen</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Use shared Downloads/Porn Fetch</source>
+        <translation>Gedeelde map Downloads/Porn Fetch gebruiken</translation>
+    </message>
+    <message>
+        <location line="-45"/>
+        <source>Download behavior</source>
+        <translation>Downloadgedrag</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Delete partial files when stopping</source>
+        <translation>Onvolledige bestanden verwijderen bij stoppen</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Output</source>
+        <translation>Uitvoer</translation>
+    </message>
+    <message>
+        <location line="+52"/>
+        <source>Downloads</source>
+        <translation>Downloads</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Manager</source>
+        <translation>Beheer</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Download manager</source>
+        <translation>Downloadbeheer</translation>
+    </message>
+    <message>
+        <location line="+25"/>
+        <source>Cancel loading</source>
+        <translation>Laden annuleren</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Clear list</source>
+        <translation>Lijst wissen</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Remove all video rows. Downloaded files and history are kept.</source>
+        <translation>Verwijder alle videorijen. Gedownloade bestanden en geschiedenis blijven bewaard.</translation>
+    </message>
+    <message>
+        <location line="+54"/>
+        <source>Remove video from list</source>
+        <translation>Video uit lijst verwijderen</translation>
+    </message>
+    <message>
+        <location line="+58"/>
+        <source>Hide details</source>
+        <translation>Details verbergen</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Show details</source>
+        <translation>Details tonen</translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>Ready</source>
+        <translation>Gereed</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Queued</source>
+        <translation>In wachtrij</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Downloading</source>
+        <translation>Bezig met downloaden</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Stopping</source>
+        <translation>Bezig met stoppen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Stopped</source>
+        <translation>Gestopt</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Failed</source>
+        <translation>Mislukt</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <location line="+9"/>
+        <source>Completed</source>
+        <translation>Voltooid</translation>
+    </message>
+    <message>
+        <location line="+25"/>
+        <source>Quality</source>
+        <translation>Kwaliteit</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Video quality</source>
+        <translation>Videokwaliteit</translation>
+    </message>
+    <message>
+        <location line="+47"/>
+        <source>Your downloads start here</source>
+        <translation>Begin hier met downloaden</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Add a video, model or playlist link. Choose a quality, then download when you’re ready.</source>
+        <translation>Voeg een link naar een video, model of afspeellijst toe. Kies de kwaliteit en start de download.</translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>Select all</source>
+        <translation>Alles selecteren</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Clear selection</source>
+        <translation>Selectie opheffen</translation>
+    </message>
+    <message>
+        <location line="-115"/>
+        <source>Retry</source>
+        <translation>Opnieuw proberen</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Error details</source>
+        <translation>Foutdetails</translation>
+    </message>
+    <message>
+        <location line="+114"/>
+        <source>Download selected</source>
+        <translation>Selectie downloaden</translation>
+    </message>
+    <message>
+        <location line="-338"/>
+        <source>Title formatting options</source>
+        <translation>Opties voor titelopmaak</translation>
+    </message>
+    <message>
+        <location line="+46"/>
+        <source>%1 videos</source>
+        <translation>%1 video&apos;s</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Done</source>
+        <translation>Klaar</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Select</source>
+        <translation>Selecteren</translation>
+    </message>
+    <message>
+        <location line="+64"/>
+        <source>Select %1</source>
+        <translation>%1 selecteren</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>video</source>
+        <translation>video</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Video details</source>
+        <translation>Videogegevens</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Video</source>
+        <translation>Video</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <location line="+9"/>
+        <source>[redacted]</source>
+        <translation>[afgeschermd]</translation>
+    </message>
+    <message>
+        <location line="+31"/>
+        <source>Download %1 progress</source>
+        <translation>Voortgang download %1</translation>
+    </message>
+    <message>
+        <location line="+25"/>
+        <source>Download %1: %2</source>
+        <translation>Download %1: %2</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Download</source>
+        <translation>Downloaden</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Stop</source>
+        <translation>Stoppen</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Resume</source>
+        <translation>Hervatten</translation>
+    </message>
+    <message>
+        <location line="-232"/>
+        <source>Output folder: %1</source>
+        <translation>Uitvoermap: %1</translation>
+    </message>
+</context>
+<context>
+    <name>AndroidInfoPage</name>
+    <message>
+        <location filename="../../UI/AndroidInfoPage.qml" line="+22"/>
+        <source>Help translate</source>
+        <translation>Helpen vertalen</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Porn Fetch</source>
+        <translation>Porn Fetch</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Version %1</source>
+        <translation>Versie %1</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Copyright © 2023-2026 Johannes Habel (EchterAlsFake)</source>
+        <translation>Copyright © 2023-2026 Johannes Habel (EchterAlsFake)</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <location line="+35"/>
+        <source>Application license</source>
+        <translation>Applicatielicentie</translation>
+    </message>
+    <message>
+        <location line="-32"/>
+        <source>Porn Fetch Source-Available License 1.0. See the full license for terms.</source>
+        <translation>Porn Fetch Source-Available License 1.0. Lees de volledige licentie voor de voorwaarden.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Show application license</source>
+        <translation>Applicatielicentie tonen</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Show third-party notices</source>
+        <translation>Vermeldingen van derden tonen</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Credits</source>
+        <translation>Met dank aan</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Thanks to Egsagon for the original PHUB API and to all contributors and translators.</source>
+        <translation>Dank aan Egsagon voor de oorspronkelijke PHUB API en aan iedereen die heeft bijgedragen of vertaald.</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Third-party notices</source>
+        <translation>Vermeldingen van derden</translation>
+    </message>
+</context>
+<context>
+    <name>AndroidMain</name>
+    <message>
+        <location filename="../../UI/AndroidMain.qml" line="+12"/>
+        <location line="+272"/>
+        <source>Porn Fetch</source>
+        <translation>Porn Fetch</translation>
+    </message>
+    <message>
+        <location line="-223"/>
+        <source>Downloads</source>
+        <translation>Downloads</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Account</source>
+        <translation>Account</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Settings</source>
+        <translation>Instellingen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Info</source>
+        <translation>Info</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Supported websites</source>
+        <translation>Ondersteunde websites</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>More</source>
+        <translation>Meer</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Download manager</source>
+        <translation>Downloadbeheer</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Creators</source>
+        <translation>Makers</translation>
+    </message>
+    <message>
+        <location line="+320"/>
+        <source>Back</source>
+        <translation>Terug</translation>
+    </message>
+    <message>
+        <location line="+29"/>
+        <location line="+165"/>
+        <source>Close app</source>
+        <translation>App sluiten</translation>
+    </message>
+    <message>
+        <location line="-17"/>
+        <source>Available while parked</source>
+        <translation>Beschikbaar tijdens parkeren</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>The vehicle currently restricts this screen. Continue when the vehicle allows parked apps.</source>
+        <translation>Het voertuig beperkt dit scherm momenteel. Ga verder zodra het apps voor geparkeerd gebruik toestaat.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Waiting for the vehicle&apos;s parked-use status.</source>
+        <translation>Wachten op de parkeerstatus van het voertuig.</translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>Open on your phone or computer</source>
+        <translation>Openen op je telefoon of computer</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Open this address on your phone or computer to continue.</source>
+        <translation>Open dit adres op je telefoon of computer om verder te gaan.</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Website address</source>
+        <translation>Websiteadres</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Copy address</source>
+        <translation>Adres kopiëren</translation>
+    </message>
+    <message>
+        <location line="+27"/>
+        <source>Porn Fetch update</source>
+        <translation>Porn Fetch-update</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Version %1 is available</source>
+        <translation>Versie %1 is beschikbaar</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>App updates</source>
+        <translation>App-updates</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Installed: %1</source>
+        <translation>Geïnstalleerd: %1</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Download size: %1</source>
+        <translation>Downloadgrootte: %1</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Download size: unavailable</source>
+        <translation>Downloadgrootte onbekend</translation>
+    </message>
+    <message>
+        <location line="+30"/>
+        <source>Update download progress</source>
+        <translation>Downloadvoortgang van de update</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>%1 / %2 MB</source>
+        <translation>%1 / %2 MB</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Don&apos;t show update dialogs again</source>
+        <translation>Updatevensters niet meer tonen</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Download and install update</source>
+        <translation>Update downloaden en installeren</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Open downloads</source>
+        <translation>Downloads openen</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Preparing verified download…</source>
+        <translation>Geverifieerde download voorbereiden…</translation>
+    </message>
+</context>
+<context>
+    <name>AndroidMorePage</name>
+    <message>
+        <location filename="../../UI/AndroidMorePage.qml" line="+25"/>
+        <source>Creators</source>
+        <translation>Makers</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Recent activity</source>
+        <translation>Recente activiteit</translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <source>About Porn Fetch</source>
+        <translation>Over Porn Fetch</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Version, licenses and credits</source>
+        <translation>Versie, licenties en dankwoord</translation>
+    </message>
+    <message>
+        <location line="+30"/>
+        <source>Supported websites</source>
+        <translation>Ondersteunde websites</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Explore websites and supported links</source>
+        <translation>Websites en ondersteunde links bekijken</translation>
+    </message>
+</context>
+<context>
+    <name>AndroidOutputSetupDialog</name>
+    <message>
+        <location filename="../../UI/AndroidOutputSetupDialog.qml" line="+35"/>
+        <source>Choose your video folder</source>
+        <translation>Kies je videomap</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Choose where to save videos</source>
+        <translation>Kies waar video&apos;s worden opgeslagen</translation>
+    </message>
+    <message>
+        <location line="+35"/>
+        <source>Choose a folder where Porn Fetch will save your completed videos so you can find them outside the app.</source>
+        <translation>Kies een map waar Porn Fetch voltooide video&apos;s opslaat, zodat je ze ook buiten de app kunt vinden.</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>In the system picker, open or create a folder, then allow Porn Fetch to use it. You can change this later in Settings → Video.</source>
+        <translation>Open of maak een map in de systeemkiezer en geef Porn Fetch toegang. Je kunt dit later wijzigen onder Instellingen → Video.</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Choose folder</source>
+        <translation>Map kiezen</translation>
+    </message>
+</context>
+<context>
+    <name>AndroidSettingsPage</name>
+    <message>
+        <location filename="../../UI/AndroidSettingsPage.qml" line="+16"/>
+        <source>Downloads</source>
+        <translation>Downloads</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Performance</source>
+        <translation>Prestaties</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Privacy &amp; network</source>
+        <translation>Privacy en netwerk</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Appearance</source>
+        <translation>Uiterlijk</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>System &amp; data</source>
+        <translation>Systeem en gegevens</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>License</source>
+        <translation>Licentie</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Premium access</source>
+        <translation>Premium-toegang</translation>
+    </message>
+    <message>
+        <location line="+190"/>
+        <location line="+456"/>
+        <source>Import license file</source>
+        <translation>Licentiebestand importeren</translation>
+    </message>
+    <message>
+        <location line="-455"/>
+        <source>All files (*)</source>
+        <translation>Alle bestanden (*)</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>License files (*.license *.lic *.json)</source>
+        <translation>Licentiebestanden (*.license *.lic *.json)</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Choose where to save videos</source>
+        <translation>Kies waar video&apos;s worden opgeslagen</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>App storage</source>
+        <translation>Appopslag</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Selected folder</source>
+        <translation>Gekozen map</translation>
+    </message>
+    <message>
+        <location line="+138"/>
+        <source>Video preferences</source>
+        <translation>Videovoorkeuren</translation>
+    </message>
+    <message>
+        <location line="-187"/>
+        <source>Default quality</source>
+        <translation>Standaardkwaliteit</translation>
+    </message>
+    <message>
+        <location line="+190"/>
+        <source>Model videos</source>
+        <translation>Video’s van model</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Both</source>
+        <translation>Beide</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Uploaded</source>
+        <translation>Geüpload</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Featured</source>
+        <translation>Uitgelicht</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Maximum results</source>
+        <translation>Maximumaantal resultaten</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Write metadata</source>
+        <translation>Metadata schrijven</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Skip existing files</source>
+        <translation>Bestaande bestanden overslaan</translation>
+    </message>
+    <message>
+        <location line="-7"/>
+        <source>Files</source>
+        <translation>Bestanden</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Save completed videos to</source>
+        <translation>Voltooide video&apos;s opslaan in</translation>
+    </message>
+    <message>
+        <location line="-182"/>
+        <source>Downloads/Porn Fetch</source>
+        <translation>Downloads/Porn Fetch</translation>
+    </message>
+    <message>
+        <location line="+119"/>
+        <source>Restart Porn Fetch to apply your changed settings.</source>
+        <translation>Herstart Porn Fetch om de gewijzigde instellingen toe te passen.</translation>
+    </message>
+    <message>
+        <location line="-157"/>
+        <source>Best available</source>
+        <translation>Beste beschikbare</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Middle quality</source>
+        <translation>Gemiddelde kwaliteit</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Lowest quality</source>
+        <translation>Laagste kwaliteit</translation>
+    </message>
+    <message>
+        <location line="+201"/>
+        <source>Prefer content language</source>
+        <translation>Voorkeurstaal voor inhoud gebruiken</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Use website page text to request titles in your chosen language. This can be slower.</source>
+        <translation>Gebruik de webpaginatekst om titels in de gekozen taal op te vragen. Dit kan langer duren.</translation>
+    </message>
+    <message>
+        <location line="+27"/>
+        <source>Use shared Downloads/Porn Fetch</source>
+        <translation>Gedeelde map Downloads/Porn Fetch gebruiken</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Use app storage</source>
+        <translation>Appopslag gebruiken</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Download speed</source>
+        <translation>Downloadsnelheid</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Parallel downloads</source>
+        <translation>Gelijktijdige downloads</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Download workers</source>
+        <translation>Downloadwerkers</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Speed limit (MB/s, 0 for unlimited)</source>
+        <translation>Snelheidslimiet (MB/s, 0 voor onbeperkt)</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Requests</source>
+        <translation>Verzoeken</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Retries</source>
+        <translation>Nieuwe pogingen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Timeout in seconds</source>
+        <translation>Time-out in seconden</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Delay between requests</source>
+        <translation>Wachttijd tussen verzoeken</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Processing delay</source>
+        <translation>Verwerkingsvertraging</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Video requests at once</source>
+        <translation>Gelijktijdige videoverzoeken</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Page requests at once</source>
+        <translation>Gelijktijdige paginaverzoeken</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Privacy</source>
+        <translation>Privacy</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Anonymous mode</source>
+        <translation>Anonieme modus</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Hide titles and private information in the app.</source>
+        <translation>Verberg titels en privégegevens in de app.</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Share private errors and sampled lookup times</source>
+        <translation>Fouten privé delen en een steekproef van opzoektijden meesturen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Basic and Full both send the duration of 1% of successful metadata lookups to my GlitchTip server. Timings exclude video URLs.</source>
+        <translation>Zowel Basis als Volledig stuurt voor 1% van de geslaagde metadata-aanvragen de duur naar mijn GlitchTip-server. De metingen bevatten geen video-URL’s.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Report details</source>
+        <translation>Rapportdetails</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Include full Python tracebacks and video URLs</source>
+        <translation>Volledige Python-tracebacks en video-URL’s opnemen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Off sends basic diagnostics only: no video URLs, messages, paths or tracebacks. Full reports can contain sensitive information.</source>
+        <translation>Uit stuurt alleen basisdiagnostiek, zonder video-URL’s, berichten, paden of tracebacks. Volledige rapporten kunnen gevoelige informatie bevatten.</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Connection protection</source>
+        <translation>Verbindingsbeveiliging</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>DNS over HTTPS</source>
+        <translation>DNS via HTTPS</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Encrypted Client Hello</source>
+        <translation>Encrypted Client Hello</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Configure proxy</source>
+        <translation>Proxy configureren</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Set up proxy</source>
+        <translation>Proxy instellen</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Theme</source>
+        <translation>Thema</translation>
+    </message>
+    <message>
+        <location line="+48"/>
+        <source>Car layout</source>
+        <translation>Auto-indeling</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Larger controls for Android head units that do not identify themselves as cars. Vehicle restriction monitoring is available only on Android Automotive OS.</source>
+        <translation>Grotere bedieningselementen voor Android-autoradio’s die zich niet als auto identificeren. Voertuigbeperkingen worden alleen op Android Automotive OS bijgehouden.</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Activity glow</source>
+        <translation>Activiteitsgloed</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Show a glowing border while the app is busy.</source>
+        <translation>Toon een oplichtende rand wanneer de app bezig is.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Text size</source>
+        <translation>Tekstgrootte</translation>
+    </message>
+    <message>
+        <location line="-22"/>
+        <source>Accent color</source>
+        <translation>Accentkleur</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Indigo</source>
+        <translation>Indigo</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Red</source>
+        <translation>Rood</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Green</source>
+        <translation>Groen</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Orange</source>
+        <translation>Oranje</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Purple</source>
+        <translation>Paars</translation>
+    </message>
+    <message>
+        <location line="+24"/>
+        <source>Language</source>
+        <translation>Taal</translation>
+    </message>
+    <message>
+        <location line="-16"/>
+        <source>Reduce motion</source>
+        <translation>Beweging verminderen</translation>
+    </message>
+    <message>
+        <location line="-543"/>
+        <source>Video options and saved files</source>
+        <translation>Video-opties en opgeslagen bestanden</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Download speed and request limits</source>
+        <translation>Downloadsnelheid en verzoeklimieten</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Anonymous mode, Tor and proxy</source>
+        <translation>Anonieme modus, Tor en proxy</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Theme, text size and language</source>
+        <translation>Thema, tekstgrootte en taal</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Notifications, updates and reset</source>
+        <translation>Meldingen, updates en herstel</translation>
+    </message>
+    <message>
+        <location line="+255"/>
+        <source>Download defaults</source>
+        <translation>Standaard downloadinstellingen</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Choose download folder</source>
+        <translation>Downloadmap kiezen</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Save videos to</source>
+        <translation>Video’s opslaan in</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Preferences</source>
+        <translation>Voorkeuren</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Application</source>
+        <translation>Applicatie</translation>
+    </message>
+    <message>
+        <location line="+223"/>
+        <source>Light</source>
+        <translation>Licht</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Dark</source>
+        <translation>Donker</translation>
+    </message>
+    <message>
+        <location line="+39"/>
+        <source>Accessibility</source>
+        <translation>Toegankelijkheid</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>High contrast</source>
+        <translation>Hoog contrast</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Content language</source>
+        <translation>Taal van inhoud</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>App behavior</source>
+        <translation>Appgedrag</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Reduce repeated error announcements</source>
+        <translation>Herhaalde foutmeldingen beperken</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Use system proxy settings</source>
+        <translation>Systeemproxy gebruiken</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Debug mode</source>
+        <translation>Foutopsporingsmodus</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Maintenance</source>
+        <translation>Onderhoud</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Check for updates at startup</source>
+        <translation>Bij opstarten naar updates zoeken</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Show a dialog when an update is available</source>
+        <translation>Venster tonen bij een beschikbare update</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Check for app updates</source>
+        <translation>Naar app-updates zoeken</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Clear temporary files</source>
+        <translation>Tijdelijke bestanden wissen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Reset settings</source>
+        <translation>Instellingen herstellen</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Premium active</source>
+        <translation>Premium actief</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>No active license</source>
+        <translation>Geen actieve licentie</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Reactivation required</source>
+        <translation>Opnieuw activeren vereist</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Offline Permit Expires: %1</source>
+        <translation>Offlinevergunning verloopt: %1</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>You can also paste the contents of your license file here. A file picker is not required.</source>
+        <translation>Je kunt ook de inhoud van je licentiebestand hier plakken. Een bestandskiezer is niet nodig.</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>License file contents</source>
+        <translation>Inhoud van licentiebestand</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Import pasted license</source>
+        <translation>Geplakte licentie importeren</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Refresh license (updates offline permit)</source>
+        <translation>Licentie verversen (werkt de offlinevergunning bij)</translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>Pay €29.99 once for permanent Premium, including all future versions. No subscription or paid renewal.</source>
+        <translation>Betaal eenmalig € 29,99 voor levenslang Premium, inclusief alle toekomstige versies. Geen abonnement of betaalde verlenging.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Get lifetime Premium</source>
+        <translation>Levenslang Premium aanschaffen</translation>
+    </message>
+    <message>
+        <location line="-76"/>
+        <source>Machine Limit: 10 devices</source>
+        <translation>Apparaatlimiet: 10 apparaten</translation>
+    </message>
+    <message>
+        <location line="-52"/>
+        <source>System notifications when the app is inactive</source>
+        <translation>Systeemmeldingen wanneer de app niet actief is</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Open system notification settings</source>
+        <translation>Systeeminstellingen voor meldingen openen</translation>
+    </message>
+    <message>
+        <location line="+34"/>
+        <source>Premium license expires: %1</source>
+        <translation>Premium-licentie verloopt: %1</translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <source>Next Online Check: %1</source>
+        <translation>Volgende onlinecontrole: %1</translation>
+    </message>
+    <message>
+        <location line="+44"/>
+        <source>Deactivate license (frees 1 of 10 machine seats)</source>
+        <translation>Licentie deactiveren (maakt 1 van de 10 apparaatplaatsen vrij)</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Lifetime Premium costs €29.99 once for up to 10 active installations. Every future Porn Fetch update and feature I release is included. Future development has no guaranteed duration. Activation and periodic online validation are required. If I permanently close the licensing service, I will provide an offline unlock before closure. Deactivating frees an installation slot.</source>
+        <translation>Levenslang Premium kost eenmalig € 29,99 voor maximaal 10 actieve installaties. Alle toekomstige updates en functies die ik voor Porn Fetch uitbreng zijn inbegrepen. Er is geen garantie over hoelang ik de app blijf ontwikkelen. Activering en periodieke onlinevalidatie zijn vereist. Als ik de licentiedienst definitief sluit, zorg ik vóór de sluiting voor offline ontgrendeling. Deactivering maakt een installatieplaats vrij.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Production license</source>
+        <translation>Productielicentie</translation>
+    </message>
+</context>
+<context>
+    <name>AppStrings</name>
+    <message>
+        <location filename="../../UI/AppStrings.qml" line="+22"/>
+        <source>The media folder as Porn Fetch sees it. Choose the shared parent folder containing the videos you want Jellyfin to scan, not an individual video.
+
+For example, Porn Fetch may save videos under /home/user/Videos while Jellyfin in Docker sees the same files under /media. Enter /home/user/Videos here. This setting translates paths for notifications; it does not share a folder or transfer files.</source>
+        <translation>De mediamap zoals Porn Fetch die ziet. Kies de gedeelde bovenliggende map met de video’s die Jellyfin moet scannen, geen afzonderlijke video.
+
+Als Porn Fetch bijvoorbeeld opslaat in /home/user/Videos en Jellyfin in Docker dezelfde bestanden ziet onder /media, vul hier dan /home/user/Videos in. Dit vertaalt paden voor meldingen. Het deelt geen map en draagt geen bestanden over.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>The same media folder as Jellyfin sees it. This may differ from the path on the computer running Porn Fetch.
+
+For example, if Docker mounts your /home/user/Videos folder at /media, enter /media here and use /media when adding the Jellyfin library. A video at /home/user/Videos/example/video.mp4 is then announced as /media/example/video.mp4. Both paths must refer to the same files. For native installations on the same computer, the two roots may be identical.</source>
+        <translation>Dezelfde mediamap zoals Jellyfin die ziet. Het pad kan verschillen van dat op de computer met Porn Fetch.
+
+Als Docker /home/user/Videos koppelt aan /media, vul hier dan /media in en gebruik /media bij het toevoegen van de Jellyfin-bibliotheek. De video /home/user/Videos/example/video.mp4 wordt dan gemeld als /media/example/video.mp4. Beide paden moeten naar dezelfde bestanden wijzen. Bij lokale installaties op dezelfde computer kunnen de hoofdmappen gelijk zijn.</translation>
+    </message>
+    <message>
+        <location line="+27"/>
+        <source>When you stop a download, delete its unfinished video parts and temporary files. This frees storage space.
+
+If you start that video again, it must download from the beginning. Leave this off if you want to keep progress for resuming.</source>
+        <translation>Verwijder bij het stoppen van een download de onvoltooide videodelen en tijdelijke bestanden. Dit maakt ruimte vrij.
+
+Als je de video opnieuw start, begint de download van voren af aan. Laat dit uit om de voortgang te bewaren en later te hervatten.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>This setting applies to PornHub model pages.
+
+Uploaded: videos posted by the model&apos;s own account.
+Featured: videos from other accounts that include the model.
+Both: include both groups.</source>
+        <translation>Dit geldt voor modelpagina’s op PornHub.
+
+Geüpload: video’s van het eigen account van het model.
+Uitgelicht: video’s van andere accounts waarin het model voorkomt.
+Beide: neem beide groepen op.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Choose the language to request from supported websites, including translated video titles when available.
+
+Not every website provides translated titles. This does not change the language of Porn Fetch&apos;s interface.</source>
+        <translation>Kies de taal die Porn Fetch op ondersteunde websites opvraagt, ook voor vertaalde videotitels als die er zijn.
+
+Niet elke website levert vertaalde titels. Dit verandert de taal van de app zelf niet.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Prefer the website&apos;s page text when loading information in your selected content language. This avoids API responses that may return titles in a different language.
+
+Loading can be slower. Websites without support for this may still return English titles. This setting does not control video quality.</source>
+        <translation>Gebruik bij voorkeur de tekst van de webpagina voor informatie in de gekozen inhoudstaal. Zo vermijd je API-antwoorden met titels in een andere taal.
+
+Laden kan langer duren. Websites zonder ondersteuning kunnen alsnog Engelse titels geven. De videokwaliteit verandert niet.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Save details such as the title, author, publication date and cover image inside the downloaded MP4 file, when available. Some media players can show these details.
+
+This needs FFmpeg and MP4 conversion. It does not change the video quality.</source>
+        <translation>Sla beschikbare gegevens zoals titel, auteur, publicatiedatum en omslag op in de gedownloade MP4. Sommige mediaspelers kunnen ze tonen.
+
+Hiervoor zijn FFmpeg en MP4-conversie nodig. De videokwaliteit verandert niet.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Skip a download if a file already exists at its final output path. This helps avoid downloading the same file again.
+
+Porn Fetch checks the filename, not the video&apos;s contents. When this setting is off, an existing file may be replaced.</source>
+        <translation>Sla een download over als er op het doelpad al een bestand staat. Zo voorkom je dubbele downloads.
+
+Porn Fetch controleert de bestandsnaam, niet de inhoud. Staat dit uit, dan kan een bestaand bestand worden vervangen.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Set how many videos can download at the same time. Extra videos wait in the queue.
+
+Start with a small number. More downloads share your connection and may cause timeouts or website limits. Parallel downloads require a premium license.</source>
+        <translation>Kies hoeveel video’s tegelijk mogen downloaden. De rest wacht in de wachtrij.
+
+Begin laag. Meer downloads delen de verbinding en kunnen tot time-outs of beperkingen van de website leiden. Parallel downloaden vereist een Premium-licentie.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Wait this many seconds before each website request.
+
+A longer wait makes loading slower but reduces how often Porn Fetch contacts a website. It can help when a website limits frequent requests.</source>
+        <translation>Aantal seconden wachten vóór elk websiteverzoek.
+
+Langer wachten vertraagt het laden maar beperkt het aantal contacten per tijdseenheid. Dat helpt soms als een website veelvuldige verzoeken beperkt.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Set how many videos Porn Fetch can load information for at once, such as titles, available qualities and video links.
+
+This affects preparing the list, not how many videos download at once. Lower it if loading causes timeouts or website errors.</source>
+        <translation>Aantal video’s waarvoor Porn Fetch tegelijk titels, beschikbare kwaliteiten en links ophaalt.
+
+Dit gaat over het voorbereiden van de lijst, los van gelijktijdige downloads. Verlaag de waarde bij time-outs of websitefouten tijdens het laden.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Set how many pages of a profile, channel or playlist can be read at once.
+
+Higher values can load large lists faster, but send more requests to the website. Lower this if you see timeouts or request-limit errors.</source>
+        <translation>Aantal pagina’s van een profiel, kanaal of afspeellijst dat tegelijk kan worden gelezen.
+
+Een hogere waarde kan grote lijsten sneller laden maar stuurt meer verzoeken. Verlaag de waarde bij time-outs of fouten door verzoeklimieten.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Set how many parts of one video can be fetched at once. Many streaming videos are split into small pieces; some direct downloads also support parallel parts.
+
+More workers may help on a fast connection, but too many can cause errors. This is separate from the number of videos downloading at once.</source>
+        <translation>Aantal delen van één video dat tegelijk wordt opgehaald. Veel streamingvideo’s bestaan uit kleine stukken. Sommige directe downloads ondersteunen ook parallelle delen.
+
+Meer werkprocessen kunnen helpen op een snelle verbinding, maar te veel kunnen fouten veroorzaken. Dit staat los van het aantal gelijktijdige videodownloads.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Set how many seconds a network request can wait before it is treated as a timeout.
+
+Increase this if your connection or the website is slow. Failed requests may be tried again, depending on the retry settings. A longer timeout also means waiting longer before an error appears.</source>
+        <translation>Aantal seconden dat een netwerkverzoek mag wachten voordat de tijd verstrijkt.
+
+Verhoog dit bij een trage verbinding of website. Mislukte verzoeken kunnen afhankelijk van je instellingen opnieuw worden geprobeerd. Bij een langere time-out verschijnen fouten ook later.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Control how many attempts Porn Fetch allows for failed requests and download transfers. Temporary failures, such as timeouts, can be tried again.
+
+More attempts may help with an unstable connection, but make repeated failures take longer. They will not fix an invalid link or a website that denies access.</source>
+        <translation>Aantal pogingen voor mislukte verzoeken en overdrachten. Tijdelijke fouten zoals time-outs kunnen opnieuw worden geprobeerd.
+
+Meer pogingen kunnen helpen bij een instabiele verbinding, maar laten herhaalde fouten langer duren. Ze herstellen geen ongeldige link of geweigerde toegang.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Limit download speed in megabytes per second (MB/s). Set 0 for no limit.
+
+For example, 2 means about 2 megabytes per second. This can leave bandwidth for other apps. The limit may vary with the download method and simultaneous transfers; it is not a strict cap for every request.</source>
+        <translation>Beperk de downloadsnelheid in megabyte per seconde (MB/s). Kies 0 voor onbeperkt.
+
+Zo betekent 2 ongeveer 2 MB per seconde. Dit laat bandbreedte over voor andere apps. De limiet kan variëren per downloadmethode en bij gelijktijdige overdrachten en is geen harde grens per verzoek.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Wait this many seconds before adding each prepared video to the list and before starting a download. Set 0 for no extra wait.
+
+Use a small delay if you want Porn Fetch to process videos more slowly.</source>
+        <translation>Aantal seconden wachten voor het toevoegen van elke voorbereide video aan de lijst en voor het starten van een download. Kies 0 voor geen extra wachttijd.
+
+Gebruik een korte vertraging om de video’s langzamer te verwerken.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Check for new versions automatically when Porn Fetch starts. Leave this on to hear about fixes and improvements. You can also check manually.
+
+Installed desktop copies use Qt Maintenance Tool to install updates. Portable desktop and source copies need to be updated manually. Android uses its own update installer.
+
+Checks contact the Porn Fetch update service. Your selected Tor routing also applies to these requests.</source>
+        <translation>Zoek bij het opstarten automatisch naar nieuwe versies om op de hoogte te blijven van verbeteringen en reparaties. Handmatig controleren kan ook.
+
+Geïnstalleerde desktopversies gebruiken Qt Maintenance Tool voor updates. Werk draagbare desktopversies en broncode-installaties handmatig bij. Android gebruikt zijn eigen installatieprogramma.
+
+De controle maakt verbinding met de updatedienst van Porn Fetch en volgt je Tor-instelling.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Reduce repeated error announcements. Errors still appear in download status and Recent activity, where you can read the details.
+
+This does not stop downloads from reporting failures, and it does not change whether error reports are sent.</source>
+        <translation>Beperk herhaalde foutmeldingen. Details blijven zichtbaar in de downloadstatus en bij Recente activiteit.
+
+Downloads blijven fouten melden. Dit verandert niets aan het verzenden van foutrapporten.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Show a system notification when a download finishes or fails while Porn Fetch is inactive. Notifications use generic text rather than video titles.
+
+This is off by default. Your device must allow notifications. It does not keep downloads running after the operating system stops the app. Messages also remain in Recent activity.</source>
+        <translation>Toon een systeemmelding als een download slaagt of mislukt terwijl Porn Fetch niet actief is. De melding gebruikt algemene tekst zonder videotitels.
+
+Standaard uit. Je apparaat moet meldingen toestaan. Downloads lopen niet door als het systeem de app stopt. Berichten blijven ook bij Recente activiteit staan.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Allow networking settings from environment variables to affect Porn Fetch, for example a proxy configured outside the app. Environment variables are settings passed to an app when it starts.
+
+Leave this off unless you use such a setup. Those settings may change how requests are routed.</source>
+        <translation>Laat netwerkinstellingen uit omgevingsvariabelen gebruiken, bijvoorbeeld een proxy die buiten de app is ingesteld. De app krijgt deze variabelen bij het starten mee.
+
+Laat dit uit tenzij je zo’n configuratie gebruikt. De instellingen kunnen de route van verzoeken veranderen.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Write detailed diagnostic logs to help investigate a problem. These can include website requests and the steps Porn Fetch takes while loading or downloading.
+
+Leave this off for normal use. It can slow the app and create large log files. Logs may contain sensitive URLs or other information; review them before sharing.</source>
+        <translation>Schrijf gedetailleerde diagnostische logs om een probleem te onderzoeken. Ze kunnen websiteverzoeken en stappen bij laden of downloaden bevatten.
+
+Laat dit bij normaal gebruik uit. Het kan de app vertragen en grote logs maken. Controleer logs vóór je ze deelt op gevoelige URL’s en andere informatie.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Choose how much detail normal logs contain.
+
+DEBUG: the most detail, useful for troubleshooting.
+INFO: general activity and important events.
+WARNING: possible problems.
+ERROR: failed operations.
+CRITICAL: the most serious errors only.
+
+Choosing a quieter level hides log messages; it does not fix or prevent errors.</source>
+        <translation>Kies hoeveel details normale logs bevatten.
+
+DEBUG: de meeste details, voor probleemoplossing.
+INFO: algemene activiteit en belangrijke gebeurtenissen.
+WARNING: mogelijke problemen.
+ERROR: mislukte bewerkingen.
+CRITICAL: alleen de ernstigste fouten.
+
+Een stiller niveau verbergt berichten maar verhelpt of voorkomt geen fouten.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Choose the network connection used for website requests. Leave this empty to let your operating system choose.
+
+On Linux, enter an interface name such as wlan0 or eth0. On Windows, enter the local IP address of the adapter, not its name. macOS support has not been verified.
+
+This is an advanced setting. An incorrect value can stop connections. Proxies can change how it is applied, and All app traffic through Tor overrides it.</source>
+        <translation>Kies de netwerkverbinding voor websiteverzoeken. Laat leeg om het systeem te laten kiezen.
+
+Vul op Linux een interfacenaam zoals wlan0 of eth0 in. Gebruik op Windows het lokale IP-adres van de adapter, niet de naam. Ondersteuning op macOS is niet geverifieerd.
+
+Een onjuiste waarde kan verbindingen blokkeren. Proxy’s kunnen de werking van deze geavanceerde instelling wijzigen. Al het verkeer via Tor heeft voorrang.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Choose the HTTP version used to communicate with websites. HTTP is the protocol for sending web requests.
+
+v1: HTTP/1.1.
+v2: HTTP/2, the default.
+v3: HTTP/3, which needs support from the website and network.
+
+Keep v2 unless you are troubleshooting. SNI obfuscation and All app traffic through Tor use HTTP/2 over TCP, even if you select v3.</source>
+        <translation>Kies de versie van HTTP, het protocol voor webverzoeken.
+
+v1: HTTP/1.1.
+v2: HTTP/2, de standaard.
+v3: HTTP/3, vereist ondersteuning van website en netwerk.
+
+Laat dit op v2 staan tenzij je een probleem onderzoekt. SNI-verhulling en al het verkeer via Tor gebruiken HTTP/2 over TCP, ook bij keuze voor v3.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Choose the browser connection profile Porn Fetch uses for website requests, for example chrome. This makes the connection resemble one from that browser. It does not open or install a browser.
+
+Keep the default unless you are troubleshooting a website connection. Changing the profile does not guarantee access to a blocked site.</source>
+        <translation>Kies welk browserverbindingsprofiel Porn Fetch nabootst bij websiteverzoeken, bijvoorbeeld chrome. Er wordt geen browser geopend of geïnstalleerd.
+
+Behoud de standaard tenzij je verbindingsproblemen onderzoekt. Een ander profiel garandeert geen toegang tot een geblokkeerde site.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Override the TLS connection fingerprint with a custom JA3 value. A fingerprint describes some of the options sent when starting an encrypted connection. Websites may use it to recognize client software.
+
+Leave this empty to use the browser profile above. Use a custom value only if you understand JA3 and are troubleshooting; an incorrect value can break connections.</source>
+        <translation>Vervang de TLS-vingerafdruk door een eigen JA3-waarde. De vingerafdruk beschrijft opties die bij het starten van een versleutelde verbinding worden verstuurd. Websites kunnen hieraan clientsoftware herkennen.
+
+Laat leeg voor het browserprofiel hierboven. Gebruik dit alleen voor probleemoplossing als je JA3 kent. Een onjuiste waarde kan verbindingen verbreken.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Hide sensitive titles, author names and other private details in the interface. Some pages are also hidden.
+
+This helps when someone can see your screen. It does not make your network connection anonymous or hide saved files from other people using your device.</source>
+        <translation>Verberg gevoelige titels, auteursnamen en andere privégegevens in de interface. Sommige pagina’s worden ook verborgen.
+
+Dit helpt wanneer iemand meekijkt. Je netwerkverbinding wordt niet anoniem en opgeslagen bestanden blijven zichtbaar voor andere gebruikers van het apparaat.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Try to encrypt the website name sent at the start of an HTTPS connection. This feature is called Encrypted Client Hello (ECH).
+
+It needs support from the website and the network setup. Leave it off if enabling it causes connection errors. It does not hide the destination IP address or make your traffic anonymous.</source>
+        <translation>Probeer de websitenaam bij het starten van een HTTPS-verbinding te versleutelen met Encrypted Client Hello (ECH).
+
+Website en netwerk moeten dit ondersteunen. Zet het uit bij verbindingsfouten. Het verbergt het doel-IP-adres niet en maakt je verkeer niet anoniem.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>DNS looks up a website&apos;s IP address from its name. DNS over HTTPS encrypts those lookup requests between Porn Fetch and the DNS service you choose.
+
+The DNS service can still see the names you look up. Other parts of the connection can also reveal the website, so this alone does not make browsing anonymous.
+
+Use a DNS-over-HTTPS service you trust. All app traffic through Tor uses Tor&apos;s name lookup instead.</source>
+        <translation>DNS zoekt het IP-adres van een website op aan de hand van de naam. DNS over HTTPS versleutelt die verzoeken tussen Porn Fetch en de gekozen DNS-dienst.
+
+De dienst ziet nog steeds de opgezochte namen. Andere verbindingsgegevens kunnen de website ook verraden. Dit alleen maakt browsen niet anoniem.
+
+Gebruik een vertrouwde DNS-over-HTTPS-dienst. Bij al het verkeer via Tor verzorgt Tor de naamomzetting.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Enter the HTTPS address of the DNS service to use, for example https://dns.mullvad.net/dns-query.
+
+Use the provider&apos;s DNS-over-HTTPS address, not its homepage or a plain IP address. This setting is used when DNS over HTTPS is enabled.</source>
+        <translation>Vul het HTTPS-adres van de DNS-dienst in, bijvoorbeeld https://dns.mullvad.net/dns-query.
+
+Gebruik het DNS-over-HTTPS-adres van de aanbieder, niet de homepage of alleen een IP-adres. Dit geldt wanneer DNS over HTTPS aanstaat.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Enter a second DNS-over-HTTPS service to try if the first service fails. Use its full HTTPS lookup address.
+
+Choose a service you trust, because it can receive your website-name lookups too.</source>
+        <translation>Vul het volledige HTTPS-opzoekadres van een tweede DNS-over-HTTPS-dienst in voor als de eerste uitvalt.
+
+Kies een vertrouwde dienst, want ook deze kan je opgevraagde websitenamen ontvangen.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Tor sends requests through several relays before they reach the destination. Porn Fetch starts its bundled Tor client when needed.
+
+Off: use your normal connection.
+Updates + licensing: send only update and license requests through the Porn Fetch onion service. Website requests and video downloads keep their normal route.
+All app traffic: also send website requests and video downloads through Tor.
+
+If Tor cannot connect, requests assigned to Tor fail rather than switching to a direct connection. All app traffic overrides the custom proxy, network interface, DNS-over-HTTPS and HTTP/3 settings for Internet requests. Local app services stay on your device.
+
+Links opened in your browser use that browser&apos;s connection settings. Tor does not guarantee anonymity or safety.</source>
+        <translation>Tor stuurt verzoeken via meerdere relais naar hun bestemming. Porn Fetch start de ingebouwde Tor-client wanneer nodig.
+
+Uit: gebruik de normale verbinding.
+Updates en licenties: alleen die verzoeken gaan via de oniondienst van Porn Fetch. Websites en downloads volgen hun normale route.
+Al het appverkeer: ook websiteverzoeken en downloads lopen via Tor.
+
+Als Tor geen verbinding krijgt, mislukken de toegewezen verzoeken zonder terug te vallen op een directe verbinding. Voor internetverzoeken heeft al het verkeer via Tor voorrang op aangepaste proxy-, netwerkinterface-, DNS-over-HTTPS- en HTTP/3-instellingen. Lokale diensten blijven op je apparaat.
+
+Links in je browser volgen de instellingen van die browser. Tor garandeert geen anonimiteit of veiligheid.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Only use Tor for video downloads when you need it to reach websites on a restricted network. Large downloads use substantial bandwidth and slow the Tor network for other people.
+
+This setting routes Porn Fetch&apos;s Internet requests through Tor. It does not route other apps or links opened in your browser, and it does not guarantee anonymity or safety.</source>
+        <translation>Gebruik Tor voor videodownloads alleen als je het nodig hebt om websites op een beperkt netwerk te bereiken. Grote downloads gebruiken veel bandbreedte en vertragen Tor voor anderen.
+
+Dit leidt internetverzoeken van Porn Fetch via Tor. Andere apps en links in je browser vallen erbuiten. Anonimiteit en veiligheid zijn niet gegarandeerd.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>A proxy forwards requests to websites for you. It affects Porn Fetch, not every app on your device.
+
+Enter the address and port from your proxy provider. Add a username and password only if the provider requires them, then test the connection.
+
+Use a provider you trust. A proxy can see connection information and does not automatically make you anonymous. All app traffic through Tor overrides this setting.</source>
+        <translation>Een proxy stuurt namens jou verzoeken door naar websites. Deze instelling geldt alleen voor Porn Fetch.
+
+Vul het adres en de poort van je aanbieder in. Geef alleen een gebruikersnaam en wachtwoord op als de aanbieder dit vereist en test de verbinding.
+
+Kies een vertrouwde aanbieder. Een proxy kan verbindingsgegevens zien en maakt je niet vanzelf anoniem. Al het verkeer via Tor heeft voorrang.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Choose the text size used in the interface. A larger value makes text easier to read but leaves less room for controls.
+
+Long help messages and settings pages can be scrolled.</source>
+        <translation>Kies de tekstgrootte. Grotere tekst is makkelijker te lezen maar laat minder ruimte voor bedieningselementen.
+
+Je kunt door lange hulpteksten en instellingenpagina’s scrollen.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Choose the appearance of buttons, menus and other controls.
+
+Material: an Android-style appearance.
+Fusion: a traditional desktop appearance.
+Universal: a Windows-style appearance.
+Windows: platform-specific Windows controls, where supported.
+
+Restart Porn Fetch after changing the style. It does not change how downloads work.</source>
+        <translation>Kies het uiterlijk van knoppen, menu’s en andere elementen.
+
+Material: Android-stijl.
+Fusion: klassieke desktopstijl.
+Universal: Windows-stijl.
+Windows: platformspecifieke Windows-elementen, waar ondersteund.
+
+Herstart Porn Fetch na het wijzigen. Downloads werken hetzelfde.</translation>
+    </message>
+    <message>
+        <location line="+33"/>
+        <source>Name your downloaded files using these placeholders:
+
+$title: video title
+$video_id: video ID
+$author: author or channel
+$index: position in the fetched list, such as 01 or 02
+$publish_date: publication date, if available
+$length: duration in minutes, if available
+$output_path: your output folder
+
+Examples
+$author/$index - $title
+${title}_$video_id
+
+Leave the field empty for the default filename. Relative paths are saved inside your output folder. A / in the template can create subfolders. Use $$ to include a dollar sign.
+
+Dates use YYYY-MM-DD. Missing dates or durations become unknown. Other placeholders and custom date formats are not supported.
+
+Characters that cannot be used safely in a filename are replaced. The original title stays visible in the app and is still used for filtering. Add $index or $video_id to help keep filenames unique.</source>
+        <translation>Geef gedownloade bestanden een naam met deze plaatshouders:
+
+$title: videotitel
+$video_id: video-ID
+$author: auteur of kanaal
+$index: positie in de opgehaalde lijst, zoals 01 of 02
+$publish_date: publicatiedatum, indien beschikbaar
+$length: duur in minuten, indien beschikbaar
+$output_path: je uitvoermap
+
+Voorbeelden
+$author/$index - $title
+${title}_$video_id
+
+Laat leeg voor de standaardbestandsnaam. Relatieve paden beginnen in de uitvoermap. Een / in het sjabloon kan submappen maken. Gebruik $$ voor een dollarteken.
+
+Datums hebben de indeling YYYY-MM-DD. Ontbrekende datums of speelduur worden unknown. Andere plaatshouders en aangepaste datumindelingen worden niet ondersteund.
+
+Onveilige tekens in de bestandsnaam worden vervangen. De oorspronkelijke titel blijft zichtbaar en wordt voor filters gebruikt. Voeg $index of $video_id toe om unieke bestandsnamen te krijgen.</translation>
+    </message>
+    <message>
+        <location line="-30"/>
+        <source>Use a dark background and light text. Turn this off for a light background and dark text.
+
+High contrast can override these colours when enabled.</source>
+        <translation>Gebruik een donkere achtergrond met lichte tekst. Zet dit uit voor een lichte achtergrond met donkere tekst.
+
+Hoog contrast kan deze kleuren overschrijven.</translation>
+    </message>
+    <message>
+        <location line="-165"/>
+        <source>Jellyfin is a media server that organizes videos and lets you watch them through its apps or a browser. Porn Fetch can save a description file (.nfo), a portable metadata record (.json) and an available cover image beside each completed video. Metadata means details such as title, performers, tags and dates.
+
+Choose Export for Jellyfin to do this for new downloads. You can use these files without connecting Porn Fetch to a server: add their folder to a Jellyfin Movies library and scan it. An API key is only needed for automatic notifications. Export requires Premium; unknown details stay empty.</source>
+        <translation>Jellyfin is een mediaserver die video’s ordent om ze in zijn apps of een browser te bekijken. Naast elke voltooide video kan Porn Fetch een beschrijving (.nfo), een overdraagbaar metadatabestand (.json) en beschikbare omslagafbeelding opslaan. Metadata zijn bijvoorbeeld titel, spelers, tags en datums.
+
+Kies Exporteren voor Jellyfin voor nieuwe downloads. Je hebt geen serververbinding nodig: voeg de map toe aan een filmbibliotheek in Jellyfin en scan deze. Alleen automatische meldingen vereisen een API-sleutel. Exporteren vereist Premium. Onbekende velden blijven leeg.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Sidecars are companion files stored beside a video. Sidecars beside each video keeps your normal download layout and gives each video its own named metadata files.
+
+One folder per new video groups the video, metadata and cover together, using a source ID to distinguish videos with the same title. This is a convenient starting choice for Jellyfin. Existing videos are not moved or renamed. Keep companion files with the video when copying it to another computer.</source>
+        <translation>Extra bestanden staan naast de video. Extra bestanden naast elke video behoudt je gewone downloadindeling en geeft elke video eigen benoemde metadatabestanden.
+
+Een map per nieuwe video groepeert video, metadata en omslag. Een bron-ID onderscheidt video’s met dezelfde titel. Dat is een handig begin voor Jellyfin. Bestaande video’s worden niet verplaatst of hernoemd. Kopieer bij overdracht naar een andere computer ook de bijbehorende bestanden mee.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Copy the website&apos;s video categories into Jellyfin&apos;s Genres field so you can browse or filter by them. Source tags are exported separately.
+
+Categories differ between websites. This does not invent categories when the source supplies none.</source>
+        <translation>Kopieer websitecategorieën naar Genres in Jellyfin om erop te bladeren of filteren. Brontags worden apart geëxporteerd.
+
+Categorieën verschillen per website. Als de bron geen categorieën opgeeft, worden er geen bedacht.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Normally, the Studio field only uses an explicit producer credit. A website uploader or channel is not automatically the studio that made the video.
+
+Enable this if you want credited content providers, publishers and channels to appear as studios too. These credits may describe who published the video rather than who produced it. Leave this off if you want to keep that distinction. Review the Exported studio value in the metadata preview.</source>
+        <translation>Normaal gebruikt Studio alleen een expliciet vermelde producent. De uploader of het kanaal is niet automatisch de studio die de video maakte.
+
+Zet dit aan om vermelde aanbieders, uitgevers en kanalen ook als studio te tonen. Zij kunnen de uitgever zijn in plaats van de producent. Laat dit uit om het onderscheid te behouden. Controleer de geëxporteerde studio in het metadatavoorbeeld.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>The address where Porn Fetch can contact your Jellyfin server. If both programs run on this computer, this is often http://localhost:8096. For a different computer, use its reachable server address.
+
+Leave this blank to export metadata without sending notifications. A notification tells Jellyfin that a completed file is ready to scan; it does not upload or copy the video, poster or metadata files. Jellyfin must already be able to read their folder. For a remote server, arrange shared storage or copy the complete video folder yourself. All app traffic Tor mode also applies to these requests.</source>
+        <translation>Adres waarop Porn Fetch je Jellyfin-server kan bereiken. Op dezelfde computer is dit vaak http://localhost:8096. Gebruik voor een andere computer het bereikbare serveradres.
+
+Laat leeg om zonder meldingen te exporteren. Een melding vertelt Jellyfin dat een voltooid bestand kan worden gescand. Video, poster en metadata worden niet gekopieerd of geüpload. Jellyfin moet de map al kunnen lezen. Gebruik voor een externe server gedeelde opslag of kopieer zelf de volledige videomap. Al het verkeer via Tor geldt ook voor deze verzoeken.</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>An API key is a secret credential that lets Porn Fetch send requests to your Jellyfin server without asking you to log in for every notification. Porn Fetch uses it to tell Jellyfin about completed files so the server can scan them.
+
+Create a key in Jellyfin&apos;s administrator Dashboard under Advanced → API Keys; menu names can vary by version. Give it a recognizable name such as Porn Fetch, copy it here and choose Save API key. This is a Jellyfin key, not your Porn Fetch Premium key or your Jellyfin account password.
+
+Keep it private: it can grant broad access to your server. You can revoke it in Jellyfin. You do not need a key for exporting files or scanning the library manually.</source>
+        <translation>Een API-sleutel is een geheim waarmee Porn Fetch Jellyfin over voltooide bestanden kan informeren zodat de server ze scant, zonder dat je voor elke melding inlogt.
+
+Maak in het beheerdashboard van Jellyfin onder Geavanceerd → API-sleutels een sleutel aan. Menunamen kunnen per versie verschillen. Noem hem bijvoorbeeld Porn Fetch, plak hem hier en kies API-sleutel opslaan. Dit is een Jellyfin-sleutel, niet je Premium-sleutel of je Jellyfin-wachtwoord.
+
+Houd hem privé, want hij kan ruime servertoegang geven. Je kunt hem intrekken in Jellyfin. Voor bestanden exporteren of handmatig scannen is geen sleutel nodig.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Save the entered Jellyfin API key on this computer for future notifications. It is stored separately from settings and is not included in exported metadata. The input is cleared after saving; that does not remove the saved key.
+
+To remove the stored key, leave the input blank and press Save API key. Removing this local copy does not revoke the key in Jellyfin; revoke it through Jellyfin&apos;s dashboard if needed.</source>
+        <translation>Bewaar de Jellyfin-API-sleutel op deze computer voor toekomstige meldingen. Hij staat los van de instellingen en wordt niet meegeëxporteerd met metadata. Na opslaan wordt het invoerveld leeg. De sleutel blijft bewaard.
+
+Laat het veld leeg en kies API-sleutel opslaan om de lokale kopie te verwijderen. Dit trekt de sleutel niet in bij Jellyfin. Doe dat zo nodig via het dashboard.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Choose a completed video that is already on your computer. This feature adds or rebuilds the companion metadata and artwork files used to describe it in Jellyfin.
+
+It can help when an older download has no metadata or a generated companion file is missing. It does not repair a broken video, recover missing video segments, improve quality or download the video again. Use the original source URL if no saved Porn Fetch JSON record is available.</source>
+        <translation>Kies een voltooide video op je computer. Dit maakt of herbouwt de bijbehorende metadata en afbeeldingen voor Jellyfin.
+
+Handig als een oudere download geen metadata heeft of er een begeleidend bestand ontbreekt. Dit repareert geen beschadigde video, herstelt geen ontbrekende delen, verbetert de kwaliteit niet en downloadt de video niet opnieuw. Gebruik de oorspronkelijke URL als er geen opgeslagen Porn Fetch-JSON is.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Open the file picker and select the existing video you want to describe. Choose the video file itself, not its .nfo, .json or poster file. The video stays in its current location.</source>
+        <translation>Kies in de bestandskiezer het bestaande videobestand zelf, niet het .nfo-, .json- of posterbestand. De video blijft op zijn huidige locatie.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>The original video page on the source website, for example the same URL you used to download it. This is not a Jellyfin address or a temporary streaming link.
+
+With a URL, Porn Fetch requests the video&apos;s currently available metadata from that website. Leave this blank when a matching Porn Fetch JSON record is saved beside the video; that record can rebuild metadata without contacting the source website. Deleted source pages can only be recovered from information you already saved. Missing source fields are not guessed.</source>
+        <translation>De oorspronkelijke videopagina, bijvoorbeeld de URL van de download. Gebruik geen Jellyfin-adres of tijdelijke streaminglink.
+
+Met een URL vraagt Porn Fetch de huidige metadata op bij de website. Laat leeg als er een bijbehorend Porn Fetch-JSON-bestand naast de video staat. Daarmee kun je de metadata offline herbouwen. Bij verwijderde bronpagina’s zijn alleen eerder opgeslagen gegevens te herstellen. Ontbrekende velden worden niet ingevuld op basis van aannames.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Read the available information and show it for review before writing companion files. With a source URL, this can contact the original website; with saved Porn Fetch JSON, it can work offline.
+
+Check the title, performers and the distinction between uploader, channel, publisher and producer. Not supplied means the information is unavailable. Preview does not write export files or transfer the video. Turn off Anonymous Mode to view this information.</source>
+        <translation>Bekijk de beschikbare informatie voordat er begeleidende bestanden worden geschreven. Met een URL kan de bronwebsite worden benaderd. Met opgeslagen Porn Fetch-JSON kan dit offline.
+
+Controleer de titel, spelers en het onderscheid tussen uploader, kanaal, uitgever en producent. Niet opgegeven betekent dat de informatie ontbreekt. Het voorbeeld schrijft geen exportbestanden en draagt de video niet over. Zet de anonieme modus uit om dit te bekijken.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Write the metadata you previewed beside the existing video, together with available artwork. The video itself is not changed or downloaded again. Existing or manually edited metadata and artwork are preserved by default.
+
+If the optional Jellyfin connection is configured, Porn Fetch also sends a scan notification after saving. That notification does not transfer any files. Without a connection, scan the library manually. A successful export cannot add details the website or saved JSON did not supply.</source>
+        <translation>Schrijf de bekeken metadata en beschikbare afbeeldingen naast de bestaande video. De video wordt niet gewijzigd of opnieuw gedownload. Bestaande of handmatig bewerkte metadata en afbeeldingen blijven standaard behouden.
+
+Is de Jellyfin-verbinding ingesteld, dan stuurt Porn Fetch na het opslaan een scanmelding zonder bestanden over te dragen. Scan anders handmatig. Ook een geslaagde export kan geen gegevens toevoegen die de website of opgeslagen JSON niet levert.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Try failed exports or Jellyfin notifications again for completed downloads remembered during this app session. The video is not downloaded again.
+
+If Jellyfin was offline, start it and retry. If a folder, API key or path mapping was wrong, correct it first. A notification failure does not undo the saved video or metadata.
+
+After restarting Porn Fetch, use Export or repair an existing video to rebuild metadata from saved JSON or the original source URL. This button does not search your library for broken videos.</source>
+        <translation>Probeer mislukte exports of Jellyfin-meldingen opnieuw voor voltooide downloads die deze sessie zijn onthouden. De video wordt niet opnieuw gedownload.
+
+Was Jellyfin offline, start het dan en probeer opnieuw. Corrigeer eerst eventuele fouten in map, API-sleutel of padkoppeling. Een mislukte melding maakt de opgeslagen video of metadata niet ongedaan.
+
+Gebruik na een herstart Metadata van een bestaande video exporteren of herstellen met de opgeslagen JSON of oorspronkelijke URL. Deze knop zoekt niet naar beschadigde video’s in je bibliotheek.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Choose the video quality to try first. Higher quality usually needs more storage space and takes longer to download.
+
+If the website does not offer that quality, Porn Fetch chooses an available quality. Free use supports qualities up to 720p. An active premium license unlocks higher qualities. The quality cannot be higher than the source video.</source>
+        <translation>Kies welke kwaliteit eerst wordt geprobeerd. Hogere kwaliteit kost meestal meer ruimte en downloadtijd.
+
+Biedt de website die kwaliteit niet aan, dan kiest Porn Fetch een beschikbare kwaliteit. Gratis gebruik gaat tot 720p. Een actieve Premium-licentie ontgrendelt hogere kwaliteiten, tot de kwaliteit van de bronvideo.</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Set the maximum number of videos to load from a profile, channel or playlist.
+
+For example, a limit of 50 loads up to 50 videos, even if the page has more. A smaller limit makes large lists quicker to load. Without an active premium license, public model, channel and playlist URLs show only their first 5 videos. Account collections are exempt from that preview limit.</source>
+        <translation>Kies hoeveel video’s maximaal uit een profiel, kanaal of afspeellijst worden geladen.
+
+Met een limiet van 50 worden hoogstens 50 video’s geladen, ook bij langere lijsten. Een lage limiet versnelt grote lijsten. Zonder actieve Premium-licentie tonen openbare model-, kanaal- en afspeellijst-URL’s alleen de eerste 5 video’s. Accountcollecties vallen buiten deze voorbeeldlimiet.</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Keep a local record of downloads for the desktop History and Statistics pages. Porn Fetch uses PocketBase, a small local database service, while the app is running.
+
+Turn this off if you do not want download history. It does not delete existing history or downloaded files. History and statistics are unavailable on Android and iOS.</source>
+        <translation>Houd downloads lokaal bij voor Geschiedenis en Statistieken op de desktop. Zolang de app draait, gebruikt Porn Fetch hiervoor de kleine lokale databasedienst PocketBase.
+
+Zet dit uit als je geen downloadgeschiedenis wilt bijhouden. Bestaande geschiedenis en bestanden worden niet verwijderd. Geschiedenis en statistieken zijn niet beschikbaar op Android en iOS.</translation>
+    </message>
+    <message>
+        <location line="+75"/>
+        <source>Restart Porn Fetch after changing SNI obfuscation, its mode or its profile.
+
+SNI is the website name normally sent at the start of an HTTPS connection. Porn Fetch can split this part of the connection into smaller pieces, which may help on some restricted networks.
+
+Lite mode
+Splits the data into separate writes. It needs no administrator rights. Your operating system or network may combine those pieces again.
+
+Strict mode
+Splits actual outgoing TCP packets. It needs root on Linux or Run as Administrator on Windows. Strict mode supports Windows x64 and Linux x64/ARM64; Linux also needs a compatible kernel and libbpf. It is unavailable on macOS and Windows ARM64.
+
+Strict profiles
+Fragmentation: send the pieces in order.
+Reverse: send the later piece first; the server puts them back in order.
+Desync: first send a fake greeting intended to confuse some inspection systems, then send the real pieces in reverse order.
+
+Important limits
+This changes only Porn Fetch&apos;s connections. It uses HTTP/2 over TCP, not HTTP/3. If you have another proxy configured, the local SNI proxy connects through it.
+
+Splitting is not encryption. An observer can put the pieces back together and read the website name. DNS lookups and destination IP addresses may also reveal it. This is not a VPN and does not guarantee anonymity or access.
+
+For Linux source runs that need Strict mode, use sudo -E .venv/bin/python main.py to retain your environment. Depending on your sudo setup, a plain sudo launch may use root&apos;s separate settings.</source>
+        <translation>Herstart Porn Fetch na het wijzigen van SNI-verhulling, de modus of het profiel.
+
+SNI is de websitenaam die normaal aan het begin van een HTTPS-verbinding wordt verstuurd. Porn Fetch kan dit deel in kleinere stukken splitsen. Dat kan helpen op sommige beperkte netwerken.
+
+Lichte modus
+Schrijft de gegevens in afzonderlijke stukken. Beheerrechten zijn niet nodig. Het systeem of netwerk kan de stukken weer samenvoegen.
+
+Strikte modus
+Splitst uitgaande TCP-pakketten. Vereist root op Linux of Als administrator uitvoeren op Windows. Ondersteunt Windows x64 en Linux x64/ARM64. Linux vereist ook een geschikte kernel en libbpf. Niet beschikbaar op macOS en Windows ARM64.
+
+Strikte profielen
+Fragmentation: verstuurt de stukken op volgorde.
+Reverse: verstuurt het latere stuk eerst. De server herstelt de volgorde.
+Desync: stuurt eerst een nepbegroeting om sommige inspectiesystemen te verwarren en dan de echte stukken in omgekeerde volgorde.
+
+Belangrijke beperkingen
+Dit verandert alleen verbindingen van Porn Fetch. Het gebruikt HTTP/2 over TCP in plaats van HTTP/3. Bij een andere ingestelde proxy maakt de lokale SNI-proxy via die proxy verbinding.
+
+Splitsen is geen versleuteling. Een waarnemer kan de stukken samenvoegen en de websitenaam lezen. Ook DNS-verzoeken en doel-IP-adressen kunnen de site prijsgeven. Dit is geen VPN en garandeert geen anonimiteit of toegang.
+
+Gebruik bij starten vanuit de broncode op Linux voor de strikte modus sudo -E .venv/bin/python main.py om je omgeving te behouden. Afhankelijk van de sudo-configuratie gebruikt gewoon starten met sudo mogelijk de aparte instellingen van root.</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Choose the language for menus, buttons and dialogs. Restart Porn Fetch to apply the change. The content language requests translated titles from supported websites.</source>
+        <translation>Kies de taal voor menu’s, knoppen en dialoogvensters. Herstart Porn Fetch om de wijziging toe te passen. De inhoudstaal wordt gebruikt om vertaalde titels op te vragen bij ondersteunde websites.</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Choose the colour used for selected controls, highlights and other interface details.
+
+This changes the appearance only. High contrast can override the accent colour.</source>
+        <translation>Kies de kleur voor geselecteerde bedieningselementen, markeringen en andere interfacedetails.
+
+Dit verandert alleen het uiterlijk. Hoog contrast kan de accentkleur overschrijven.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Set how much memory can hold recently received website information, in megabytes (MB). Reusing it can reduce repeated requests.
+
+This is storage capacity, not download speed. Larger caches use more memory; they do not increase video quality.</source>
+        <translation>Geheugenruimte in megabyte (MB) voor recent ontvangen websitegegevens. Hergebruik kan herhaalde verzoeken voorkomen.
+
+Dit is opslagcapaciteit, geen downloadsnelheid. Grotere caches gebruiken meer geheugen en verbeteren de videokwaliteit niet.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Set how many seconds cached website information stays valid. TTL means time to live.
+
+A longer time can reduce repeated requests, but information may stay out of date for longer. This is separate from download history.</source>
+        <translation>Aantal seconden dat opgeslagen websitegegevens geldig blijven. TTL betekent levensduur.
+
+Een langere duur vermindert herhaalde verzoeken maar kan verouderde informatie langer bewaren. Dit staat los van de downloadgeschiedenis.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Set how much memory can hold recently prepared lists of video segments, in megabytes (MB). These lists tell Porn Fetch where to find the small pieces of a streaming video.
+
+This is separate from partial-download files saved on disk. Increasing it uses more memory.</source>
+        <translation>Geheugenruimte in megabyte (MB) voor recent voorbereide segmentlijsten. Hierin staat waar Porn Fetch de stukjes van een streamingvideo kan vinden.
+
+Dit staat los van gedeeltelijk gedownloade bestanden op schijf. Een hogere waarde gebruikt meer geheugen.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Set how many seconds a cached list of video segments stays valid. TTL means time to live.
+
+This does not set how long a paused download can be resumed. Partial-download files on disk are handled separately.</source>
+        <translation>Aantal seconden dat een segmentlijst in de cache geldig blijft. TTL betekent levensduur.
+
+Dit bepaalt niet hoelang je een gepauzeerde download kunt hervatten. Gedeeltelijke bestanden op schijf worden apart beheerd.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Set the starting wait, in seconds, before trying a failed website request again.
+
+For example, 1 starts with a wait of about one second. The multiplier and random extra delay can increase later waits.</source>
+        <translation>Eerste wachttijd in seconden voordat een mislukt websiteverzoek opnieuw wordt geprobeerd.
+
+Bij 1 begint de wachttijd rond één seconde. De vermenigvuldigingsfactor en willekeurige extra tijd kunnen latere wachttijden verlengen.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Set the maximum wait used by the automatic retry backoff, in seconds. Backoff means waiting longer after repeated failures.
+
+This limits the wait between attempts, not how long a request itself can run; use Timeout for that.</source>
+        <translation>Maximale wachttijd in seconden bij automatisch opnieuw proberen. Na herhaalde fouten wordt telkens langer gewacht.
+
+Dit begrenst de tijd tussen pogingen. Gebruik de time-out voor de maximale duur van een verzoek.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Control how quickly retry waits grow after repeated failures.
+
+A larger multiplier increases the waits faster, giving the website more time before another attempt. Keep the default unless you need to tune retry behaviour.</source>
+        <translation>Bepaal hoe snel de wachttijd groeit na herhaalde fouten.
+
+Een grotere factor verlengt de wachttijd sneller en geeft de website meer tijd voor een nieuwe poging. Behoud de standaard tenzij je dit gedrag wilt aanpassen.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Add a random extra wait before retrying, measured in seconds. This helps avoid sending many retries at exactly the same time.
+
+For example, 0.5 allows up to half a second of extra delay. Set 0 for no random extra wait.</source>
+        <translation>Voeg vóór het opnieuw proberen een willekeurige extra wachttijd in seconden toe. Zo vallen veel nieuwe pogingen niet precies samen.
+
+Met 0,5 kan er tot een halve seconde bijkomen. Kies 0 voor geen willekeurige wachttijd.</translation>
+    </message>
+</context>
+<context>
+    <name>AutoUpdater</name>
+    <message>
+        <location filename="../../../backend/update_service.py" line="+283"/>
+        <source>Update cancelled.</source>
+        <translation>Update geannuleerd.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Could not prepare the update: %s: %s</source>
+        <translation>Voorbereiden van update mislukt: %s: %s</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Downloading and verifying the Android update…</source>
+        <translation>Android-update downloaden en verifiëren…</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>APK verified. Waiting for Android&apos;s installation confirmation…</source>
+        <translation>APK geverifieerd. Wachten op installatiebevestiging van Android…</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Automatic updates require the Qt Maintenance Tool. Download the latest build from the website instead.</source>
+        <translation>Automatisch bijwerken vereist Qt Maintenance Tool. Download de nieuwste versie van de website.</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>No update available.</source>
+        <translation>Geen update beschikbaar.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Preparing the verified update…</source>
+        <translation>Geverifieerde update voorbereiden…</translation>
+    </message>
+    <message>
+        <location line="+30"/>
+        <source>Downloading and verifying the update…</source>
+        <translation>Update downloaden en verifiëren…</translation>
+    </message>
+</context>
+<context>
+    <name>Backend</name>
+    <message>
+        <location filename="../../../backend/application.py" line="+998"/>
+        <source>Warning: The SSL connection or certificate verification failed. Continuing without verification can expose your traffic and credentials to interception.</source>
+        <translation>Waarschuwing: de SSL-verbinding of certificaatcontrole is mislukt. Zonder controle kunnen verkeer en inloggegevens worden onderschept.</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>The SSL connection failed even with certificate verification disabled.</source>
+        <translation>De SSL-verbinding mislukte ook zonder certificaatcontrole.</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Could not connect through this proxy. Check the address and credentials.</source>
+        <translation>Verbinden via deze proxy mislukt. Controleer het adres en de inloggegevens.</translation>
+    </message>
+    <message>
+        <location line="+122"/>
+        <source>No permitted quality is available for this video.</source>
+        <translation>Er is geen toegestane kwaliteit beschikbaar voor deze video.</translation>
+    </message>
+    <message>
+        <location line="-848"/>
+        <location line="+311"/>
+        <location line="+9"/>
+        <location line="+35"/>
+        <location line="+27"/>
+        <source>App updates</source>
+        <translation>App-updates</translation>
+    </message>
+    <message>
+        <location line="-315"/>
+        <source>Preparing your download list. Items added: %s</source>
+        <translation>Downloadlijst voorbereiden. Items toegevoegd: %s</translation>
+    </message>
+    <message>
+        <location line="+115"/>
+        <source>License rejected</source>
+        <translation>Licentie geweigerd</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>License imported</source>
+        <translation>Licentie geïmporteerd</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>License import failed</source>
+        <translation>Importeren van licentie mislukt</translation>
+    </message>
+    <message>
+        <location line="+124"/>
+        <source>The update check failed. Check your connection and try again later.</source>
+        <translation>Updatecontrole mislukt. Controleer je verbinding en probeer het later opnieuw.</translation>
+    </message>
+    <message>
+        <location line="+71"/>
+        <source>Automatic updates are only available in installed builds. Use the download link instead.</source>
+        <translation>Automatisch bijwerken kan alleen bij geïnstalleerde versies. Gebruik de downloadlink.</translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <source>Open the configured output folder using your file manager.</source>
+        <translation>Open de ingestelde uitvoermap in je bestandsbeheerder.</translation>
+    </message>
+    <message>
+        <location line="-4"/>
+        <location line="+5"/>
+        <source>Output folder</source>
+        <translation>Uitvoermap</translation>
+    </message>
+    <message>
+        <location line="+109"/>
+        <source>Clear files during downloads?</source>
+        <translation>Bestanden wissen tijdens het downloaden?</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Downloads are still running. Clearing their temporary files can break them and erase saved progress. This is not recommended. Clear the files anyway?</source>
+        <translation>Er lopen nog downloads. Tijdelijke bestanden wissen kan downloads beschadigen en de opgeslagen voortgang wissen. Dit wordt afgeraden. Toch wissen?</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Temporary download files have been deleted.</source>
+        <translation>Tijdelijke downloadbestanden zijn verwijderd.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Cleanup complete</source>
+        <translation>Opschonen voltooid</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Settings have been reset to their defaults. Restart the application to apply them.</source>
+        <translation>De standaardinstellingen zijn hersteld. Herstart de app om ze toe te passen.</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <location line="+19"/>
+        <source>Installation</source>
+        <translation>Installatie</translation>
+    </message>
+    <message>
+        <location line="-20"/>
+        <source>This copy has no Qt Maintenance Tool. Use an official installer to manage an installation. For a portable or source copy, remove its application folder when it is no longer needed.</source>
+        <translation>Deze kopie bevat geen Qt Maintenance Tool. Beheer een installatie met het officiële installatieprogramma. Verwijder bij een portable versie of broncodekopie de appmap als je deze niet meer nodig hebt.</translation>
+    </message>
+    <message>
+        <location line="-224"/>
+        <source>No newer update is available on the selected channel. Stable subscribers receive only newer Stable releases.</source>
+        <translation>Geen nieuwere versie op het gekozen kanaal. Via Stable ontvang je alleen nieuwere stabiele versies.</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Updates are free for everyone.</source>
+        <translation>Updates zijn gratis voor iedereen.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Porn Fetch will save download progress and close. The installer will guide you through the update.</source>
+        <translation>Porn Fetch slaat de downloadvoortgang op en sluit af. Het installatieprogramma begeleidt je bij de update.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Download the latest version from the releases page to update this copy.</source>
+        <translation>Download de nieuwste versie van de releasepagina om deze kopie bij te werken.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Download the latest IPA and install it with your sideloading tool.</source>
+        <translation>Download de nieuwste IPA en installeer die met je sideloadingtool.</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Version %s is available.</source>
+        <translation>Versie %s is beschikbaar.</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Turn off Anonymous Mode to view the Python traceback and video URL.</source>
+        <translation>Schakel de anonieme modus uit om de Python-traceback en video-URL te bekijken.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>No error details are available for this download.</source>
+        <translation>Geen foutdetails beschikbaar voor deze download.</translation>
+    </message>
+    <message>
+        <location line="+32"/>
+        <source>Completed files are in shared Downloads/Porn Fetch. Open them in a file manager or media player.</source>
+        <translation>Voltooide bestanden staan in de gedeelde map Downloads/Porn Fetch. Open ze met een bestandsbeheerder of mediaspeler.</translation>
+    </message>
+    <message>
+        <location line="+90"/>
+        <source>The selected PocketBase data directory already exists. It will be used after restart, but the current data will not be moved into it.</source>
+        <translation>De gekozen PocketBase-gegevensmap bestaat al. Na herstart wordt deze gebruikt, maar de huidige gegevens worden er niet naartoe verplaatst.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>The PocketBase data directory will be moved after the application shuts down.</source>
+        <translation>De PocketBase-gegevensmap wordt verplaatst nadat de app afsluit.</translation>
+    </message>
+    <message>
+        <location line="+51"/>
+        <source>Open Qt Maintenance Tool?</source>
+        <translation>Qt Maintenance Tool openen?</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Porn Fetch will close and save download progress. The maintenance tool will let you choose what to change or remove.</source>
+        <translation>Porn Fetch slaat de downloadvoortgang op en sluit af. In het onderhoudsprogramma kies je wat je wilt wijzigen of verwijderen.</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Downloading and verifying installation components. Qt Maintenance Tool will open when they are ready.</source>
+        <translation>Installatieonderdelen downloaden en controleren. Qt Maintenance Tool opent zodra ze gereed zijn.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>The Qt Maintenance Tool could not be found.</source>
+        <translation>Qt Maintenance Tool niet gevonden.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>The Qt Maintenance Tool could not be opened. Try opening it from the installation folder.</source>
+        <translation>Qt Maintenance Tool kon niet worden geopend. Probeer het vanuit de installatiemap te starten.</translation>
+    </message>
+    <message>
+        <location line="+44"/>
+        <source>Parallel downloads require an active premium license. Free use allows one download at a time.</source>
+        <translation>Gelijktijdige downloads vereisen een actieve Premium-licentie. Gratis kun je één bestand tegelijk downloaden.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Premium feature</source>
+        <translation>Premium-functie</translation>
+    </message>
+    <message>
+        <location line="+159"/>
+        <source>Stop downloads and clear the list?</source>
+        <translation>Downloads stoppen en lijst wissen?</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Running and queued downloads will stop, and all video rows will be removed. Completed files and download history will be kept.</source>
+        <translation>Lopende en wachtende downloads stoppen en alle videorijen worden verwijderd. Voltooide bestanden en geschiedenis blijven bewaard.</translation>
+    </message>
+    <message>
+        <location line="+30"/>
+        <source>Wait for the library storage operation to finish before downloading.</source>
+        <translation>Wacht tot de opslagbewerking van de bibliotheek klaar is voordat je downloadt.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Choose an output folder in Settings → Video before downloading. Android&apos;s private app directory cannot be opened by normal file managers or video players.</source>
+        <translation>Kies vóór het downloaden een uitvoermap onder Instellingen → Video. Gewone bestandsbeheerders en videospelers kunnen de privémappen van Android-apps niet openen.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Output folder required</source>
+        <translation>Uitvoermap vereist</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Downloading beyond the first 5 videos of a public model, channel or playlist requires an active premium license.</source>
+        <translation>Voor meer dan de eerste 5 video&apos;s van een openbaar modelprofiel, kanaal of afspeellijst heb je een actieve Premium-licentie nodig.</translation>
+    </message>
+    <message>
+        <location line="+114"/>
+        <source>This public-collection download requires an active premium license. The free preview includes the first 5 videos.</source>
+        <translation>Voor deze download uit een openbare collectie heb je een actieve Premium-licentie nodig. Het gratis voorbeeld bevat de eerste 5 video&apos;s.</translation>
+    </message>
+    <message>
+        <location line="+66"/>
+        <source>An existing file was kept in your output folder.</source>
+        <translation>Het bestaande bestand in je uitvoermap is behouden.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Download skipped</source>
+        <translation>Download overgeslagen</translation>
+    </message>
+    <message>
+        <location line="+152"/>
+        <location line="+282"/>
+        <location line="+4"/>
+        <source>Metadata export</source>
+        <translation>Metadata-export</translation>
+    </message>
+    <message>
+        <location line="-226"/>
+        <source>Saving to your output folder failed. Choose the folder again in Settings, then retry. The original file remains in app storage.</source>
+        <translation>Opslaan in de uitvoermap mislukt. Kies de map opnieuw in Instellingen en probeer het nog eens. Het origineel staat nog in de appopslag.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>PornHub did not provide a working HLS or MP4 download after 8 page refreshes. This is an issue with PornHub&apos;s video servers, not Porn Fetch. There is no fix available in Porn Fetch for this server-side failure. Please try again later.</source>
+        <translation>Ook na 8 keer vernieuwen gaf PornHub geen werkende HLS- of MP4-download. Het probleem zit bij de videoservers van PornHub. Porn Fetch kan deze serverfout niet herstellen. Probeer het later opnieuw.</translation>
+    </message>
+    <message>
+        <location line="+56"/>
+        <source>Loading stopped. Items added: %s</source>
+        <translation>Laden gestopt. Items toegevoegd: %s</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Loading finished. Items added: %s</source>
+        <translation>Laden voltooid. Items toegevoegd: %s</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Download list</source>
+        <translation>Downloadlijst</translation>
+    </message>
+    <message>
+        <location line="+30"/>
+        <source>Enter a supported video URL.</source>
+        <translation>Voer een ondersteunde video-URL in.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Enter a supported profile or channel URL.</source>
+        <translation>Voer een ondersteunde profiel- of kanaal-URL in.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Enter a supported public playlist or collection URL.</source>
+        <translation>Voer een ondersteunde URL van een openbare afspeellijst of collectie in.</translation>
+    </message>
+    <message>
+        <location line="+26"/>
+        <source>The API key could not be saved.</source>
+        <translation>API-sleutel opslaan mislukt.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Jellyfin API key saved locally.</source>
+        <translation>Jellyfin-API-sleutel lokaal opgeslagen.</translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <location line="+3"/>
+        <location line="+8"/>
+        <location line="+1"/>
+        <location line="+1"/>
+        <source>Not supplied</source>
+        <translation>Niet opgegeven</translation>
+    </message>
+    <message>
+        <location line="-11"/>
+        <source>Title: </source>
+        <translation>Titel: </translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Description: </source>
+        <translation>Beschrijving: </translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Platform publication date: </source>
+        <translation>Publicatiedatum op platform: </translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Unknown</source>
+        <translation>Onbekend</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Performers: </source>
+        <translation>Artiesten: </translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Producer: </source>
+        <translation>Producent: </translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Exported studio: </source>
+        <translation>Geëxporteerde studio: </translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Credited provider: </source>
+        <translation>Vermelde aanbieder: </translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Publisher: </source>
+        <translation>Uitgever: </translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Channel: </source>
+        <translation>Kanaal: </translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Uploader: </source>
+        <translation>Uploader: </translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Tags: </source>
+        <translation>Tags: </translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Categories: </source>
+        <translation>Categorieën: </translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Existing or edited sidecars are preserved. Export does not download the video.</source>
+        <translation>Bestaande of bewerkte begeleidende bestanden blijven behouden. Exporteren downloadt de video niet.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Media Library Export requires an active Premium license.</source>
+        <translation>Voor export van de mediabibliotheek is een actieve Premium-licentie vereist.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Could not prepare metadata. Check the file and source URL, or choose a file with saved Porn Fetch metadata.</source>
+        <translation>Metadata voorbereiden mislukt. Controleer bestand en bron-URL of kies een bestand met opgeslagen Porn Fetch-metadata.</translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>Library metadata saved. The video file was kept.</source>
+        <translation>Bibliotheekmetadata opgeslagen. Het videobestand is behouden.</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Metadata was saved, but Jellyfin notification failed. Check the connection and retry.</source>
+        <translation>Metadata opgeslagen, maar de melding aan Jellyfin is mislukt. Controleer de verbinding en probeer het opnieuw.</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Premium access is required.</source>
+        <translation>Premium-toegang vereist.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Metadata export failed. The video and existing metadata were kept.</source>
+        <translation>Metadata-export mislukt. Video en bestaande metadata zijn behouden.</translation>
+    </message>
+    <message>
+        <location line="+33"/>
+        <source>Library export and notification completed.</source>
+        <translation>Bibliotheekexport en melding voltooid.</translation>
+    </message>
+    <message>
+        <location line="+78"/>
+        <location line="+25"/>
+        <source>Free preview: only the first 5 videos from this model, channel or playlist can be loaded. Activate a premium license for bulk downloading. Account collections are not limited by this preview.</source>
+        <translation>Gratis voorbeeld: alleen de eerste 5 video&apos;s van dit model, kanaal of deze afspeellijst kunnen worden geladen. Activeer Premium om in bulk te downloaden. Accountcollecties vallen niet onder deze limiet.</translation>
+    </message>
+    <message>
+        <location line="-720"/>
+        <location line="+114"/>
+        <location line="+582"/>
+        <location line="+25"/>
+        <source>Bulk downloading</source>
+        <translation>Bulkdownload</translation>
+    </message>
+    <message>
+        <location line="-108"/>
+        <source>Export or notification is still unavailable. Check Premium access, the file and connection settings.</source>
+        <translation>Exporteren of melden is nog niet beschikbaar. Controleer Premium-toegang, bestand en verbindingsinstellingen.</translation>
+    </message>
+</context>
+<context>
+    <name>ContentLanguageComboBox</name>
+    <message>
+        <location filename="../../UI/ContentLanguageComboBox.qml" line="+8"/>
+        <source>Content Language</source>
+        <translation>Taal van inhoud</translation>
+    </message>
+</context>
+<context>
+    <name>CreatorAccountImport</name>
+    <message>
+        <location filename="../../UI/CreatorAccountImport.qml" line="+15"/>
+        <source>Added %1</source>
+        <translation>Toegevoegd: %1</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Already followed %1</source>
+        <translation>Al gevolgd: %1</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Failed %1</source>
+        <translation>Mislukt: %1</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Importing…</source>
+        <translation>Importeren…</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Import subscriptions into Creators</source>
+        <translation>Abonnementen importeren in Makers</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Import from %1</source>
+        <translation>Importeren uit %1</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Follow all creators from this account using your default download folder.</source>
+        <translation>Volg alle makers van dit account met je standaarddownloadmap.</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Open Creators to check library availability.</source>
+        <translation>Open Makers om te controleren of de bibliotheek beschikbaar is.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Sign in again on the Accounts page, then retry.</source>
+        <translation>Meld je opnieuw aan bij Accounts en probeer het nog eens.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Could not finish reading subscriptions. Check your connection and account, then retry.</source>
+        <translation>Niet alle abonnementen konden worden gelezen. Controleer je verbinding en je account en probeer het opnieuw.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Import stopped.</source>
+        <translation>Import gestopt.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Choose a download folder in Settings, then retry.</source>
+        <translation>Kies een downloadmap in Instellingen en probeer het opnieuw.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>This account has no creator subscriptions.</source>
+        <translation>Dit account volgt geen makers.</translation>
+    </message>
+</context>
+<context>
+    <name>CreatorBridge</name>
+    <message>
+        <location filename="../../../backend/creator_bridge.py" line="+133"/>
+        <source>Creator subscriptions need a native PocketBase runtime. This is not available on iOS yet.</source>
+        <translation>Makersabonnementen vereisen een native PocketBase-runtime. Die is nog niet beschikbaar op iOS.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>1. Install an updated Porn Fetch APK for your device architecture. PocketBase is included in the APK.
+2. Reopen Porn Fetch and choose Check again.
+If you build from source, use scripts/build_android.py so the PocketBase library is compiled and bundled.</source>
+        <translation>1. Installeer een bijgewerkte Porn Fetch-APK voor de architectuur van je apparaat. PocketBase zit in de APK.
+2. Open Porn Fetch opnieuw en kies Opnieuw controleren.
+Bouw je vanuit de broncode, gebruik dan scripts/build_android.py om de PocketBase-bibliotheek te compileren en mee te leveren.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>1. Choose Manage components below.
+2. Select the PocketBase component and finish the installation. Close Porn Fetch if the installer asks.
+3. Return to Creators and choose Check again.</source>
+        <translation>1. Kies hieronder Onderdelen beheren.
+2. Selecteer PocketBase en voltooi de installatie. Sluit Porn Fetch als het installatieprogramma dit vraagt.
+3. Ga terug naar Makers en kies Opnieuw controleren.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>1. For a source checkout, run this command from the project folder:
+uv run python Porn_Fetch_CLI.py --install-pocketbase
+2. For a portable copy, place the PocketBase executable in third_party beside Porn Fetch, or install it on PATH. You can also set PORN_FETCH_POCKETBASE_BINARY to its full path.
+3. Choose Check again. If PocketBase is already installed, open the error details and check its executable and database folder permissions.</source>
+        <translation>1. Voer bij een broncodekopie deze opdracht uit in de projectmap:
+uv run python Porn_Fetch_CLI.py --install-pocketbase
+2. Plaats bij een portable kopie het PocketBase-programma in third_party naast Porn Fetch of installeer het op PATH. Je kunt PORN_FETCH_POCKETBASE_BINARY ook op het volledige pad instellen.
+3. Kies Opnieuw controleren. Is PocketBase al geïnstalleerd, open dan de foutdetails en controleer de rechten van het programma en de databasemap.</translation>
+    </message>
+    <message>
+        <location line="+56"/>
+        <source>Copying files…</source>
+        <translation>Bestanden kopiëren…</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Saving new destinations…</source>
+        <translation>Nieuwe bestemmingen opslaan…</translation>
+    </message>
+    <message>
+        <location line="+55"/>
+        <source>Full verification: reading every file and comparing SHA-256 checksums…</source>
+        <translation>Volledige controle: alle bestanden lezen en SHA-256-controlesommen vergelijken…</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Quick check: checking file metadata and hashing only new or changed files…</source>
+        <translation>Snelle controle: metadata controleren en alleen nieuwe of gewijzigde bestanden hashen…</translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <source>Checked files: %(checked)d. Missing: %(missing)d. Changed: %(changed)d. Unreadable: %(unreadable)d.</source>
+        <translation>Gecontroleerd: %(checked)d. Ontbrekend: %(missing)d. Gewijzigd: %(changed)d. Onleesbaar: %(unreadable)d.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Quick check. Unchanged since the last checksum check: %(unchanged)d. Hashed: %(hashed)d.</source>
+        <translation>Snelle controle. Ongewijzigd sinds de laatste hashcontrole: %(unchanged)d. Gehasht: %(hashed)d.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Full verification: %s files hashed.</source>
+        <translation>Volledige controle: %s bestanden gehasht.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Saved %s first-time checksums. These establish a baseline; they cannot detect earlier corruption.</source>
+        <translation>%s eerste controlesommen opgeslagen. Ze vormen een referentie en kunnen eerdere beschadiging niet aantonen.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Skipped %s files that changed during the check; check again when transfers and moves have finished.</source>
+        <translation>%s bestanden overgeslagen die tijdens de controle veranderden. Controleer opnieuw zodra overdrachten en verplaatsingen klaar zijn.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Download integrity</source>
+        <translation>Downloadintegriteit</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Could not complete the integrity check: %s</source>
+        <translation>Integriteitscontrole niet voltooid: %s</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Preparing storage operation…</source>
+        <translation>Opslagbewerking voorbereiden…</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Library migration and file relocation currently require desktop filesystem access.</source>
+        <translation>Bibliotheekmigratie en bestandsverplaatsing vereisen momenteel toegang tot een desktopbestandssysteem.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Stop scans and pause downloads before managing library storage.</source>
+        <translation>Stop scans en pauzeer downloads voordat je de bibliotheekopslag beheert.</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Storage operation stopped</source>
+        <translation>Opslagbewerking gestopt</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Exported %s library records. Video files are not included.</source>
+        <translation>%s bibliotheekrecords geëxporteerd. De videobestanden zijn niet inbegrepen.</translation>
+    </message>
+    <message>
+        <location line="+34"/>
+        <source>Preview the operation first.</source>
+        <translation>Bekijk eerst het voorbeeld van de bewerking.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Clear the Downloads queue before importing a library. Saved completed files are kept.</source>
+        <translation>Maak de downloadwachtrij leeg voordat je een bibliotheek importeert. Voltooide bestanden blijven bewaard.</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Library imported. Imported subscriptions have startup scans and automatic downloads turned off. Use Locate moved files to update paths on this device.</source>
+        <translation>Bibliotheek geïmporteerd. Opstartscans en automatische downloads staan uit voor geïmporteerde abonnementen. Werk paden op dit apparaat bij via Verplaatste bestanden zoeken.</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Files changed since the preview. Preview the move again before continuing.</source>
+        <translation>Bestanden zijn gewijzigd sinds het voorbeeld. Bekijk de verplaatsing opnieuw voordat je doorgaat.</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Updated completed video records: %(videos)d. Updated subscription destinations: %(folders)d.</source>
+        <translation>Voltooide videorecords bijgewerkt: %(videos)d. Abonnementsbestemmingen bijgewerkt: %(folders)d.</translation>
+    </message>
+    <message>
+        <location line="+324"/>
+        <source>This video belongs to a different subscription.</source>
+        <translation>Deze video hoort bij een ander abonnement.</translation>
+    </message>
+    <message>
+        <location line="+140"/>
+        <source>Choose a download destination in this subscription&apos;s settings.</source>
+        <translation>Kies een downloadbestemming in de instellingen van dit abonnement.</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>This video does not offer a stream at 720p or below for the free preview. Higher resolutions require Premium.</source>
+        <translation>Deze video heeft geen stream op 720p of lager voor het gratis voorbeeld. Hogere resoluties vereisen Premium.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>This video does not offer the requested quality.</source>
+        <translation>Deze video biedt de gevraagde kwaliteit niet.</translation>
+    </message>
+    <message>
+        <location line="+45"/>
+        <source>The saved quality is no longer available. Choose another quality in Downloads; existing progress was kept.</source>
+        <translation>De opgeslagen kwaliteit is niet meer beschikbaar. Kies een andere onder Downloads. Je voortgang is bewaard.</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>The download could not be started. Check the selected quality and destination.</source>
+        <translation>Download starten mislukt. Controleer kwaliteit en bestemming.</translation>
+    </message>
+    <message>
+        <location line="-532"/>
+        <source>%s missing files were marked for retry. Choose Download all videos to fetch them into the new destination.</source>
+        <translation>%s ontbrekende bestanden gemarkeerd voor een nieuwe poging. Kies Alle video&apos;s downloaden om ze op de nieuwe locatie op te halen.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Some originals could not be removed; the new copies and paths are saved.</source>
+        <translation>Sommige originelen konden niet worden verwijderd. De nieuwe kopieën en paden zijn opgeslagen.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>A safety backup was saved in the PocketBase backups folder: %s</source>
+        <translation>Veiligheidskopie opgeslagen in de back-upmap van PocketBase: %s</translation>
+    </message>
+    <message>
+        <location line="-63"/>
+        <location line="+66"/>
+        <source>Storage operation complete</source>
+        <translation>Opslagbewerking voltooid</translation>
+    </message>
+</context>
+<context>
+    <name>CreatorPreviewModel</name>
+    <message>
+        <location filename="../../UI/CreatorPreviewModel.qml" line="+25"/>
+        <source>A page could not be reached. Scan again to retry.</source>
+        <translation>Een pagina was niet bereikbaar. Scan opnieuw om het nogmaals te proberen.</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>An afternoon together</source>
+        <translation>Een middag samen</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Behind the scenes</source>
+        <translation>Achter de schermen</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The weekend collection</source>
+        <translation>De weekendcollectie</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>A new chapter</source>
+        <translation>Een nieuw hoofdstuk</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>From the studio</source>
+        <translation>Vanuit de studio</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>After hours</source>
+        <translation>Na sluitingstijd</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>A little escape</source>
+        <translation>Even ertussenuit</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The summer edit</source>
+        <translation>De zomerselectie</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Something special</source>
+        <translation>Iets bijzonders</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>One more take</source>
+        <translation>Nog één opname</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>A quiet evening</source>
+        <translation>Een rustige avond</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The latest session</source>
+        <translation>De nieuwste sessie</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Today</source>
+        <translation>Vandaag</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Earlier this month</source>
+        <translation>Eerder deze maand</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <location line="+3"/>
+        <source>Channel</source>
+        <translation>Kanaal</translation>
+    </message>
+    <message>
+        <location line="-3"/>
+        <source>Today, 09:42</source>
+        <translation>Vandaag, 09:42</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Performer</source>
+        <translation>Artiest</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Yesterday, 18:20</source>
+        <translation>Gisteren, 18:20</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Best available</source>
+        <translation>Beste beschikbare</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Collection</source>
+        <translation>Collectie</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Today, 09:38</source>
+        <translation>Vandaag, 09:38</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Today, 09:35</source>
+        <translation>Vandaag, 09:35</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Sample full verification. No local files are read in this preview.</source>
+        <translation>Voorbeeld van volledige verificatie. Dit voorbeeld leest geen lokale bestanden.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Sample integrity check. No local files are read in this preview.</source>
+        <translation>Voorbeeld van integriteitscontrole. Dit voorbeeld leest geen lokale bestanden.</translation>
+    </message>
+    <message>
+        <location line="+25"/>
+        <source>Preview scan updated. No website was contacted.</source>
+        <translation>Voorbeeldscan bijgewerkt. Geen website benaderd.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <location line="+2"/>
+        <source>Just now</source>
+        <translation>Zojuist</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>A new release</source>
+        <translation>Een nieuwe uitgave</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Preview scan finished. One sample video was added.</source>
+        <translation>Voorbeeldscan voltooid. Eén voorbeeldvideo toegevoegd.</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Sample downloads paused. Resume whenever you are ready.</source>
+        <translation>Voorbeelddownloads gepauzeerd. Hervat wanneer je wilt.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Sample queue updated. No files are downloaded in this preview.</source>
+        <translation>Voorbeeldwachtrij bijgewerkt. Er worden geen bestanden gedownload.</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Sample video updated.</source>
+        <translation>Voorbeeldvideo bijgewerkt.</translation>
+    </message>
+    <message>
+        <location line="+27"/>
+        <source>Not scanned yet</source>
+        <translation>Nog niet gescand</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Saved for this preview session.</source>
+        <translation>Opgeslagen voor deze voorbeeldsessie.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Subscription removed from the preview.</source>
+        <translation>Abonnement uit voorbeeld verwijderd.</translation>
+    </message>
+</context>
+<context>
+    <name>CreatorSourceCard</name>
+    <message>
+        <location filename="../../UI/CreatorSourceCard.qml" line="+17"/>
+        <source>Subscription</source>
+        <translation>Abonnement</translation>
+    </message>
+    <message>
+        <location line="+26"/>
+        <source>Hidden subscription</source>
+        <translation>Verborgen abonnement</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>%1 videos</source>
+        <translation>%1 video&apos;s</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>%1 of %2 downloaded</source>
+        <translation>%1 van %2 gedownload</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>%1 downloaded</source>
+        <translation>%1 gedownload</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>%1 new</source>
+        <translation>%1 nieuw</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Scanning · %1 videos found</source>
+        <translation>Scannen · %1 video&apos;s gevonden</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source> · %1 pages reached</source>
+        <translation> · %1 pagina’s bereikt</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Some pages could not be reached</source>
+        <translation>Sommige pagina’s waren niet bereikbaar</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Auto-download new videos is on</source>
+        <translation>Nieuwe video&apos;s automatisch downloaden staat aan</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Last scan: %1</source>
+        <translation>Laatste scan: %1</translation>
+    </message>
+</context>
+<context>
+    <name>CreatorStatus</name>
+    <message>
+        <location filename="../../UI/CreatorStatus.qml" line="+12"/>
+        <source>Up to date</source>
+        <translation>Bijgewerkt</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Scanning</source>
+        <translation>Bezig met scannen</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Scan incomplete</source>
+        <translation>Scan onvolledig</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Scan stopped</source>
+        <translation>Scan gestopt</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Five-video preview</source>
+        <translation>Voorbeeld van vijf video&apos;s</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>New</source>
+        <translation>Nieuw</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Queued</source>
+        <translation>In wachtrij</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Downloading</source>
+        <translation>Bezig met downloaden</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Paused</source>
+        <translation>Gepauzeerd</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Needs attention</source>
+        <translation>Vereist aandacht</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Downloaded</source>
+        <translation>Gedownload</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Ignored</source>
+        <translation>Genegeerd</translation>
+    </message>
+</context>
+<context>
+    <name>CreatorSubscriptionDialog</name>
+    <message>
+        <location filename="../../UI/CreatorSubscriptionDialog.qml" line="+29"/>
+        <source>Subscription settings</source>
+        <translation>Abonnementsinstellingen</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Add a subscription</source>
+        <translation>Een abonnement toevoegen</translation>
+    </message>
+    <message>
+        <location line="+86"/>
+        <source>Best available</source>
+        <translation>Beste beschikbare</translation>
+    </message>
+    <message>
+        <location line="-70"/>
+        <source>Enter a full profile or collection URL from a supported provider.</source>
+        <translation>Voer de volledige profiel- of collectie-URL van een ondersteunde aanbieder in.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Give this subscription a name.</source>
+        <translation>Geef dit abonnement een naam.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Enter a destination for these videos.</source>
+        <translation>Geef een bestemming voor deze video&apos;s op.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>That URL is already in your subscriptions.</source>
+        <translation>Deze URL staat al in je abonnementen.</translation>
+    </message>
+    <message>
+        <location line="+49"/>
+        <source>Follow a creator, channel, playlist or collection.</source>
+        <translation>Volg een maker, kanaal, afspeellijst of collectie.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Premium unlocks full creator archives, higher resolutions and automatic downloads. Try five videos per subscription free at up to 720p.</source>
+        <translation>Met Premium krijg je volledige makersarchieven, hogere resoluties en automatische downloads. Probeer gratis vijf video&apos;s per abonnement tot 720p.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <location line="+1"/>
+        <source>Source URL</source>
+        <translation>Bron-URL</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Provider: %1 · sample resolution</source>
+        <translation>Aanbieder: %1 · voorbeeldherkenning</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Paste an individual source URL, rather than a video link.</source>
+        <translation>Plak de URL van één bron in plaats van een videolink.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Provider: %1</source>
+        <translation>Aanbieder: %1</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <location line="+1"/>
+        <source>Display name</source>
+        <translation>Weergavenaam</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>e.g. My favourite studio</source>
+        <translation>Bijv. Mijn favoriete studio</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <location line="+1"/>
+        <source>Source type</source>
+        <translation>Brontype</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Creator</source>
+        <translation>Maker</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Channel</source>
+        <translation>Kanaal</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Performer</source>
+        <translation>Artiest</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Playlist</source>
+        <translation>Afspeellijst</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Collection</source>
+        <translation>Collectie</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Automatic</source>
+        <translation>Automatisch</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <location line="+1"/>
+        <source>Quality</source>
+        <translation>Kwaliteit</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Middle quality</source>
+        <translation>Gemiddelde kwaliteit</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Lowest quality</source>
+        <translation>Laagste kwaliteit</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Save videos to</source>
+        <translation>Video’s opslaan in</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Download destination</source>
+        <translation>Downloadbestemming</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Use current app download folder</source>
+        <translation>Huidige downloadmap van app gebruiken</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Choose a shared download folder in app Settings. This subscription keeps its destination when you resume it.</source>
+        <translation>Kies in Instellingen een gedeelde downloadmap. Dit abonnement behoudt zijn bestemming wanneer je het hervat.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Scan when Porn Fetch starts</source>
+        <translation>Scannen bij opstarten van Porn Fetch</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Automatically download new videos (Premium)</source>
+        <translation>Nieuwe video&apos;s automatisch downloaden (Premium)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The first scan builds your library. Choose Download all videos to download existing videos. New uploads can be downloaded after future startup or manual scans.</source>
+        <translation>De eerste scan bouwt je bibliotheek op. Kies Alle video&apos;s downloaden voor bestaande video&apos;s. Nieuwe uploads kunnen na volgende opstartscans of handmatige scans worden gedownload.</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Cancel</source>
+        <translation>Annuleren</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Save changes</source>
+        <translation>Wijzigingen opslaan</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Add and scan</source>
+        <translation>Toevoegen en scannen</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Saving…</source>
+        <translation>Opslaan…</translation>
+    </message>
+</context>
+<context>
+    <name>CreatorsPage</name>
+    <message>
+        <location filename="../../UI/CreatorsPage.qml" line="+70"/>
+        <source>Not yet</source>
+        <translation>Nog niet</translation>
+    </message>
+    <message>
+        <location line="+135"/>
+        <source>Remove subscription?</source>
+        <translation>Abonnement verwijderen?</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <location line="+354"/>
+        <source>Remove subscription</source>
+        <translation>Abonnement verwijderen</translation>
+    </message>
+    <message>
+        <location line="-353"/>
+        <source>This removes the subscription from your library. Downloaded files and history are kept.</source>
+        <translation>Dit verwijdert het abonnement uit je bibliotheek. Gedownloade bestanden en geschiedenis blijven bewaard.</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Your creator library</source>
+        <translation>Je makersbibliotheek</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Follow once. Keep your collection up to date.</source>
+        <translation>Volg eenmalig en houd je collectie actueel.</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>+ Add subscription</source>
+        <translation>+ Abonnement toevoegen</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Follow creators from your accounts</source>
+        <translation>Makers uit je accounts volgen</translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>Download integrity</source>
+        <translation>Downloadintegriteit</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Checking downloaded files</source>
+        <translation>Gedownloade bestanden controleren</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <location line="+2"/>
+        <source>%1 of %2 files checked</source>
+        <translation>%1 van %2 bestanden gecontroleerd</translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>Premium creator archives</source>
+        <translation>Premium-makersarchieven</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Creator archives are a Premium feature</source>
+        <translation>Makersarchieven zijn een Premium-functie</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Full scans, the highest available quality and automatic downloads are unlocked.</source>
+        <translation>Volledige scans, de hoogste beschikbare kwaliteit en automatische downloads zijn beschikbaar.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Try it free: download and resume five videos per subscription at up to 720p. Premium unlocks full creator scans, higher resolutions and automatic downloads.</source>
+        <translation>Probeer gratis vijf video&apos;s per abonnement te downloaden en hervatten tot 720p. Premium biedt volledige makersscans, hogere resoluties en automatische downloads.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Get Premium ↗</source>
+        <translation>Premium aanschaffen ↗</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Open pornfetch.to in your browser. Activate your license in Settings.</source>
+        <translation>Open pornfetch.to in je browser. Activeer je licentie in Instellingen.</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>INTERACTIVE PREVIEW  ·  Sample subscriptions and videos. Changes reset when the app closes; scans and downloads are simulated.</source>
+        <translation>INTERACTIEF VOORBEELD  ·  Voorbeeldabonnementen en -video’s. Wijzigingen vervallen bij afsluiten. Scans en downloads zijn gesimuleerd.</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Checking PocketBase…</source>
+        <translation>PocketBase controleren…</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Creator storage is not supported yet</source>
+        <translation>Opslag voor makers wordt nog niet ondersteund</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>PocketBase is unavailable</source>
+        <translation>PocketBase niet beschikbaar</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Checking the local database before you add a subscription. This may take a moment.</source>
+        <translation>De lokale database wordt gecontroleerd voordat je een abonnement toevoegt. Dit kan even duren.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Creator subscriptions need PocketBase. Follow these steps before adding a source.</source>
+        <translation>Makersabonnementen vereisen PocketBase. Volg deze stappen voordat je een bron toevoegt.</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>PocketBase setup instructions</source>
+        <translation>Instructies voor PocketBase</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Manage components</source>
+        <translation>Onderdelen beheren</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Check again</source>
+        <translation>Opnieuw controleren</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Hide error details</source>
+        <translation>Foutdetails verbergen</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Show error details</source>
+        <translation>Foutdetails tonen</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>PocketBase error details</source>
+        <translation>Foutdetails van PocketBase</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <location line="+14"/>
+        <source>Subscriptions</source>
+        <translation>Abonnementen</translation>
+    </message>
+    <message>
+        <location line="-14"/>
+        <source>New videos</source>
+        <translation>Nieuwe video&apos;s</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location line="+114"/>
+        <location line="+44"/>
+        <source>Downloaded</source>
+        <translation>Gedownload</translation>
+    </message>
+    <message>
+        <location line="-158"/>
+        <location line="+15"/>
+        <location line="+143"/>
+        <source>Needs attention</source>
+        <translation>Vereist aandacht</translation>
+    </message>
+    <message>
+        <location line="-143"/>
+        <source>All sources</source>
+        <translation>Alle bronnen</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>With new videos</source>
+        <translation>Met nieuwe video&apos;s</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Auto-download on</source>
+        <translation>Automatisch downloaden aan</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Filter subscriptions</source>
+        <translation>Abonnementen filteren</translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>No subscriptions match this filter</source>
+        <translation>Geen abonnementen voldoen aan dit filter</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Your collection starts here</source>
+        <translation>Je collectie begint hier</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Choose another filter to see your sources.</source>
+        <translation>Kies een ander filter om je bronnen te zien.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Add a creator or collection URL to discover their videos in one place.</source>
+        <translation>Voeg de URL van een maker of collectie toe om de video&apos;s op één plek te ontdekken.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Add subscription</source>
+        <translation>Abonnement toevoegen</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>‹ All subscriptions</source>
+        <translation>‹ Alle abonnementen</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Hidden subscription</source>
+        <translation>Verborgen abonnement</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Scan incomplete. A page could not be reached. Your discovered videos are safe; scan again to retry.</source>
+        <translation>Scan onvolledig: een pagina was niet bereikbaar. Gevonden video&apos;s zijn bewaard. Scan opnieuw om het nogmaals te proberen.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Scan stopped. Discovered videos are kept. Scan again whenever you are ready.</source>
+        <translation>Scan gestopt. Gevonden video&apos;s blijven bewaard. Scan opnieuw wanneer je wilt.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Discovering videos. You can browse and download the videos already found.</source>
+        <translation>Video’s zoeken. Je kunt de al gevonden video&apos;s bekijken en downloaden.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Scanning source pages</source>
+        <translation>Bronpagina’s scannen</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Finish sample scan</source>
+        <translation>Voorbeeldscan voltooien</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Resume free preview</source>
+        <translation>Gratis voorbeeld hervatten</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Download free preview</source>
+        <translation>Gratis voorbeeld downloaden</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Pause downloads</source>
+        <translation>Downloads pauzeren</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Stop scan</source>
+        <translation>Scan stoppen</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Scan now</source>
+        <translation>Nu scannen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Settings</source>
+        <translation>Instellingen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Move location…</source>
+        <translation>Locatie wijzigen…</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <location line="+8"/>
+        <source>%1 of %2 videos downloaded</source>
+        <translation>%1 van %2 video&apos;s gedownload</translation>
+    </message>
+    <message>
+        <location line="-1"/>
+        <source>Total download progress</source>
+        <translation>Totale downloadvoortgang</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>%1 active · %2 queued · %3 failed</source>
+        <translation>%1 actief · %2 in wachtrij · %3 mislukt</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Downloads follow the library order, one video at a time per creator. Ignored videos are excluded from progress.</source>
+        <translation>Downloads volgen de bibliotheekvolgorde, één video tegelijk per maker. Genegeerde video&apos;s tellen niet mee voor de voortgang.</translation>
+    </message>
+    <message>
+        <location line="+28"/>
+        <source>Destination hidden</source>
+        <translation>Bestemming verborgen</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Hide recent scans</source>
+        <translation>Recente scans verbergen</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Show recent scans</source>
+        <translation>Recente scans tonen</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Recent scans (latest 10)</source>
+        <translation>Recente scans (laatste 10)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>No scan attempts yet.</source>
+        <translation>Nog geen scanpogingen.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Startup</source>
+        <translation>Bij opstarten</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>First scan</source>
+        <translation>Eerste scan</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Manual</source>
+        <translation>Handmatig</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Finished: %1</source>
+        <translation>Voltooid: %1</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Video library</source>
+        <translation>Videobibliotheek</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>All videos</source>
+        <translation>Alle video&apos;s</translation>
+    </message>
+    <message>
+        <location line="-41"/>
+        <location line="+41"/>
+        <source>New</source>
+        <translation>Nieuw</translation>
+    </message>
+    <message>
+        <location line="-43"/>
+        <location line="+43"/>
+        <source>Queued</source>
+        <translation>In wachtrij</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Downloading</source>
+        <translation>Bezig met downloaden</translation>
+    </message>
+    <message>
+        <location line="-42"/>
+        <location line="+42"/>
+        <source>Paused</source>
+        <translation>Gepauzeerd</translation>
+    </message>
+    <message>
+        <location line="-478"/>
+        <source>Best available</source>
+        <translation>Beste beschikbare</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Middle quality</source>
+        <translation>Gemiddelde kwaliteit</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Lowest quality</source>
+        <translation>Laagste kwaliteit</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+24"/>
+        <source>%n video(s) found</source>
+        <extracomment>Number of video links found during a creator scan, including links already in the library.</extracomment>
+        <translation>
+            <numerusform>%n video gevonden</numerusform>
+            <numerusform>%n video&apos;s gevonden</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location line="+2"/>
+        <source>%n page(s) reached</source>
+        <extracomment>Number of source listing pages reached by the same scan.</extracomment>
+        <translation>
+            <numerusform>%n pagina bereikt</numerusform>
+            <numerusform>%n pagina’s bereikt</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>%1 · %2</source>
+        <extracomment>%1 and %2 are the complete video count and page count above.</extracomment>
+        <translation>%1 · %2</translation>
+    </message>
+    <message>
+        <location line="+166"/>
+        <source>+ Add</source>
+        <comment>Short button that opens the creator subscription form</comment>
+        <translation>+ Toevoegen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Import library</source>
+        <translation>Bibliotheek importeren</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Export library</source>
+        <translation>Bibliotheek exporteren</translation>
+    </message>
+    <message>
+        <location line="+39"/>
+        <source>Content verification is paused during downloads or library storage operations.</source>
+        <translation>Inhoudsverificatie wordt tijdens downloads en bibliotheekopslagbewerkingen gepauzeerd.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Quick checks use file metadata. Full verification reads every byte and runs only when you request it.</source>
+        <translation>Snelle controles gebruiken bestandsmetadata. Volledige verificatie leest elke byte en start alleen op verzoek.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Quick check</source>
+        <translation>Snelle controle</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Full verification</source>
+        <translation>Volledige verificatie</translation>
+    </message>
+    <message>
+        <location line="+148"/>
+        <source>Download all videos</source>
+        <translation>Alle video&apos;s downloaden</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Downloads all discovered videos across every page, resumes paused downloads and retries failures. Downloaded and ignored videos are skipped.</source>
+        <translation>Downloadt alle gevonden video&apos;s van alle pagina’s, hervat gepauzeerde downloads en probeert mislukte opnieuw. Gedownloade en genegeerde video&apos;s worden overgeslagen.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Downloads the five-video free preview, resumes paused downloads and retries failures. Premium unlocks the full library.</source>
+        <translation>Downloadt het gratis voorbeeld van vijf video&apos;s, hervat gepauzeerde downloads en probeert mislukte opnieuw. Premium geeft toegang tot de volledige bibliotheek.</translation>
+    </message>
+    <message>
+        <location line="+33"/>
+        <source>Videos</source>
+        <translation>Video&apos;s</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Quality</source>
+        <translation>Kwaliteit</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Free preview downloads are limited to 720p.</source>
+        <translation>Downloads in het gratis voorbeeld zijn beperkt tot 720p.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Destination</source>
+        <translation>Bestemming</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Last attempt</source>
+        <translation>Laatste poging</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Last complete scan</source>
+        <translation>Laatste volledige scan</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Full scans require Premium.</source>
+        <translation>Volledige scans vereisen Premium.</translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <source>Ignored</source>
+        <translation>Genegeerd</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Filter videos</source>
+        <translation>Video’s filteren</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Hidden video</source>
+        <translation>Verborgen video</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Details load when downloading</source>
+        <translation>Details worden bij downloaden geladen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Video progress</source>
+        <translation>Videovoortgang</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Connection interrupted. Ready to retry.</source>
+        <translation>Verbinding verbroken. Klaar om opnieuw te proberen.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Pause</source>
+        <translation>Pauzeren</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Retry</source>
+        <translation>Opnieuw proberen</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Resume</source>
+        <translation>Hervatten</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Restore</source>
+        <translation>Herstellen</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Download</source>
+        <translation>Downloaden</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <location line="+5"/>
+        <source>video</source>
+        <translation>video</translation>
+    </message>
+    <message>
+        <location line="-1"/>
+        <source>Ignore</source>
+        <translation>Negeren</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Ignore %1</source>
+        <translation>%1 negeren</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Your first scan is getting started. Discovered videos will appear here.</source>
+        <translation>De eerste scan begint. Gevonden video&apos;s verschijnen hier.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>No videos in this view. Choose another status to explore the library.</source>
+        <translation>Geen video&apos;s in deze weergave. Kies een andere status om de bibliotheek te verkennen.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Previous</source>
+        <translation>Vorige</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Page %1 of %2</source>
+        <translation>Pagina %1 van %2</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Next</source>
+        <translation>Volgende</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Retry failed</source>
+        <translation>Mislukte opnieuw proberen</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Checks run on startup and when you choose Scan now. Porn Fetch needs to be open to scan and download.</source>
+        <translation>Scans starten bij het opstarten en bij Nu scannen. Porn Fetch moet open zijn om te scannen en te downloaden.</translation>
+    </message>
+</context>
+<context>
+    <name>CreatorsPreview</name>
+    <message>
+        <location filename="../../UI/CreatorsPreview.qml" line="+9"/>
+        <source>Porn Fetch · Creator library preview</source>
+        <translation>Porn Fetch · Voorbeeld van makersbibliotheek</translation>
+    </message>
+</context>
+<context>
+    <name>DatabaseBridge</name>
+    <message>
+        <location filename="../../../database/bridge.py" line="+92"/>
+        <source>Could not save download history: %s</source>
+        <translation>Downloadgeschiedenis opslaan mislukt: %s</translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>Could not refresh download history: %s</source>
+        <translation>Downloadgeschiedenis vernieuwen mislukt: %s</translation>
+    </message>
+</context>
+<context>
+    <name>DesktopActions</name>
+    <message>
+        <location filename="../../UI/DesktopActions.qml" line="+18"/>
+        <source>Downloads</source>
+        <translation>Downloads</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Account</source>
+        <translation>Account</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Creators</source>
+        <translation>Makers</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Navigation</source>
+        <translation>Navigatie</translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>Find an action…</source>
+        <translation>Actie zoeken…</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Focus video URL</source>
+        <translation>Naar video-URL</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Focus model or channel URL</source>
+        <translation>Naar model- of kanaal-URL</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Focus playlist URL</source>
+        <translation>Naar afspeellijst-URL</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Edit custom title</source>
+        <translation>Aangepaste titel bewerken</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Video selection</source>
+        <translation>Videoselectie</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Focus download queue</source>
+        <translation>Naar downloadwachtrij</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Next download region</source>
+        <translation>Volgend downloadgebied</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Previous download region</source>
+        <translation>Vorig downloadgebied</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Error details</source>
+        <translation>Foutdetails</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Open output folder</source>
+        <translation>Uitvoermap openen</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Back</source>
+        <translation>Terug</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Forward</source>
+        <translation>Vooruit</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Search providers</source>
+        <translation>Aanbieders zoeken</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Open selected provider</source>
+        <translation>Gekozen aanbieder openen</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Unlock account</source>
+        <translation>Account ontgrendelen</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Keyboard shortcuts</source>
+        <translation>Sneltoetsen</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Fetch URL in the focused field</source>
+        <translation>URL uit actief veld ophalen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Move between controls</source>
+        <translation>Tussen bedieningselementen wisselen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Move between queue rows</source>
+        <translation>Tussen wachtrijregels bewegen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Toggle the focused video</source>
+        <translation>Huidige video aan- of uitvinken</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Space</source>
+        <translation>Spatie</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Supported websites</source>
+        <translation>Ondersteunde websites</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Settings</source>
+        <translation>Instellingen</translation>
+    </message>
+</context>
+<context>
+    <name>DownloadListModel</name>
+    <message>
+        <location filename="../../../backend/download_manager.py" line="+168"/>
+        <source>Image</source>
+        <translation>Afbeelding</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>%d min</source>
+        <translation>%d min</translation>
+    </message>
+</context>
+<context>
+    <name>DownloadManagerPage</name>
+    <message>
+        <location filename="../../UI/DownloadManagerPage.qml" line="+16"/>
+        <source>Download manager</source>
+        <translation>Downloadbeheer</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Downloads from this session stay here when the main list is cleared. This list resets when you close Porn Fetch.</source>
+        <translation>Downloads uit deze sessie blijven hier staan als je de hoofdlijst wist. Deze lijst wordt bij afsluiten van Porn Fetch gewist.</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Open output folder</source>
+        <translation>Uitvoermap openen</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>%1 downloads this session</source>
+        <translation>%1 downloads deze sessie</translation>
+    </message>
+    <message>
+        <location line="+24"/>
+        <source>Queued</source>
+        <translation>In wachtrij</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Downloading</source>
+        <translation>Bezig met downloaden</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Stopping</source>
+        <translation>Bezig met stoppen</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Stopped</source>
+        <translation>Gestopt</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Failed</source>
+        <translation>Mislukt</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Completed</source>
+        <translation>Voltooid</translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>[redacted]</source>
+        <translation>[afgeschermd]</translation>
+    </message>
+    <message>
+        <location line="+28"/>
+        <source>Download progress</source>
+        <translation>Downloadvoortgang</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>No downloads started this session.</source>
+        <translation>Deze sessie zijn geen downloads gestart.</translation>
+    </message>
+</context>
+<context>
+    <name>DownloadsPage</name>
+    <message>
+        <location filename="../../UI/DownloadsPage.qml" line="+159"/>
+        <source>Video URL:</source>
+        <translation>Video-URL:</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Enter a video URL</source>
+        <translation>Voer een video-URL in</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Get Video</source>
+        <translation>Video ophalen</translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <source>Model URL:</source>
+        <translation>Model-URL:</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Enter a model or channel URL</source>
+        <translation>Voer een model- of kanaal-URL in</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <location line="+46"/>
+        <source>Get Videos</source>
+        <translation>Video’s ophalen</translation>
+    </message>
+    <message>
+        <location line="-24"/>
+        <source>Playlist URL:</source>
+        <translation>Afspeellijst-URL:</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Enter a playlist URL</source>
+        <translation>Voer een afspeellijst-URL in</translation>
+    </message>
+    <message>
+        <location line="+51"/>
+        <source>Downloads</source>
+        <translation>Downloads</translation>
+    </message>
+    <message>
+        <location line="+26"/>
+        <source>Cancel Loading</source>
+        <translation>Laden annuleren</translation>
+    </message>
+    <message>
+        <location line="+38"/>
+        <source>Select All</source>
+        <translation>Alles selecteren</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Clear Selection</source>
+        <translation>Selectie opheffen</translation>
+    </message>
+    <message>
+        <location line="+25"/>
+        <source>Download Selected</source>
+        <translation>Selectie downloaden</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Download selected (%1)</source>
+        <translation>Selectie downloaden (%1)</translation>
+    </message>
+    <message>
+        <location line="+42"/>
+        <source>Select / Download</source>
+        <translation>Selecteren / Downloaden</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Title</source>
+        <translation>Titel</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Author</source>
+        <translation>Auteur</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Duration</source>
+        <translation>Duur</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Quality</source>
+        <translation>Kwaliteit</translation>
+    </message>
+    <message>
+        <location line="+39"/>
+        <source>Download queue</source>
+        <translation>Downloadwachtrij</translation>
+    </message>
+    <message>
+        <location line="+37"/>
+        <source>Ready</source>
+        <translation>Gereed</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Queued</source>
+        <translation>In wachtrij</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Downloading</source>
+        <translation>Bezig met downloaden</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Stopping</source>
+        <translation>Bezig met stoppen</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Stopped</source>
+        <translation>Gestopt</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Failed</source>
+        <translation>Mislukt</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Completed</source>
+        <translation>Voltooid</translation>
+    </message>
+    <message>
+        <location line="+47"/>
+        <location line="+149"/>
+        <source>Retry</source>
+        <translation>Opnieuw proberen</translation>
+    </message>
+    <message>
+        <location line="-149"/>
+        <location line="+149"/>
+        <source>Resume</source>
+        <translation>Hervatten</translation>
+    </message>
+    <message>
+        <location line="-148"/>
+        <location line="+149"/>
+        <source>Download %1: %2</source>
+        <translation>Download %1: %2</translation>
+    </message>
+    <message>
+        <location line="-1"/>
+        <source>Stop</source>
+        <translation>Stoppen</translation>
+    </message>
+    <message>
+        <location line="+36"/>
+        <source>Download %1 progress</source>
+        <translation>Voortgang download %1</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Error details</source>
+        <translation>Foutdetails</translation>
+    </message>
+    <message>
+        <location line="+72"/>
+        <source>Download behavior</source>
+        <translation>Downloadgedrag</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Delete partial files when stopping</source>
+        <translation>Onvolledige bestanden verwijderen bij stoppen</translation>
+    </message>
+    <message>
+        <location line="-860"/>
+        <location line="+472"/>
+        <source>Stop / Resume</source>
+        <translation>Stoppen / Hervatten</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Progress</source>
+        <translation>Voortgang</translation>
+    </message>
+    <message>
+        <location line="-481"/>
+        <location line="+590"/>
+        <source>Download</source>
+        <translation>Downloaden</translation>
+    </message>
+    <message>
+        <location line="-587"/>
+        <location line="+484"/>
+        <source>Remove</source>
+        <translation>Verwijderen</translation>
+    </message>
+    <message>
+        <location line="-477"/>
+        <source>Title formatting options</source>
+        <translation>Opties voor titelopmaak</translation>
+    </message>
+    <message>
+        <location line="+84"/>
+        <source>Download failed</source>
+        <translation>Download mislukt</translation>
+    </message>
+    <message>
+        <location line="+191"/>
+        <source>Free preview: model, channel and playlist URLs show their first 5 videos. Activate a premium license for bulk downloading.</source>
+        <translation>Gratis voorbeeld: model-, kanaal- en afspeellijst-URL’s tonen de eerste 5 video&apos;s. Activeer Premium om in bulk te downloaden.</translation>
+    </message>
+    <message>
+        <location line="+27"/>
+        <source>Video selection</source>
+        <translation>Videoselectie</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Check video selection</source>
+        <translation>Videoselectie controleren</translation>
+    </message>
+    <message>
+        <location line="+68"/>
+        <source>Clear list</source>
+        <translation>Lijst wissen</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Remove all video rows. Downloaded files and history are kept.</source>
+        <translation>Verwijder alle videorijen. Gedownloade bestanden en geschiedenis blijven bewaard.</translation>
+    </message>
+    <message>
+        <location line="+196"/>
+        <source>Select video</source>
+        <translation>Video selecteren</translation>
+    </message>
+    <message>
+        <location line="+26"/>
+        <location line="+23"/>
+        <source>[redacted]</source>
+        <translation>[afgeschermd]</translation>
+    </message>
+    <message>
+        <location line="+26"/>
+        <source>Video quality</source>
+        <translation>Videokwaliteit</translation>
+    </message>
+    <message>
+        <location line="+29"/>
+        <source>License required</source>
+        <translation>Licentie vereist</translation>
+    </message>
+    <message>
+        <location line="+62"/>
+        <source>Stop download</source>
+        <translation>Download stoppen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Resume download</source>
+        <translation>Download hervatten</translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <source>%1%</source>
+        <translation>%1%</translation>
+    </message>
+    <message>
+        <location line="+30"/>
+        <source>Remove video from list</source>
+        <translation>Video uit lijst verwijderen</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Remove from list. An active download will stop first.</source>
+        <translation>Uit de lijst verwijderen. Een actieve download wordt eerst gestopt.</translation>
+    </message>
+    <message>
+        <location line="+25"/>
+        <source>No downloads</source>
+        <translation>Geen downloads</translation>
+    </message>
+    <message>
+        <location line="+45"/>
+        <source>Output</source>
+        <translation>Uitvoer</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Custom Title formatting:</source>
+        <translation>Aangepaste titelopmaak:</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Options</source>
+        <translation>Opties</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Keyboard shortcuts</source>
+        <translation>Sneltoetsen</translation>
+    </message>
+</context>
+<context>
+    <name>ErrorReporting</name>
+    <message>
+        <location filename="../../../shared/error_reporting.py" line="+34"/>
+        <source>Error reports are optional and disabled until you explicitly enable them. If enabled, Porn Fetch automatically sends a report after an operation fails. Both reporting levels also share the duration of a random 1% of successful video metadata lookups, with app version and platform. These timings contain no video, provider, URL, account or device identifier. You can decline and still use all app features.
+
+Your reports stay private with me. I never publish them or share them with anyone. I am not interested in what you watch or download. I do not go through reported video URLs to see what you watched; I use diagnostic information only to reproduce and fix application errors.
+
+Choose how much to include
+Basic reports contain the correlation ID, timestamp, app/OS information, error type, operation, code location, and provider or selected quality when available. They exclude exception messages, video URLs, local file paths and Python tracebacks.
+
+Full error reports make a significant difference: they often give me the details I need to identify an issue immediately and fix it much faster. Each fix benefits everyone using Porn Fetch.
+
+Only if you separately choose full tracebacks do reports include the following additional details.
+
+What a report contains
+- A random correlation ID to identify that error.
+- The UTC timestamp, app version, operating system and CPU architecture.
+- The full Python traceback, including chained exceptions, error messages, source-code lines, filenames and line numbers.
+- The video URL that caused the failure, including its path and query string, when available. Related playlist, model or source URLs may also be included.
+- The operation, code location and diagnostic context, such as the provider and selected quality.
+
+These details can reveal which adult content you accessed. URLs, error messages and file paths can contain sensitive or personal information, such as account details, URL tokens or your local username. Reports are not anonymous. Python local-variable dumps, browsing history and download records are not collected. The app does not attach account credentials, cookies or authorization headers, but sensitive values may appear in the traceback or URLs.
+
+How reports are sent
+Reports are sent over HTTPS directly to my self-hosted GlitchTip at errors.ops.echteralsfake.me. I store them securely, never share them with third parties and use them only to reproduce, diagnose and fix errors and slow operations. Media-provider proxy settings do not control this connection; the app&apos;s All app traffic Tor setting applies separately.
+
+The server receives connection metadata while handling the request. It is configured not to log or store client IP addresses in diagnostic records. If sending a report fails, your download continues.
+
+Storage and deletion
+My GlitchTip server is configured to retain error events and performance measurements for 90 days.
+
+Turning this off stops future reports. It does not delete reports already sent or change the lawfulness of their earlier processing. To request deletion, send the correlation ID to support@echteralsfake.me.
+
+If you enabled reporting in an earlier version, choose again to send reports and timings to GlitchTip.
+
+Privacy details: https://pornfetch.to/privacy_policy</source>
+        <extracomment>Full privacy disclosure in first-run setup and Settings. Preserve its meaning and first-person voice.</extracomment>
+        <translation>Foutrapportage is vrijwillig en staat uit totdat je er uitdrukkelijk voor kiest. Na inschakeling verstuurt Porn Fetch automatisch een rapport als een bewerking mislukt. Beide niveaus delen ook de duur van een willekeurige 1% van de geslaagde aanvragen van videometadata, met de appversie en het platform. De metingen bevatten geen video, aanbieder, URL, account- of apparaat-ID. Je kunt weigeren en alle functies blijven gebruiken.
+
+Je rapporten blijven privé bij mij. Ik publiceer ze nooit en deel ze met niemand. Het interesseert me niet wat je kijkt of downloadt. Ik bekijk gerapporteerde video-URL’s niet om te zien wat je hebt gekeken. Ik gebruik diagnostische gegevens alleen om appfouten te reproduceren en te verhelpen.
+
+Kies hoeveel je deelt
+Basisrapporten bevatten de correlatie-ID, tijdstempel, app- en systeeminformatie, het fouttype, de bewerking, de locatie in de code en indien beschikbaar de aanbieder of gekozen kwaliteit. Ze bevatten geen uitzonderingsteksten, video-URL’s, lokale bestandspaden of Python-tracebacks.
+
+Volledige rapporten maken een groot verschil. Ze geven me vaak direct genoeg informatie om het probleem te herkennen en veel sneller te verhelpen. Elke oplossing helpt iedereen die Porn Fetch gebruikt.
+
+Alleen als je afzonderlijk voor volledige tracebacks kiest, worden de volgende extra details meegestuurd.
+
+Wat een rapport bevat
+- Een willekeurige correlatie-ID om de fout te identificeren.
+- De UTC-tijdstempel, appversie, het besturingssysteem en de processorarchitectuur.
+- De volledige Python-traceback, inclusief gekoppelde uitzonderingen, foutmeldingen, broncoderegels, bestandsnamen en regelnummers.
+- Waar beschikbaar de video-URL die de fout veroorzaakte, met pad en querystring. Ook gerelateerde afspeellijst-, model- of bron-URL’s kunnen zijn opgenomen.
+- De bewerking, locatie in de code en diagnostische context, zoals de aanbieder en gekozen kwaliteit.
+
+Deze details kunnen onthullen welke inhoud voor volwassenen je hebt bekeken. URL’s, foutmeldingen en bestandspaden kunnen gevoelige of persoonlijke gegevens bevatten, zoals accountgegevens, URL-tokens of je lokale gebruikersnaam. De rapporten zijn niet anoniem. Dumps van lokale Python-variabelen, browsegeschiedenis en downloadoverzichten worden niet verzameld. De app voegt geen inloggegevens, cookies of autorisatieheaders toe, maar er kunnen gevoelige waarden in de traceback of URL’s staan.
+
+Hoe rapporten worden verstuurd
+Rapporten gaan via HTTPS rechtstreeks naar mijn zelfgehoste GlitchTip op errors.ops.echteralsfake.me. Ik bewaar ze veilig, deel ze nooit met derden en gebruik ze uitsluitend om fouten en trage bewerkingen te reproduceren, onderzoeken en verhelpen. De proxy-instellingen voor media-aanbieders regelen deze verbinding niet. De Tor-instelling ‘Al het appverkeer’ is afzonderlijk van toepassing.
+
+De server ontvangt verbindingsmetadata bij het verwerken van het verzoek. Hij is zo ingesteld dat IP-adressen van clients niet in diagnostische gegevens worden gelogd of opgeslagen. Als versturen mislukt, gaat je download verder.
+
+Bewaren en verwijderen
+Mijn GlitchTip-server bewaart foutgebeurtenissen en prestatiemetingen volgens de configuratie 90 dagen.
+
+Uitschakelen stopt toekomstige rapporten. Eerder verstuurde rapporten worden niet gewist en de rechtmatigheid van de eerdere verwerking verandert niet. Stuur voor een verwijderverzoek de correlatie-ID naar support@echteralsfake.me.
+
+Had je rapportage in een eerdere versie ingeschakeld, maak dan opnieuw een keuze om rapporten en metingen naar GlitchTip te sturen.
+
+Privacygegevens: https://pornfetch.to/privacy_policy</translation>
+    </message>
+</context>
+<context>
+    <name>FirstRunSetup</name>
+    <message>
+        <location filename="../../UI/FirstRunSetup.qml" line="+25"/>
+        <source>Review the license</source>
+        <translation>Licentie doornemen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Choose how you use Porn Fetch</source>
+        <translation>Kies hoe je Porn Fetch gebruikt</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Make error reporting your choice</source>
+        <translation>Kies zelf of je fouten meldt</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>A personal message from me</source>
+        <translation>Een persoonlijk bericht van mij</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Choose where your videos are saved</source>
+        <translation>Kies waar je video&apos;s worden opgeslagen</translation>
+    </message>
+    <message>
+        <location line="+156"/>
+        <source>Set up Porn Fetch</source>
+        <translation>Porn Fetch instellen</translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>PORN FETCH</source>
+        <translation>PORN FETCH</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Setup %1 of %2</source>
+        <translation>Instellen: %1 van %2</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>A small surprise</source>
+        <translation>Een kleine verrassing</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Open a surprise in your browser.</source>
+        <translation>Open een verrassing in je browser.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Curious?</source>
+        <translation>Nieuwsgierig?</translation>
+    </message>
+    <message>
+        <location line="+28"/>
+        <source>Setup progress</source>
+        <translation>Voortgang van instellen</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>One-time setup. Your choices are saved on this device.</source>
+        <translation>Eenmalige instelling. Je keuzes worden op dit apparaat opgeslagen.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>A one-time setup for this device. Your choices are saved, and this setup will not appear again after you finish. You can change reporting and storage in Settings.</source>
+        <translation>Je stelt dit apparaat één keer in. Je keuzes blijven bewaard en na afronding verschijnt deze installatie niet meer. Rapportage en opslag kun je later in Instellingen wijzigen.</translation>
+    </message>
+    <message>
+        <location line="+53"/>
+        <source>Full application license</source>
+        <translation>Volledige applicatielicentie</translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>Your reports stay private with me. I never publish them or share them with anyone.</source>
+        <translation>Je rapporten blijven privé bij mij. Ik publiceer ze nooit en deel ze met niemand.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Basic and Full also send timing samples to my GlitchTip server for 1% of successful video metadata lookups. Each sample contains the duration, app version and platform. Video URLs and provider names are excluded from timings.</source>
+        <translation>Basis en Volledig sturen ook voor 1% van de geslaagde aanvragen van videometadata een tijdmeting naar mijn GlitchTip-server. Elke meting bevat duur, appversie en platform, zonder video-URL’s of aanbiedernamen.</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Basic reports</source>
+        <translation>Basisrapporten</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>App/OS information, error type, operation and provider or quality. No video URLs, exception messages, local paths or Python tracebacks.</source>
+        <translation>App- en systeeminformatie, fouttype, bewerking en aanbieder of kwaliteit. Geen video-URL’s, uitzonderingsberichten, lokale paden of Python-tracebacks.</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Full Python tracebacks and video URLs</source>
+        <translation>Volledige Python-tracebacks en video-URL’s</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Includes complete exception chains and diagnostic context. Video URLs, query strings, messages and paths can reveal sensitive information. These reports are not anonymous.</source>
+        <translation>Inclusief volledige uitzonderingsketens en diagnostische context. Video-URL’s, querystrings, berichten en paden kunnen gevoelige gegevens onthullen. Deze rapporten zijn niet anoniem.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>All choices let you use the app. You can change your choice later in Settings.</source>
+        <translation>Bij elke keuze kun je de app gebruiken. Je kunt je keuze later wijzigen in Instellingen.</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Hide full reporting disclosure</source>
+        <translation>Volledige toelichting verbergen</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>How reports are sent, stored and deleted</source>
+        <translation>Verzending, opslag en verwijdering van rapporten</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Expand the full error-reporting disclosure</source>
+        <translation>Volledige toelichting bij foutrapportage tonen</translation>
+    </message>
+    <message>
+        <location line="+24"/>
+        <source>I stand with Ukraine.</source>
+        <translation>Ik steun Oekraïne.</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Choose a shared folder so you can open your completed videos in a player or file manager.</source>
+        <translation>Kies een gedeelde map zodat je voltooide video&apos;s in een speler of bestandsbeheerder kunt openen.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Without an output folder, videos stay in Android&apos;s private app directory. Your normal file manager and other apps cannot open them there; accessing that directory generally requires root. You need to choose a different folder before using the downloader.</source>
+        <translation>Zonder uitvoermap blijven video&apos;s in de privémap van de Android-app. Andere apps en gewone bestandsbeheerders kunnen ze daar niet openen. Toegang vereist doorgaans root. Kies een andere map voordat je gaat downloaden.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>In the system picker, open or create a folder and allow Porn Fetch to use it. The permission is saved for future launches. Cancelling keeps you on this page.</source>
+        <translation>Open of maak een map in de systeemkiezer en geef Porn Fetch toegang. De toestemming blijft bewaard voor volgende keren. Bij annuleren blijf je op deze pagina.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>If this device does not support a folder picker, use shared Downloads/Porn Fetch instead. Completed files will be available to other apps and remain after uninstalling Porn Fetch.</source>
+        <translation>Gebruik de gedeelde map Downloads/Porn Fetch als het apparaat geen mapkiezer ondersteunt. Andere apps kunnen voltooide bestanden openen en de bestanden blijven behouden na verwijderen van Porn Fetch.</translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <source>Choose another folder</source>
+        <translation>Andere map kiezen</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Choose output folder</source>
+        <translation>Uitvoermap kiezen</translation>
+    </message>
+    <message>
+        <location line="-13"/>
+        <source>Folder selected. Completed videos will be saved there automatically.</source>
+        <translation>Map gekozen. Voltooide video&apos;s worden daar automatisch opgeslagen.</translation>
+    </message>
+    <message>
+        <location line="-147"/>
+        <source>Get a license</source>
+        <translation>Licentie aanschaffen</translation>
+    </message>
+    <message>
+        <location line="+25"/>
+        <source>Off: no error reports</source>
+        <translation>Uit: geen foutrapporten</translation>
+    </message>
+    <message>
+        <location line="+31"/>
+        <source>Full error reports make a significant difference: they often give me the details I need to identify an issue immediately and fix it much faster. Each fix benefits everyone using Porn Fetch.</source>
+        <translation>Volledige rapporten maken een groot verschil. Ze geven me vaak direct genoeg informatie om het probleem te herkennen en veel sneller te verhelpen. Elke oplossing helpt iedereen die Porn Fetch gebruikt.</translation>
+    </message>
+    <message>
+        <location line="+92"/>
+        <source>Choose an output folder to finish setup.</source>
+        <translation>Kies een uitvoermap om het instellen te voltooien.</translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>Use shared Downloads/Porn Fetch</source>
+        <translation>Gedeelde map Downloads/Porn Fetch gebruiken</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>I have read and accept the Porn Fetch Source-Available License 1.0.</source>
+        <translation>Ik heb de Porn Fetch Source-Available License 1.0 gelezen en ga ermee akkoord.</translation>
+    </message>
+    <message>
+        <location line="+55"/>
+        <source>Choose where to save videos</source>
+        <translation>Kies waar video&apos;s worden opgeslagen</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Back</source>
+        <translation>Terug</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Decline and exit</source>
+        <translation>Weigeren en afsluiten</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Exit setup</source>
+        <translation>Instellen afsluiten</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Finish setup</source>
+        <translation>Instellen voltooien</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Continue free</source>
+        <translation>Gratis doorgaan</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Continue</source>
+        <translation>Doorgaan</translation>
+    </message>
+</context>
+<context>
+    <name>GuiLanguageSelector</name>
+    <message>
+        <location filename="../../UI/GuiLanguageSelector.qml" line="+13"/>
+        <location line="+6"/>
+        <source>Interface language</source>
+        <translation>Interfacetaal</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Restart Porn Fetch to apply the interface language.</source>
+        <translation>Herstart Porn Fetch om de interfacetaal toe te passen.</translation>
+    </message>
+</context>
+<context>
+    <name>HelpButton</name>
+    <message>
+        <location filename="../../UI/HelpButton.qml" line="+9"/>
+        <location line="+39"/>
+        <source>Help</source>
+        <translation>Hulp</translation>
+    </message>
+</context>
+<context>
+    <name>InfoPage</name>
+    <message>
+        <location filename="../../UI/InfoPage.qml" line="+40"/>
+        <source>ABOUT THE PROJECT</source>
+        <translation>OVER HET PROJECT</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Version %1 · By Johannes Habel (EchterAlsFake)</source>
+        <translation>Versie %1 · Door Johannes Habel (EchterAlsFake)</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Website</source>
+        <translation>Website</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Source code</source>
+        <translation>Broncode</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Report a problem</source>
+        <translation>Probleem melden</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>People behind Porn Fetch</source>
+        <translation>De mensen achter Porn Fetch</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Created and maintained by **Johannes Habel (EchterAlsFake)**.
+
+Special thanks to [Egsagon](https://github.com/Egsagon), whose original PHUB API helped make the early versions possible.</source>
+        <translation>Ontwikkeld en onderhouden door **Johannes Habel (EchterAlsFake)**.
+
+Bijzondere dank aan [Egsagon](https://github.com/Egsagon), wiens oorspronkelijke PHUB API de eerste versies mede mogelijk maakte.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Contributors</source>
+        <translation>Bijdragers</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Built with</source>
+        <translation>Gebouwd met</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>**Interface:** Python, PySide6 and Qt Quick; Rich and Questionary for the CLI.
+
+**Downloads:** eaf_base_api, curl-cffi and the provider API libraries.
+
+**Media and storage:** a separate FFmpeg program for media processing; PocketBase for optional desktop history and statistics.
+
+**Builds:** Nuitka, PyInstaller, Qt Installer Framework, and the Android and iOS toolchains.
+
+Each component keeps its own license. The third-party notices contain the license information.</source>
+        <translation>**Interface:** Python, PySide6 en Qt Quick; Rich en Questionary voor de CLI.
+
+**Downloads:** eaf_base_api, curl-cffi en de API-bibliotheken van de aanbieders.
+
+**Media en opslag:** een afzonderlijk FFmpeg-programma voor mediaverwerking; PocketBase voor optionele geschiedenis en statistieken op desktop.
+
+**Bouwen:** Nuitka, PyInstaller, Qt Installer Framework en de Android- en iOS-toolchains.
+
+Elk onderdeel behoudt zijn eigen licentie. De licentiegegevens staan bij de vermeldingen van derden.</translation>
+    </message>
+    <message>
+        <location line="+27"/>
+        <source>Copyright © 2023-2026 Johannes Habel</source>
+        <translation>Copyright © 2023-2026 Johannes Habel</translation>
+    </message>
+    <message>
+        <location line="-24"/>
+        <source>Licenses and attribution</source>
+        <translation>Licenties en naamsvermelding</translation>
+    </message>
+    <message>
+        <location line="-7"/>
+        <source>Thank you for the code, bug reports, ideas and translations contributed to earlier versions.
+
+[Egsagon](https://github.com/Egsagon) · [RSDCFGVHBJNKML](https://github.com/RSDCFGVHBJNKML) · [Joshua-auhsoj](https://github.com/Joshua-auhsoj) · [RonLar1132](https://github.com/RonLar1132) · [xxIndirect](https://github.com/xxIndirect) · [efraxs](https://github.com/efraxs) · [omar-st](https://github.com/omar-st) · [SShattered](https://github.com/SShattered) · [journeym](https://github.com/journeym) · [Joly0](https://github.com/Joly0) · [FatalPuppet](https://github.com/FatalPuppet) · [HeathenSkwerl](https://github.com/HeathenSkwerl)</source>
+        <translation>Bedankt voor de code, foutmeldingen, ideeën en vertalingen die jullie aan eerdere versies hebben bijgedragen.
+
+[Egsagon](https://github.com/Egsagon) · [RSDCFGVHBJNKML](https://github.com/RSDCFGVHBJNKML) · [Joshua-auhsoj](https://github.com/Joshua-auhsoj) · [RonLar1132](https://github.com/RonLar1132) · [xxIndirect](https://github.com/xxIndirect) · [efraxs](https://github.com/efraxs) · [omar-st](https://github.com/omar-st) · [SShattered](https://github.com/SShattered) · [journeym](https://github.com/journeym) · [Joly0](https://github.com/Joly0) · [FatalPuppet](https://github.com/FatalPuppet) · [HeathenSkwerl](https://github.com/HeathenSkwerl)</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Application-owned material uses the **Porn Fetch Source-Available License 1.0**. Earlier GPL copies retain their original rights.
+
+Thanks to the authors of the libraries, icons and other assets used by Porn Fetch. Full contributor and asset credits are kept in the repository.</source>
+        <translation>Het eigen materiaal van de app valt onder de **Porn Fetch Source-Available License 1.0**. Oudere GPL-kopieën behouden hun oorspronkelijke rechten.
+
+Dank aan de auteurs van de bibliotheken, pictogrammen en andere middelen die Porn Fetch gebruikt. De volledige bronvermelding staat in de repository.</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Application license</source>
+        <translation>Applicatielicentie</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <location line="+22"/>
+        <source>Third-party notices</source>
+        <translation>Vermeldingen van derden</translation>
+    </message>
+    <message>
+        <location line="-18"/>
+        <source>Full credits</source>
+        <translation>Volledige bronvermelding</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Porn Fetch application license</source>
+        <translation>Porn Fetch-applicatielicentie</translation>
+    </message>
+</context>
+<context>
+    <name>LibraryExportSettings</name>
+    <message>
+        <location filename="../../UI/LibraryExportSettings.qml" line="+77"/>
+        <source>Preview ready. Review the available metadata before exporting.</source>
+        <translation>Voorbeeld klaar. Controleer de beschikbare metadata vóór het exporteren.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Metadata operation finished. Details are hidden in Anonymous Mode.</source>
+        <translation>Metadatabewerking voltooid. De anonieme modus verbergt de details.</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Choose a completed video</source>
+        <translation>Kies een gedownloade video</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Videos (*.mp4 *.mkv *.webm *.mov *.m4v *.ts)</source>
+        <translation>Video’s (*.mp4 *.mkv *.webm *.mov *.m4v *.ts)</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Media Library Export · Premium</source>
+        <translation>Mediabibliotheek exporteren · Premium</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Export available metadata and artwork for Jellyfin. Unknown fields stay empty; uploaders and studios remain separate.</source>
+        <translation>Exporteer beschikbare metadata en afbeeldingen voor Jellyfin. Onbekende velden blijven leeg. Uploaders en studio’s blijven gescheiden.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Activate Premium to export library metadata. Existing embedded MP4 tags remain available.</source>
+        <translation>Activeer Premium om bibliotheekmetadata te exporteren. Bestaande ingebedde MP4-tags blijven beschikbaar.</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <location line="+32"/>
+        <location line="+32"/>
+        <location line="+27"/>
+        <location line="+29"/>
+        <location line="+27"/>
+        <location line="+27"/>
+        <location line="+27"/>
+        <location line="+26"/>
+        <location line="+27"/>
+        <location line="+28"/>
+        <location line="+24"/>
+        <location line="+27"/>
+        <location line="+47"/>
+        <location line="+26"/>
+        <source>Help: %1</source>
+        <translation>Hulp: %1</translation>
+    </message>
+    <message>
+        <location line="-389"/>
+        <source>Automatic library export</source>
+        <translation>Bibliotheek automatisch exporteren</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Automatic export off</source>
+        <translation>Automatisch exporteren uit</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Export for Jellyfin</source>
+        <translation>Exporteren voor Jellyfin</translation>
+    </message>
+    <message>
+        <location line="+31"/>
+        <source>New download library layout</source>
+        <translation>Bibliotheekindeling voor nieuwe downloads</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Sidecars beside each video</source>
+        <translation>Extra bestanden naast elke video</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>One folder per new video</source>
+        <translation>Een map per nieuwe video</translation>
+    </message>
+    <message>
+        <location line="+30"/>
+        <source>Use source categories as genres</source>
+        <translation>Broncategorieën als genres gebruiken</translation>
+    </message>
+    <message>
+        <location line="+27"/>
+        <source>Use credited providers, publishers and channels as studios</source>
+        <translation>Vermelde aanbieders, uitgevers en kanalen als studio’s gebruiken</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Optional Jellyfin connection</source>
+        <translation>Optionele Jellyfin-verbinding</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Jellyfin must already have access to these files. This connection sends scan notifications; it does not transfer videos. All app traffic mode routes these requests through Tor too.</source>
+        <translation>Jellyfin moet al toegang hebben tot deze bestanden. De verbinding verstuurt scanmeldingen en draagt geen video’s over. In de modus voor al het appverkeer lopen ook deze verzoeken via Tor.</translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <source>Jellyfin server URL</source>
+        <translation>URL van Jellyfin-server</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Server URL, for example http://localhost:8096</source>
+        <translation>Server-URL, bijvoorbeeld http://localhost:8096</translation>
+    </message>
+    <message>
+        <location line="+26"/>
+        <source>Local media root</source>
+        <translation>Lokale hoofdmap voor media</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Local media root, for example /mnt/media</source>
+        <translation>Lokale hoofdmap voor media, bijvoorbeeld /mnt/media</translation>
+    </message>
+    <message>
+        <location line="+26"/>
+        <source>Media root inside Jellyfin</source>
+        <translation>Hoofdmap voor media binnen Jellyfin</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Jellyfin media root, for example /media</source>
+        <translation>Hoofdmap voor media in Jellyfin, bijvoorbeeld /media</translation>
+    </message>
+    <message>
+        <location line="+26"/>
+        <source>Jellyfin API key</source>
+        <translation>Jellyfin-API-sleutel</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>API key (stored locally; leave blank to clear)</source>
+        <translation>API-sleutel (lokaal opgeslagen, laat leeg om te wissen)</translation>
+    </message>
+    <message>
+        <location line="+25"/>
+        <source>Save API key</source>
+        <translation>API-sleutel opslaan</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Export or repair an existing video</source>
+        <translation>Metadata van een bestaande video exporteren of herstellen</translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <location line="+2"/>
+        <source>Completed video file</source>
+        <translation>Gedownload videobestand</translation>
+    </message>
+    <message>
+        <location line="+25"/>
+        <source>Choose video</source>
+        <translation>Video kiezen</translation>
+    </message>
+    <message>
+        <location line="+24"/>
+        <source>Original video URL</source>
+        <translation>Oorspronkelijke video-URL</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Original URL (optional when Porn Fetch metadata is saved)</source>
+        <translation>Oorspronkelijke URL (optioneel bij opgeslagen Porn Fetch-metadata)</translation>
+    </message>
+    <message>
+        <location line="+26"/>
+        <source>Preview metadata</source>
+        <translation>Metadata bekijken</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Reading metadata…</source>
+        <translation>Metadata lezen…</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Library metadata preview</source>
+        <translation>Voorbeeld van bibliotheekmetadata</translation>
+    </message>
+    <message>
+        <location line="+35"/>
+        <source>Export metadata</source>
+        <translation>Metadata exporteren</translation>
+    </message>
+    <message>
+        <location line="+26"/>
+        <source>Retry pending exports and notifications</source>
+        <translation>Openstaande exports en meldingen opnieuw proberen</translation>
+    </message>
+</context>
+<context>
+    <name>LibraryStorageDialog</name>
+    <message>
+        <location filename="../../UI/LibraryStorageDialog.qml" line="+132"/>
+        <source>Choose a video folder</source>
+        <translation>Videomap kiezen</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Export PocketBase library</source>
+        <translation>PocketBase-bibliotheek exporteren</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <location line="+11"/>
+        <source>Porn Fetch library (*.zip)</source>
+        <translation>Porn Fetch-bibliotheek (*.zip)</translation>
+    </message>
+    <message>
+        <location line="-1"/>
+        <source>Import PocketBase library</source>
+        <translation>PocketBase-bibliotheek importeren</translation>
+    </message>
+    <message>
+        <location line="+24"/>
+        <source>Moving files and library migration currently require the desktop app and local filesystem folders.</source>
+        <translation>Bestanden verplaatsen en de bibliotheek migreren kan momenteel alleen in de desktopapp met lokale mappen.</translation>
+    </message>
+    <message>
+        <location line="-149"/>
+        <location line="+154"/>
+        <source>Move or locate downloaded videos</source>
+        <translation>Gedownloade video’s verplaatsen of terugvinden</translation>
+    </message>
+    <message>
+        <location line="-131"/>
+        <source>Working…</source>
+        <translation>Bezig…</translation>
+    </message>
+    <message>
+        <location line="+132"/>
+        <source>Keep filenames and subfolders unchanged. This updates all completed records and subscription destinations under the old folder, including shared history. Paused downloads keep their original locations.</source>
+        <translation>Bestandsnamen en submappen blijven behouden. Alle voltooide downloads en abonnementsdoelen onder de oude map worden bijgewerkt, ook in de gedeelde geschiedenis. Gepauzeerde downloads behouden hun oorspronkelijke locatie.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Old folder</source>
+        <translation>Oude map</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Old video folder</source>
+        <translation>Oude videomap</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Choose old folder</source>
+        <translation>Oude map kiezen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>New folder</source>
+        <translation>Nieuwe map</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>New video folder</source>
+        <translation>Nieuwe videomap</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Choose new folder</source>
+        <translation>Nieuwe map kiezen</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Move files</source>
+        <translation>Bestanden verplaatsen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Locate moved files</source>
+        <translation>Verplaatste bestanden terugvinden</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Move files copies completed videos and known metadata/artwork, saves the new paths, then removes the originals. Existing destination files are never overwritten. Locate moved files only verifies and updates paths.</source>
+        <translation>Bestanden verplaatsen kopieert voltooide video’s en bekende metadata en afbeeldingen, slaat de nieuwe paden op en verwijdert daarna de originelen. Bestanden op de bestemming worden nooit overschreven. Verplaatste bestanden terugvinden controleert alleen de paden en werkt ze bij.</translation>
+    </message>
+    <message>
+        <location line="-167"/>
+        <source>Import library</source>
+        <translation>Bibliotheek importeren</translation>
+    </message>
+    <message>
+        <location line="+231"/>
+        <source>Move available files</source>
+        <translation>Beschikbare bestanden verplaatsen</translation>
+    </message>
+    <message>
+        <location line="-214"/>
+        <source>Library storage operation in progress</source>
+        <translation>Bewerking op bibliotheekopslag bezig</translation>
+    </message>
+    <message>
+        <location line="-17"/>
+        <source>Export library</source>
+        <translation>Bibliotheek exporteren</translation>
+    </message>
+    <message>
+        <location line="+150"/>
+        <source>Stop scans and pause downloads before continuing.</source>
+        <translation>Stop scans en pauzeer downloads voordat je verdergaat.</translation>
+    </message>
+    <message>
+        <location line="+25"/>
+        <source>The archive includes your library and download history, without video files. Keep it private.</source>
+        <translation>Het archief bevat je bibliotheek en downloadgeschiedenis zonder videobestanden. Bewaar het privé.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Review the import preview before continuing. A safety backup is created before changes are applied.</source>
+        <translation>Controleer het importvoorbeeld voordat je doorgaat. Vóór de wijzigingen wordt een reservekopie gemaakt.</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Close</source>
+        <translation>Sluiten</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Import this library?</source>
+        <translation>Deze bibliotheek importeren?</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Update video locations?</source>
+        <translation>Videolocaties bijwerken?</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>The export contains %1 subscriptions and %2 creator videos. This device has %3 subscriptions and %4 history records. Choose how to import. Replace removes current library records and history; video files are kept.</source>
+        <translation>De export bevat %1 abonnementen en %2 video’s van makers. Dit apparaat heeft %3 abonnementen en %4 geschiedenisitems. Kies een importmethode. Vervangen verwijdert de huidige bibliotheekgegevens en geschiedenis. Videobestanden blijven bewaard.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Update %1 completed video records and %2 subscription destinations? %3</source>
+        <translation>%1 voltooide videorecords en %2 abonnementsdoelen bijwerken? %3</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Files will be moved after copying them safely.</source>
+        <translation>De bestanden worden verplaatst nadat ze veilig zijn gekopieerd.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Files are already at the new location; only saved paths will change.</source>
+        <translation>De bestanden staan al op de nieuwe locatie. Alleen de opgeslagen paden veranderen.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>%1 recorded files could not be found at either location. They will be skipped and marked for retry. Available files will move and the destination will update. Choose Download all videos afterward to fetch the missing videos again.</source>
+        <translation>%1 geregistreerde bestanden ontbreken op beide locaties. Ze worden overgeslagen en gemarkeerd voor een nieuwe poging. Beschikbare bestanden worden verplaatst en de bestemming wordt bijgewerkt. Kies daarna Alle video’s downloaden om de ontbrekende video’s opnieuw op te halen.</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Cancel</source>
+        <translation>Annuleren</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Merge</source>
+        <translation>Samenvoegen</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Import</source>
+        <translation>Importeren</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Replace</source>
+        <translation>Vervangen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Apply</source>
+        <translation>Toepassen</translation>
+    </message>
+</context>
+<context>
+    <name>LicenseBridge</name>
+    <message>
+        <location filename="../../../backend/license_bridge.py" line="+80"/>
+        <source>Lifetime / Never</source>
+        <translation>Levenslang / Nooit</translation>
+    </message>
+</context>
+<context>
+    <name>LicenseOfferContent</name>
+    <message>
+        <location filename="../../UI/LicenseOfferContent.qml" line="+53"/>
+        <source>Features</source>
+        <translation>Functies</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>1080p, 1440p and 4K quality, when available</source>
+        <translation>1080p-, 1440p- en 4K-kwaliteit, indien beschikbaar</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Parallel downloads</source>
+        <translation>Gelijktijdige downloads</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Bulk downloads from profiles, channels, models and pornstars</source>
+        <translation>In bulk downloaden van profielen, kanalen, modellen en pornosterren</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Full playlists</source>
+        <translation>Volledige afspeellijsten</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Every future update and feature included</source>
+        <translation>Inclusief elke toekomstige update en functie</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Support independent development</source>
+        <translation>Steun onafhankelijke ontwikkeling</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Help cover code signing certificates and server costs</source>
+        <translation>Draag bij aan de kosten van codeondertekeningscertificaten en servers</translation>
+    </message>
+    <message>
+        <location line="+91"/>
+        <source>Share your license with family and personal friends you know in real life and have met in person, with up to 10 active installations in total, including your own. Membership in a Discord server or another online community alone does not make someone a friend for private sharing.</source>
+        <translation>Je mag je licentie delen met familie en persoonlijke vrienden die je in het echt kent en hebt ontmoet. In totaal mogen er 10 installaties actief zijn, inclusief die van jou. Alleen lid zijn van dezelfde Discord-server of een andere online gemeenschap maakt iemand nog geen vriend voor privégebruik.</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Activation uses a random installation ID. Periodic online validation is required, with up to 7 days offline after a successful check. If I permanently close the licensing service, I will provide an offline unlock before closure so existing buyers can continue using Premium.</source>
+        <translation>Activering gebruikt een willekeurige installatie-ID. Periodieke online validatie is vereist. Na een geslaagde controle kun je tot 7 dagen offline blijven. Als ik de licentiedienst definitief sluit, zorg ik vóór de sluiting voor offline ontgrendeling zodat bestaande kopers Premium kunnen blijven gebruiken.</translation>
+    </message>
+    <message>
+        <location line="-69"/>
+        <source>350+ currencies supported</source>
+        <translation>Ondersteuning voor ruim 350 valuta’s</translation>
+    </message>
+    <message>
+        <location line="-82"/>
+        <source>LIFETIME PREMIUM</source>
+        <translation>LEVENSLANG PREMIUM</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Buy once. Use forever.
+No subscription.</source>
+        <translation>Eenmalig betalen. Altijd gebruiken.
+Geen abonnement.</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Your Premium license never expires. Every future Porn Fetch update and feature I release is included. Future development has no guaranteed duration.</source>
+        <translation>Jouw Premium-licentie verloopt nooit. Elke toekomstige Porn Fetch-update en functie die ik uitbreng is inbegrepen. Toekomstige ontwikkeling heeft geen gegarandeerde duur.</translation>
+    </message>
+    <message>
+        <location line="+52"/>
+        <source>Pay with Crypto (NowPayments) or Credit Card / PayPal (Patreon)</source>
+        <translation>Betaal met crypto (NowPayments) of creditcard / PayPal (Patreon)</translation>
+    </message>
+    <message>
+        <location line="+47"/>
+        <source>Private, and made to share</source>
+        <translation>Privé en gemaakt om te delen</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>No account, hardware ID, tracking or device fingerprinting for licensing. Your key is not tied to your IP address.</source>
+        <translation>Voor licenties gebruiken we geen account, hardware-ID, tracking of apparaatvingerafdruk. Je sleutel is niet aan je IP-adres gekoppeld.</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>After purchase, open Settings → Import License File to activate your key.</source>
+        <translation>Open na aankoop Instellingen → Licentiebestand importeren om je sleutel te activeren.</translation>
+    </message>
+</context>
+<context>
+    <name>LicenseOfferDialog</name>
+    <message>
+        <location filename="../../UI/LicenseOfferDialog.qml" line="+49"/>
+        <source>Lifetime Premium</source>
+        <translation>Lifetime Premium</translation>
+    </message>
+    <message>
+        <location line="+43"/>
+        <source>Get license ↗</source>
+        <translation>Licentie kopen ↗</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Open pornfetch.to in your browser.</source>
+        <translation>Open pornfetch.to in je browser.</translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>Continue with free version</source>
+        <translation>Doorgaan met de gratis versie</translation>
+    </message>
+</context>
+<context>
+    <name>LicenseStatus</name>
+    <message>
+        <location filename="../../../licensing/service.py" line="+17"/>
+        <source>No production license is installed.</source>
+        <translation>Er is geen productielicentie geïnstalleerd.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Lifetime Premium is active. Every future Porn Fetch update and feature I release is included.</source>
+        <translation>Levenslang Premium is actief. Alle toekomstige updates en functies die ik voor Porn Fetch uitbreng zijn inbegrepen.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Connect to activate this installation.</source>
+        <translation>Maak verbinding met internet om deze installatie te activeren.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The license was imported, but this installation was previously deactivated. The licensing server is unavailable, so reactivation could not finish. Restore the connection or retry when my emergency licensing service is enabled.</source>
+        <translation>De licentie is geïmporteerd, maar deze installatie was eerder gedeactiveerd. De licentieserver is onbereikbaar, waardoor heractivering is mislukt. Herstel de verbinding of probeer het opnieuw zodra mijn noodlicentiedienst actief is.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The server was reached but activation did not complete. Please retry or contact support.</source>
+        <translation>De server is bereikt, maar de activering is niet voltooid. Probeer het opnieuw of neem contact op met de ondersteuning.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>This installation could not be activated. Check that your date, time and time zone are correct and synchronize your device clock, then refresh. If activation still fails, contact support.</source>
+        <translation>Deze installatie kon niet worden geactiveerd. Controleer de datum, tijd en tijdzone, synchroniseer de apparaatklok en vernieuw. Neem bij aanhoudende problemen contact op met de ondersteuning.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The license server cannot be reached. Initial access is available for up to 3 days from first import; online validation is still required.</source>
+        <translation>De licentieserver is onbereikbaar. Vanaf de eerste import heb je maximaal 3 dagen toegang. Online validatie blijft vereist.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The initial 3-day grace period has ended. Connect to validate your license.</source>
+        <translation>De eerste 3 dagen zijn verstreken. Maak verbinding om je licentie te valideren.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>My licensing server is unavailable. Temporary Premium access is active through my emergency licensing service.</source>
+        <translation>Mijn licentieserver is onbereikbaar. Via mijn nooddienst heb je tijdelijk toegang tot Premium.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>License server unavailable. Using the last successful validation.</source>
+        <translation>Licentieserver onbereikbaar. De laatste geslaagde validatie wordt gebruikt.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Please connect to validate your license; the 7-day offline grace has ended.</source>
+        <translation>De 7 dagen offlinegebruik zijn voorbij. Maak verbinding om je licentie te valideren.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>License authentication was denied. The license may be suspended; please contact support.</source>
+        <translation>Licentieauthenticatie geweigerd. Je licentie is mogelijk geschorst. Neem contact op met de ondersteuning.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>This license is suspended. Please contact support.</source>
+        <translation>Deze licentie is geschorst. Neem contact op met de ondersteuning.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The licensing server has revoked this license.</source>
+        <translation>De licentieserver heeft deze licentie ingetrokken.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>This license has reached its activation limit.</source>
+        <translation>De activeringslimiet van deze licentie is bereikt.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The licensing server rejected this license.</source>
+        <translation>De licentieserver heeft deze licentie geweigerd.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The licensing server could not find this license or machine.</source>
+        <translation>De licentieserver kon deze licentie of dit apparaat niet vinden.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>This installation has been deactivated.</source>
+        <translation>Deze installatie is gedeactiveerd.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Deactivation is pending network access.</source>
+        <translation>Deactivering wacht op een netwerkverbinding.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Deactivation failed. Please try again.</source>
+        <translation>Deactiveren mislukt. Probeer het opnieuw.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Please correct the system clock and validate again.</source>
+        <translation>Zet de systeemklok goed en valideer opnieuw.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The signed license validation is dated in the future. Check your date, time and time zone, enable automatic time synchronization, then refresh. If your clock is correct, the licensing server clock may be incorrect; please contact support.</source>
+        <translation>De ondertekende licentievalidatie ligt in de toekomst. Controleer datum, tijd en tijdzone, schakel automatische tijdsynchronisatie in en vernieuw. Als je klok goed staat, klopt mogelijk de serverklok niet. Neem dan contact op met de ondersteuning.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Local licensing data could not be read. Contact support before resetting it to preserve your installation identity.</source>
+        <translation>Lokale licentiegegevens zijn onleesbaar. Neem vóór het resetten contact op met de ondersteuning om je installatie-ID te behouden.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The installed license or cached validation could not be verified. Please validate online again.</source>
+        <translation>De geïnstalleerde licentie of opgeslagen validatie kon niet worden geverifieerd. Valideer opnieuw online.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Network unavailable. Connect to complete license activation.</source>
+        <translation>Geen netwerk. Maak verbinding om de activering te voltooien.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>License server unavailable. Please try again shortly.</source>
+        <translation>Licentieserver onbereikbaar. Probeer het zo weer.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The license server returned an unreadable response. Please try again.</source>
+        <translation>Het antwoord van de licentieserver is onleesbaar. Probeer het opnieuw.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>This beta license belongs to an older licensing system and is no longer valid for the production release.</source>
+        <translation>Deze bètalicentie hoort bij een ouder licentiesysteem en is niet meer geldig voor de productieversie.</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>For help, contact support@echteralsfake.me.</source>
+        <translation>Mail voor hulp naar support@echteralsfake.me.</translation>
+    </message>
+    <message>
+        <location line="+33"/>
+        <source>The fallback licensing server can only be reached without Tor. To try it, turn Tor routing Off in Privacy settings, then refresh your license. This connects directly to echteralsfake.me.</source>
+        <translation>De reservelicentieserver is alleen zonder Tor bereikbaar. Zet Tor-routering uit in de privacyinstellingen en vernieuw je licentie om het te proberen. Je maakt dan rechtstreeks verbinding met echteralsfake.me.</translation>
+    </message>
+</context>
+<context>
+    <name>LicenseWidget</name>
+    <message>
+        <location filename="../../UI/LicenseWidget.qml" line="+63"/>
+        <source>License imported.</source>
+        <translation>Licentie geïmporteerd.</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Select license file</source>
+        <translation>Licentiebestand kiezen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>All files (*)</source>
+        <translation>Alle bestanden (*)</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>License files (*.license *.lic *.json)</source>
+        <translation>Licentiebestanden (*.license *.lic *.json)</translation>
+    </message>
+    <message>
+        <location line="+144"/>
+        <source>Paste signed license key or license JSON</source>
+        <translation>Plak de ondertekende licentiesleutel of de licentie als JSON</translation>
+    </message>
+    <message>
+        <location line="+41"/>
+        <source>Lifetime / Never</source>
+        <translation>Levenslang / Nooit</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Machine Limit:</source>
+        <translation>Apparaatlimiet:</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>10 Devices</source>
+        <translation>10 apparaten</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Up to 10 active machines per license simultaneously</source>
+        <translation>Maximaal 10 apparaten tegelijk actief per licentie</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Offline Permit Expires:</source>
+        <translation>Offlinevergunning geldig tot:</translation>
+    </message>
+    <message>
+        <location line="-44"/>
+        <source>Premium license expires:</source>
+        <translation>Premium-licentie verloopt op:</translation>
+    </message>
+    <message>
+        <location line="-194"/>
+        <source>License import failed.</source>
+        <translation>Licentie importeren mislukt.</translation>
+    </message>
+    <message>
+        <location line="+117"/>
+        <source>License Active</source>
+        <translation>Licentie actief</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Reactivation required</source>
+        <translation>Opnieuw activeren vereist</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>No Valid License</source>
+        <translation>Geen geldige licentie</translation>
+    </message>
+    <message>
+        <location line="+88"/>
+        <source>Your Premium license never expires. Every future Porn Fetch update and feature I release is included.</source>
+        <translation>Je Premium-licentie verloopt nooit. Alle toekomstige updates en functies die ik voor Porn Fetch uitbreng zijn inbegrepen.</translation>
+    </message>
+    <message>
+        <location line="+45"/>
+        <source>Next Online Check:</source>
+        <translation>Volgende onlinecontrole:</translation>
+    </message>
+    <message>
+        <location line="+27"/>
+        <source>How do lifetime Premium &amp; installation limits work?</source>
+        <translation>Hoe werken levenslang Premium en de installatielimiet?</translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <source>Refresh</source>
+        <translation>Vernieuwen</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Re-verifies license and renews the 7-day offline check-in permit</source>
+        <translation>Controleert de licentie opnieuw en verlengt de offlinevergunning met 7 dagen</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Deactivate</source>
+        <translation>Deactiveren</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Unlinks this device to free up 1 of your 10 machine seats</source>
+        <translation>Ontkoppelt dit apparaat en maakt een van je 10 plaatsen vrij</translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <source>License import result</source>
+        <translation>Resultaat van licentie-import</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Replace license</source>
+        <translation>Licentie vervangen</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Import license</source>
+        <translation>Licentie importeren</translation>
+    </message>
+    <message>
+        <location line="+29"/>
+        <source>Replace license…</source>
+        <translation>Licentie vervangen…</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Import license…</source>
+        <translation>Licentie importeren…</translation>
+    </message>
+    <message>
+        <location line="+72"/>
+        <source>License &amp; Activation Guide</source>
+        <translation>Gids voor licenties en activering</translation>
+    </message>
+    <message>
+        <location line="+47"/>
+        <source>Lifetime Premium &amp; App Updates</source>
+        <translation>Levenslang Premium en appupdates</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>• &lt;b&gt;Lifetime Premium:&lt;/b&gt; Buy once for €29.99 and use Premium forever. Every future Porn Fetch update and feature I release is included. Future development has no guaranteed duration. Your license does not expire if development ends.&lt;br&gt;&lt;br&gt;• &lt;b&gt;Offline permit:&lt;/b&gt; Activation and periodic online validation are required. Porn Fetch checks at every startup. After a successful check, you can use Premium offline for up to 7 days. A server rejection takes effect immediately.&lt;br&gt;&lt;br&gt;• &lt;b&gt;Service closure:&lt;/b&gt; If I permanently close the licensing service, I will provide an offline unlock before closure so existing buyers can continue using Premium. Changes to third-party websites and operating systems can affect compatibility.</source>
+        <translation>• &lt;b&gt;Levenslang Premium:&lt;/b&gt; Betaal eenmalig € 29,99 en gebruik Premium levenslang. Alle toekomstige updates en functies die ik voor Porn Fetch uitbreng zijn inbegrepen. Er is geen garantie over hoelang ik de app blijf ontwikkelen. Je licentie verloopt niet als de ontwikkeling stopt.&lt;br&gt;&lt;br&gt;• &lt;b&gt;Offlinevergunning:&lt;/b&gt; Activering en periodieke onlinevalidatie zijn vereist. Porn Fetch controleert je licentie bij elke start. Na een geslaagde controle kun je Premium maximaal 7 dagen offline gebruiken. Een afwijzing door de server gaat direct in.&lt;br&gt;&lt;br&gt;• &lt;b&gt;Beëindiging van de dienst:&lt;/b&gt; Als ik de licentiedienst definitief sluit, zorg ik vóór de sluiting voor offline ontgrendeling zodat bestaande kopers Premium kunnen blijven gebruiken. Wijzigingen aan websites van derden en besturingssystemen kunnen de compatibiliteit beïnvloeden.</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>The &quot;Refresh&quot; Button</source>
+        <translation>De knop ‘Vernieuwen’</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Clicking &lt;b&gt;Refresh&lt;/b&gt; manually connects to the licensing server to re-validate your license and extends your 7-day offline check-in period immediately.</source>
+        <translation>Met &lt;b&gt;Vernieuwen&lt;/b&gt; maak je handmatig verbinding met de licentieserver om je licentie opnieuw te valideren en je offlinevergunning direct met 7 dagen te verlengen.</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>The &quot;Deactivate&quot; Button &amp; 10-Machine Limit</source>
+        <translation>De knop ‘Deactiveren’ en de limiet van 10 apparaten</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Each license includes a &lt;b&gt;10-machine limit&lt;/b&gt; (up to 10 active devices simultaneously). Clicking &lt;b&gt;Deactivate&lt;/b&gt; unlinks this device from Keygen on the server, &lt;b&gt;freeing up a seat out of your 10-machine limit&lt;/b&gt; so you can activate and use Porn Fetch on another computer or after reinstalling your OS.</source>
+        <translation>Per licentie kunnen &lt;b&gt;maximaal 10 apparaten&lt;/b&gt; tegelijk actief zijn. Met &lt;b&gt;Deactiveren&lt;/b&gt; ontkoppel je dit apparaat van Keygen op de server en &lt;b&gt;maak je een van de 10 plaatsen vrij&lt;/b&gt;. Zo kun je Porn Fetch op een andere computer of na herinstallatie van je besturingssysteem activeren en gebruiken.</translation>
+    </message>
+    <message>
+        <location line="+27"/>
+        <source>Got It</source>
+        <translation>Begrepen</translation>
+    </message>
+    <message>
+        <location line="-424"/>
+        <source>Activate pasted license</source>
+        <translation>Geplakte licentie activeren</translation>
+    </message>
+</context>
+<context>
+    <name>LicenseWindow</name>
+    <message>
+        <location filename="../../UI/LicenseWindow.qml" line="+11"/>
+        <source>Manage License</source>
+        <translation>Licentie beheren</translation>
+    </message>
+</context>
+<context>
+    <name>LightThemeBrightness</name>
+    <message>
+        <location filename="../../UI/LightThemeBrightness.qml" line="+10"/>
+        <source>Light theme brightness: %1%</source>
+        <translation>Helderheid licht thema: %1%</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Light theme brightness</source>
+        <translation>Helderheid licht thema</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Turn off high contrast to adjust brightness.</source>
+        <translation>Schakel hoog contrast uit om de helderheid aan te passen.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Lower the brightness for softer light backgrounds.</source>
+        <translation>Verlaag de helderheid voor zachtere lichte achtergronden.</translation>
+    </message>
+</context>
+<context>
+    <name>Main</name>
+    <message>
+        <location filename="../../UI/Main.qml" line="+38"/>
+        <source>Video Downloader</source>
+        <translation>Videodownloader</translation>
+    </message>
+    <message>
+        <location line="+223"/>
+        <source>Version:</source>
+        <translation>Versie:</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Important Info:</source>
+        <translation>Belangrijke informatie:</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Changelog:</source>
+        <translation>Wijzigingen:</translation>
+    </message>
+    <message>
+        <location line="+64"/>
+        <source>Later</source>
+        <translation>Later</translation>
+    </message>
+    <message>
+        <location line="-138"/>
+        <source>Update available</source>
+        <translation>Update beschikbaar</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Installed: %1</source>
+        <translation>Geïnstalleerd: %1</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Download size: %1</source>
+        <translation>Downloadgrootte: %1</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Download size: unavailable</source>
+        <translation>Downloadgrootte onbekend</translation>
+    </message>
+    <message>
+        <location line="+103"/>
+        <source>Don&apos;t show update dialogs again</source>
+        <translation>Updatevensters niet meer tonen</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Preparing update…</source>
+        <translation>Update voorbereiden…</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Update now</source>
+        <translation>Nu bijwerken</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Open downloads</source>
+        <translation>Downloads openen</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Starting update…</source>
+        <translation>Update starten…</translation>
+    </message>
+    <message>
+        <location line="+25"/>
+        <source>Downloads</source>
+        <translation>Downloads</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Account</source>
+        <translation>Account</translation>
+    </message>
+    <message>
+        <location line="+31"/>
+        <source>Statistics</source>
+        <translation>Statistieken</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Settings</source>
+        <translation>Instellingen</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Information</source>
+        <translation>Informatie</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Manager</source>
+        <translation>Beheer</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Download manager</source>
+        <translation>Downloadbeheer</translation>
+    </message>
+    <message>
+        <location line="-57"/>
+        <source>Creators</source>
+        <translation>Makers</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Creator library</source>
+        <translation>Makersbibliotheek</translation>
+    </message>
+    <message>
+        <location line="+69"/>
+        <source>Supported websites</source>
+        <translation>Ondersteunde websites</translation>
+    </message>
+    <message>
+        <location line="+41"/>
+        <source>Widget is hidden due to your privacy settings...</source>
+        <translation>Deze widget is verborgen door je privacyinstellingen…</translation>
+    </message>
+</context>
+<context>
+    <name>NotificationCenter</name>
+    <message>
+        <location filename="../../../backend/notifications.py" line="+95"/>
+        <source>The operation could not be completed. Please try again.</source>
+        <translation>De bewerking kon niet worden voltooid. Probeer het opnieuw.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Action needed</source>
+        <translation>Actie vereist</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Please check</source>
+        <translation>Controleer dit</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Completed</source>
+        <translation>Voltooid</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Information</source>
+        <translation>Informatie</translation>
+    </message>
+    <message>
+        <location line="+45"/>
+        <source>Downloads completed this session: %s. Files are saved to your configured output folder.</source>
+        <translation>Downloads voltooid in deze sessie: %s. De bestanden staan in je ingestelde uitvoermap.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Download complete</source>
+        <translation>Download voltooid</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>A download failed. Check your connection and output folder, then retry the failed rows.</source>
+        <translation>Een download is mislukt. Controleer je verbinding en uitvoermap en probeer de mislukte rijen opnieuw.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Download failed</source>
+        <translation>Download mislukt</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Error ID: %s</source>
+        <translation>Fout-ID: %s</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Restart required. Your settings will take effect after restarting.</source>
+        <translation>Herstart vereist om je instellingen toe te passen.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Restart required</source>
+        <translation>Herstart vereist</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Restart Porn Fetch to apply your changed settings.</source>
+        <translation>Herstart Porn Fetch om de gewijzigde instellingen toe te passen.</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Closing. Stopping downloads and saving application state.</source>
+        <translation>Bezig met afsluiten. Downloads worden gestopt en de appstatus wordt opgeslagen.</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Copied to clipboard.</source>
+        <translation>Naar het klembord gekopieerd.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Application update</source>
+        <translation>Appupdate</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>An operation needs attention. Check the task status.</source>
+        <translation>Een bewerking vereist aandacht. Controleer de taakstatus.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The operation finished. Check the task status.</source>
+        <translation>De bewerking is voltooid. Controleer de taakstatus.</translation>
+    </message>
+</context>
+<context>
+    <name>NotificationPanel</name>
+    <message>
+        <location filename="../../UI/NotificationPanel.qml" line="+25"/>
+        <source>Application notifications</source>
+        <translation>Appmeldingen</translation>
+    </message>
+    <message>
+        <location line="+75"/>
+        <source>Recent activity (%1)</source>
+        <translation>Recente activiteit (%1)</translation>
+    </message>
+    <message>
+        <location line="-2"/>
+        <source>Restart required</source>
+        <translation>Herstart vereist</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Activity (%1)</source>
+        <translation>Activiteit (%1)</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>View messages and errors</source>
+        <translation>Berichten en fouten bekijken</translation>
+    </message>
+    <message>
+        <location line="+34"/>
+        <source>Recent activity</source>
+        <translation>Recente activiteit</translation>
+    </message>
+    <message>
+        <location line="+30"/>
+        <source>Messages are kept for this session only. Downloaded videos use the output folder in Settings.</source>
+        <translation>Berichten blijven alleen deze sessie bewaard. Gedownloade video’s staan in de uitvoermap uit Instellingen.</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Recent application messages</source>
+        <translation>Recente appberichten</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source> (%1 occurrences)</source>
+        <translation> (%1 keer)</translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <location line="+1"/>
+        <source>Copy message</source>
+        <translation>Bericht kopiëren</translation>
+    </message>
+    <message>
+        <location line="-1"/>
+        <source>Copied</source>
+        <translation>Gekopieerd</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Retry failed downloads</source>
+        <translation>Mislukte downloads opnieuw proberen</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Open output folder</source>
+        <translation>Uitvoermap openen</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Review update</source>
+        <translation>Update bekijken</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Retry metadata export</source>
+        <translation>Metadata opnieuw exporteren</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>No messages yet.</source>
+        <translation>Nog geen berichten.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Refresh messages</source>
+        <translation>Berichten vernieuwen</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Clear messages</source>
+        <translation>Berichten wissen</translation>
+    </message>
+    <message>
+        <location line="+24"/>
+        <source>Closing…
+Stopping downloads and saving application state.</source>
+        <translation>Afsluiten…
+Downloads worden gestopt en de appstatus wordt opgeslagen.</translation>
+    </message>
+</context>
+<context>
+    <name>ProcessVideos</name>
+    <message>
+        <location filename="../../../backend/video_processor.py" line="+247"/>
+        <source>A network error prevented this item from loading. Check your connection and submit the URL again. Continuing with the next item.</source>
+        <translation>Een netwerkfout verhinderde het laden. Controleer je verbinding en dien de URL opnieuw in. Het volgende item wordt nu verwerkt.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>The item could not be found. Check that the URL is correct and the item is still available.</source>
+        <translation>Item niet gevonden. Controleer de URL en of het item nog beschikbaar is.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>This item is disabled or awaiting review and cannot be downloaded yet.</source>
+        <translation>Dit item is uitgeschakeld of wacht op beoordeling en kan nog niet worden gedownload.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>The website&apos;s verification challenge could not be completed. Try again later or contact support with the error ID.</source>
+        <translation>De verificatie van de website kon niet worden voltooid. Probeer het later opnieuw of geef de fout-ID door aan de ondersteuning.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>The website is limiting requests. Wait before trying again, or reduce request concurrency in Settings.</source>
+        <translation>De website beperkt het aantal verzoeken. Wacht even of verlaag het aantal gelijktijdige verzoeken in Instellingen.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>The website returned incomplete information. Try again later or contact support with the error ID.</source>
+        <translation>De website gaf onvolledige informatie terug. Probeer het later opnieuw of geef de fout-ID door aan de ondersteuning.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>The website denied access. Check your account or connection and try again later.</source>
+        <translation>De website heeft toegang geweigerd. Controleer je account of verbinding en probeer het later opnieuw.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>The item could not be loaded. Try again or contact support with the error ID.</source>
+        <translation>Het item kon niet worden geladen. Probeer het opnieuw of geef de fout-ID door aan de ondersteuning.</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Error ID: %s</source>
+        <translation>Fout-ID: %s</translation>
+    </message>
+</context>
+<context>
+    <name>ProxyWindow</name>
+    <message>
+        <location filename="../../UI/ProxyWindow.qml" line="+32"/>
+        <source>Proxy connection</source>
+        <translation>Proxyverbinding</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <location line="+108"/>
+        <source>Enter the proxy details below.</source>
+        <translation>Vul hieronder de proxygegevens in.</translation>
+    </message>
+    <message>
+        <location line="-78"/>
+        <source>Enter a proxy host.</source>
+        <translation>Vul een proxyhost in.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The host cannot contain whitespace.</source>
+        <translation>De hostnaam mag geen witruimte bevatten.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Enter a port between 1 and 65535.</source>
+        <translation>Vul een poort tussen 1 en 65535 in.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Enter the authentication username.</source>
+        <translation>Vul de gebruikersnaam voor authenticatie in.</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Format looks valid. Waiting to test…</source>
+        <translation>Indeling lijkt geldig. Wachten op de test…</translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <source>Connecting through the proxy…</source>
+        <translation>Verbinden via de proxy…</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Connecting without SSL certificate verification…</source>
+        <translation>Verbinden zonder SSL-certificaatcontrole…</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Proxy connection successful</source>
+        <translation>Proxyverbinding geslaagd</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Proxy connection successful, but SSL verification is disabled</source>
+        <translation>Proxyverbinding geslaagd, maar SSL-controle staat uit</translation>
+    </message>
+    <message>
+        <location line="+26"/>
+        <source>Format looks valid. The proxy will be tested automatically.</source>
+        <translation>Indeling lijkt geldig. De proxy wordt automatisch getest.</translation>
+    </message>
+    <message>
+        <location line="+88"/>
+        <source>Configure proxy</source>
+        <translation>Proxy configureren</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Connection details are checked as you type. The connection test runs after a short pause.</source>
+        <translation>De gegevens worden tijdens het typen gecontroleerd. De verbindingstest start na een korte pauze.</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Protocol</source>
+        <translation>Protocol</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Proxy Protocol</source>
+        <translation>Proxyprotocol</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Host</source>
+        <translation>Host</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Proxy Host</source>
+        <translation>Proxyhost</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Enter the proxy hostname or IP address</source>
+        <translation>Vul de hostnaam of het IP-adres van de proxy in</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>proxy.example.com or 127.0.0.1</source>
+        <translation>proxy.example.com of 127.0.0.1</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Port</source>
+        <translation>Poort</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Proxy Port</source>
+        <translation>Proxypoort</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Enter the proxy port number from 1 to 65535</source>
+        <translation>Vul het proxypoortnummer in (1 tot 65535)</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>8080</source>
+        <translation>8080</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <location line="+1"/>
+        <source>Proxy requires authentication</source>
+        <translation>Proxy vereist authenticatie</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Username</source>
+        <translation>Gebruikersnaam</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Proxy Username</source>
+        <translation>Proxygebruikersnaam</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Password</source>
+        <translation>Wachtwoord</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Proxy Password</source>
+        <translation>Proxywachtwoord</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <location line="+1"/>
+        <source>Show password</source>
+        <translation>Wachtwoord tonen</translation>
+    </message>
+    <message>
+        <location line="+38"/>
+        <source>Response time</source>
+        <translation>Reactietijd</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Connection time</source>
+        <translation>Verbindingstijd</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Transfer speed</source>
+        <translation>Overdrachtssnelheid</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>SSL status</source>
+        <translation>SSL-status</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Unknown</source>
+        <translation>Onbekend</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>HTTP status</source>
+        <translation>HTTP-status</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Remote IP</source>
+        <translation>Extern IP-adres</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <location line="+1"/>
+        <source>Disable proxy</source>
+        <translation>Proxy uitschakelen</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <location line="+2"/>
+        <source>Ignore SSL and retry</source>
+        <translation>SSL-controle overslaan en opnieuw proberen</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <location line="+1"/>
+        <source>Test again</source>
+        <translation>Opnieuw testen</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <location line="+1"/>
+        <source>Use proxy</source>
+        <translation>Proxy gebruiken</translation>
+    </message>
+</context>
+<context>
+    <name>QualityComboBox</name>
+    <message>
+        <location filename="../../UI/QualityComboBox.qml" line="+129"/>
+        <source>Best available</source>
+        <translation>Beste beschikbare</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Middle quality</source>
+        <translation>Gemiddelde kwaliteit</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Lowest quality</source>
+        <translation>Laagste kwaliteit</translation>
+    </message>
+</context>
+<context>
+    <name>RemoteNavigation</name>
+    <message>
+        <location filename="../../UI/RemoteNavigation.qml" line="+425"/>
+        <source>Use the arrows to adjust. Press Back when finished.</source>
+        <translation>Stel bij met de pijltjes. Druk op Terug als je klaar bent.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Press center to adjust. Use the arrows to move between controls.</source>
+        <translation>Druk op de middelste knop om bij te stellen. Navigeer met de pijltjes tussen de bedieningselementen.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Press Back to finish editing.</source>
+        <translation>Druk op Terug om het bewerken af te ronden.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Press center to edit. Use the arrows to move between controls.</source>
+        <translation>Druk op de middelste knop om te bewerken. Navigeer met de pijltjes tussen de bedieningselementen.</translation>
+    </message>
+</context>
+<context>
+    <name>ScrollableMessageDialog</name>
+    <message>
+        <location filename="../../UI/ScrollableMessageDialog.qml" line="+45"/>
+        <location line="+1"/>
+        <source>Copy text</source>
+        <translation>Tekst kopiëren</translation>
+    </message>
+    <message>
+        <location line="-1"/>
+        <source>Copied</source>
+        <translation>Gekopieerd</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Copied to clipboard.</source>
+        <translation>Naar het klembord gekopieerd.</translation>
+    </message>
+</context>
+<context>
+    <name>SelectionDate</name>
+    <message>
+        <location filename="../../UI/SelectionDate.qml" line="+34"/>
+        <source>Calendar</source>
+        <translation>Kalender</translation>
+    </message>
+    <message>
+        <location line="+25"/>
+        <source>Close</source>
+        <translation>Sluiten</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Year</source>
+        <translation>Jaar</translation>
+    </message>
+</context>
+<context>
+    <name>ServiceTorFailureDialog</name>
+    <message>
+        <location filename="../../UI/ServiceTorFailureDialog.qml" line="+14"/>
+        <source>Porn Fetch over Tor</source>
+        <translation>Porn Fetch via Tor</translation>
+    </message>
+    <message>
+        <location line="+33"/>
+        <source>Turn off Tor for Porn Fetch</source>
+        <translation>Tor uitschakelen voor Porn Fetch</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Keep Tor enabled</source>
+        <translation>Tor ingeschakeld houden</translation>
+    </message>
+</context>
+<context>
+    <name>SettingsPage</name>
+    <message>
+        <location filename="../../UI/SettingsPage.qml" line="+94"/>
+        <location line="+307"/>
+        <source>Choose video output folder</source>
+        <translation>Uitvoermap voor video’s kiezen</translation>
+    </message>
+    <message>
+        <location line="-292"/>
+        <source>Choose a PocketBase data folder</source>
+        <translation>Een gegevensmap voor PocketBase kiezen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Use Folder</source>
+        <translation>Map gebruiken</translation>
+    </message>
+    <message>
+        <location line="+56"/>
+        <source>Performance</source>
+        <translation>Prestaties</translation>
+    </message>
+    <message>
+        <location line="+753"/>
+        <source>Privacy</source>
+        <translation>Privacy</translation>
+    </message>
+    <message>
+        <location line="-47"/>
+        <source>Reset settings</source>
+        <translation>Instellingen herstellen</translation>
+    </message>
+    <message>
+        <location line="-7"/>
+        <source>Clear temporary files</source>
+        <translation>Tijdelijke bestanden wissen</translation>
+    </message>
+    <message>
+        <location line="-564"/>
+        <source>Restart Porn Fetch to apply your changed settings.</source>
+        <translation>Herstart Porn Fetch om de gewijzigde instellingen toe te passen.</translation>
+    </message>
+    <message>
+        <location line="-19"/>
+        <source>Settings sections</source>
+        <translation>Instellingencategorieën</translation>
+    </message>
+    <message>
+        <location line="-115"/>
+        <source>Appearance</source>
+        <translation>Uiterlijk</translation>
+    </message>
+    <message>
+        <location line="+154"/>
+        <source>Quality</source>
+        <translation>Kwaliteit</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Best available</source>
+        <translation>Beste beschikbare</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Middle quality</source>
+        <translation>Gemiddelde kwaliteit</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Lowest quality</source>
+        <translation>Laagste kwaliteit</translation>
+    </message>
+    <message>
+        <location line="+105"/>
+        <source>Model Videos</source>
+        <translation>Video’s van het model</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Both</source>
+        <translation>Beide</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Uploaded videos</source>
+        <translation>Geüploade video’s</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Featured videos</source>
+        <translation>Uitgelichte video’s</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Strict Enforcement for content language</source>
+        <translation>Inhoudstaal strikt afdwingen</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Max Result Limit</source>
+        <translation>Maximaal aantal resultaten</translation>
+    </message>
+    <message>
+        <location line="-75"/>
+        <source>Output Path</source>
+        <translation>Uitvoerpad</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Directory where downloaded videos are saved</source>
+        <translation>Map waarin gedownloade video’s worden opgeslagen</translation>
+    </message>
+    <message>
+        <location line="+90"/>
+        <location line="+3"/>
+        <source>Write metadata</source>
+        <translation>Metadata schrijven</translation>
+    </message>
+    <message>
+        <location line="-68"/>
+        <location line="+3"/>
+        <source>Skip existing files</source>
+        <translation>Bestaande bestanden overslaan</translation>
+    </message>
+    <message>
+        <location line="+74"/>
+        <location line="+3"/>
+        <source>Track Videos</source>
+        <translation>Video’s bijhouden</translation>
+    </message>
+    <message>
+        <location line="-3"/>
+        <source>Track Videos in PocketBase</source>
+        <translation>Video’s bijhouden in PocketBase</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Track Videos (PocketBase)</source>
+        <translation>Video’s bijhouden (PocketBase)</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>PocketBase Data Folder</source>
+        <translation>Gegevensmap van PocketBase</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Directory where PocketBase data files are stored</source>
+        <translation>Map waarin PocketBase zijn gegevensbestanden bewaart</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Choose PocketBase data folder</source>
+        <translation>Gegevensmap voor PocketBase kiezen</translation>
+    </message>
+    <message>
+        <location line="+50"/>
+        <location line="+5"/>
+        <source>Download workers</source>
+        <translation>Downloadwerkers</translation>
+    </message>
+    <message>
+        <location line="+48"/>
+        <source>Network delay</source>
+        <translation>Netwerkvertraging</translation>
+    </message>
+    <message>
+        <location line="-84"/>
+        <location line="+5"/>
+        <source>Parallel Downloads</source>
+        <translation>Gelijktijdige downloads</translation>
+    </message>
+    <message>
+        <location line="+44"/>
+        <location line="+5"/>
+        <source>Maximum retries</source>
+        <translation>Maximaal aantal nieuwe pogingen</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <location line="+5"/>
+        <source>Maximum timeout</source>
+        <translation>Maximale time-out</translation>
+    </message>
+    <message>
+        <location line="+30"/>
+        <source>Processing Delay</source>
+        <translation>Verwerkingsvertraging</translation>
+    </message>
+    <message>
+        <location line="-78"/>
+        <source>Speed Limit</source>
+        <translation>Snelheidslimiet</translation>
+    </message>
+    <message>
+        <location line="+88"/>
+        <location line="+5"/>
+        <source>Videos Concurrency</source>
+        <translation>Gelijktijdige video’s</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Pages Concurrency</source>
+        <translation>Gelijktijdige pagina’s</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <location line="+5"/>
+        <source>Response cache size (MB)</source>
+        <translation>Grootte van antwoordcache (MB)</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <location line="+5"/>
+        <source>Response cache lifetime (seconds)</source>
+        <translation>Bewaartijd van antwoordcache (seconden)</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <location line="+5"/>
+        <source>Segment-list cache size (MB)</source>
+        <translation>Cachegrootte voor segmentlijsten (MB)</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <location line="+5"/>
+        <source>Segment-list cache lifetime (seconds)</source>
+        <translation>Bewaartijd van segmentlijsten (seconden)</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <location line="+5"/>
+        <source>Initial retry wait (seconds)</source>
+        <translation>Eerste wachttijd voor nieuwe poging (seconden)</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <location line="+5"/>
+        <source>Maximum retry wait (seconds)</source>
+        <translation>Maximale wachttijd voor nieuwe poging (seconden)</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <location line="+5"/>
+        <source>Retry wait multiplier</source>
+        <translation>Vermenigvuldigingsfactor voor wachttijd</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <location line="+5"/>
+        <source>Random extra retry wait (seconds)</source>
+        <translation>Extra willekeurige wachttijd (seconden)</translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <location line="+2"/>
+        <source>Check for updates at startup</source>
+        <translation>Bij opstarten naar updates zoeken</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Show a dialog when an update is available</source>
+        <translation>Venster tonen bij een beschikbare update</translation>
+    </message>
+    <message>
+        <location line="+34"/>
+        <location line="+2"/>
+        <source>Reduce repeated error announcements</source>
+        <translation>Herhaalde foutmeldingen beperken</translation>
+    </message>
+    <message>
+        <location line="+181"/>
+        <source>SNI Obfuscation (restart required)</source>
+        <translation>SNI-verhulling (herstart vereist)</translation>
+    </message>
+    <message>
+        <location line="-158"/>
+        <source>Add or remove components</source>
+        <translation>Onderdelen toevoegen of verwijderen</translation>
+    </message>
+    <message>
+        <location line="-53"/>
+        <source>Check for app updates</source>
+        <translation>Naar app-updates zoeken</translation>
+    </message>
+    <message>
+        <location line="+483"/>
+        <source>Language</source>
+        <translation>Taal</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Premium active</source>
+        <translation>Premium actief</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Premium access</source>
+        <translation>Premium-toegang</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Import a license, refresh it or manage this device.</source>
+        <translation>Importeer of vernieuw een licentie of beheer dit apparaat.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Get lifetime Premium</source>
+        <translation>Levenslang Premium aanschaffen</translation>
+    </message>
+    <message>
+        <location line="-495"/>
+        <source>System notifications when the app is inactive</source>
+        <translation>Systeemmeldingen wanneer de app niet actief is</translation>
+    </message>
+    <message>
+        <location line="+100"/>
+        <location line="+2"/>
+        <source>Share private errors and sampled lookup times</source>
+        <translation>Fouten privé delen en een steekproef van opzoektijden meesturen</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <location line="+2"/>
+        <source>Include full Python tracebacks and video URLs</source>
+        <translation>Volledige Python-tracebacks en video-URL’s opnemen</translation>
+    </message>
+    <message>
+        <location line="+159"/>
+        <source>Trust Environment</source>
+        <translation>Omgevingsinstellingen vertrouwen</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Trust Environment (Advanced)</source>
+        <translation>Omgevingsinstellingen vertrouwen (geavanceerd)</translation>
+    </message>
+    <message>
+        <location line="-217"/>
+        <source>Enable Debug Mode</source>
+        <translation>Debugmodus inschakelen</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Enable Debug Mode (Not recommended)</source>
+        <translation>Debugmodus inschakelen (afgeraden)</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Log Level</source>
+        <translation>Logniveau</translation>
+    </message>
+    <message>
+        <location line="+219"/>
+        <source>HTTP Version</source>
+        <translation>HTTP-versie</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>HTTP Version may be: v1; v2; v3</source>
+        <translation>Mogelijke HTTP-versies: v1, v2, v3</translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <source>Browser Impersonation Target</source>
+        <translation>Na te bootsen browser</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>e.g., &apos;chrome&apos;, &apos;safari&apos;, &apos;edge&apos;</source>
+        <translation>Bijv. &apos;chrome&apos;, &apos;safari&apos;, &apos;edge&apos;</translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <location line="+2"/>
+        <source>Custom JA3 String</source>
+        <translation>Aangepaste JA3-tekenreeks</translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <source>Network Interface or IP</source>
+        <translation>Netwerkinterface of IP-adres</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>e.g., eth0, wlan0, tun0, 10.6.3.20</source>
+        <translation>Bijv. eth0, wlan0, tun0, 10.6.3.20</translation>
+    </message>
+    <message>
+        <location line="-273"/>
+        <location line="+2"/>
+        <source>Anonymous Mode</source>
+        <translation>Anonieme modus</translation>
+    </message>
+    <message>
+        <location line="-799"/>
+        <location line="+1196"/>
+        <source>Manage license</source>
+        <translation>Licentie beheren</translation>
+    </message>
+    <message>
+        <location line="-1157"/>
+        <source>Downloads</source>
+        <translation>Downloads</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>System &amp; data</source>
+        <translation>Systeem en gegevens</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Privacy &amp; network</source>
+        <translation>Privacy en netwerk</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>License</source>
+        <translation>Licentie</translation>
+    </message>
+    <message>
+        <location line="+71"/>
+        <source>Settings</source>
+        <translation>Instellingen</translation>
+    </message>
+    <message>
+        <location line="+76"/>
+        <source>Download defaults</source>
+        <translation>Standaard downloadinstellingen</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Default quality</source>
+        <translation>Standaardkwaliteit</translation>
+    </message>
+    <message>
+        <location line="+63"/>
+        <source>Save videos to</source>
+        <translation>Video’s opslaan in</translation>
+    </message>
+    <message>
+        <location line="+25"/>
+        <location line="+120"/>
+        <source>Browse…</source>
+        <translation>Bladeren…</translation>
+    </message>
+    <message>
+        <location line="-101"/>
+        <source>Video preferences</source>
+        <translation>Videovoorkeuren</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Model videos</source>
+        <translation>Video’s van model</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Content language</source>
+        <translation>Taal van inhoud</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Prefer titles in the selected language</source>
+        <translation>Voorkeur voor titels in de gekozen taal</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Maximum results</source>
+        <translation>Maximumaantal resultaten</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Metadata and history</source>
+        <translation>Metadata en geschiedenis</translation>
+    </message>
+    <message>
+        <location line="+26"/>
+        <source>History data folder</source>
+        <translation>Gegevensmap voor geschiedenis</translation>
+    </message>
+    <message>
+        <location line="+39"/>
+        <source>Download speed</source>
+        <translation>Downloadsnelheid</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Speed Limit (MB/s)</source>
+        <translation>Snelheidslimiet (MB/s)</translation>
+    </message>
+    <message>
+        <location line="+31"/>
+        <source>Requests</source>
+        <translation>Verzoeken</translation>
+    </message>
+    <message>
+        <location line="+32"/>
+        <source>Delay between requests (seconds)</source>
+        <translation>Tijd tussen verzoeken (seconden)</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Processing delay (seconds)</source>
+        <translation>Verwerkingsvertraging (seconden)</translation>
+    </message>
+    <message>
+        <location line="+30"/>
+        <source>Pages concurrency</source>
+        <translation>Gelijktijdige pagina’s</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Cache</source>
+        <translation>Cache</translation>
+    </message>
+    <message>
+        <location line="+63"/>
+        <source>Retry timing</source>
+        <translation>Wachttijden bij nieuwe pogingen</translation>
+    </message>
+    <message>
+        <location line="+61"/>
+        <source>Updates</source>
+        <translation>Updates</translation>
+    </message>
+    <message>
+        <location line="+27"/>
+        <source>Notifications</source>
+        <translation>Meldingen</translation>
+    </message>
+    <message>
+        <location line="+32"/>
+        <source>Maintenance</source>
+        <translation>Onderhoud</translation>
+    </message>
+    <message>
+        <location line="+26"/>
+        <source>Diagnostics</source>
+        <translation>Diagnostiek</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Log level</source>
+        <translation>Logniveau</translation>
+    </message>
+    <message>
+        <location line="+56"/>
+        <source>Connection protection</source>
+        <translation>Verbindingsbeveiliging</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <location line="+2"/>
+        <source>Encrypted Client Hello</source>
+        <translation>Encrypted Client Hello</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <location line="+2"/>
+        <source>DNS over HTTPS</source>
+        <translation>DNS via HTTPS</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Primary DNS server</source>
+        <translation>Primaire DNS-server</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Primary DNS over HTTPS Server</source>
+        <translation>Primaire DNS-over-HTTPS-server</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Enter Primary DNS (Must support DNS over HTTPS)</source>
+        <translation>Vul de primaire DNS-server in (moet DNS over HTTPS ondersteunen)</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Fallback DNS server</source>
+        <translation>Reserve-DNS-server</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Fallback DNS over HTTPS Server</source>
+        <translation>Reserve-DNS-over-HTTPS-server</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Enter Fallback DNS (Must support DNS over HTTPS)</source>
+        <translation>Vul de reserve-DNS-server in (moet DNS over HTTPS ondersteunen)</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>SNI Obfuscation</source>
+        <translation>SNI-verhulling</translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <location line="+1"/>
+        <source>Lite SNI Obfuscation</source>
+        <translation>Lichte SNI-verhulling</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Strict SNI Obfuscation</source>
+        <translation>Strikte SNI-verhulling</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Strict SNI Obfuscation (Requires Admin / root rights)</source>
+        <translation>Strikte SNI-verhulling (beheerder- of rootrechten vereist)</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Strict SNI Obfuscation Profile</source>
+        <translation>Profiel voor strikte SNI-verhulling</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Routing</source>
+        <translation>Routering</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Proxy Configuration</source>
+        <translation>Proxyconfiguratie</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Configure or test proxy…</source>
+        <translation>Proxy instellen of testen…</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Set up proxy…</source>
+        <translation>Proxy instellen…</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Advanced connection settings</source>
+        <translation>Geavanceerde verbindingsinstellingen</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>HTTP version</source>
+        <translation>HTTP-versie</translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <source>Browser impersonation target</source>
+        <translation>Na te bootsen browser</translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <source>Custom JA3 string</source>
+        <translation>Aangepaste JA3-tekenreeks</translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <source>Network interface or IP</source>
+        <translation>Netwerkinterface of IP-adres</translation>
+    </message>
+    <message>
+        <location line="+26"/>
+        <source>Theme</source>
+        <translation>Thema</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Dark mode</source>
+        <translation>Donkere modus</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Accent color</source>
+        <translation>Accentkleur</translation>
+    </message>
+    <message>
+        <location line="+33"/>
+        <source>Application style (restart required)</source>
+        <translation>Appstijl (herstart vereist)</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Accessibility</source>
+        <translation>Toegankelijkheid</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Text size</source>
+        <translation>Tekstgrootte</translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>Reduce motion</source>
+        <translation>Beweging verminderen</translation>
+    </message>
+    <message>
+        <location line="-5"/>
+        <source>High contrast</source>
+        <translation>Hoog contrast</translation>
+    </message>
+    <message>
+        <location line="-10"/>
+        <source>Font Size</source>
+        <translation>Lettergrootte</translation>
+    </message>
+    <message>
+        <location line="-17"/>
+        <source>Application Style</source>
+        <translation>Appstijl</translation>
+    </message>
+    <message>
+        <location line="-48"/>
+        <source>Dark Mode</source>
+        <translation>Donkere modus</translation>
+    </message>
+    <message>
+        <location line="+33"/>
+        <location line="+4"/>
+        <source>Show a glowing border while the app is busy.</source>
+        <translation>Toon een oplichtende rand wanneer de app bezig is.</translation>
+    </message>
+    <message>
+        <location line="-5"/>
+        <location line="+4"/>
+        <source>Activity glow</source>
+        <translation>Activiteitsgloed</translation>
+    </message>
+    <message>
+        <location line="-21"/>
+        <source>Application Accent Color</source>
+        <translation>Accentkleur van de app</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Indigo</source>
+        <translation>Indigo</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Red</source>
+        <translation>Rood</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Green</source>
+        <translation>Groen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Orange</source>
+        <translation>Oranje</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Purple</source>
+        <translation>Paars</translation>
+    </message>
+    <message>
+        <location line="-377"/>
+        <source>Reset Porn Fetch to default settings</source>
+        <translation>Standaardinstellingen van Porn Fetch herstellen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Restores all application settings to their default values</source>
+        <translation>Herstelt de standaardwaarden van alle appinstellingen</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Uninstall Porn Fetch</source>
+        <translation>Porn Fetch verwijderen</translation>
+    </message>
+</context>
+<context>
+    <name>SplashScreen</name>
+    <message>
+        <location filename="../../UI/SplashScreen.qml" line="+8"/>
+        <source>PornFetch-Splash</source>
+        <translation>Startscherm van Porn Fetch</translation>
+    </message>
+    <message>
+        <location line="+35"/>
+        <source>Initializing...</source>
+        <translation>Initialiseren…</translation>
+    </message>
+    <message>
+        <location filename="../../../backend/application.py" line="-1614"/>
+        <source>Importing (General).</source>
+        <translation>Algemene modules laden.</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Importing (Qt)</source>
+        <translation>Qt laden</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Importing (Backend)</source>
+        <translation>Backend laden</translation>
+    </message>
+    <message>
+        <location line="+46"/>
+        <source>Importing (Frontend).</source>
+        <translation>Gebruikersinterface laden.</translation>
+    </message>
+    <message>
+        <location line="+2234"/>
+        <source>Loading Window...</source>
+        <translation>Venster laden…</translation>
+    </message>
+</context>
+<context>
+    <name>StatisticsPage</name>
+    <message>
+        <location filename="../../UI/StatisticsPage.qml" line="+51"/>
+        <source>No downloads recorded yet</source>
+        <translation>Nog geen downloads geregistreerd</translation>
+    </message>
+    <message>
+        <location line="+52"/>
+        <source>Download insights</source>
+        <translation>Downloadstatistieken</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>PREVIEW</source>
+        <translation>VOORBEELD</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>A quick look at your local download history</source>
+        <translation>Een overzicht van je lokale downloadgeschiedenis</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Refresh</source>
+        <translation>Vernieuwen</translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <source>Download tracking is disabled. Enable it in Settings and restart the app to start building this dashboard.</source>
+        <translation>Downloads worden niet bijgehouden. Schakel dit in bij Instellingen en herstart de app om dit overzicht op te bouwen.</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Tracked videos</source>
+        <translation>Bijgehouden video’s</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>all database records</source>
+        <translation>alle databaserecords</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <location line="+130"/>
+        <source>Successful</source>
+        <translation>Geslaagd</translation>
+    </message>
+    <message>
+        <location line="-128"/>
+        <source>completed downloads</source>
+        <translation>voltooide downloads</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <location line="+128"/>
+        <source>Failed</source>
+        <translation>Mislukt</translation>
+    </message>
+    <message>
+        <location line="-126"/>
+        <source>downloads to revisit</source>
+        <translation>te bekijken downloads</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Success rate</source>
+        <translation>Slagingspercentage</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>finished attempts</source>
+        <translation>afgeronde pogingen</translation>
+    </message>
+    <message>
+        <location line="+25"/>
+        <source>Download outcomes</source>
+        <translation>Downloadresultaten</translation>
+    </message>
+    <message>
+        <location line="+75"/>
+        <source>attempts</source>
+        <translation>pogingen</translation>
+    </message>
+    <message>
+        <location line="+24"/>
+        <source>Other / pending</source>
+        <translation>Overig / in afwachting</translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <source>At a glance</source>
+        <translation>In één oogopslag</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Last activity</source>
+        <translation>Laatste activiteit</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Recorded file size</source>
+        <translation>Geregistreerde bestandsgrootte</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Statistics stay on this device in your configured PocketBase data folder.</source>
+        <translation>Statistieken blijven op dit apparaat in de ingestelde PocketBase-gegevensmap.</translation>
+    </message>
+    <message>
+        <location line="+31"/>
+        <source>Downloads by source</source>
+        <translation>Downloads per bron</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Iterator names · not URLs</source>
+        <translation>Iteratornamen · geen URL’s</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Hidden source</source>
+        <translation>Verborgen bron</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>%1 videos</source>
+        <translation>%1 video&apos;s</translation>
+    </message>
+    <message>
+        <location line="+49"/>
+        <source>Source activity will appear here after tracked downloads.</source>
+        <translation>Hier zie je bronactiviteit zodra er downloads zijn bijgehouden.</translation>
+    </message>
+</context>
+<context>
+    <name>SupportedWebsitesPage</name>
+    <message>
+        <location filename="../../UI/SupportedWebsitesPage.qml" line="+57"/>
+        <source>Back</source>
+        <translation>Terug</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Back from supported websites</source>
+        <translation>Terug uit ondersteunde websites</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Supported websites</source>
+        <translation>Ondersteunde websites</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Find your website. See which links you can use.</source>
+        <translation>Zoek je website en bekijk welke links je kunt gebruiken.</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Filter by website name or domain</source>
+        <translation>Filteren op websitenaam of domein</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>All websites</source>
+        <translation>Alle websites</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Profiles and channels</source>
+        <translation>Profielen en kanalen</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Playlists and collections</source>
+        <translation>Afspeellijsten en collecties</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Filter by supported link type</source>
+        <translation>Filteren op ondersteund linktype</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>%1 of %2 websites · Select a card for link guidance</source>
+        <translation>%1 van %2 websites · Kies een kaart voor uitleg over links</translation>
+    </message>
+    <message>
+        <location line="+25"/>
+        <source>No matching websites. Try another name or choose All websites.</source>
+        <translation>Geen websites gevonden. Probeer een andere naam of kies Alle websites.</translation>
+    </message>
+    <message>
+        <location line="+27"/>
+        <source>Activate to show supported link guidance</source>
+        <translation>Activeer voor uitleg over ondersteunde links</translation>
+    </message>
+    <message>
+        <location line="+66"/>
+        <source>Videos</source>
+        <translation>Video&apos;s</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Profiles / channels</source>
+        <translation>Profielen / kanalen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Playlists / collections</source>
+        <translation>Afspeellijsten / collecties</translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>Use Video URL for individual videos, Model URL for profiles or channels, and Playlist/Collection URL for supported lists. Website homepages and keyword search are not download sources.</source>
+        <translation>Gebruik Video-URL voor losse video’s, Model-URL voor profielen of kanalen en Playlist-/collectie-URL voor ondersteunde lijsten. Startpagina’s en zoekopdrachten op trefwoord zijn geen downloadbronnen.</translation>
+    </message>
+</context>
+<context>
+    <name>SystemNotifications</name>
+    <message>
+        <location filename="../../../backend/system_notifications.py" line="+45"/>
+        <source>Download notifications</source>
+        <translation>Downloadmeldingen</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>System notifications are off. Messages remain in Recent activity.</source>
+        <translation>Systeemmeldingen staan uit. Berichten blijven zichtbaar bij Recente activiteit.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>System notifications are enabled. Content is always private.</source>
+        <translation>Systeemmeldingen staan aan. De inhoud blijft altijd privé.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>System notifications are enabled when supported by your desktop settings.</source>
+        <translation>Systeemmeldingen staan aan als je bureaubladinstellingen dit ondersteunen.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Notifications are blocked in system settings. In-app messages remain available.</source>
+        <translation>Systeeminstellingen blokkeren meldingen. Berichten blijven in de app beschikbaar.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Waiting for notification permission.</source>
+        <translation>Wachten op toestemming voor meldingen.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>System notifications are unavailable in this session. In-app messages remain available.</source>
+        <translation>Systeemmeldingen zijn deze sessie niet beschikbaar. Berichten blijven beschikbaar in de app.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Checking notification permission…</source>
+        <translation>Meldingstoestemming controleren…</translation>
+    </message>
+    <message>
+        <location line="+41"/>
+        <source>Some downloads need attention. Open the application to review them.</source>
+        <translation>Sommige downloads vereisen aandacht. Open de app om ze te bekijken.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Downloads finished. Files use your configured output folder.</source>
+        <translation>Downloads voltooid. De bestanden staan in je ingestelde uitvoermap.</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <location line="+21"/>
+        <source>Downloads</source>
+        <translation>Downloads</translation>
+    </message>
+</context>
+<context>
+    <name>TitleFormatField</name>
+    <message>
+        <location filename="../../UI/TitleFormatField.qml" line="+18"/>
+        <source>Custom title formatting</source>
+        <translation>Aangepaste titelopmaak</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Valid placeholders are highlighted. Unknown placeholders and incomplete dollar expressions have a wavy underline. Use $$ for a dollar sign.</source>
+        <translation>Geldige plaatshouders zijn gemarkeerd. Onbekende plaatshouders en onvolledige dollarexpressies krijgen een golvende onderstreping. Gebruik $$ voor een dollarteken.</translation>
+    </message>
+</context>
+<context>
+    <name>TorRouting</name>
+    <message>
+        <location filename="../../UI/TorRouting.qml" line="+24"/>
+        <source>Tor routing</source>
+        <translation>Tor-routering</translation>
+    </message>
+    <message>
+        <location line="-7"/>
+        <source>Route connections through the Tor network</source>
+        <translation>Verbindingen via het Tor-netwerk leiden</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Off: connect directly</source>
+        <translation>Uit: rechtstreeks verbinden</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Tor: updates and licensing only</source>
+        <translation>Tor: alleen updates en licenties</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Tor: all app traffic, including downloads</source>
+        <translation>Tor: al het appverkeer, inclusief downloads</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Finish active work before changing Tor routing.</source>
+        <translation>Rond actieve taken af voordat je de Tor-routering wijzigt.</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Using Tor for video downloads</source>
+        <translation>Tor gebruiken voor videodownloads</translation>
+    </message>
+</context>
+<context>
+    <name>UiTranslation</name>
+    <message>
+        <location filename="../../../backend/ui_translation.py" line="+60"/>
+        <source>System default</source>
+        <extracomment>Option in Appearance settings. Follow the operating system&apos;s preferred UI languages.</extracomment>
+        <translation>Systeemstandaard</translation>
+    </message>
+</context>
+<context>
+    <name>UkraineMessageContent</name>
+    <message>
+        <location filename="../../UI/UkraineMessageContent.qml" line="+17"/>
+        <source>Russia&apos;s full-scale invasion has brought immense suffering and loss of life to Ukraine. Civilians continue to be killed and injured.</source>
+        <translation>De grootschalige Russische invasie heeft Oekraïne immens leed en veel verlies van mensenlevens gebracht. Er vallen nog steeds doden en gewonden onder burgers.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>[The UN has documented conflict-related sexual violence](%1). The International Criminal Court has [issued arrest warrants over the alleged unlawful deportation and transfer of Ukrainian children](%2).</source>
+        <translation>[De VN heeft conflictgerelateerd seksueel geweld gedocumenteerd](%1). Het Internationaal Strafhof heeft [arrestatiebevelen uitgevaardigd wegens de vermeende onwettige deportatie en overbrenging van Oekraïense kinderen](%2).</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Ukraine and its people deserve a peaceful, independent future. I don&apos;t want their suffering to be forgotten.</source>
+        <translation>Oekraïne en zijn bevolking verdienen een vreedzame, onafhankelijke toekomst. Ik wil niet dat hun leed wordt vergeten.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>You don&apos;t need thousands of euros to make a difference. Even a small donation to a trusted humanitarian organization, such as [UNHCR](%1) or [UNICEF](%2), can help.</source>
+        <translation>Je hebt geen duizenden euro’s nodig om verschil te maken. Zelfs een kleine gift aan een betrouwbare hulporganisatie zoals [UNHCR](%1) of [UNICEF](%2) kan helpen.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Sharing reliable information and countering disinformation are other ways to contribute.</source>
+        <translation>Je kunt ook bijdragen door betrouwbare informatie te delen en desinformatie tegen te gaan.</translation>
+    </message>
+    <message>
+        <location line="+27"/>
+        <source>Thank you for taking a moment to read this.</source>
+        <translation>Bedankt dat je de tijd hebt genomen om dit te lezen.</translation>
+    </message>
+</context>
+<context>
+    <name>UkraineMessageDialog</name>
+    <message>
+        <location filename="../../UI/UkraineMessageDialog.qml" line="+50"/>
+        <source>I stand with Ukraine. 🇺🇦</source>
+        <translation>Ik sta achter Oekraïne. 🇺🇦</translation>
+    </message>
+    <message>
+        <location line="+43"/>
+        <source>A PERSONAL MESSAGE</source>
+        <translation>EEN PERSOONLIJKE BOODSCHAP</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>I stand with Ukraine.</source>
+        <translation>Ik steun Oekraïne.</translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>A small discovery</source>
+        <translation>Een kleine ontdekking</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Open a video on YouTube in your browser.</source>
+        <translation>Open een YouTube-video in je browser.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Curious? Open a video on YouTube</source>
+        <translation>Nieuwsgierig? Open een video op YouTube</translation>
+    </message>
+    <message>
+        <location line="+42"/>
+        <source>Continue</source>
+        <translation>Doorgaan</translation>
+    </message>
+</context>
+<context>
+    <name>UpdateChannelSelector</name>
+    <message>
+        <location filename="../../UI/UpdateChannelSelector.qml" line="+7"/>
+        <location line="+8"/>
+        <source>Update channel</source>
+        <translation>Updatekanaal</translation>
+    </message>
+    <message>
+        <location line="-2"/>
+        <source>Stable</source>
+        <translation>Stabiel</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Beta</source>
+        <translation>Bèta</translation>
+    </message>
+    <message>
+        <location line="+85"/>
+        <source>Stable receives Stable releases only. Beta receives the newest Beta or Stable release. Switching never downgrades your installation.</source>
+        <translation>Stabiel ontvangt alleen stabiele versies. Bèta ontvangt de nieuwste bèta- of stabiele versie. Wisselen installeert nooit een oudere versie.</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Installed: %1</source>
+        <translation>Geïnstalleerd: %1</translation>
+    </message>
+</context>
+<context>
+    <name>VideoSelection</name>
+    <message>
+        <location filename="../../UI/VideoSelection.qml" line="+15"/>
+        <source>Title</source>
+        <translation>Titel</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Author</source>
+        <translation>Auteur</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Tags</source>
+        <translation>Tags</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Duration</source>
+        <translation>Duur</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Resolution</source>
+        <translation>Resolutie</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Publication date</source>
+        <translation>Publicatiedatum</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <location line="+271"/>
+        <source>All list entries</source>
+        <translation>Alle lijstitems</translation>
+    </message>
+    <message>
+        <location line="-270"/>
+        <source>Check positions %1–%2</source>
+        <translation>Posities %1–%2 controleren</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>From position %1 to the end</source>
+        <translation>Van positie %1 tot het einde</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Enter a value.</source>
+        <translation>Vul een waarde in.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Invalid regular expression.</source>
+        <translation>Ongeldige reguliere expressie.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The end must be at least the start.</source>
+        <translation>Het einde moet groter dan of gelijk zijn aan het begin.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Enter a valid calendar date (YYYY-MM-DD).</source>
+        <translation>Vul een geldige datum in (JJJJ-MM-DD).</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Enter whole minutes from 0 to 9999.</source>
+        <translation>Vul hele minuten in, van 0 tot 9999.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Enter a position from 1 to 1000000.</source>
+        <translation>Vul een positie van 1 tot 1000000 in.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <location line="+183"/>
+        <source>Choose a resolution.</source>
+        <translation>Kies een resolutie.</translation>
+    </message>
+    <message>
+        <location line="-182"/>
+        <source>Check this value.</source>
+        <translation>Controleer deze waarde.</translation>
+    </message>
+    <message>
+        <location line="+32"/>
+        <source>Video selection</source>
+        <translation>Videoselectie</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Choose which videos to include.</source>
+        <translation>Kies welke video’s je wilt opnemen.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Only videos matching all filters.</source>
+        <translation>Alleen video’s die aan alle filters voldoen.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>All videos in the selected range are included.</source>
+        <translation>Alle video’s binnen het gekozen bereik worden opgenomen.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>All videos are included.</source>
+        <translation>Alle video’s worden opgenomen.</translation>
+    </message>
+    <message>
+        <location line="+79"/>
+        <source>Remove filter</source>
+        <translation>Filter verwijderen</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Condition</source>
+        <translation>Voorwaarde</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>contains</source>
+        <translation>bevat</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>starts with</source>
+        <translation>begint met</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>ends with</source>
+        <translation>eindigt op</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>is exactly</source>
+        <translation>is precies</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Regular expression …</source>
+        <translation>Reguliere expressie…</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>from</source>
+        <translation>vanaf</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>until</source>
+        <translation>tot</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location line="+1"/>
+        <source>between</source>
+        <translation>tussen</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>at least</source>
+        <translation>minstens</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>at most</source>
+        <translation>hoogstens</translation>
+    </message>
+    <message>
+        <location line="+26"/>
+        <source>Upper bound</source>
+        <translation>Bovengrens</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Lower bound</source>
+        <translation>Ondergrens</translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <source>min</source>
+        <comment>minutes</comment>
+        <translation>min</translation>
+    </message>
+    <message>
+        <location line="+30"/>
+        <source>At least one tag must match.</source>
+        <translation>Minstens één tag moet overeenkomen.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Compares the highest available resolution of the video.</source>
+        <translation>Vergelijkt de hoogst beschikbare videoresolutie.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Case is ignored.</source>
+        <translation>Hoofdletters en kleine letters tellen als gelijk.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Pattern examples</source>
+        <translation>Patroonvoorbeelden</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>^Studio matches a prefix. A|B matches either alternative.</source>
+        <translation>^Studio komt overeen met een begintekst. A|B komt overeen met een van beide alternatieven.</translation>
+    </message>
+    <message>
+        <location line="-165"/>
+        <source>Add filter</source>
+        <translation>Filter toevoegen</translation>
+    </message>
+    <message>
+        <location line="+37"/>
+        <source>Remove all filters</source>
+        <translation>Alle filters verwijderen</translation>
+    </message>
+    <message>
+        <location line="+139"/>
+        <source>List range</source>
+        <translation>Lijstbereik</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Positions in the original list, before filtering.</source>
+        <translation>Posities in de oorspronkelijke lijst, vóór het filteren.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Starting position</source>
+        <translation>Beginpositie</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Ending position</source>
+        <translation>Eindpositie</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>To the end</source>
+        <translation>Tot het einde</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Apply list range</source>
+        <translation>Lijstbereik toepassen</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Filters are applied when loading.</source>
+        <translation>Filters worden bij het laden toegepast.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Apply the list range to load videos.</source>
+        <translation>Pas het lijstbereik toe om video’s te laden.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Changes pending. Correct the entries or undo to load videos.</source>
+        <translation>Wijzigingen in behandeling. Corrigeer de invoer of maak de wijzigingen ongedaan om video’s te laden.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Undo changes</source>
+        <translation>Wijzigingen ongedaan maken</translation>
+    </message>
+</context>
+<context>
+    <name>main</name>
+    <message>
+        <location filename="../../../backend/shared_gui.py" line="+38"/>
+        <source>Done! Please restart.</source>
+        <translation>Klaar! Start de app opnieuw.</translation>
+    </message>
+    <message>
+        <location line="+47"/>
+        <source>
+Debug mode is only intended for developing with Porn Fetch or for very specific error traceback. It will print a lot of things,
+that are going on into your Terminal and will save VERY detailed log files that can contain sensitive information.
+
+If you are using only the GUI this will not affect your user experience, but may slow down your system.</source>
+        <translation>
+De debugmodus is bedoeld voor ontwikkeling met Porn Fetch of om een specifieke fout te traceren. Er verschijnt veel uitvoer in je terminal
+en er worden ZEER gedetailleerde logbestanden opgeslagen die gevoelige informatie kunnen bevatten.
+
+Als je alleen de grafische interface gebruikt, blijft de bediening hetzelfde, maar je systeem kan trager worden.</translation>
+    </message>
+</context>
+<context>
+    <name>model</name>
+    <message>
+        <location filename="../../../backend/account_diagnostics.py" line="+385"/>
+        <location filename="../../../backend/profile_diagnostics.py" line="+233"/>
+        <source>%d min</source>
+        <translation>%d min</translation>
+    </message>
+</context>
+</TS>

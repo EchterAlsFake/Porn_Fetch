@@ -236,6 +236,10 @@ def before_apk_assemble(toolchain) -> None:
     notification_call = "org.kivy.android.PornFetchNotifications.install(this);"
     if notification_call not in patched:
         patched = patched.replace(platform_call, platform_call + "\n        " + notification_call, 1)
+    vault_call = "org.kivy.android.PornFetchVault.install(this);"
+    if vault_call not in patched:
+        anchor = "super.onCreate(savedInstanceState);"
+        patched = patched.replace(anchor, vault_call + "\n        " + anchor, 1)
     storage_call = "org.kivy.android.PornFetchStorage.install(this);"
     if storage_call not in patched:
         # Publish capabilities before Qt starts Python, so QML's constant
@@ -245,13 +249,15 @@ def before_apk_assemble(toolchain) -> None:
     helper = Path(__file__).parent / "android" / "PornFetchDisplay.java"
     (activity.parent / helper.name).write_text(helper.read_text(encoding="utf-8"), encoding="utf-8")
     for name in ("PornFetchPlatform.java", "PornFetchUpdateProvider.java", "PornFetchNotifications.java", "PornFetchStorage.java",
-                 "PornFetchAutomotive.java", "PornFetchCarService.java"):
+                 "PornFetchAutomotive.java", "PornFetchCarService.java", "PornFetchVault.java"):
         helper = Path(__file__).parent / "android" / name
         (activity.parent / name).write_text(helper.read_text(encoding="utf-8"), encoding="utf-8")
     for manifest in (Path(toolchain._dist.dist_dir) / "src/main/AndroidManifest.xml",
                      Path(toolchain._dist.dist_dir) / "AndroidManifest.xml"):
         if manifest.is_file():
             text = manifest.read_text(encoding="utf-8")
+            if "android.permission.USE_BIOMETRIC" not in text:
+                text = text.replace("<application", '<uses-permission android:name="android.permission.USE_BIOMETRIC" />\n<application', 1)
             if "android.permission.POST_NOTIFICATIONS" not in text:
                 text = text.replace("<application", '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n<application', 1)
             if "PornFetchUpdateProvider" not in text:

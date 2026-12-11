@@ -69,6 +69,14 @@ def video_output_path(video, index: int, pattern: str, output_folder: str | Path
     return anchor.joinpath(*(filename_component(part) for part in parts))
 
 
-def video_file_path(path: Path) -> Path:
+def is_redgifs_image(source) -> bool:
+    return type(source).__module__.startswith("redgifs_api.") and getattr(type(source), "expected_type", None) == 2
+
+
+def video_file_path(path: Path, source=None) -> Path:
     """Dots in ordinary titles must not suppress the media extension."""
+    if is_redgifs_image(source):
+        if path.suffix.casefold() in VIDEO_EXTENSIONS:
+            return path.with_suffix(".jpg")
+        return path if path.suffix.casefold() in {".jpg", ".jpeg"} else Path(str(path) + ".jpg")
     return path if path.suffix.casefold() in VIDEO_EXTENSIONS else Path(str(path) + ".mp4")
