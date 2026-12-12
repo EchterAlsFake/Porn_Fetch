@@ -78,6 +78,8 @@ jobs:
         run: python -m unittest src.tests.unit.test_prepare_ios_ci src.tests.unit.test_ios_app src.tests.unit.test_ios_dependencies
 
       - name: Resolve current iOS dependencies, build extensions and generate the app
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p "$GITHUB_WORKSPACE/ios-lab/device/native-cache"
           ln -s "$GITHUB_WORKSPACE/ios-lab/device/native-cache" "$IOS_WORK_ROOT/lab/device/native-cache"

@@ -86,8 +86,12 @@ def curl_asset(source):
     build = (source / "scripts/build.py").read_text()
     version = re.search(r'^__version__ = "([0-9.]+)"', build, re.M)[1]
     filename = f"libcurl-impersonate-v{version}.arm64-apple-ios.tar.gz"
-    release = json.loads(subprocess.check_output(
-        ["curl", "-fsSL", "--retry", "3", f"https://api.github.com/repos/lexiforest/curl-impersonate/releases/tags/v{version}"]))
+    endpoint = f"repos/lexiforest/curl-impersonate/releases/tags/v{version}"
+    if os.environ.get("GH_TOKEN"):
+        command = ["gh", "api", endpoint]
+    else:
+        command = ["curl", "-fsSL", "--retry", "3", f"https://api.github.com/{endpoint}"]
+    release = json.loads(subprocess.check_output(command))
     asset, = [a for a in release["assets"] if a["name"] == filename]
     return asset["browser_download_url"], asset["digest"].removeprefix("sha256:")
 
@@ -95,8 +99,11 @@ def curl_asset(source):
 def build_extensions(work, trees, vendor, host, cache, framework):
     if not trees:
         return
+    if "curl-cffi" in trees:
+        url, checksum = curl_asset(trees["curl-cffi"])
     env = dict(os.environ, PYTHONPATH=str(host), PYO3_PYTHON=sys.executable,
                IOS_PYTHON_XCFRAMEWORK=str(framework))
+    env.pop("GH_TOKEN", None)
     if not env.get("DEVELOPER_DIR"):
         env["DEVELOPER_DIR"] = subprocess.check_output(["xcode-select", "-p"], text=True).strip()
     tools = [sys.version, digest(framework / "ios-arm64/Python.framework/Python"), digest(Path(__file__))]
@@ -115,7 +122,6 @@ def build_extensions(work, trees, vendor, host, cache, framework):
             for dependency in ("cffi", "pycparser"):
                 inputs.append(digest(next(host.glob(f"{dependency}-*.dist-info/METADATA"))))
         if name == "curl-cffi":
-            url, checksum = curl_asset(source)
             inputs.append(checksum)
         key = hashlib.sha256(json.dumps(inputs).encode()).hexdigest()
         cached = cache / f"{name}-{key}"
