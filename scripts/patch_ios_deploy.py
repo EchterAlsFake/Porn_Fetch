@@ -2,6 +2,7 @@
 
 import argparse
 import sys
+import tomllib
 from pathlib import Path
 
 if __package__ in (None, ""):
@@ -17,8 +18,11 @@ def main() -> None:
     build_output.configure(args)
     import PySide6
 
-    if PySide6.__version__ != "6.12.0":
-        raise SystemExit("The iOS deployment patch requires PySide6 6.12.0")
+    project = tomllib.loads((Path(__file__).resolve().parents[1] / "pyproject.toml").read_text())["project"]
+    expected, = [req.split("==")[1] for req in project["optional-dependencies"]["gui"]
+                 if req.lower().startswith("pyside6==")]
+    if PySide6.__version__ != expected:
+        raise SystemExit(f"The iOS deployment tools must use the project's PySide6 {expected}")
     target = Path(PySide6.__file__).parent / "scripts/deploy_lib/config.py"
     source = target.read_text()
     original = "        self.modules = []\n"

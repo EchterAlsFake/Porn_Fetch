@@ -7,7 +7,6 @@ import plistlib
 import runpy
 import shutil
 import tempfile
-import tomllib
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -31,20 +30,6 @@ class IOSPreparationTests(unittest.TestCase):
             notification_source.parent.mkdir(parents=True)
             shutil.copyfile(ROOT / "src/backend/native/ios_notifications.mm", notification_source)
             shutil.copyfile(ROOT / "src/backend/native/ios_vault.mm", notification_source.with_name("ios_vault.mm"))
-            vendor = root / "lab/pornfetch/vendor"
-            vendor.mkdir(parents=True)
-            (vendor / "dependency.py").write_text("value = 1\n")
-            shutil.copyfile(ROOT / "ios-lab/pornfetch/pure-requirements.txt", vendor.parent / "pure-requirements.txt")
-            provider_versions = {
-                "unofficial-api-for-pornhub": ("6.0.1", "6.0.3"),
-                "unofficial-api-for-redtube": ("2.0.1", "2.1.0"),
-                "unofficial-api-for-tube8": ("2.0.0", "2.0.1"),
-            }
-            for package, (old, _) in provider_versions.items():
-                (vendor / f"{package.replace('-', '_')}-{old}.dist-info").mkdir()
-            native = device / "native/packages"
-            native.mkdir(parents=True)
-            (native / "_ios_ffmpeg.cpython-315-iphoneos.so").write_bytes(b"device extension")
             template = device / "python-qt-hello/pysidedeploy.spec"
             template.parent.mkdir(parents=True)
             shutil.copyfile(ROOT / "ios-lab/device/python-qt-hello/pysidedeploy.spec", template)
@@ -57,15 +42,11 @@ class IOSPreparationTests(unittest.TestCase):
             # Another ABI must never be selected, even when it sorts first.
             (wheels / "pyside6-0-cp314-cp314-ios_arm64_simulator.whl").touch()
             project = device / "app/deployment/ios_arm64/PornFetch.xcodeproj/project.pbxproj"
-            installs = []
+            staging = []
 
             def deploy(command, **kwargs):
-                if command[1:4] == ["-m", "pip", "install"]:
-                    installs.append(command)
-                    for package, (_, current) in provider_versions.items():
-                        metadata = device / "vendor" / f"{package.replace('-', '_')}-{current}.dist-info"
-                        metadata.mkdir()
-                        (metadata / "METADATA").write_text(f"Name: {package}\nVersion: {current}\n")
+                if Path(command[1]).name == "dependencies.py":
+                    staging.append(command)
                 if Path(command[0]).name == "pyside6-ios-deploy":
                     project.parent.mkdir(parents=True)
                     project.write_text('/* Begin PBXFileReference section */\n/* End PBXFileReference section */\n'
@@ -87,21 +68,9 @@ class IOSPreparationTests(unittest.TestCase):
                     patch("sys.argv", [str(script)]):
                 runpy.run_path(str(script), run_name="__main__")
 
-            requirements = tomllib.loads((source / "pyproject.toml").read_text())["project"]["dependencies"]
-            self.assertEqual(len(installs), 1)
-            for package in ("PyJWT", "unofficial-api-for-porn>="):
-                self.assertIn(next(req for req in requirements if req.startswith(package)), installs[0])
-            for package, (old, current) in provider_versions.items():
-                with self.subTest(package=package):
-                    self.assertIn(f"{package}=={current}", installs[0])
-                    distribution = package.replace("-", "_")
-                    self.assertFalse((device / "vendor" / f"{distribution}-{old}.dist-info").exists())
-                    self.assertTrue((device / "vendor" / f"{distribution}-{current}.dist-info" / "METADATA").is_file())
-            self.assertEqual(installs[0][0], str(root / "venv/bin/python"))
-            self.assertIn("--no-deps", installs[0])
-            self.assertIn("--only-binary=:all:", installs[0])
-            self.assertEqual(installs[0][installs[0].index("--platform") + 1], "any")
-            self.assertEqual(installs[0][installs[0].index("--target") + 1], str(device / "vendor"))
+            self.assertEqual(len(staging), 1)
+            self.assertEqual(staging[0][2:], ["--wheel", str(wheels / "pyside6-6.12.0-6.12.0-cp315-cp315-ios_arm64.whl")])
+            self.assertIn("--manifest", project.read_text())
             config = configparser.ConfigParser()
             config.read(device / "app/pysidedeploy.spec")
             self.assertEqual(config["ios"]["version"], "3.9.77")
@@ -116,8 +85,6 @@ class IOSPreparationTests(unittest.TestCase):
             self.assertTrue((project.parent.parent / "Assets.xcassets/AppIcon.appiconset/AppIcon.png").is_file())
             self.assertIn("folder.assetcatalog", project.read_text())
             self.assertIn("files = (\n\t\t\t\tAF1000000000000000000002", project.read_text())
-            self.assertEqual((device / "vendor/_ios_ffmpeg.cpython-315-iphoneos.so").read_bytes(),
-                             b"device extension")
             self.assertTrue((device / "app/src/frontend/UI/Main.qml").is_file())
             self.assertIn(json.dumps(str(device / "bundle-vendor.sh"))[1:-1], project.read_text())
             self.assertIn("packaging/check_ios_app.py", project.read_text())

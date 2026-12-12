@@ -16,36 +16,17 @@ deploy_venv = Path(os.environ.get('IOS_DEPLOY_VENV', lab / '.venv'))
 repo = Path(os.environ.get('PORN_FETCH_SOURCE',
     lab.parent if (lab.parent / 'pyproject.toml').is_file() else lab.parent / 'Porn_Fetch'))
 app = device / "app"
-vendor = device / "vendor"
 shutil.rmtree(app / 'src', ignore_errors=True)
 shutil.copytree(repo / "src", app / "src", dirs_exist_ok=True,
     ignore=shutil.ignore_patterns("__pycache__", "tests", "screenshots", "resources.py"))
-shutil.copytree(lab / "pornfetch/vendor", vendor, dirs_exist_ok=True,
-    ignore=shutil.ignore_patterns("__pycache__", "*.so", "*.fwork"))
-shutil.copytree(device / "native/packages", vendor, dirs_exist_ok=True)
-# Refresh pure Python packages that are missing or outdated in the archived overlay.
-# Resolving their dependencies could replace matching native packages.
-requirements = tomllib.loads((repo / "pyproject.toml").read_text())["project"]["dependencies"]
-startup_requirements = [
-    next(requirement for requirement in requirements if re.match(rf"(?i)^{name}\b", requirement))
-    for name in ("pyjwt", "unofficial-api-for-porn", "unofficial-api-for-pornhat", "unofficial-api-for-redgifs", "unofficial-api-for-bellesa", "unofficial-api-for-youjizz")
-]
-ios_pins = dict(line.split("==", 1) for line in (lab / "pornfetch/pure-requirements.txt").read_text().splitlines()
-                if "==" in line)
-refreshed_providers = ("unofficial-api-for-pornhub", "unofficial-api-for-redtube", "unofficial-api-for-tube8")
-startup_requirements.extend(f"{name}=={ios_pins[name]}" for name in refreshed_providers)
-subprocess.run([str(deploy_venv / "bin/python"), "-m", "pip", "install", "--disable-pip-version-check",
-                "--no-deps", "--only-binary=:all:", "--platform", "any", "--python-version", "3.15",
-                "--upgrade", "--target", str(vendor), *startup_requirements], check=True)
-for name in refreshed_providers:
-    distribution = name.replace("-", "_")
-    current_metadata = f"{distribution}-{ios_pins[name]}.dist-info"
-    if not (vendor / current_metadata / "METADATA").is_file():
-        raise SystemExit(f"Missing refreshed iOS dependency: {name}=={ios_pins[name]}")
-    for metadata in vendor.glob(f"{distribution}-*.dist-info"):
-        if metadata.name != current_metadata:
-            shutil.rmtree(metadata)
-subprocess.run([sys.executable, str(device / "patch-ios-ffmpeg.py")], check=True)
+requirements = tomllib.loads((repo / "pyproject.toml").read_text())["project"]["optional-dependencies"]["gui"]
+qt = next(req.split("==")[1] for req in requirements if req.lower().startswith("pyside6=="))
+wheels = {name: device / f"wheels/{name}-{qt}-{qt}-cp315-cp315-ios_arm64.whl"
+          for name in ("pyside6", "shiboken6")}
+for path in wheels.values():
+    if not path.is_file():
+        raise SystemExit(f"Missing Python 3.15 device wheel: {path}")
+subprocess.run([sys.executable, str(device / "dependencies.py"), "--wheel", str(wheels["pyside6"])], check=True)
 subprocess.run([str(deploy_venv / "bin/pyside6-rcc"), "--binary", str(repo / "src/frontend/resources.qrc"),
                 "-o", str(app / "src/frontend/resources.rcc")], check=True)
 if "--stage-only" in sys.argv:
@@ -59,11 +40,7 @@ config["app"]["icon"] = ""
 config["qt"]["modules"] = "Core,Gui,Network,Qml,Quick,QuickControls2,OpenGL,Svg"
 config["qt"]["qml_files"] = ",".join(str(p.relative_to(app)) for p in (app / "src/frontend/UI").rglob("*.qml"))
 config["ios"].update(bundle_id="local.asuna.PornFetch", deployment_target="15.0",
-    wheel_pyside=str(device / "wheels/pyside6-6.12.0-6.12.0-cp315-cp315-ios_arm64.whl"),
-    wheel_shiboken=str(device / "wheels/shiboken6-6.12.0-6.12.0-cp315-cp315-ios_arm64.whl"))
-for key in ("wheel_pyside", "wheel_shiboken"):
-    if not Path(config["ios"][key]).is_file():
-        raise SystemExit(f"Missing Python 3.15 device wheel: {config['ios'][key]}")
+    wheel_pyside=str(wheels["pyside6"]), wheel_shiboken=str(wheels["shiboken6"]))
 if os.environ.get("IOS_PYTHON_XCFRAMEWORK"):
     config["ios"]["xcframework_path"] = os.environ["IOS_PYTHON_XCFRAMEWORK"]
 if os.environ.get("IOS_APP_VERSION"):
@@ -121,8 +98,9 @@ if not match:
 script = (f'set -e\nrsync -a --delete --exclude="__pycache__/" "{app}/src/" '
           '"$CODESIGNING_FOLDER_PATH/src/"\n'
           f'cp "{app}/main.py" "$CODESIGNING_FOLDER_PATH/main.py"\n'
-          f'/bin/bash "{device}/bundle-vendor.sh"\n'
-          f'"{sys.executable}" "{repo}/packaging/check_ios_app.py" "$CODESIGNING_FOLDER_PATH"\n')
+          f'IOS_PYTHON_XCFRAMEWORK="{config["ios"]["xcframework_path"]}" /bin/bash "{device}/bundle-vendor.sh"\n'
+          f'"{sys.executable}" "{repo}/packaging/check_ios_app.py" "$CODESIGNING_FOLDER_PATH" '
+          f'--manifest "{device}/dependencies.json"\n')
 project.write_text(text[:match.start(2)] + json.dumps(script) + text[match.end(2):])
 
 # The notification bridge uses the existing Qt event loop and Apple's local

@@ -7,7 +7,8 @@ order, project generation, signing, deployment, and incremental rebuilds.
 The [implementation notes](../../docs/iOS.md) explain the Qt patch,
 GPU entitlement, framework packaging, FFmpeg integration, and validation scope.
 
-The main path is `prepare-application.py` → `build-application.sh` →
-`deploy-app.sh PornFetch`. These require restored or rebuilt dependencies.
-`BUILD-REVISIONS.json` records the original inputs; `../results/` contains
-selected device and simulator reports.
+For a current re-signable IPA, run the kit preparation, `setup-host.sh`,
+`prepare-application.py` and `build-ipa.sh` as described in the build guide.
+`build-application.sh` and `deploy-app.sh` belong to the historical jailbroken
+lab environment. `BUILD-REVISIONS.json` records the original inputs and the
+reviewed FFmpeg source. `../results/` contains historical test reports.

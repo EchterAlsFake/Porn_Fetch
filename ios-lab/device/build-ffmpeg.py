@@ -1,6 +1,7 @@
 """Build pinned LGPL FFmpeg libraries and a Python remux bridge for iOS 15."""
 from pathlib import Path
 import hashlib
+import json
 import os
 import re
 import runpy
@@ -10,20 +11,20 @@ import tarfile
 
 device = Path(__file__).resolve().parent
 root = device / "ffmpeg"
-archive = device / "artifacts/ffmpeg-9.0.2.tar.xz"
-assert hashlib.sha256(archive.read_bytes()).hexdigest() == "8c3850283eb25fa026482078a04051e0be17347b09ef81a0849bec15a96e002e"
-source = root / "ffmpeg-9.0.2"
+repo = Path(os.environ.get("PORN_FETCH_SOURCE", device.parents[1]))
+info = json.loads((repo / "ios-lab/device/BUILD-REVISIONS.json").read_text())["ffmpeg"]
+archive = device / "artifacts" / Path(info["source_url"]).name
+if hashlib.sha256(archive.read_bytes()).hexdigest() != info["source_sha256"]:
+    raise ValueError(f"Incorrect FFmpeg download: {archive}")
+source = root / f"ffmpeg-{info['version']}"
 if not source.exists():
     with tarfile.open(archive) as bundle:
         bundle.extractall(root, filter="data")
 build = root / "build"
 build.mkdir(exist_ok=True)
-developer = Path(os.environ.get("DEVELOPER_DIR", "/Users/asuna/Downloads/Xcode.app/Contents/Developer"))
+developer = Path(os.environ["DEVELOPER_DIR"])
 tools = developer / "Toolchains/XcodeDefault.xctoolchain/usr/bin"
 sdk = developer / "Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS.sdk"
-repo = Path(os.environ.get("PORN_FETCH_SOURCE",
-    device.parent.parent if (device.parent.parent / "pyproject.toml").is_file()
-    else device.parent.parent / "Porn_Fetch"))
 flags = (repo / "packaging/ffmpeg_configure_flags.txt").read_text().splitlines()
 flags.remove("--enable-ffmpeg")
 flags += ["--disable-avfilter", "--enable-cross-compile", "--target-os=darwin", "--arch=aarch64",
@@ -36,8 +37,7 @@ subprocess.run(["make", "-j6"], cwd=build, check=True)
 configuration = (build / "config.h").read_text()
 assert all(f"#define CONFIG_{name} 0" in configuration for name in ["GPL", "VERSION3", "NONFREE", "NETWORK"])
 assert not re.search(r"^#define CONFIG_\w+_ENCODER 1$", (build / "config_components.h").read_text(), re.M)
-framework = Path(os.environ.get("IOS_PYTHON_XCFRAMEWORK",
-    "/Users/asuna/.pyside6_ios/Python-iOS/3.15.0rc2/Python.xcframework"))
+framework = Path(os.environ["IOS_PYTHON_XCFRAMEWORK"])
 headers = framework / "ios-arm64/Python.framework/Headers"
 output = device / "native/packages/_ios_ffmpeg.cpython-315-iphoneos.so"
 subprocess.run([str(tools / "clang"), "-target", "arm64-apple-ios15.0", "-isysroot", str(sdk),

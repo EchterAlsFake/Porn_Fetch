@@ -156,3 +156,7 @@ omit = [
 skip_covered = true
 show_missing = true
 
+
+[tool.pyside6-ios]
+extras = ["gui"]
+exclude = ["browser-cookie3"]
