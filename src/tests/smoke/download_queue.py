@@ -166,7 +166,9 @@ async def check_case(args, case, limit, directory, ffmpeg, result):
                         gui.click("downloadSelectedButton")
                         tasks = dict(backend._download_tasks)
                         require(set(tasks) == set(selected), "Download Selected started the wrong rows")
-                        gui.click("downloadSelectedButton")
+                        require(not gui.control("downloadSelectedButton").isEnabled(),
+                                "Bulk action still offers jobs that have already started")
+                        backend.download_selected_videos(True)
                         require(backend._download_tasks == tasks, "Repeated start replaced or duplicated tasks")
                         await gui.wait(lambda: len(observer.active) == limit, "Native parallel slots were not filled")
                         queued = [job for job in selected if job not in observer.active]
@@ -175,13 +177,17 @@ async def check_case(args, case, limit, directory, ffmpeg, result):
                             require(model.get_status(job) == "queued" and not observer.records[job]
                                     and not artifacts(directory, videos[job], job),
                                     "A queued job started writing or bypassed the limit")
-                            require(not gui.control("downloadStartButton", job).isEnabled(),
-                                    "A queued row still permits another per-row start")
+                            action = gui.control("downloadStartButton", job)
+                            require(action.isEnabled() and action.property("text") == "Stop"
+                                    and not gui.control("downloadRemoveButton", job).isEnabled(),
+                                    "A queued row must offer Stop before removal")
                         result["queued_without_transfer_verified"] = True
                         result["duplicate_start_guard_verified"] = True
                         if case == "stop-remove":
                             result["stage"] = "cancel-queued"
                             require(d in queued, "The removal target did not queue")
+                            gui.click("downloadStartButton", d)
+                            await gui.wait(lambda: d not in backend._download_tasks, "Queued job did not stop")
                             gui.click("downloadRemoveButton", d)
                             await gui.wait(lambda: d not in backend._download_tasks and d not in queue_jobs(model),
                                            "Queued removal waited for unrelated downloads")
@@ -190,7 +196,7 @@ async def check_case(args, case, limit, directory, ffmpeg, result):
                             require(not artifacts(directory, videos[d], d), "Queued removal created partial files")
                             verify_numbering(gui, videos)
                             result["queued_removal_verified"] = True
-                            actions = {"stopped": False, "removed": False, "survivor_progress": None}
+                            actions = {"stopped": False, "removing": False, "survivor_progress": None}
 
                             def interrupt(*_):
                                 try:
@@ -198,15 +204,15 @@ async def check_case(args, case, limit, directory, ffmpeg, result):
                                         progress = gui.control("downloadRow", b).property("progress")
                                         if 1 <= progress < 95:
                                             actions["stopped"] = True
-                                            gui.click("downloadStopResumeButton", b)
-                                    if (actions["stopped"] and not actions["removed"] and c in observer.active
+                                            gui.click("downloadStartButton", b)
+                                    if (actions["stopped"] and not actions["removing"] and c in observer.active
                                             and model.get_status(a) == "downloading"):
                                         a_progress = gui.control("downloadRow", a).property("progress")
                                         c_progress = gui.control("downloadRow", c).property("progress")
                                         if 1 <= a_progress < 95 and 1 <= c_progress < 95:
-                                            actions["removed"] = True
+                                            actions["removing"] = True
                                             actions["survivor_progress"] = c_progress
-                                            gui.click("downloadRemoveButton", a)
+                                            gui.click("downloadStartButton", a)
                                 except Exception as error:
                                     gui.errors.append(str(error))
 
@@ -214,12 +220,14 @@ async def check_case(args, case, limit, directory, ffmpeg, result):
                             try:
                                 interrupt()
                                 result["stage"] = "stop-and-remove-active"
+                                await gui.wait(lambda: a not in backend._download_tasks, "Active job did not stop")
+                                require(actions["stopped"] and actions["removing"] and model.get_status(a) == "cancelled",
+                                        "Transfers finished before concurrent stop/removal could be observed")
+                                gui.click("downloadRemoveButton", a)
                                 await gui.wait(lambda: not backend._download_tasks,
                                                "Stopping/removing jobs stalled the remaining queue")
                             finally:
                                 model.dataChanged.disconnect(interrupt)
-                            require(actions["stopped"] and actions["removed"],
-                                    "The real transfers finished before concurrent stop/removal could be observed")
                             require(videos[b].status == "cancelled" and queue_jobs(model) == [b],
                                     "Stopped row was lost or active/completed removals left incorrect rows")
                             require(videos[c].status == "completed", "The unrelated job did not finish")

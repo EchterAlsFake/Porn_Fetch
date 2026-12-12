@@ -4,7 +4,7 @@
 <context>
     <name>AccountDetail</name>
     <message>
-        <location filename="../../UI/AccountDetail.qml" line="+38"/>
+        <location filename="../../UI/AccountDetail.qml" line="+42"/>
         <source>No usable browser session was found. Sign in on the website first.</source>
         <translation>ब्राउज़र में कोई मान्य सत्र नहीं मिला। पहले वेबसाइट पर साइन इन करें।</translation>
     </message>
@@ -19,7 +19,7 @@
         <translation>यह सत्र समाप्त हो गया है। फिर से साइन इन करें।</translation>
     </message>
     <message>
-        <location line="-3"/>
+        <location line="-4"/>
         <source>The session could not be saved. Check your unlock method and try again.</source>
         <translation>सत्र सहेजा नहीं जा सका। अनलॉक करने का तरीका जाँचें और फिर कोशिश करें।</translation>
     </message>
@@ -32,6 +32,11 @@
         <location line="+1"/>
         <source>The saved session could not be removed.</source>
         <translation>सहेजा गया सत्र हटाया नहीं जा सका।</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>This session has expired. Sign in again to continue.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+1"/>
@@ -49,7 +54,7 @@
         <translation>कनेक्शन की जाँच नहीं हो सकी। फिर कोशिश करें।</translation>
     </message>
     <message>
-        <location line="+78"/>
+        <location line="+86"/>
         <source>Connected as %1</source>
         <translation>%1 के रूप में जुड़े हैं</translation>
     </message>
@@ -69,9 +74,13 @@
         <translation>अपनी सूचियाँ इस्तेमाल करने के लिए सत्र जाँचें।</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>Connect this account to load these lists into Downloads.</source>
-        <translation>इन सूचियों को डाउनलोड में लोड करने के लिए अपना खाता जोड़ें।</translation>
+        <translation type="vanished">इन सूचियों को डाउनलोड में लोड करने के लिए अपना खाता जोड़ें।</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Downloads at 1080p and higher require an EPorner sign-in and Porn Fetch Premium.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+10"/>
@@ -96,34 +105,44 @@
         <translation>खाता जोड़ें</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+12"/>
         <source>Manage connection</source>
         <translation>कनेक्शन प्रबंधित करें</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+17"/>
         <source>Disconnect locally</source>
         <translation>इस ऐप में सत्र डिस्कनेक्ट करें</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+4"/>
+        <source>End this temporary session and delete the saved sign-in from this device?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>Remove this account session from Porn Fetch? Your browser stays signed in.</source>
         <translation>यह खाता सत्र Porn Fetch से हटाएँ? ब्राउज़र में आपका सत्र जारी रहेगा।</translation>
     </message>
     <message>
-        <location line="+3"/>
-        <location line="+72"/>
-        <location line="+13"/>
+        <location line="+4"/>
+        <location line="+87"/>
+        <location line="+16"/>
         <source>Cancel</source>
         <translation>रद्द करें</translation>
     </message>
     <message>
-        <location line="-83"/>
+        <location line="-101"/>
         <source>Disconnect</source>
         <translation>डिस्कनेक्ट करें</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+11"/>
+        <source>Sign in for this session only. Your saved sign-in will stay locked.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <location line="+7"/>
         <source>Sign-in method</source>
         <translation>साइन इन का तरीका</translation>
@@ -154,7 +173,87 @@
         <translation>Porn Fetch समर्थित डेस्कटॉप ब्राउज़रों से %1 का मौजूदा सत्र पढ़ता है।</translation>
     </message>
     <message>
-        <location line="+158"/>
+        <location line="+23"/>
+        <source>Cookie from auth.beeg.com</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+65"/>
+        <source>Videos and albums from your account</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Loaded items appear in the queue. Albums contain original images only.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Loaded items appear in the queue.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Likes come from %1. History combines recent views in %1 with your XNXX account.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>XNXX stores likes and recent views in your browser. Paste video links or IDs separated by spaces. Leave history blank to load server entries only.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+49"/>
+        <source>Enter links</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Enter history</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+28"/>
+        <source>Images over 720 pixels on the shorter side require Premium.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Uses the most recently updated YouJizz history in %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>On your computer, open Developer Tools in the YouJizz tab. Copy yjHistory from Session Storage.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>YouJizz history from Session Storage</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Video links or IDs</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Video links or IDs (optional)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Paste yjHistory</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Optional yjHistory from another tab</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+16"/>
         <source>Stopped. Items added: %1</source>
         <translation>रोक दिया गया। जोड़े गए आइटम: %1</translation>
     </message>
@@ -174,11 +273,31 @@
         <translation>कुछ प्रविष्टियाँ लोड नहीं हो सकीं। जोड़े गए आइटम: %1</translation>
     </message>
     <message>
+        <location line="+3"/>
+        <source>Paste at least one XNXX video link or ID.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Paste the yjHistory list from Session Storage.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Could not read this list. Paste XNXX video links or IDs separated by spaces.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Could not read this tab’s history. Paste the full yjHistory list from Session Storage.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Username</source>
         <translation type="vanished">उपयोगकर्ता नाम</translation>
     </message>
     <message>
-        <location line="-156"/>
+        <location line="-226"/>
         <source>Email address</source>
         <translation>ईमेल पता</translation>
     </message>
@@ -192,7 +311,7 @@
         <translation>मान्य ईमेल पता दर्ज करें।</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+6"/>
         <source>Password</source>
         <translation>पासवर्ड</translation>
     </message>
@@ -202,7 +321,7 @@
         <translation>Cookie हेडर</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+21"/>
         <source>Reuse sign-in</source>
         <translation>सत्र का उपयोग करें</translation>
     </message>
@@ -212,7 +331,7 @@
         <translation>साइन इन करें</translation>
     </message>
     <message>
-        <location line="+32"/>
+        <location line="+44"/>
         <source>Videos from your account</source>
         <translation>आपके खाते के वीडियो</translation>
     </message>
@@ -221,58 +340,63 @@
         <translation type="vanished">लोड किए गए वीडियो डाउनलोड में दिखाई देंगे।</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+15"/>
         <source>Another list is loading. You can load this list afterwards.</source>
         <translation>एक दूसरी सूची लोड हो रही है। इसके बाद आप यह सूची लोड कर सकते हैं।</translation>
     </message>
     <message>
-        <location line="+41"/>
-        <location line="+20"/>
+        <location line="+51"/>
+        <location line="+29"/>
         <source>Load videos</source>
         <translation>वीडियो लोड करें</translation>
     </message>
     <message>
-        <location line="-24"/>
+        <location line="-33"/>
         <source>Refresh list</source>
         <translation>सूची रीफ़्रेश करें</translation>
     </message>
     <message>
-        <location line="-41"/>
+        <location line="-232"/>
+        <source>Connect this account to add these lists to the queue.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+168"/>
         <source>GIFs and images from your account</source>
         <translation>आपके खाते के GIF और चित्र</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>Loaded items appear under Downloads.</source>
-        <translation>लोड किए गए आइटम डाउनलोड में दिखाई देते हैं।</translation>
+        <translation type="vanished">लोड किए गए आइटम डाउनलोड में दिखाई देते हैं।</translation>
     </message>
     <message>
-        <location line="+40"/>
+        <location line="+64"/>
         <source>Browse</source>
         <translation>ब्राउज़ करें</translation>
     </message>
     <message>
         <location line="+2"/>
+        <location line="+30"/>
         <source>Load images</source>
         <translation>चित्र लोड करें</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-29"/>
         <source>Load GIFs</source>
         <translation>GIF लोड करें</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+30"/>
         <source>Load media</source>
         <translation>मीडिया लोड करें</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+10"/>
         <source>Playlist URL</source>
         <translation>प्लेलिस्ट का URL</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+26"/>
         <source>This list is empty.</source>
         <translation>यह सूची खाली है।</translation>
     </message>
@@ -293,7 +417,7 @@
         <translation type="vanished">कुछ प्रविष्टियाँ लोड नहीं हो सकीं। जोड़े गए वीडियो: %1</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+11"/>
         <source>Enter a valid account playlist URL.</source>
         <translation>इस खाते की प्लेलिस्ट का मान्य URL दर्ज करें।</translation>
     </message>
@@ -352,6 +476,21 @@
     </message>
     <message>
         <location line="+2"/>
+        <source>Sign in to XNXX. In Developer Tools, open Network and reload the page. Paste the Cookie header from www.xnxx.com including session_token and session_token_auth. Local lists need video links or IDs from that browser.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Sign in to YouJizz and open Developer Tools. Under Application or Storage, open Cookies for www.youjizz.com. Paste token=value using the value of the token cookie. Watch history also needs yjHistory from Session Storage.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Sign in to Beeg. In your browser’s developer tools, open Application or Storage and select Cookies for auth.beeg.com. Paste refreshToken=value using the value of that cookie.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>Sign in to %1 in your browser. Open Developer Tools, choose Network, and reload the page. Copy the Cookie request header from the %1 page and paste it here.</source>
         <translation>अपने ब्राउज़र में %1 पर साइन इन करें। डेवलपर टूल खोलें, Network चुनें और पेज दोबारा लोड करें। %1 के पेज से Cookie अनुरोध हेडर कॉपी करके यहाँ पेस्ट करें।</translation>
     </message>
@@ -367,6 +506,16 @@
     </message>
     <message>
         <location line="+3"/>
+        <source>Sign in to XNXX in Brave, Chrome, Edge, Opera or Vivaldi to read liked videos and watch history. Other browsers can supply cookies, and you can paste links for local lists.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Sign in to YouJizz in your desktop browser and keep the tab open. Brave, Chrome, Edge, Opera and Vivaldi can also supply tab history. With other browsers, paste yjHistory from Session Storage after connecting.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>To import cookies, first sign in to %1 in Chrome, Firefox, Edge, Brave, Opera, Vivaldi, Safari or LibreWolf. Then return here and reuse the sign-in. Your operating system may ask for keychain access. If import fails, try closing the browser. If the session expires, sign in on the website again.</source>
         <translation>पहले Chrome, Firefox, Edge, Brave, Opera, Vivaldi, Safari या LibreWolf में %1 पर साइन इन करें। फिर यहाँ लौटकर उस सत्र का उपयोग करें। सिस्टम कीचेन तक पहुँच माँग सकता है। आयात असफल हो तो ब्राउज़र बंद करके कोशिश करें। सत्र समाप्त होने पर वेबसाइट पर फिर साइन इन करें।</translation>
     </message>
@@ -381,6 +530,21 @@
     </message>
     <message>
         <location line="+2"/>
+        <source>Alternatively, choose Reuse browser sign-in from the connection menu to use an existing browser session.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>If the site asks for verification, complete it in your browser and try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Save sign-in encrypts session cookies on this device. Your provider password is never saved. Manage connection → Disconnect locally removes the local session. Use the website to revoke access elsewhere.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>Login cookies identify your signed-in session. Treat them like a password and keep them private.</source>
         <translation>लॉगिन कुकी आपके साइन-इन किए गए सत्र की पहचान करती हैं। इन्हें पासवर्ड की तरह गोपनीय रखें।</translation>
     </message>
@@ -428,8 +592,12 @@
     </message>
     <message>
         <location line="+6"/>
+        <source>Site changes can interrupt sign-in and access to personal lists.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Sign-in and personal lists depend on how each site works. A site change can break these features at any time. If something stops working, email me.</source>
-        <translation>साइन-इन और निजी सूचियाँ हर साइट के काम करने के तरीके पर निर्भर करती हैं। साइट में बदलाव से ये सुविधाएँ कभी भी काम करना बंद कर सकती हैं। अगर कोई सुविधा काम न करे, तो मुझे ईमेल करें।</translation>
+        <translation type="vanished">साइन-इन और निजी सूचियाँ हर साइट के काम करने के तरीके पर निर्भर करती हैं। साइट में बदलाव से ये सुविधाएँ कभी भी काम करना बंद कर सकती हैं। अगर कोई सुविधा काम न करे, तो मुझे ईमेल करें।</translation>
     </message>
 </context>
 <context>
@@ -621,17 +789,26 @@
         <translation>जुड़ा नहीं है</translation>
     </message>
     <message>
-        <location line="+92"/>
+        <location line="+105"/>
         <source>Accounts</source>
         <translation>खाते</translation>
     </message>
     <message>
         <location line="+3"/>
-        <source>Connect your accounts and load videos from your personal lists.</source>
-        <translation>अपने खाते जोड़ें और अपनी निजी सूचियों से वीडियो लोड करें।</translation>
+        <source>Account ban risk</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+6"/>
+        <source>Connect your accounts to load videos and images from your lists.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Connect your accounts and load videos from your personal lists.</source>
+        <translation type="vanished">अपने खाते जोड़ें और अपनी निजी सूचियों से वीडियो लोड करें।</translation>
+    </message>
+    <message>
+        <location line="+29"/>
         <source>Search providers</source>
         <translation>प्रदाता खोजें</translation>
     </message>
@@ -676,7 +853,14 @@
         <translation>पसंद किए गए वीडियो</translation>
     </message>
     <message>
+        <location line="+6"/>
+        <location line="+41"/>
         <location line="+9"/>
+        <source>Favorite videos</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-38"/>
         <source>Recommendations</source>
         <translation>सुझाव</translation>
     </message>
@@ -687,13 +871,55 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+16"/>
-        <location line="+32"/>
+        <location line="+56"/>
+        <location line="+8"/>
+        <location line="+10"/>
+        <location line="+29"/>
         <source>Favorites</source>
         <translation>पसंदीदा</translation>
     </message>
     <message>
-        <location line="-42"/>
+        <location line="-97"/>
+        <source>Following feed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Followed creators</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Saved videos</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Saved collections</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+28"/>
+        <source>Favorite albums</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Subscribed members</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Subscription videos</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Subscription albums</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
         <source>Liked GIFs</source>
         <translation>पसंद किए गए GIF</translation>
     </message>
@@ -708,29 +934,38 @@
         <translation>जिन्हें आप फ़ॉलो करते हैं</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="-62"/>
+        <location line="+42"/>
+        <location line="+6"/>
+        <location line="+22"/>
         <source>Playlists</source>
         <translation>प्लेलिस्ट</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+24"/>
         <source>Account playlist</source>
         <translation>खाते की प्लेलिस्ट</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="-98"/>
+        <location line="+28"/>
+        <location line="+15"/>
+        <location line="+63"/>
         <source>Watch later</source>
         <translation>बाद में देखें</translation>
     </message>
     <message>
-        <location line="-26"/>
-        <location line="+39"/>
+        <location line="-41"/>
+        <location line="+54"/>
         <source>Collections</source>
         <translation>संग्रह</translation>
     </message>
     <message>
-        <location line="-29"/>
-        <location line="+31"/>
+        <location line="-114"/>
+        <location line="+37"/>
+        <location line="+33"/>
+        <location line="+7"/>
+        <location line="+39"/>
         <source>Subscriptions</source>
         <translation>सदस्यताएँ</translation>
     </message>
@@ -739,12 +974,12 @@
     <name>AccountVault</name>
     <message>
         <location filename="../../UI/AccountVault.qml" line="+35"/>
-        <location line="+48"/>
+        <location line="+78"/>
         <source>Passphrase</source>
         <translation>पासफ़्रेज़</translation>
     </message>
     <message>
-        <location line="-47"/>
+        <location line="-77"/>
         <source>PIN and system credential store</source>
         <translation>पिन और सिस्टम का क्रेडेंशियल स्टोर</translation>
     </message>
@@ -764,9 +999,8 @@
         <translation>Face ID या Touch ID</translation>
     </message>
     <message>
-        <location line="+0"/>
         <source>Device unlock</source>
-        <translation>डिवाइस अनलॉक</translation>
+        <translation type="vanished">डिवाइस अनलॉक</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -774,30 +1008,93 @@
         <translation>अनलॉक का तरीका उपलब्ध नहीं है</translation>
     </message>
     <message>
-        <location line="+5"/>
         <source>Remember session on this device</source>
-        <translation>इस डिवाइस पर सत्र सहेजें</translation>
+        <translation type="vanished">इस डिवाइस पर सत्र सहेजें</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+42"/>
         <source>Lock account</source>
         <translation>खाता लॉक करें</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+9"/>
         <source>Unlock with %1</source>
         <translation>%1 से अनलॉक करें</translation>
     </message>
     <message>
-        <location line="+0"/>
-        <location line="+6"/>
+        <location line="-3"/>
+        <location line="+9"/>
         <source>Protect this session with</source>
         <translation>सत्र की सुरक्षा का तरीका</translation>
     </message>
     <message>
-        <location line="+4"/>
         <source>This unlock method is unavailable. You can remove the saved session and sign in again.</source>
-        <translation>यह तरीका उपलब्ध नहीं है। आप सहेजा गया सत्र हटाकर फिर से साइन इन कर सकते हैं।</translation>
+        <translation type="vanished">यह तरीका उपलब्ध नहीं है। आप सहेजा गया सत्र हटाकर फिर से साइन इन कर सकते हैं।</translation>
+    </message>
+    <message>
+        <location line="-58"/>
+        <source>Biometrics or device lock</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>Save sign-in</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Use Face ID or Touch ID next time.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Use biometrics or your screen lock next time.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Unlock with a PIN or another method on this device.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Choose how to unlock this account on this device.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Temporary session. Your saved sign-in is still locked.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>End temporary session</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Unlock with PIN</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Unlock with your device</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>This unlock method is unavailable. Sign in another way below.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Enter the PIN you chose for this account.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Enter your saved session passphrase.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+1"/>
@@ -835,7 +1132,7 @@
         <translation>पुष्टि के लिए दोहराएँ</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+9"/>
         <source>Unlock account</source>
         <translation>खाता अनलॉक करें</translation>
     </message>
@@ -848,6 +1145,16 @@
         <location line="+9"/>
         <source>Cancel</source>
         <translation>रद्द करें</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Can’t unlock? Use credentials instead</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Can’t unlock? Sign in another way</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -1000,12 +1307,12 @@
     <message>
         <location line="+44"/>
         <location line="+171"/>
-        <location line="+273"/>
+        <location line="+275"/>
         <source>Add videos</source>
         <translation>वीडियो जोड़ें</translation>
     </message>
     <message>
-        <location line="-439"/>
+        <location line="-441"/>
         <source>Close</source>
         <translation>बंद करें</translation>
     </message>
@@ -1170,7 +1477,7 @@
         <translation>चुनें</translation>
     </message>
     <message>
-        <location line="+50"/>
+        <location line="+51"/>
         <source>Remove video from list</source>
         <translation>सूची से वीडियो हटाएँ</translation>
     </message>
@@ -1211,7 +1518,7 @@
         <translation>जानकारी दिखाएँ</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+10"/>
         <source>Download %1 progress</source>
         <translation>%1 की डाउनलोड प्रगति</translation>
     </message>
@@ -1229,6 +1536,16 @@
         <location line="+1"/>
         <source>Downloading</source>
         <translation>डाउनलोड हो रहा है</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Remuxing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Finishing</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+1"/>
@@ -1522,8 +1839,12 @@
     </message>
     <message>
         <location line="+0"/>
+        <source>Open release page ↗</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Open downloads</source>
-        <translation>डाउनलोड खोलें</translation>
+        <translation type="vanished">डाउनलोड खोलें</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -2321,13 +2642,19 @@ With a URL, Porn Fetch requests the video&apos;s currently available metadata fr
 URL देने पर Porn Fetch उस वेबसाइट से वीडियो का अभी उपलब्ध मेटाडेटा माँगता है। जब वीडियो के बगल में एक मिलान करने वाला Porn Fetch JSON रिकॉर्ड सहेजा जाता है तो इसे खाली छोड़ दें; वह रिकॉर्ड स्रोत वेबसाइट से संपर्क किए बिना मेटाडेटा का पुनर्निर्माण कर सकता है। हटाए गए स्रोत पृष्ठों को केवल आपके द्वारा पहले से सहेजी गई जानकारी से पुनर्प्राप्त किया जा सकता है। गुम स्रोत क्षेत्रों का अनुमान नहीं लगाया गया है।</translation>
     </message>
     <message>
-        <location line="+3"/>
         <source>Read the available information and show it for review before writing companion files. With a source URL, this can contact the original website; with saved Porn Fetch JSON, it can work offline.
 
 Check the title, performers and the distinction between uploader, channel, publisher and producer. Not supplied means the information is unavailable. Preview does not write export files or transfer the video. Turn off Anonymous Mode to view this information.</source>
-        <translation>उपलब्ध जानकारी को पढ़ें और साथी फाइलों को लिखने से पहले इसे समीक्षा के लिए दिखाएँ। एक स्रोत URL के साथ, यह मूल वेबसाइट से संपर्क कर सकता है; Porn Fetch JSON को सहेजने के साथ, यह ऑफ़लाइन काम कर सकता है।
+        <translation type="vanished">उपलब्ध जानकारी को पढ़ें और साथी फाइलों को लिखने से पहले इसे समीक्षा के लिए दिखाएँ। एक स्रोत URL के साथ, यह मूल वेबसाइट से संपर्क कर सकता है; Porn Fetch JSON को सहेजने के साथ, यह ऑफ़लाइन काम कर सकता है।
 
 शीर्षक, कलाकार और अपलोड करने वाले, चैनल, प्रकाशक और निर्माता के बीच का अंतर देखें। “जानकारी उपलब्ध नहीं है” का मतलब है कि सोर्स ने यह जानकारी नहीं दी। पूर्वावलोकन निर्यात फ़ाइलों को नहीं लिखते हैं या वीडियो को स्थानांतरित नहीं करते हैं। इस जानकारी को देखने के लिए गुमनाम मोड बंद करें।</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Read the available information and show it for review before writing companion files. With a source URL, this can contact the original website; with saved Porn Fetch JSON, it can work offline.
+
+Check the title, performers and the distinction between uploader, channel, publisher and producer. Not supplied means the information is unavailable. Preview does not write export files or transfer the video. Turn off screen privacy mode to view this information.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+3"/>
@@ -2983,8 +3310,8 @@ ${title}_$video_id
 <context>
     <name>Backend</name>
     <message>
-        <location filename="../../../backend/application.py" line="+291"/>
-        <location line="+311"/>
+        <location filename="../../../backend/application.py" line="+303"/>
+        <location line="+315"/>
         <location line="+9"/>
         <location line="+35"/>
         <location line="+27"/>
@@ -2992,12 +3319,12 @@ ${title}_$video_id
         <translation>ऐप के अपडेट</translation>
     </message>
     <message>
-        <location line="-315"/>
+        <location line="-319"/>
         <source>Preparing your download list. Items added: %s</source>
         <translation>डाउनलोड सूची तैयार हो रही है। जोड़े गए आइटम: %s</translation>
     </message>
     <message>
-        <location line="+115"/>
+        <location line="+119"/>
         <source>License rejected</source>
         <translation>लाइसेंस अस्वीकार किया गया</translation>
     </message>
@@ -3047,9 +3374,13 @@ ${title}_$video_id
         <translation>संस्करण %s उपलब्ध है।</translation>
     </message>
     <message>
-        <location line="+11"/>
         <source>Turn off Anonymous Mode to view the Python traceback and video URL.</source>
-        <translation>Python ट्रेसबैक और वीडियो URL देखने के लिए गुमनाम मोड बंद करें।</translation>
+        <translation type="vanished">Python ट्रेसबैक और वीडियो URL देखने के लिए गुमनाम मोड बंद करें।</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Turn off Hide sensitive details on screen to view the Python traceback and video URL.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+1"/>
@@ -3062,7 +3393,7 @@ ${title}_$video_id
         <translation>स्वचालित अद्यतन केवल स्थापित बिल्ड में उपलब्ध हैं। इसके बजाय डाउनलोड लिंक का उपयोग करें।</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+52"/>
         <source>Completed files are in shared Downloads/Porn Fetch. Open them in a file manager or media player.</source>
         <translation>डाउनलोड की गई फ़ाइलें साझा Downloads/Porn Fetch फ़ोल्डर में हैं। उन्हें फ़ाइल मैनेजर या मीडिया प्लेयर में खोलें।</translation>
     </message>
@@ -3079,6 +3410,16 @@ ${title}_$video_id
     </message>
     <message>
         <location line="+85"/>
+        <source>Finish or stop active work before restarting.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Restart later</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+22"/>
         <source>The selected PocketBase data directory already exists. It will be used after restart, but the current data will not be moved into it.</source>
         <translation>चयनित PocketBase डेटा निर्देशिका पहले से मौजूद है। इसका उपयोग पुनः प्रारंभ करने के बाद किया जाएगा, लेकिन वर्तमान डेटा इसमें स्थानांतरित नहीं किया जाएगा।</translation>
     </message>
@@ -3149,7 +3490,7 @@ ${title}_$video_id
         <translation>Qt Maintenance Tool नहीं खुल सका। इसे इंस्टॉलेशन फ़ोल्डर से खोलकर देखें।</translation>
     </message>
     <message>
-        <location line="+44"/>
+        <location line="+49"/>
         <source>Parallel downloads require an active premium license. Free use allows one download at a time.</source>
         <translation>समानांतर डाउनलोड के लिए एक सक्रिय प्रीमियम लाइसेंस की आवश्यकता होती है। मुफ्त उपयोग एक बार में एक डाउनलोड की अनुमति देता है।</translation>
     </message>
@@ -3174,7 +3515,7 @@ ${title}_$video_id
         <translation>इस प्रॉक्सी से कनेक्ट नहीं हो सका। पता और लॉगिन जानकारी जाँचें।</translation>
     </message>
     <message>
-        <location line="+52"/>
+        <location line="+92"/>
         <source>Stop downloads and clear the list?</source>
         <translation>डाउनलोड करना बंद करें और सूची को साफ़ करें?</translation>
     </message>
@@ -3205,14 +3546,20 @@ ${title}_$video_id
     </message>
     <message>
         <location line="+1"/>
-        <location line="+114"/>
-        <location line="+582"/>
-        <location line="+25"/>
+        <location line="+117"/>
+        <location line="+637"/>
+        <location line="+26"/>
         <source>Bulk downloading</source>
         <translation>एक साथ कई वीडियो डाउनलोड करना</translation>
     </message>
     <message>
-        <location line="-704"/>
+        <location line="-762"/>
+        <location line="+214"/>
+        <source>PornTrex only offers the original image. This resolution requires Premium.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-212"/>
         <source>No permitted quality is available for this video.</source>
         <translation>इस वीडियो की उपलब्ध क्वालिटी में से कोई भी आपके मौजूदा लाइसेंस में शामिल नहीं है।</translation>
     </message>
@@ -3222,7 +3569,7 @@ ${title}_$video_id
         <translation>इस सार्वजनिक - संग्रह डाउनलोड के लिए एक सक्रिय प्रीमियम लाइसेंस की आवश्यकता होती है। मुफ्त पूर्वावलोकन में पहले 5 वीडियो शामिल हैं।</translation>
     </message>
     <message>
-        <location line="+66"/>
+        <location line="+67"/>
         <source>An existing file was kept in your output folder.</source>
         <translation>डाउनलोड फ़ोल्डर में पहले से मौजूद फ़ाइल सुरक्षित रखी गई है।</translation>
     </message>
@@ -3232,14 +3579,19 @@ ${title}_$video_id
         <translation>डाउनलोड छोड़ दिया गया</translation>
     </message>
     <message>
-        <location line="+152"/>
-        <location line="+282"/>
+        <location line="+184"/>
+        <location line="+294"/>
         <location line="+4"/>
         <source>Metadata export</source>
         <translation>मेटाडेटा निर्यात</translation>
     </message>
     <message>
-        <location line="-226"/>
+        <location line="-258"/>
+        <source>Connect EPorner in Accounts for 1080p and higher, or select 720p or lower.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+24"/>
         <source>Saving to your output folder failed. Choose the folder again in Settings, then retry. The original file remains in app storage.</source>
         <translation>अपने डाउनलोड फ़ोल्डर में सहेजने में विफल रहा। सेटिंग्स में फ़ोल्डर को फिर से चुनें, फिर फिर से प्रयास करें। मूल फ़ाइल ऐप भंडारण में रहती है।</translation>
     </message>
@@ -3249,7 +3601,7 @@ ${title}_$video_id
         <translation>PornHub ने 8 पृष्ठ रिफ्रेश के बाद HLS या MP4 डाउनलोड उपलब्ध नहीं कराया। यह PornHub के वीडियो सर्वरों के साथ एक समस्या है, न कि Porn Fetch के साथ। इस सर्वर - साइड विफलता के लिए Porn Fetch में कोई सुधार उपलब्ध नहीं है। कृपया बाद में फिर से प्रयास करें।</translation>
     </message>
     <message>
-        <location line="+56"/>
+        <location line="+64"/>
         <source>Loading stopped. Items added: %s</source>
         <translation>लोड करना बंद हो गया। जोड़ी गई वस्तुएँः %s</translation>
     </message>
@@ -3265,8 +3617,12 @@ ${title}_$video_id
     </message>
     <message>
         <location line="+30"/>
+        <source>Enter a supported video, channel or playlist link.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Enter a supported video URL.</source>
-        <translation>एक समर्थित वीडियो URL दर्ज करें।</translation>
+        <translation type="vanished">एक समर्थित वीडियो URL दर्ज करें।</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -3408,8 +3764,15 @@ ${title}_$video_id
         <translation>लाइब्रेरी एक्सपोर्ट हो गई और उसकी सूचना भेज दी गई।</translation>
     </message>
     <message>
-        <location line="+78"/>
-        <location line="+25"/>
+        <location line="+51"/>
+        <location line="+32"/>
+        <location line="+26"/>
+        <source>Lookup failed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-21"/>
+        <location line="+26"/>
         <source>Free preview: only the first 5 videos from this model, channel or playlist can be loaded. Activate a premium license for bulk downloading. Account collections are not limited by this preview.</source>
         <translation>मुफ्त पूर्वावलोकनः इस मॉडल, चैनल या प्लेलिस्ट से केवल पहले 5 वीडियो को लोड किया जा सकता है। थोक में डाउनलोड करने के लिए एक प्रीमियम लाइसेंस सक्रिय करें। इस पूर्वावलोकन से खाता संग्रह सीमित नहीं है।</translation>
     </message>
@@ -3495,6 +3858,11 @@ ${title}_$video_id
         <translation>%1 से आयात करें</translation>
     </message>
     <message>
+        <location line="+2"/>
+        <source>Follow subscribed creators and categories using your default download folder.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location line="+1"/>
         <source>Follow all creators from this account using your default download folder.</source>
         <translation>अपने डिफ़ॉल्ट डाउनलोड फ़ोल्डर का उपयोग करके इस खाते के सभी क्रिएटर्स को फ़ॉलो करें।</translation>
@@ -3503,6 +3871,21 @@ ${title}_$video_id
         <location line="+12"/>
         <source>Open Creators to check library availability.</source>
         <translation>लाइब्रेरी उपलब्ध है या नहीं, यह जाँचने के लिए क्रिएटर्स खोलें।</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Imports all followed performers and channels. Existing subscriptions stay unchanged.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Imports include creators and categories. Large categories can take a long time to scan.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Preview up to five videos per creator or category.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+3"/>
@@ -3526,8 +3909,12 @@ ${title}_$video_id
     </message>
     <message>
         <location line="+2"/>
+        <source>This account has no subscriptions.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>This account has no creator subscriptions.</source>
-        <translation>इस खाते में किसी क्रिएटर की सदस्यता नहीं है।</translation>
+        <translation type="vanished">इस खाते में किसी क्रिएटर की सदस्यता नहीं है।</translation>
     </message>
 </context>
 <context>
@@ -3693,7 +4080,7 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>PocketBase बैकअप फ़ोल्डरः %s में एक सुरक्षा बैकअप सहेजा गया था।</translation>
     </message>
     <message>
-        <location line="+317"/>
+        <location line="+318"/>
         <source>This video belongs to a different subscription.</source>
         <translation>यह वीडियो एक अलग सदस्यता का है।</translation>
     </message>
@@ -3906,7 +4293,12 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
 <context>
     <name>CreatorSourceCard</name>
     <message>
-        <location filename="../../UI/CreatorSourceCard.qml" line="+17"/>
+        <location filename="../../UI/CreatorSourceCard.qml" line="+9"/>
+        <source>Not yet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
         <source>Subscription</source>
         <translation>सब्सक्रिप्शन</translation>
     </message>
@@ -3919,6 +4311,11 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <location line="+9"/>
         <source>%1 videos</source>
         <translation>%1 वीडियो</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>1 video</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+4"/>
@@ -4027,7 +4424,7 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
 <context>
     <name>CreatorSubscriptionDialog</name>
     <message>
-        <location filename="../../UI/CreatorSubscriptionDialog.qml" line="+29"/>
+        <location filename="../../UI/CreatorSubscriptionDialog.qml" line="+33"/>
         <source>Subscription settings</source>
         <translation>सब्सक्रिप्शन की सेटिंग्स</translation>
     </message>
@@ -4037,7 +4434,7 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>सब्सक्रिप्शन जोड़ें</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+17"/>
         <source>Enter a full profile or collection URL from a supported provider.</source>
         <translation>किसी समर्थित प्रदाता से एक पूर्ण प्रोफ़ाइल या संग्रह URL दर्ज करें।</translation>
     </message>
@@ -4057,7 +4454,12 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>वह URL पहले से ही आपकी सदस्यता में है।</translation>
     </message>
     <message>
-        <location line="+49"/>
+        <location line="+12"/>
+        <source>Could not save. Reveal details to review the subscription.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+56"/>
         <source>Follow a creator, channel, playlist or collection.</source>
         <translation>किसी क्रिएटर, चैनल, प्लेलिस्ट या संग्रह को फ़ॉलो करें।</translation>
     </message>
@@ -4067,13 +4469,28 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>Premium से पूरे क्रिएटर आर्काइव, ज़्यादा रिज़ॉल्यूशन और अपने आप डाउनलोड करने की सुविधा मिलती है। हर सब्सक्रिप्शन के पाँच वीडियो 720p तक की क्वालिटी में मुफ़्त आज़माएँ।</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+5"/>
+        <source>Hide details</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Reveal details for editing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <location line="+1"/>
         <source>Source URL</source>
         <translation>स्रोत URL</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+14"/>
+        <source>Supported websites</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>Provider: %1 · sample resolution</source>
         <translation>सेवा प्रदाता: %1 · पहचान का उदाहरण</translation>
     </message>
@@ -4187,11 +4604,20 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
     </message>
     <message>
         <location line="+1"/>
-        <source>The first scan builds your library. Choose Download all videos to download existing videos. New uploads can be downloaded after future startup or manual scans.</source>
-        <translation>पहला स्कैन आपकी लाइब्रेरी का निर्माण करता है। मौजूदा वीडियो डाउनलोड करने के लिए सभी वीडियो डाउनलोड करें चुनें। भविष्य में स्टार्टअप या मैनुअल स्कैन के बाद नए अपलोड डाउनलोड किए जा सकते हैं।</translation>
+        <source>The first scan builds your library. Choose Download all videos for existing items.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+0"/>
+        <source>The first scan finds up to five videos. Use the preview download button to save eligible videos.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The first scan builds your library. Choose Download all videos to download existing videos. New uploads can be downloaded after future startup or manual scans.</source>
+        <translation type="vanished">पहला स्कैन आपकी लाइब्रेरी का निर्माण करता है। मौजूदा वीडियो डाउनलोड करने के लिए सभी वीडियो डाउनलोड करें चुनें। भविष्य में स्टार्टअप या मैनुअल स्कैन के बाद नए अपलोड डाउनलोड किए जा सकते हैं।</translation>
+    </message>
+    <message>
+        <location line="+8"/>
         <source>Cancel</source>
         <translation>रद्द करें</translation>
     </message>
@@ -4253,7 +4679,18 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>%1 · %2</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+7"/>
+        <location line="+2"/>
+        <source>Date unavailable</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Published %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>Not yet</source>
         <translation>अभी तक नहीं</translation>
     </message>
@@ -4264,17 +4701,17 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
     </message>
     <message>
         <location line="+4"/>
-        <location line="+354"/>
+        <location line="+317"/>
         <source>Remove subscription</source>
         <translation>सब्सक्रिप्शन हटाएँ</translation>
     </message>
     <message>
-        <location line="-353"/>
+        <location line="-316"/>
         <source>This removes the subscription from your library. Downloaded files and history are kept.</source>
         <translation>इससे सब्सक्रिप्शन आपकी लाइब्रेरी से हटेगा। डाउनलोड की गई फ़ाइलें और हिस्ट्री बनी रहेंगी।</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+17"/>
         <source>Your creator library</source>
         <translation>आपकी सब्सक्रिप्शन लाइब्रेरी</translation>
     </message>
@@ -4310,7 +4747,37 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>अपने खातों के क्रिएटर्स को फ़ॉलो करें</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+75"/>
+        <source>Newly discovered</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+70"/>
+        <source>Download 1 preview video</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Download %1 preview videos</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Free scans find up to five videos. Downloads include paused and failed items and skip ignored and completed videos.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+132"/>
+        <source>Startup scans run for subscriptions with that option enabled. Choose Scan now for a manual scan.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Manual scans only. Choose Scan now to check for new videos.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
         <source>Download integrity</source>
         <translation>डाउनलोड की अखंडता</translation>
     </message>
@@ -4376,7 +4843,7 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>अपने ब्राउज़र में pornfetch.to खोलें। सेटिंग्स में अपना लाइसेंस सक्रिय करें।</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="-307"/>
         <source>INTERACTIVE PREVIEW  ·  Sample subscriptions and videos. Changes reset when the app closes; scans and downloads are simulated.</source>
         <translation>इंटरैक्टिव प्रीव्यू · ये सब्सक्रिप्शन और वीडियो उदाहरण हैं। स्कैन और डाउनलोड का सिर्फ़ प्रदर्शन होता है। ऐप बंद करने पर बदलाव मिट जाते हैं।</translation>
     </message>
@@ -4442,12 +4909,11 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>सब्सक्रिप्शन</translation>
     </message>
     <message>
-        <location line="-14"/>
         <source>New videos</source>
-        <translation>नए वीडियो</translation>
+        <translation type="vanished">नए वीडियो</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-14"/>
         <location line="+114"/>
         <location line="+44"/>
         <source>Downloaded</source>
@@ -4541,17 +5007,15 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>नमूना स्कैन पूरा करें</translation>
     </message>
     <message>
-        <location line="+5"/>
         <source>Resume free preview</source>
-        <translation>मुफ़्त प्रीव्यू का डाउनलोड जारी रखें</translation>
+        <translation type="vanished">मुफ़्त प्रीव्यू का डाउनलोड जारी रखें</translation>
     </message>
     <message>
-        <location line="+0"/>
         <source>Download free preview</source>
-        <translation>मुफ़्त प्रीव्यू डाउनलोड करें</translation>
+        <translation type="vanished">मुफ़्त प्रीव्यू डाउनलोड करें</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="+5"/>
         <source>Download all videos</source>
         <translation>सभी वीडियो डाउनलोड करें</translation>
     </message>
@@ -4586,12 +5050,11 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>सभी पेजों पर मिले वीडियो डाउनलोड करता है, रुके हुए डाउनलोड जारी रखता है और विफल डाउनलोड दोबारा आज़माता है। पहले से डाउनलोड और नज़रअंदाज़ किए गए वीडियो छोड़ दिए जाते हैं।</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>Downloads the five-video free preview, resumes paused downloads and retries failures. Premium unlocks the full library.</source>
-        <translation>मुफ़्त प्रीव्यू के पाँच वीडियो डाउनलोड करता है, रुके हुए डाउनलोड जारी रखता है और विफल डाउनलोड फिर से आज़माता है। पूरी लाइब्रेरी Premium में उपलब्ध है।</translation>
+        <translation type="vanished">मुफ़्त प्रीव्यू के पाँच वीडियो डाउनलोड करता है, रुके हुए डाउनलोड जारी रखता है और विफल डाउनलोड फिर से आज़माता है। पूरी लाइब्रेरी Premium में उपलब्ध है।</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+9"/>
         <location line="+8"/>
         <source>%1 of %2 videos downloaded</source>
         <translation>%2 वीडियो में से %1 डाउनलोड किए गए</translation>
@@ -4755,7 +5218,7 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>कनेक्शन टूट गया। आप फिर कोशिश कर सकते हैं।</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+7"/>
         <source>Pause</source>
         <translation>रोकें</translation>
     </message>
@@ -4826,9 +5289,8 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>विफल डाउनलोड दोबारा आज़माएँ</translation>
     </message>
     <message>
-        <location line="+5"/>
         <source>Checks run on startup and when you choose Scan now. Porn Fetch needs to be open to scan and download.</source>
-        <translation>ऐप शुरू होने पर और “अभी स्कैन करें” चुनने पर जाँच होती है। स्कैन या डाउनलोड करने के लिए Porn Fetch खुला रखें।</translation>
+        <translation type="vanished">ऐप शुरू होने पर और “अभी स्कैन करें” चुनने पर जाँच होती है। स्कैन या डाउनलोड करने के लिए Porn Fetch खुला रखें।</translation>
     </message>
 </context>
 <context>
@@ -4855,17 +5317,22 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
 <context>
     <name>DesktopActions</name>
     <message>
-        <location filename="../../UI/DesktopActions.qml" line="+18"/>
+        <location filename="../../UI/DesktopActions.qml" line="+137"/>
         <source>Downloads</source>
         <translation>डाउनलोड</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-118"/>
         <source>Account</source>
         <translation>खाता</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-1"/>
+        <source>Queue</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>Creators</source>
         <translation>सब्सक्रिप्शन</translation>
     </message>
@@ -4900,9 +5367,13 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>कस्टम शीर्षक संपादित करें</translation>
     </message>
     <message>
-        <location line="+2"/>
         <source>Video selection</source>
-        <translation>वीडियो चयन</translation>
+        <translation type="vanished">वीडियो चयन</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Load filters</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+4"/>
@@ -4920,7 +5391,7 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>डाउनलोड के पिछले भाग पर जाएँ</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+20"/>
         <source>Error details</source>
         <translation>गड़बड़ी की जानकारी</translation>
     </message>
@@ -4985,7 +5456,32 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>स्पेस</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+5"/>
+        <source>Accounts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Creator library</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Statistics</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Information</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Download manager</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>Supported websites</source>
         <translation>समर्थित वेबसाइटें</translation>
     </message>
@@ -4998,7 +5494,7 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
 <context>
     <name>DownloadListModel</name>
     <message>
-        <location filename="../../../backend/download_manager.py" line="+168"/>
+        <location filename="../../../backend/download_manager.py" line="+197"/>
         <source>Image</source>
         <translation>चित्र</translation>
     </message>
@@ -5011,9 +5507,13 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
 <context>
     <name>DownloadManagerPage</name>
     <message>
-        <location filename="../../UI/DownloadManagerPage.qml" line="+16"/>
         <source>Download manager</source>
-        <translation>डाउनलोड मैनेजर</translation>
+        <translation type="vanished">डाउनलोड मैनेजर</translation>
+    </message>
+    <message>
+        <location filename="../../UI/DownloadManagerPage.qml" line="+17"/>
+        <source>Transfers</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+7"/>
@@ -5031,7 +5531,12 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>इस सत्र में शुरू हुए डाउनलोड: %1</translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+0"/>
+        <source>1 download this session</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+27"/>
         <source>Queued</source>
         <translation>कतार में</translation>
     </message>
@@ -5039,6 +5544,16 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <location line="+0"/>
         <source>Downloading</source>
         <translation>डाउनलोड हो रहा है</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Remuxing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Finishing</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+1"/>
@@ -5061,12 +5576,37 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>पूरा हुआ</translation>
     </message>
     <message>
+        <location line="+0"/>
+        <source>Skipped existing file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location line="+17"/>
         <source>[redacted]</source>
         <translation>[छिपाया गया]</translation>
     </message>
     <message>
-        <location line="+28"/>
+        <location line="+33"/>
+        <source>Show in folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Resume</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Retry</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Stop</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
         <source>Download progress</source>
         <translation>डाउनलोड की प्रगति</translation>
     </message>
@@ -5079,30 +5619,161 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
 <context>
     <name>DownloadsPage</name>
     <message>
-        <location filename="../../UI/DownloadsPage.qml" line="+15"/>
-        <location line="+590"/>
+        <location filename="../../UI/DownloadsPage.qml" line="+31"/>
+        <location line="+571"/>
         <source>Download</source>
         <translation>डाउनलोड करें</translation>
     </message>
     <message>
-        <location line="-588"/>
-        <location line="+472"/>
         <source>Stop / Resume</source>
-        <translation>रुकें / फिर से शुरू करें</translation>
+        <translation type="vanished">रुकें / फिर से शुरू करें</translation>
     </message>
     <message>
-        <location line="-471"/>
-        <location line="+484"/>
+        <location line="-563"/>
+        <location line="+429"/>
         <source>Remove</source>
         <translation>हटाएँ</translation>
     </message>
     <message>
-        <location line="-477"/>
+        <location line="-378"/>
         <source>Title formatting options</source>
         <translation>फ़ाइल नाम के फ़ॉर्मैट के विकल्प</translation>
     </message>
     <message>
-        <location line="+886"/>
+        <location line="-15"/>
+        <source>Lookup stopped.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>No results. Check the link and load filters.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Media unavailable. Edit the link or retry.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+134"/>
+        <location line="+440"/>
+        <source>Video details</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-395"/>
+        <source>Paste a video, channel or playlist link</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Paste link</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Load channel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Load playlist</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+35"/>
+        <source>Check filters</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-27"/>
+        <source>Looking up link…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-247"/>
+        <location line="+512"/>
+        <source>Remuxing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-512"/>
+        <location line="+512"/>
+        <source>Finishing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-264"/>
+        <source>For new links only · %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+51"/>
+        <source>Removed from queue. Files kept.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Skipped existing file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Download finished</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Restored 1 saved item. No transfer started.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Restored %1 saved items. No transfers started.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Undo</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Show in folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Dismiss</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+271"/>
+        <source>Hidden video %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+200"/>
+        <source>Paste a link from a supported website.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Paste a link from a supported website, for example https://www.pornhub.com/channels/pornhub</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Supported websites</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-445"/>
+        <source>Running transfers, saved files and history are kept.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+507"/>
         <source>Keyboard shortcuts</source>
         <translation>कुंजीपटल शॉर्टकट</translation>
     </message>
@@ -5119,58 +5790,49 @@ Space से फ़ोकस वाला बटन या चेकबॉक्
 अगर किसी क्वालिटी विकल्प या नंबर फ़ील्ड पर फ़ोकस है, तो तीर वाली कुंजियों से उसकी वैल्यू बदलें।</translation>
     </message>
     <message>
-        <location line="-802"/>
+        <location line="-717"/>
         <source>Download failed</source>
         <translation>डाउनलोड नहीं हो सका</translation>
     </message>
     <message>
-        <location line="+50"/>
         <source>Video URL:</source>
-        <translation>वीडियो URL:</translation>
+        <translation type="vanished">वीडियो URL:</translation>
     </message>
     <message>
-        <location line="+14"/>
         <source>Enter a video URL</source>
-        <translation>वीडियो URL डालें</translation>
+        <translation type="vanished">वीडियो URL डालें</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+100"/>
         <source>Get Video</source>
         <translation>वीडियो लोड करें</translation>
     </message>
     <message>
-        <location line="+21"/>
         <source>Model URL:</source>
-        <translation>प्रोफ़ाइल URL:</translation>
+        <translation type="vanished">प्रोफ़ाइल URL:</translation>
     </message>
     <message>
-        <location line="+12"/>
         <source>Enter a model or channel URL</source>
-        <translation>प्रोफ़ाइल या चैनल का URL डालें</translation>
+        <translation type="vanished">प्रोफ़ाइल या चैनल का URL डालें</translation>
     </message>
     <message>
-        <location line="+12"/>
-        <location line="+46"/>
         <source>Get Videos</source>
-        <translation>वीडियो लोड करें</translation>
+        <translation type="vanished">वीडियो लोड करें</translation>
     </message>
     <message>
-        <location line="-24"/>
         <source>Playlist URL:</source>
-        <translation>प्लेलिस्ट URL:</translation>
+        <translation type="vanished">प्लेलिस्ट URL:</translation>
     </message>
     <message>
-        <location line="+12"/>
         <source>Enter a playlist URL</source>
-        <translation>प्लेलिस्ट का URL डालें</translation>
+        <translation type="vanished">प्लेलिस्ट का URL डालें</translation>
     </message>
     <message>
-        <location line="+36"/>
         <source>Free preview: model, channel and playlist URLs show their first 5 videos. Activate a premium license for bulk downloading.</source>
-        <translation>मुफ़्त प्रीव्यू में प्रोफ़ाइल, चैनल और प्लेलिस्ट के लिंक से पहले 5 वीडियो दिखते हैं। एक साथ कई वीडियो डाउनलोड करने के लिए Premium लाइसेंस सक्रिय करें।</translation>
+        <translation type="vanished">मुफ़्त प्रीव्यू में प्रोफ़ाइल, चैनल और प्लेलिस्ट के लिंक से पहले 5 वीडियो दिखते हैं। एक साथ कई वीडियो डाउनलोड करने के लिए Premium लाइसेंस सक्रिय करें।</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+25"/>
         <source>Downloads</source>
         <translation>डाउनलोड</translation>
     </message>
@@ -5179,27 +5841,26 @@ Space से फ़ोकस वाला बटन या चेकबॉक्
         <translation type="vanished">उन्नत विन्यास</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+10"/>
         <source>Video selection</source>
         <translation>वीडियो चयन</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>Check video selection</source>
-        <translation>वीडियो चयन जाँचें</translation>
+        <translation type="vanished">वीडियो चयन जाँचें</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+10"/>
         <source>Cancel Loading</source>
         <translation>लोडिंग रद्द करें</translation>
     </message>
     <message>
-        <location line="+38"/>
+        <location line="+41"/>
         <source>Select All</source>
         <translation>सभी चुनें</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+10"/>
         <source>Clear Selection</source>
         <translation>चयन हटाएँ</translation>
     </message>
@@ -5209,12 +5870,11 @@ Space से फ़ोकस वाला बटन या चेकबॉक्
         <translation>सूची खाली करें</translation>
     </message>
     <message>
-        <location line="+2"/>
         <source>Remove all video rows. Downloaded files and history are kept.</source>
-        <translation>सभी वीडियो पंक्तियों को हटा दें। डाउनलोड की गई फाइलों और इतिहास को रखा जाता है।</translation>
+        <translation type="vanished">सभी वीडियो पंक्तियों को हटा दें। डाउनलोड की गई फाइलों और इतिहास को रखा जाता है।</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+19"/>
         <source>Download Selected</source>
         <translation>चुने हुए वीडियो डाउनलोड करें</translation>
     </message>
@@ -5224,7 +5884,7 @@ Space से फ़ोकस वाला बटन या चेकबॉक्
         <translation>चुने हुए वीडियो डाउनलोड करें (%1)</translation>
     </message>
     <message>
-        <location line="+42"/>
+        <location line="+26"/>
         <source>Select / Download</source>
         <translation>चुनें / डाउनलोड करें</translation>
     </message>
@@ -5239,7 +5899,8 @@ Space से फ़ोकस वाला बटन या चेकबॉक्
         <translation>लेखक</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="-406"/>
+        <location line="+413"/>
         <source>Duration</source>
         <translation>अवधि</translation>
     </message>
@@ -5249,17 +5910,18 @@ Space से फ़ोकस वाला बटन या चेकबॉक्
         <translation>क्वालिटी</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="-416"/>
+        <location line="+423"/>
         <source>Progress</source>
         <translation>प्रगति</translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location line="+49"/>
         <source>Download queue</source>
         <translation>डाउनलोड कतार</translation>
     </message>
     <message>
-        <location line="+37"/>
+        <location line="+38"/>
         <source>Ready</source>
         <translation>तैयार</translation>
     </message>
@@ -5269,96 +5931,96 @@ Space से फ़ोकस वाला बटन या चेकबॉक्
         <translation>कतार में</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-512"/>
+        <location line="+512"/>
         <source>Downloading</source>
         <translation>डाउनलोड हो रहा है</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="+1"/>
         <source>Stopping</source>
         <translation>रोका जा रहा है</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-511"/>
+        <location line="+511"/>
         <source>Stopped</source>
         <translation>रुक गया</translation>
     </message>
     <message>
         <location line="+0"/>
+        <location line="+223"/>
         <source>Failed</source>
         <translation>विफल</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-223"/>
         <source>Completed</source>
         <translation>पूरा हुआ</translation>
     </message>
     <message>
-        <location line="+36"/>
         <source>Select video</source>
-        <translation>वीडियो चुनें</translation>
+        <translation type="vanished">वीडियो चुनें</translation>
     </message>
     <message>
-        <location line="+11"/>
-        <location line="+149"/>
+        <location line="-518"/>
+        <location line="+244"/>
+        <location line="+326"/>
         <source>Retry</source>
         <translation>फिर कोशिश करें</translation>
     </message>
     <message>
-        <location line="-149"/>
-        <location line="+149"/>
+        <location line="-570"/>
+        <location line="+571"/>
         <source>Resume</source>
         <translation>जारी रखें</translation>
     </message>
     <message>
-        <location line="-148"/>
-        <location line="+149"/>
+        <location line="+1"/>
         <source>Download %1: %2</source>
         <translation>डाउनलोड %1: %2</translation>
     </message>
     <message>
-        <location line="-135"/>
-        <location line="+23"/>
+        <location line="+32"/>
         <source>[redacted]</source>
         <translation>[छिपाया गया]</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+39"/>
         <source>Video quality</source>
         <translation>वीडियो क्वालिटी</translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+30"/>
         <source>License required</source>
         <translation>लाइसेंस चाहिए</translation>
     </message>
     <message>
-        <location line="+56"/>
+        <location line="-673"/>
+        <location line="+569"/>
         <source>Stop</source>
         <translation>रोकें</translation>
     </message>
     <message>
-        <location line="+6"/>
         <source>Stop download</source>
-        <translation>डाउनलोड करना बंद करें</translation>
+        <translation type="vanished">डाउनलोड करना बंद करें</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>Resume download</source>
-        <translation>डाउनलोड करना फिर से शुरू करें</translation>
+        <translation type="vanished">डाउनलोड करना फिर से शुरू करें</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+162"/>
         <source>%1%</source>
         <translation>%1%</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+38"/>
         <source>Download %1 progress</source>
         <translation>%1 की डाउनलोड प्रगति</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="-27"/>
         <source>Error details</source>
         <translation>गड़बड़ी की जानकारी</translation>
     </message>
@@ -5368,17 +6030,16 @@ Space से फ़ोकस वाला बटन या चेकबॉक्
         <translation>सूची से वीडियो हटाएँ</translation>
     </message>
     <message>
-        <location line="+2"/>
         <source>Remove from list. An active download will stop first.</source>
-        <translation>सूची से हटाएँ। अगर वीडियो डाउनलोड हो रहा है, तो पहले उसका डाउनलोड रुक जाएगा।</translation>
+        <translation type="vanished">सूची से हटाएँ। अगर वीडियो डाउनलोड हो रहा है, तो पहले उसका डाउनलोड रुक जाएगा।</translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location line="+30"/>
         <source>No downloads</source>
         <translation>कोई डाउनलोड नहीं</translation>
     </message>
     <message>
-        <location line="+32"/>
+        <location line="+37"/>
         <source>Download behavior</source>
         <translation>डाउनलोड के विकल्प</translation>
     </message>
@@ -5568,7 +6229,7 @@ Privacy details: https://pornfetch.to/privacy_policy</source>
 <context>
     <name>FirstRunSetup</name>
     <message>
-        <location filename="../../UI/FirstRunSetup.qml" line="+25"/>
+        <location filename="../../UI/FirstRunSetup.qml" line="+26"/>
         <source>Review the license</source>
         <translation>लाइसेंस पढ़ें</translation>
     </message>
@@ -5638,9 +6299,19 @@ Privacy details: https://pornfetch.to/privacy_policy</source>
         <translation>इस डिवाइस पर सेटअप सिर्फ़ एक बार करना है। आपके विकल्प सेव हो जाएँगे और सेटअप पूरा होने के बाद यह स्क्रीन फिर नहीं दिखेगी। रिपोर्ट और स्टोरेज के विकल्प आप सेटिंग्स में बदल सकते हैं।</translation>
     </message>
     <message>
-        <location line="+53"/>
+        <location line="+54"/>
         <source>Full application license</source>
         <translation>ऐप का पूरा लाइसेंस</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Free plan · Up to 720p and the first 5 videos per channel or playlist.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>I have a license</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+13"/>
@@ -5648,44 +6319,57 @@ Privacy details: https://pornfetch.to/privacy_policy</source>
         <translation>लाइसेंस लें</translation>
     </message>
     <message>
-        <location line="+9"/>
         <source>Your reports stay private with me. I never publish them or share them with anyone.</source>
-        <translation>आपकी रिपोर्ट मेरे पास गोपनीय रहती हैं। मैं उन्हें कभी प्रकाशित नहीं करता और न ही किसी के साथ शेयर करता हूँ।</translation>
+        <translation type="vanished">आपकी रिपोर्ट मेरे पास गोपनीय रहती हैं। मैं उन्हें कभी प्रकाशित नहीं करता और न ही किसी के साथ शेयर करता हूँ।</translation>
     </message>
     <message>
-        <location line="+7"/>
         <source>Basic and Full also send timing samples to my GlitchTip server for 1% of successful video metadata lookups. Each sample contains the duration, app version and platform. Video URLs and provider names are excluded from timings.</source>
-        <translation>बेसिक और पूरी रिपोर्ट में वीडियो मेटाडेटा की हर 100 सफल खोजों में से औसतन एक की अवधि, ऐप का वर्शन और प्लेटफ़ॉर्म मेरे GlitchTip सर्वर को भेजे जाते हैं। इन मापों में वीडियो का URL या प्रदाता का नाम नहीं होता।</translation>
+        <translation type="vanished">बेसिक और पूरी रिपोर्ट में वीडियो मेटाडेटा की हर 100 सफल खोजों में से औसतन एक की अवधि, ऐप का वर्शन और प्लेटफ़ॉर्म मेरे GlitchTip सर्वर को भेजे जाते हैं। इन मापों में वीडियो का URL या प्रदाता का नाम नहीं होता।</translation>
     </message>
     <message>
-        <location line="+9"/>
         <source>Off: no error reports</source>
-        <translation>बंद: कोई रिपोर्ट नहीं</translation>
+        <translation type="vanished">बंद: कोई रिपोर्ट नहीं</translation>
     </message>
     <message>
-        <location line="+9"/>
         <source>Basic reports</source>
-        <translation>बुनियादी रिपोर्ट</translation>
+        <translation type="vanished">बुनियादी रिपोर्ट</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+28"/>
         <source>App/OS information, error type, operation and provider or quality. No video URLs, exception messages, local paths or Python tracebacks.</source>
         <translation>ऐप और ऑपरेटिंग सिस्टम की जानकारी, गड़बड़ी का प्रकार, चल रहा काम और सेवा प्रदाता या क्वालिटी। वीडियो URL, गड़बड़ी के संदेश, स्थानीय पाथ और Python ट्रेसबैक शामिल नहीं होते।</translation>
     </message>
     <message>
-        <location line="+8"/>
         <source>Full Python tracebacks and video URLs</source>
-        <translation>पूरे Python ट्रेसबैक और वीडियो URL</translation>
+        <translation type="vanished">पूरे Python ट्रेसबैक और वीडियो URL</translation>
     </message>
     <message>
-        <location line="+7"/>
         <source>Full error reports make a significant difference: they often give me the details I need to identify an issue immediately and fix it much faster. Each fix benefits everyone using Porn Fetch.</source>
-        <translation>विस्तृत रिपोर्ट से बड़ा फ़र्क पड़ता है। अक्सर इनमें वह जानकारी मिल जाती है जो मुझे समस्या तुरंत पहचानने और उसे जल्दी ठीक करने में मदद करती है। हर सुधार का फ़ायदा Porn Fetch इस्तेमाल करने वाले सभी लोगों को मिलता है।</translation>
+        <translation type="vanished">विस्तृत रिपोर्ट से बड़ा फ़र्क पड़ता है। अक्सर इनमें वह जानकारी मिल जाती है जो मुझे समस्या तुरंत पहचानने और उसे जल्दी ठीक करने में मदद करती है। हर सुधार का फ़ायदा Porn Fetch इस्तेमाल करने वाले सभी लोगों को मिलता है।</translation>
+    </message>
+    <message>
+        <source>Includes complete exception chains and diagnostic context. Video URLs, query strings, messages and paths can reveal sensitive information. These reports are not anonymous.</source>
+        <translation type="vanished">इसमें जुड़ी हुई सभी गड़बड़ियों की पूरी शृंखला और समस्या की जाँच से जुड़ी जानकारी शामिल होती है। वीडियो URL, क्वेरी स्ट्रिंग, गड़बड़ी के संदेश और पाथ से संवेदनशील जानकारी ज़ाहिर हो सकती है। ये रिपोर्ट गुमनाम नहीं होतीं।</translation>
+    </message>
+    <message>
+        <location line="-16"/>
+        <source>Off · No reports or timing samples</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Basic · Error details and timing samples for 1% of successful lookups</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Full · Can include URLs and file paths. Reports can identify you. Includes timing samples for 1% of successful lookups.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+7"/>
-        <source>Includes complete exception chains and diagnostic context. Video URLs, query strings, messages and paths can reveal sensitive information. These reports are not anonymous.</source>
-        <translation>इसमें जुड़ी हुई सभी गड़बड़ियों की पूरी शृंखला और समस्या की जाँच से जुड़ी जानकारी शामिल होती है। वीडियो URL, क्वेरी स्ट्रिंग, गड़बड़ी के संदेश और पाथ से संवेदनशील जानकारी ज़ाहिर हो सकती है। ये रिपोर्ट गुमनाम नहीं होतीं।</translation>
+        <source>Full includes Python tracebacks, messages and query strings. Timing samples include duration, app version and platform and exclude URLs and provider names.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+6"/>
@@ -5816,6 +6500,7 @@ Privacy details: https://pornfetch.to/privacy_policy</source>
     <name>HelpButton</name>
     <message>
         <location filename="../../UI/HelpButton.qml" line="+9"/>
+        <location line="+3"/>
         <location line="+39"/>
         <source>Help</source>
         <translation>मदद</translation>
@@ -5824,7 +6509,7 @@ Privacy details: https://pornfetch.to/privacy_policy</source>
 <context>
     <name>InfoPage</name>
     <message>
-        <location filename="../../UI/InfoPage.qml" line="+40"/>
+        <location filename="../../UI/InfoPage.qml" line="+42"/>
         <source>ABOUT THE PROJECT</source>
         <translation>परियोजना के बारे में</translation>
     </message>
@@ -5923,12 +6608,17 @@ Porn Fetch द्वारा उपयोग किए गए पुस्त�
     </message>
     <message>
         <location line="+4"/>
-        <location line="+22"/>
+        <location line="+26"/>
         <source>Third-party notices</source>
         <translation>तीसरे पक्ष के कानूनी नोटिस</translation>
     </message>
     <message>
-        <location line="-18"/>
+        <location line="-22"/>
+        <source>A personal message from the developer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
         <source>Full credits</source>
         <translation>योगदानकर्ताओं की पूरी सूची</translation>
     </message>
@@ -5946,14 +6636,18 @@ Porn Fetch द्वारा उपयोग किए गए पुस्त�
 <context>
     <name>LibraryExportSettings</name>
     <message>
-        <location filename="../../UI/LibraryExportSettings.qml" line="+77"/>
+        <location filename="../../UI/LibraryExportSettings.qml" line="+78"/>
         <source>Preview ready. Review the available metadata before exporting.</source>
         <translation>पूर्वावलोकन तैयार है। निर्यात करने से पहले उपलब्ध मेटाडेटा की समीक्षा करें।</translation>
     </message>
     <message>
-        <location line="+3"/>
         <source>Metadata operation finished. Details are hidden in Anonymous Mode.</source>
-        <translation>मेटाडेटा का काम पूरा हुआ। गुमनाम मोड में जानकारी छिपी रहती है।</translation>
+        <translation type="vanished">मेटाडेटा का काम पूरा हुआ। गुमनाम मोड में जानकारी छिपी रहती है।</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Metadata operation finished. Screen privacy hides details.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+10"/>
@@ -5981,26 +6675,26 @@ Porn Fetch द्वारा उपयोग किए गए पुस्त�
         <translation>लाइब्रेरी मेटाडेटा का निर्यात करने के लिए Premium सक्रिय करें। मौजूदा एम्बेडेड MP4 टैग उपलब्ध हैं।</translation>
     </message>
     <message>
-        <location line="+9"/>
-        <location line="+32"/>
-        <location line="+32"/>
+        <location line="+10"/>
+        <location line="+30"/>
+        <location line="+30"/>
+        <location line="+25"/>
         <location line="+27"/>
-        <location line="+29"/>
-        <location line="+27"/>
-        <location line="+27"/>
-        <location line="+27"/>
-        <location line="+26"/>
-        <location line="+27"/>
-        <location line="+28"/>
+        <location line="+25"/>
+        <location line="+25"/>
+        <location line="+25"/>
         <location line="+24"/>
-        <location line="+27"/>
-        <location line="+47"/>
+        <location line="+25"/>
         <location line="+26"/>
+        <location line="+22"/>
+        <location line="+25"/>
+        <location line="+45"/>
+        <location line="+24"/>
         <source>Help: %1</source>
         <translation>मददः %1</translation>
     </message>
     <message>
-        <location line="-389"/>
+        <location line="-364"/>
         <source>Automatic library export</source>
         <translation>लाइब्रेरी का अपने आप एक्सपोर्ट</translation>
     </message>
@@ -6015,7 +6709,7 @@ Porn Fetch द्वारा उपयोग किए गए पुस्त�
         <translation>Jellyfin के लिए एक्सपोर्ट करें</translation>
     </message>
     <message>
-        <location line="+31"/>
+        <location line="+29"/>
         <source>New download library layout</source>
         <translation>नए डाउनलोड की फ़ोल्डर व्यवस्था</translation>
     </message>
@@ -6030,12 +6724,12 @@ Porn Fetch द्वारा उपयोग किए गए पुस्त�
         <translation>प्रति नया वीडियो एक फ़ोल्डर</translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+28"/>
         <source>Use source categories as genres</source>
         <translation>स्रोत श्रेणियों को शैलियों के रूप में उपयोग करें</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+25"/>
         <source>Use credited providers, publishers and channels as studios</source>
         <translation>स्टूडियो के रूप में क्रेडिट प्रदाताओं, प्रकाशकों और चैनलों का उपयोग करें।</translation>
     </message>
@@ -6050,7 +6744,7 @@ Porn Fetch द्वारा उपयोग किए गए पुस्त�
         <translation>Jellyfin के पास पहले से ही इन फ़ाइलों तक पहुँच होनी चाहिए। यह कनेक्शन स्कैन अधिसूचनाएँ भेजता है; यह वीडियो स्थानांतरित नहीं करता है। सभी ऐप ट्रैफिक मोड इन अनुरोधों को टोर के माध्यम से भी मार्गित करते हैं।</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+21"/>
         <source>Jellyfin server URL</source>
         <translation>Jellyfin सर्वर URL</translation>
     </message>
@@ -6060,7 +6754,7 @@ Porn Fetch द्वारा उपयोग किए गए पुस्त�
         <translation>सर्वर URL, उदाहरण के लिए http://localhost:8096</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+24"/>
         <source>Local media root</source>
         <translation>स्थानीय मीडिया रूट</translation>
     </message>
@@ -6070,7 +6764,7 @@ Porn Fetch द्वारा उपयोग किए गए पुस्त�
         <translation>स्थानीय मीडिया रूट, उदाहरण के लिए /mnt/media</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+24"/>
         <source>Media root inside Jellyfin</source>
         <translation>Jellyfin के अंदर मीडिया रूट</translation>
     </message>
@@ -6080,7 +6774,7 @@ Porn Fetch द्वारा उपयोग किए गए पुस्त�
         <translation>Jellyfin मीडिया रूट, उदाहरण के लिए /media</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+24"/>
         <source>Jellyfin API key</source>
         <translation>Jellyfin API कुंजी</translation>
     </message>
@@ -6090,7 +6784,7 @@ Porn Fetch द्वारा उपयोग किए गए पुस्त�
         <translation>API कुंजी (इसी डिवाइस पर सेव होती है; हटाने के लिए खाली छोड़कर सेव करें)</translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location line="+23"/>
         <source>Save API key</source>
         <translation>API कुंजी सेव करें</translation>
     </message>
@@ -6100,18 +6794,18 @@ Porn Fetch द्वारा उपयोग किए गए पुस्त�
         <translation>मौजूदा वीडियो का मेटाडेटा एक्सपोर्ट करें या ठीक करें</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+21"/>
         <location line="+2"/>
         <source>Completed video file</source>
         <translation>वीडियो फ़ाइल पूरी की गई</translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location line="+23"/>
         <source>Choose video</source>
         <translation>वीडियो चुनें</translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+22"/>
         <source>Original video URL</source>
         <translation>मूल वीडियो URL</translation>
     </message>
@@ -6121,7 +6815,7 @@ Porn Fetch द्वारा उपयोग किए गए पुस्त�
         <translation>मूल URL (वैकल्पिक जब Porn Fetch मेटाडेटा सहेजा जाता है)</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+24"/>
         <source>Preview metadata</source>
         <translation>मेटाडेटा का पूर्वावलोकन करें</translation>
     </message>
@@ -6136,12 +6830,12 @@ Porn Fetch द्वारा उपयोग किए गए पुस्त�
         <translation>लाइब्रेरी के मेटाडेटा का प्रीव्यू</translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="+33"/>
         <source>Export metadata</source>
         <translation>मेटाडेटा निर्यात करें</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+24"/>
         <source>Retry pending exports and notifications</source>
         <translation>बचे हुए एक्सपोर्ट और सूचनाएँ दोबारा आज़माएँ</translation>
     </message>
@@ -6160,12 +6854,12 @@ Porn Fetch द्वारा उपयोग किए गए पुस्त�
     </message>
     <message>
         <location line="+0"/>
-        <location line="+154"/>
+        <location line="+158"/>
         <source>Move or locate downloaded videos</source>
         <translation>डाउनलोड किए गए वीडियो दूसरी जगह ले जाएँ या उनका नया स्थान ढूँढें</translation>
     </message>
     <message>
-        <location line="-137"/>
+        <location line="-141"/>
         <source>Library storage operation in progress</source>
         <translation>लाइब्रेरी की फ़ाइलों पर काम चल रहा है</translation>
     </message>
@@ -6175,7 +6869,7 @@ Porn Fetch द्वारा उपयोग किए गए पुस्त�
         <translation>काम करने...</translation>
     </message>
     <message>
-        <location line="+82"/>
+        <location line="+86"/>
         <source>Choose a video folder</source>
         <translation>वीडियो फ़ोल्डर चुनें</translation>
     </message>
@@ -6211,7 +6905,17 @@ Porn Fetch द्वारा उपयोग किए गए पुस्त�
         <translation>फाइल के नाम और उप - फ़ोल्डर अपरिवर्तित रखें। यह साझा इतिहास सहित पुराने फ़ोल्डर के तहत सभी पूर्ण रिकॉर्ड और सदस्यता गंतव्यों को अद्यतन करता है। रुका हुआ डाउनलोड अपने मूल स्थान को बनाए रखता है।</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+3"/>
+        <source>Hide details</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Reveal details for editing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>Old folder</source>
         <translation>पुराना फ़ोल्डर</translation>
     </message>
@@ -6430,8 +7134,12 @@ No subscription.</source>
     </message>
     <message>
         <location line="+8"/>
+        <source>Open Settings → License → Manage license to import a file or paste your key.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>After purchase, open Settings → Import License File to activate your key.</source>
-        <translation>खरीदने के बाद अपनी लाइसेंस कुंजी सक्रिय करने के लिए सेटिंग्स → लाइसेंस फ़ाइल इंपोर्ट करें खोलें।</translation>
+        <translation type="vanished">खरीदने के बाद अपनी लाइसेंस कुंजी सक्रिय करने के लिए सेटिंग्स → लाइसेंस फ़ाइल इंपोर्ट करें खोलें।</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -6643,7 +7351,7 @@ No subscription.</source>
         <translation>लाइसेंस फ़ाइलें (*.license *.lic *.json)</translation>
     </message>
     <message>
-        <location line="+101"/>
+        <location line="+100"/>
         <source>License Active</source>
         <translation>लाइसेंस सक्रिय</translation>
     </message>
@@ -6653,12 +7361,16 @@ No subscription.</source>
         <translation>पुनः सक्रिय करने की आवश्यकता है</translation>
     </message>
     <message>
-        <location line="+0"/>
         <source>No Valid License</source>
-        <translation>कोई वैध लाइसेंस नहीं</translation>
+        <translation type="vanished">कोई वैध लाइसेंस नहीं</translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+0"/>
+        <source>Free plan</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+48"/>
         <source>Paste signed license key or license JSON</source>
         <translation>हस्ताक्षरित लाइसेंस कुंजी या लाइसेंस JSON चिपकाएँ</translation>
     </message>
@@ -6738,17 +7450,15 @@ No subscription.</source>
         <translation>लाइसेंस इंपोर्ट का नतीजा</translation>
     </message>
     <message>
-        <location line="+9"/>
         <source>Replace license</source>
-        <translation>लाइसेंस बदलें</translation>
+        <translation type="vanished">लाइसेंस बदलें</translation>
     </message>
     <message>
-        <location line="+0"/>
         <source>Import license</source>
-        <translation>लाइसेंस इंपोर्ट करें</translation>
+        <translation type="vanished">लाइसेंस इंपोर्ट करें</translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="-194"/>
         <source>Replace license…</source>
         <translation>लाइसेंस बदलें...</translation>
     </message>
@@ -6758,7 +7468,7 @@ No subscription.</source>
         <translation>लाइसेंस इंपोर्ट करें…</translation>
     </message>
     <message>
-        <location line="+72"/>
+        <location line="+250"/>
         <source>License &amp; Activation Guide</source>
         <translation>लाइसेंस और सक्रियण गाइड</translation>
     </message>
@@ -6837,12 +7547,12 @@ No subscription.</source>
         <translation>वीडियो डाउनलोडर</translation>
     </message>
     <message>
-        <location line="+179"/>
+        <location line="+187"/>
         <source>Update available</source>
         <translation>अपडेट उपलब्ध है</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+21"/>
         <source>Installed: %1</source>
         <translation>संस्थापित किया गयाः %1</translation>
     </message>
@@ -6857,7 +7567,7 @@ No subscription.</source>
         <translation>डाउनलोड का आकार उपलब्ध नहीं है</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+9"/>
         <source>Version:</source>
         <translation>संस्करणः</translation>
     </message>
@@ -6873,11 +7583,44 @@ No subscription.</source>
     </message>
     <message>
         <location line="+52"/>
-        <source>Don&apos;t show update dialogs again</source>
-        <translation>अद्यतन संवाद फिर से न दिखाएँ</translation>
+        <source>Hide update dialogs (keep checking for updates)</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+20"/>
+        <source>Open release page ↗</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+35"/>
+        <location line="+21"/>
+        <source>Queue</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-20"/>
+        <location line="+34"/>
+        <source>Insights</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-34"/>
+        <location line="+36"/>
+        <source>About</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-36"/>
+        <location line="+39"/>
+        <source>Transfers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Don&apos;t show update dialogs again</source>
+        <translation type="vanished">अद्यतन संवाद फिर से न दिखाएँ</translation>
+    </message>
+    <message>
+        <location line="-83"/>
         <source>Later</source>
         <translation>बाद में</translation>
     </message>
@@ -6892,9 +7635,8 @@ No subscription.</source>
         <translation>अभी अपडेट करें</translation>
     </message>
     <message>
-        <location line="+0"/>
         <source>Open downloads</source>
-        <translation>डाउनलोड खोलें</translation>
+        <translation type="vanished">डाउनलोड खोलें</translation>
     </message>
     <message>
         <location line="+9"/>
@@ -6902,57 +7644,53 @@ No subscription.</source>
         <translation>अद्यतन शुरू हो रहा है...</translation>
     </message>
     <message>
-        <location line="+25"/>
         <source>Downloads</source>
-        <translation>डाउनलोड</translation>
+        <translation type="vanished">डाउनलोड</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+26"/>
+        <location line="+22"/>
         <source>Account</source>
         <translation>खाता</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="-22"/>
+        <location line="+25"/>
         <source>Creators</source>
         <translation>सब्सक्रिप्शन</translation>
     </message>
     <message>
-        <location line="+8"/>
         <source>Creator library</source>
-        <translation>सब्सक्रिप्शन लाइब्रेरी</translation>
+        <translation type="vanished">सब्सक्रिप्शन लाइब्रेरी</translation>
     </message>
     <message>
-        <location line="+12"/>
         <source>Statistics</source>
-        <translation>आँकड़े</translation>
+        <translation type="vanished">आँकड़े</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="-24"/>
+        <location line="+35"/>
         <source>Settings</source>
         <translation>सेटिंग्स</translation>
     </message>
     <message>
-        <location line="+10"/>
         <source>Information</source>
-        <translation>जानकारी</translation>
+        <translation type="vanished">जानकारी</translation>
     </message>
     <message>
-        <location line="+12"/>
         <source>Manager</source>
-        <translation>मैनेजर</translation>
+        <translation type="vanished">मैनेजर</translation>
     </message>
     <message>
-        <location line="+4"/>
         <source>Download manager</source>
-        <translation>डाउनलोड मैनेजर</translation>
+        <translation type="vanished">डाउनलोड मैनेजर</translation>
     </message>
     <message>
-        <location line="+20"/>
         <source>Supported websites</source>
-        <translation>समर्थित वेबसाइटें</translation>
+        <translation type="vanished">समर्थित वेबसाइटें</translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+61"/>
         <source>Widget is hidden due to your privacy settings...</source>
         <translation>विजेट आपकी गोपनीयता सेटिंग्स के कारण छिपा हुआ है...</translation>
     </message>
@@ -6960,7 +7698,7 @@ No subscription.</source>
 <context>
     <name>NotificationCenter</name>
     <message>
-        <location filename="../../../backend/notifications.py" line="+95"/>
+        <location filename="../../../backend/notifications.py" line="+96"/>
         <source>The operation could not be completed. Please try again.</source>
         <translation>ऑपरेशन पूरा नहीं हो सका। कृपया फिर से प्रयास करें।</translation>
     </message>
@@ -7001,31 +7739,30 @@ No subscription.</source>
     </message>
     <message>
         <location line="+1"/>
+        <location line="+49"/>
         <source>Download failed</source>
         <translation>डाउनलोड नहीं हो सका</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="-45"/>
         <source>Error ID: %s</source>
         <translation>त्रुटि आईडीः %s</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+12"/>
         <source>Restart required. Your settings will take effect after restarting.</source>
         <translation>पुनः आरंभ करने की आवश्यकता है। आपकी सेटिंग फिर से शुरू होने के बाद प्रभावी हो जाएगी।</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>Restart required</source>
-        <translation>पुनः आरंभ करने की आवश्यकता है</translation>
+        <translation type="vanished">पुनः आरंभ करने की आवश्यकता है</translation>
     </message>
     <message>
-        <location line="+0"/>
         <source>Restart Porn Fetch to apply your changed settings.</source>
-        <translation>बदली हुई सेटिंग्स लागू करने के लिए Porn Fetch दोबारा शुरू करें।</translation>
+        <translation type="vanished">बदली हुई सेटिंग्स लागू करने के लिए Porn Fetch दोबारा शुरू करें।</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+6"/>
         <source>Closing. Stopping downloads and saving application state.</source>
         <translation>बंद हो रहा है। डाउनलोड को रोकना और एप्लिकेशन की स्थिति को सहेजना।</translation>
     </message>
@@ -7035,7 +7772,62 @@ No subscription.</source>
         <translation>क्लिपबोर्ड पर प्रतिलिपि बनाई गई।</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+5"/>
+        <source>Lookup failed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Edit the link or retry in Queue.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Link lookup</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Check the queue for results.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Download finished</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Open Transfers to locate the file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Check the queue and retry.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Download skipped</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>An existing file was kept.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Free preview</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Up to five items per link.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
         <source>Application update</source>
         <translation>अनुप्रयोग अद्यतन</translation>
     </message>
@@ -7053,17 +7845,38 @@ No subscription.</source>
 <context>
     <name>NotificationPanel</name>
     <message>
-        <location filename="../../UI/NotificationPanel.qml" line="+25"/>
+        <location filename="../../UI/NotificationPanel.qml" line="+58"/>
         <source>Application notifications</source>
         <translation>ऐप के नोटिफ़िकेशन</translation>
     </message>
     <message>
-        <location line="+73"/>
+        <location line="-45"/>
+        <location line="+8"/>
         <source>Restart required</source>
         <translation>पुनः आरंभ करने की आवश्यकता है</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-8"/>
+        <source>Restart Porn Fetch to apply your changed settings.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Restart to apply your changes. Your queue is saved. Transfers stay paused. Finish or stop active work first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Later</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Restart now</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+97"/>
         <source>Activity (%1)</source>
         <translation>गतिविधि (%1)</translation>
     </message>
@@ -7154,7 +7967,7 @@ Stopping downloads and saving application state.</source>
 <context>
     <name>ProcessVideos</name>
     <message>
-        <location filename="../../../backend/video_processor.py" line="+247"/>
+        <location filename="../../../backend/video_processor.py" line="+248"/>
         <source>A network error prevented this item from loading. Check your connection and submit the URL again. Continuing with the next item.</source>
         <translation>नेटवर्क गड़बड़ी की वजह से यह आइटम लोड नहीं हो सका। कनेक्शन जाँचें और URL फिर डालें। ऐप अगले आइटम पर जा रहा है।</translation>
     </message>
@@ -7513,13 +8326,13 @@ Stopping downloads and saving application state.</source>
 <context>
     <name>SettingsPage</name>
     <message>
-        <location filename="../../UI/SettingsPage.qml" line="+94"/>
-        <location line="+307"/>
+        <location filename="../../UI/SettingsPage.qml" line="+110"/>
+        <location line="+339"/>
         <source>Choose video output folder</source>
         <translation>वीडियो डाउनलोड फ़ोल्डर चुनें</translation>
     </message>
     <message>
-        <location line="-292"/>
+        <location line="-324"/>
         <source>Choose a PocketBase data folder</source>
         <translation>PocketBase डेटा फ़ोल्डर चुनें</translation>
     </message>
@@ -7542,7 +8355,7 @@ Stopping downloads and saving application state.</source>
         <translation type="vanished">सिस्टम</translation>
     </message>
     <message>
-        <location line="+753"/>
+        <location line="+797"/>
         <source>Privacy</source>
         <translation>गोपनीयता</translation>
     </message>
@@ -7555,7 +8368,7 @@ Stopping downloads and saving application state.</source>
         <translation type="vanished">क्रियाएँ</translation>
     </message>
     <message>
-        <location line="+412"/>
+        <location line="+421"/>
         <source>Get lifetime Premium</source>
         <translation>आजीवन Premium खरीदें</translation>
     </message>
@@ -7564,7 +8377,7 @@ Stopping downloads and saving application state.</source>
         <translation type="vanished">लाइसेंस फ़ाइल इंपोर्ट करें</translation>
     </message>
     <message>
-        <location line="-459"/>
+        <location line="-468"/>
         <source>Reset settings</source>
         <translation>सेटिंग्स रीसेट करें</translation>
     </message>
@@ -7574,17 +8387,16 @@ Stopping downloads and saving application state.</source>
         <translation>अस्थायी फ़ाइलें हटाएँ</translation>
     </message>
     <message>
-        <location line="-564"/>
         <source>Restart Porn Fetch to apply your changed settings.</source>
-        <translation>बदली हुई सेटिंग्स लागू करने के लिए Porn Fetch दोबारा शुरू करें।</translation>
+        <translation type="vanished">बदली हुई सेटिंग्स लागू करने के लिए Porn Fetch दोबारा शुरू करें।</translation>
     </message>
     <message>
-        <location line="-19"/>
+        <location line="-603"/>
         <source>Settings sections</source>
         <translation>सेटिंग अनुभाग</translation>
     </message>
     <message>
-        <location line="-115"/>
+        <location line="-139"/>
         <source>Appearance</source>
         <translation>दिखावट</translation>
     </message>
@@ -7593,7 +8405,7 @@ Stopping downloads and saving application state.</source>
         <translation type="vanished">%1 सेटिंग</translation>
     </message>
     <message>
-        <location line="+154"/>
+        <location line="+186"/>
         <source>Quality</source>
         <translation>क्वालिटी</translation>
     </message>
@@ -7613,17 +8425,16 @@ Stopping downloads and saving application state.</source>
         <translation>सबसे कम क्वालिटी</translation>
     </message>
     <message>
-        <location line="+105"/>
+        <location line="+110"/>
         <source>Model Videos</source>
         <translation>प्रोफ़ाइल में दिखने वाले वीडियो</translation>
     </message>
     <message>
-        <location line="+3"/>
         <source>Both</source>
-        <translation>दोनों</translation>
+        <translation type="vanished">दोनों</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="+3"/>
         <source>Uploaded videos</source>
         <translation>अपलोड किए गए वीडियो</translation>
     </message>
@@ -7647,7 +8458,7 @@ Stopping downloads and saving application state.</source>
         <translation>अधिकतम परिणाम सीमा</translation>
     </message>
     <message>
-        <location line="-75"/>
+        <location line="-80"/>
         <source>Output Path</source>
         <translation>आउटपुट पथ</translation>
     </message>
@@ -7665,7 +8476,7 @@ Stopping downloads and saving application state.</source>
         <translation type="vanished">फ़ोल्डर चुनें…</translation>
     </message>
     <message>
-        <location line="+90"/>
+        <location line="+95"/>
         <location line="+3"/>
         <source>Write metadata</source>
         <translation>मेटाडेटा लिखें</translation>
@@ -7677,20 +8488,18 @@ Stopping downloads and saving application state.</source>
         <translation>मौजूदा फाइलों को छोड़ दें</translation>
     </message>
     <message>
-        <location line="+74"/>
+        <location line="+75"/>
         <location line="+3"/>
         <source>Track Videos</source>
         <translation>वीडियो ट्रैक करें</translation>
     </message>
     <message>
-        <location line="-3"/>
         <source>Track Videos in PocketBase</source>
-        <translation>PocketBase में वीडियो ट्रैक करें</translation>
+        <translation type="vanished">PocketBase में वीडियो ट्रैक करें</translation>
     </message>
     <message>
-        <location line="+3"/>
         <source>Track Videos (PocketBase)</source>
-        <translation>वीडियो ट्रैक करें (PocketBase)</translation>
+        <translation type="vanished">वीडियो ट्रैक करें (PocketBase)</translation>
     </message>
     <message>
         <source>History Data Folder</source>
@@ -7720,7 +8529,7 @@ Stopping downloads and saving application state.</source>
         <translation type="vanished">डाउनलोड वर्कर:</translation>
     </message>
     <message>
-        <location line="+50"/>
+        <location line="+55"/>
         <location line="+5"/>
         <source>Download workers</source>
         <translation>हर वीडियो के लिए समानांतर डाउनलोड कार्य</translation>
@@ -7759,10 +8568,8 @@ Stopping downloads and saving application state.</source>
         <translation type="vanished">अधिकतम टाइमआउट:</translation>
     </message>
     <message>
-        <location line="+10"/>
-        <location line="+5"/>
         <source>Maximum timeout</source>
-        <translation>अधिकतम टाइमआउट</translation>
+        <translation type="vanished">अधिकतम टाइमआउट</translation>
     </message>
     <message>
         <source>Processing Delay (videos/sec):</source>
@@ -7777,7 +8584,7 @@ Stopping downloads and saving application state.</source>
         <translation type="vanished">वीडियो प्रोसेसिंग से पहले इंतज़ार (सेकंड):</translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+45"/>
         <source>Processing Delay</source>
         <translation>प्रसंस्करण में देरी</translation>
     </message>
@@ -7864,17 +8671,16 @@ Stopping downloads and saving application state.</source>
         <translation>ऐप शुरू होने पर अपडेट जाँचें</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+15"/>
         <source>Check for app updates</source>
         <translation>ऐप अपडेट के लिए जाँच करें</translation>
     </message>
     <message>
-        <location line="-6"/>
         <source>Show a dialog when an update is available</source>
-        <translation>अपडेट उपलब्ध होने पर सूचना विंडो दिखाएँ</translation>
+        <translation type="vanished">अपडेट उपलब्ध होने पर सूचना विंडो दिखाएँ</translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+11"/>
         <source>System notifications when the app is inactive</source>
         <translation>ऐप निष्क्रिय होने पर सिस्टम अधिसूचनाएँ</translation>
     </message>
@@ -7885,19 +8691,15 @@ Stopping downloads and saving application state.</source>
         <translation>एक ही गड़बड़ी की बार-बार सूचना कम करें</translation>
     </message>
     <message>
-        <location line="+81"/>
-        <location line="+2"/>
         <source>Share private errors and sampled lookup times</source>
-        <translation>निजी त्रुटि रिपोर्ट और कुछ मेटाडेटा अनुरोधों में लगा समय साझा करें</translation>
+        <translation type="vanished">निजी त्रुटि रिपोर्ट और कुछ मेटाडेटा अनुरोधों में लगा समय साझा करें</translation>
     </message>
     <message>
-        <location line="+10"/>
-        <location line="+2"/>
         <source>Include full Python tracebacks and video URLs</source>
-        <translation>पूरे Python ट्रेसबैक और वीडियो URL शामिल करें</translation>
+        <translation type="vanished">पूरे Python ट्रेसबैक और वीडियो URL शामिल करें</translation>
     </message>
     <message>
-        <location line="+159"/>
+        <location line="+253"/>
         <source>Trust Environment</source>
         <translation>एनवायरनमेंट वेरिएबल की नेटवर्क सेटिंग्स इस्तेमाल करें</translation>
     </message>
@@ -7907,12 +8709,60 @@ Stopping downloads and saving application state.</source>
         <translation>एनवायरनमेंट वेरिएबल की नेटवर्क सेटिंग्स इस्तेमाल करें (उन्नत)</translation>
     </message>
     <message>
-        <location line="-217"/>
+        <location line="-216"/>
         <source>Enable Debug Mode</source>
         <translation>डिबग मोड सक्रिय करें</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="-911"/>
+        <source>track tracking history local PocketBase</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>theme dark light colors</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+287"/>
+        <source>Reset text size (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Restart to apply changes…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+103"/>
+        <location line="+126"/>
+        <source>Change…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-122"/>
+        <location line="+126"/>
+        <source>Open</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-97"/>
+        <source>Uploaded and featured videos</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+59"/>
+        <location line="+3"/>
+        <source>Save download history on this device</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+68"/>
+        <source>Speed limit (MB/s) · 0 means unlimited</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+341"/>
         <source>Enable Debug Mode (Not recommended)</source>
         <translation>डिबग मोड चालू करें (आम इस्तेमाल के लिए नहीं)</translation>
     </message>
@@ -7922,7 +8772,7 @@ Stopping downloads and saving application state.</source>
         <translation>लॉग स्तर</translation>
     </message>
     <message>
-        <location line="+212"/>
+        <location line="+211"/>
         <source>Advanced connection settings</source>
         <translation>कनेक्शन की उन्नत सेटिंग्स</translation>
     </message>
@@ -7963,12 +8813,11 @@ Stopping downloads and saving application state.</source>
     </message>
     <message>
         <location line="+5"/>
-        <location line="+2"/>
         <source>Custom JA3 String</source>
         <translation>कस्टम JA3 स्ट्रिंग</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+18"/>
         <source>Network interface or IP</source>
         <translation>नेटवर्क इंटरफेस या आईपी</translation>
     </message>
@@ -7983,19 +8832,17 @@ Stopping downloads and saving application state.</source>
         <translation>जैसे, eth0, wlan0, tun0, 10.6.3.20</translation>
     </message>
     <message>
-        <location line="-273"/>
-        <location line="+2"/>
         <source>Anonymous Mode</source>
-        <translation>गुमनाम मोड</translation>
+        <translation type="vanished">गुमनाम मोड</translation>
     </message>
     <message>
-        <location line="-799"/>
-        <location line="+1196"/>
+        <location line="-1113"/>
+        <location line="+1249"/>
         <source>Manage license</source>
         <translation>लाइसेंस प्रबंधित करें</translation>
     </message>
     <message>
-        <location line="-1157"/>
+        <location line="-1210"/>
         <source>Downloads</source>
         <translation>डाउनलोड</translation>
     </message>
@@ -8015,12 +8862,12 @@ Stopping downloads and saving application state.</source>
         <translation>लाइसेंस</translation>
     </message>
     <message>
-        <location line="+71"/>
+        <location line="+90"/>
         <source>Settings</source>
         <translation>सेटिंग्स</translation>
     </message>
     <message>
-        <location line="+76"/>
+        <location line="+89"/>
         <source>Download defaults</source>
         <translation>डाउनलोड की डिफ़ॉल्ट सेटिंग्स</translation>
     </message>
@@ -8035,13 +8882,11 @@ Stopping downloads and saving application state.</source>
         <translation>वीडियो यहाँ सेव करें</translation>
     </message>
     <message>
-        <location line="+25"/>
-        <location line="+120"/>
         <source>Browse…</source>
-        <translation>ब्राउज़ करें…</translation>
+        <translation type="vanished">ब्राउज़ करें…</translation>
     </message>
     <message>
-        <location line="-101"/>
+        <location line="+49"/>
         <source>Video preferences</source>
         <translation>वीडियो वरीयताएँ</translation>
     </message>
@@ -8071,27 +8916,32 @@ Stopping downloads and saving application state.</source>
         <translation>मेटाडेटा और इतिहास</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+27"/>
         <source>History data folder</source>
         <translation>इतिहास डेटा फ़ोल्डर</translation>
     </message>
     <message>
-        <location line="+39"/>
+        <location line="+44"/>
         <source>Download speed</source>
         <translation>डाउनलोड की गति</translation>
     </message>
     <message>
-        <location line="+18"/>
         <source>Speed Limit (MB/s)</source>
-        <translation>गति सीमा (एमबी / एस)</translation>
+        <translation type="vanished">गति सीमा (एमबी / एस)</translation>
     </message>
     <message>
-        <location line="+31"/>
+        <location line="+49"/>
         <source>Requests</source>
         <translation>अनुरोध</translation>
     </message>
     <message>
-        <location line="+32"/>
+        <location line="+17"/>
+        <location line="+5"/>
+        <source>Maximum timeout (seconds)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
         <source>Delay between requests (seconds)</source>
         <translation>अनुरोधों के बीच इंतज़ार (सेकंड)</translation>
     </message>
@@ -8121,7 +8971,12 @@ Stopping downloads and saving application state.</source>
         <translation>अपडेट</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+16"/>
+        <source>Show a dialog for automatic update checks</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
         <source>Notifications</source>
         <translation>सूचनाएँ</translation>
     </message>
@@ -8141,7 +8996,44 @@ Stopping downloads and saving application state.</source>
         <translation>लॉग स्तर</translation>
     </message>
     <message>
-        <location line="+56"/>
+        <location line="+21"/>
+        <location line="+2"/>
+        <source>Hide sensitive details on screen</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Hides titles, names, folders and inactive link fields. Links are visible while editing. Network traffic and saved files are unchanged.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <location line="+4"/>
+        <source>Error reporting</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Off</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Basic</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Full</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Basic excludes video URLs and file paths. Full includes tracebacks and can reveal URLs, paths and your identity. Both send timing samples for 1% of successful lookups.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
         <source>Connection protection</source>
         <translation>कनेक्शन सुरक्षा</translation>
     </message>
@@ -8254,7 +9146,12 @@ Stopping downloads and saving application state.</source>
         <translation>पाठ का आकार</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+19"/>
+        <source>Reset text size</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+17"/>
         <source>Language</source>
         <translation>भाषा</translation>
     </message>
@@ -8265,20 +9162,28 @@ Stopping downloads and saving application state.</source>
     </message>
     <message>
         <location line="+0"/>
-        <source>Premium access</source>
-        <translation>Premium की सुविधाएँ</translation>
+        <source>Free plan</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+5"/>
+        <source>Import license or paste a key. Refresh or manage this device.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Premium access</source>
+        <translation type="vanished">Premium की सुविधाएँ</translation>
+    </message>
+    <message>
         <source>Import a license, refresh it or manage this device.</source>
-        <translation>लाइसेंस आयात या रीफ़्रेश करें या इस डिवाइस को प्रबंधित करें।</translation>
+        <translation type="vanished">लाइसेंस आयात या रीफ़्रेश करें या इस डिवाइस को प्रबंधित करें।</translation>
     </message>
     <message>
         <source>Font Size:</source>
         <translation type="vanished">फ़ॉन्ट का आकारः</translation>
     </message>
     <message>
-        <location line="-37"/>
+        <location line="-44"/>
         <source>Font Size</source>
         <translation>फ़ॉन्ट का आकार</translation>
     </message>
@@ -8287,7 +9192,7 @@ Stopping downloads and saving application state.</source>
         <translation type="vanished">अनुप्रयोग शैली (पुनः प्रारंभ करने की आवश्यकता):</translation>
     </message>
     <message>
-        <location line="-17"/>
+        <location line="-20"/>
         <source>Application Style</source>
         <translation>अनुप्रयोग शैली</translation>
     </message>
@@ -8305,17 +9210,17 @@ Stopping downloads and saving application state.</source>
         <translation type="vanished">दिखावट और ऐक्सेसिबिलिटी</translation>
     </message>
     <message>
-        <location line="+75"/>
+        <location line="+84"/>
         <source>High contrast</source>
         <translation>ज़्यादा कंट्रास्ट</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+6"/>
         <source>Reduce motion</source>
         <translation>ऐनिमेशन कम करें</translation>
     </message>
     <message>
-        <location line="-47"/>
+        <location line="-57"/>
         <location line="+4"/>
         <source>Show a glowing border while the app is busy.</source>
         <translation>ऐप में कोई काम चल रहा हो तो किनारों पर चमक दिखाएँ।</translation>
@@ -8376,7 +9281,7 @@ Stopping downloads and saving application state.</source>
         <translation>बैंगनी</translation>
     </message>
     <message>
-        <location line="-377"/>
+        <location line="-376"/>
         <source>Reset Porn Fetch to default settings</source>
         <translation>Porn Fetch की डिफ़ॉल्ट सेटिंग्स वापस लाएँ</translation>
     </message>
@@ -8403,12 +9308,12 @@ Stopping downloads and saving application state.</source>
 <context>
     <name>SplashScreen</name>
     <message>
-        <location filename="../../../backend/application.py" line="-1721"/>
+        <location filename="../../../backend/application.py" line="-1894"/>
         <source>Importing (General).</source>
         <translation>आयात (सामान्य)।</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+16"/>
         <source>Importing (Qt)</source>
         <translation>आयात (क्यू. टी.)</translation>
     </message>
@@ -8418,12 +9323,12 @@ Stopping downloads and saving application state.</source>
         <translation>आयात (बैकएंड)</translation>
     </message>
     <message>
-        <location line="+46"/>
+        <location line="+49"/>
         <source>Importing (Frontend).</source>
         <translation>आयात (फ्रंटेंड)।</translation>
     </message>
     <message>
-        <location line="+2234"/>
+        <location line="+2439"/>
         <source>Loading Window...</source>
         <translation>विंडो लोड किया जा रहा है...</translation>
     </message>
@@ -8441,7 +9346,7 @@ Stopping downloads and saving application state.</source>
 <context>
     <name>StatisticsPage</name>
     <message>
-        <location filename="../../UI/StatisticsPage.qml" line="+51"/>
+        <location filename="../../UI/StatisticsPage.qml" line="+59"/>
         <source>No downloads recorded yet</source>
         <translation>अभी तक कोई डाउनलोड दर्ज नहीं किया गया है</translation>
     </message>
@@ -8461,17 +9366,51 @@ Stopping downloads and saving application state.</source>
         <translation>अपने स्थानीय डाउनलोड इतिहास पर एक त्वरित नज़र डालें।</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+8"/>
         <source>Refresh</source>
         <translation>अपडेट करें</translation>
     </message>
     <message>
-        <location line="+23"/>
         <source>Download tracking is disabled. Enable it in Settings and restart the app to start building this dashboard.</source>
-        <translation>डाउनलोड ट्रैकिंग अक्षम है। इसे सेटिंग्स में सक्षम करें और इस डैशबोर्ड का निर्माण शुरू करने के लिए ऐप को फिर से शुरू करें।</translation>
+        <translation type="vanished">डाउनलोड ट्रैकिंग अक्षम है। इसे सेटिंग्स में सक्षम करें और इस डैशबोर्ड का निर्माण शुरू करने के लिए ऐप को फिर से शुरू करें।</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+23"/>
+        <source>Tracking starts after restart.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Tracking stops after restart.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>History is on. Your first recorded transfer will appear here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Download history is off. Save download history on this device to see totals and trends. Transfers shows this session.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Open history settings</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Restart…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Transfers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
         <source>Tracked videos</source>
         <translation>ट्रैक किए गए वीडियो</translation>
     </message>
@@ -8482,23 +9421,23 @@ Stopping downloads and saving application state.</source>
     </message>
     <message>
         <location line="+6"/>
-        <location line="+130"/>
+        <location line="+132"/>
         <source>Successful</source>
         <translation>सफल</translation>
     </message>
     <message>
-        <location line="-128"/>
+        <location line="-130"/>
         <source>completed downloads</source>
         <translation>डाउनलोड पूरा किया गया</translation>
     </message>
     <message>
         <location line="+6"/>
-        <location line="+128"/>
+        <location line="+130"/>
         <source>Failed</source>
         <translation>विफल</translation>
     </message>
     <message>
-        <location line="-126"/>
+        <location line="-128"/>
         <source>downloads to revisit</source>
         <translation>दोबारा जाँचने लायक डाउनलोड</translation>
     </message>
@@ -8513,7 +9452,7 @@ Stopping downloads and saving application state.</source>
         <translation>प्रयास समाप्त</translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location line="+27"/>
         <source>Download outcomes</source>
         <translation>डाउनलोड के नतीजे</translation>
     </message>
@@ -8521,6 +9460,11 @@ Stopping downloads and saving application state.</source>
         <location line="+75"/>
         <source>attempts</source>
         <translation>प्रयास</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>attempt</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+24"/>
@@ -8538,7 +9482,7 @@ Stopping downloads and saving application state.</source>
         <translation>अंतिम गतिविधि</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+22"/>
         <source>Recorded file size</source>
         <translation>अभिलेखित फ़ाइल आकार</translation>
     </message>
@@ -8548,17 +9492,16 @@ Stopping downloads and saving application state.</source>
         <translation>आपके कॉन्फ़िगर किए गए PocketBase डेटा फ़ोल्डर में आंकड़े इस उपकरण पर बने रहते हैं।</translation>
     </message>
     <message>
-        <location line="+31"/>
+        <location line="+29"/>
         <source>Downloads by source</source>
         <translation>सोर्स के हिसाब से डाउनलोड</translation>
     </message>
     <message>
-        <location line="+6"/>
         <source>Iterator names · not URLs</source>
-        <translation>सोर्स के नाम · URL नहीं</translation>
+        <translation type="vanished">सोर्स के नाम · URL नहीं</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+20"/>
         <source>Hidden source</source>
         <translation>छिपा हुआ स्रोत</translation>
     </message>
@@ -8568,15 +9511,193 @@ Stopping downloads and saving application state.</source>
         <translation>%1 वीडियो</translation>
     </message>
     <message>
+        <location line="+0"/>
+        <source>1 video</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location line="+49"/>
         <source>Source activity will appear here after tracked downloads.</source>
         <translation>ट्रैक किए गए डाउनलोड के बाद स्रोत गतिविधि यहाँ दिखाई देगी।</translation>
     </message>
 </context>
 <context>
+    <name>StatusStrip</name>
+    <message>
+        <location filename="../../UI/StatusStrip.qml" line="+14"/>
+        <source>Free preview · Up to 5 videos per channel or playlist, up to 720p.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+39"/>
+        <source>SNI</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Proxy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>SNI + proxy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Route unavailable</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Default route</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Tor connected</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Tor connecting…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Tor unavailable</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Tor stopped</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Tor idle</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>%1 · services</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>%1 · All app traffic</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>%1 · App services only</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Media route · %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Checking Premium…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Premium inactive</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Premium verified</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Premium offline</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Free · 720p · 5 per list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Free</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Checking session…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Unlocking…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Signing in…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>%1 %2/%3 requests</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Sign-in failed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>%1 accounts connected</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Signed in</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Completed requests out of those started so far.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Open Account for details.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>%1 MiB/s</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>%1 KiB/s</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Incoming data for all current Porn Fetch downloads, sampled once a second.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Save to %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>SupportedWebsitesPage</name>
     <message>
-        <location filename="../../UI/SupportedWebsitesPage.qml" line="+57"/>
+        <location filename="../../UI/SupportedWebsitesPage.qml" line="+58"/>
         <source>Back</source>
         <translation>वापस</translation>
     </message>
@@ -8627,6 +9748,11 @@ Stopping downloads and saving application state.</source>
     </message>
     <message>
         <location line="+25"/>
+        <source>No matching websites. Try another name or domain.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>No matching websites. Try another name or choose All websites.</source>
         <translation>कोई वेबसाइट नहीं मिली। दूसरा नाम आज़माएँ या “सभी वेबसाइटें” चुनें।</translation>
     </message>
@@ -8965,12 +10091,11 @@ Stopping downloads and saving application state.</source>
         <translation>यह मान जाँचें।</translation>
     </message>
     <message>
-        <location line="+32"/>
         <source>Video selection</source>
-        <translation>वीडियो चयन</translation>
+        <translation type="vanished">वीडियो चयन</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+33"/>
         <source>Choose which videos to include.</source>
         <translation>शामिल किए जाने वाले वीडियो चुनें।</translation>
     </message>
@@ -9097,7 +10222,12 @@ Stopping downloads and saving application state.</source>
         <translation>फ़िल्टर जोड़ें</translation>
     </message>
     <message>
-        <location line="+37"/>
+        <location line="-16"/>
+        <source>Load filters</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+53"/>
         <source>Remove all filters</source>
         <translation>सभी फ़िल्टर हटाएँ</translation>
     </message>
@@ -9175,10 +10305,15 @@ If you are using only the GUI this will not affect your user experience, but may
 <context>
     <name>model</name>
     <message>
-        <location filename="../../../backend/account_diagnostics.py" line="+385"/>
+        <location filename="../../../backend/account_diagnostics.py" line="+392"/>
         <location filename="../../../backend/profile_diagnostics.py" line="+233"/>
         <source>%d min</source>
         <translation>%d मिनट</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Image</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 </TS>

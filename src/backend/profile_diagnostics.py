@@ -286,6 +286,7 @@ def make_test_backend(*, premium=False):
     backend = Backend.__new__(Backend)
     QObject.__init__(backend)
     backend._license_bridge = DiagnosticLicense(isPremium=premium)
+    backend._init_queue_state()
     backend._input_errors = {}
     backend._title_highlighters = {}
     backend._prepared_items = 0

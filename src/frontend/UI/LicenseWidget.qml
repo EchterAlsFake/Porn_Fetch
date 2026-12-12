@@ -78,8 +78,6 @@ Item {
         title: qsTr("Select license file")
         nameFilters: [qsTr("All files (*)"), qsTr("License files (*.license *.lic *.json)")]
         onAccepted: {
-            console.log("[LicenseWidget] FileDialog accepted, selectedFile:", fileDialog.selectedFile)
-            console.log("[LicenseWidget] bridge:", bridge)
             if (typeof bridge !== "undefined" && bridge) {
                 bridge.installFromPath(fileDialog.selectedFile.toString())
             } else {
@@ -142,6 +140,7 @@ Item {
                 // Animated status badge
                 Rectangle {
                     id: badge
+                    visible: root.hasValidBridge
                     Layout.alignment: Qt.AlignHCenter
                     width: 72; height: 72
                     radius: 36
@@ -179,7 +178,7 @@ Item {
                     Layout.alignment: Qt.AlignHCenter
                     text: root.hasValidBridge ? qsTr("License Active")
                           : (typeof bridge !== "undefined" && bridge && bridge.state === "reactivation_required")
-                            ? qsTr("Reactivation required") : qsTr("No Valid License")
+                            ? qsTr("Reactivation required") : qsTr("Free plan")
                     font.pixelSize: 20 * appSettings.font_size / 12
                     font.weight: Font.DemiBold
                     font.letterSpacing: 0.4
@@ -197,7 +196,7 @@ Item {
 
                 Text {
                     Layout.alignment: Qt.AlignHCenter
-                    text: (typeof bridge !== "undefined" && bridge && bridge.reason) ? String(bridge.reason) : ""
+                    text: (typeof bridge !== "undefined" && bridge && bridge.state !== "unlicensed" && bridge.reason) ? String(bridge.reason) : ""
                     font.pixelSize: 13 * appSettings.font_size / 12
                     color: textSec
                     horizontalAlignment: Text.AlignHCenter
@@ -205,6 +204,13 @@ Item {
                     Layout.maximumWidth: card.width - 60
                 }
 
+                LicenseActionButton {
+                    objectName: "importLicenseButton"
+                    Layout.fillWidth: true
+                    text: root.hasValidBridge ? qsTr("Replace license…") : qsTr("Import license…")
+                    enabled: !root.isBridgeBusy
+                    onClicked: fileDialog.open()
+                }
                 AppTextField {
                     id: pastedLicense
                     objectName: "pastedLicenseInput"
@@ -398,60 +404,6 @@ Item {
                 Accessible.name: qsTr("License import result")
             }
 
-            // ── Import button ──────────────────────────────────────
-            Rectangle {
-                id: importBtn
-                activeFocusOnTab: true
-                enabled: !root.isBridgeBusy
-                Accessible.role: Accessible.Button
-                Accessible.name: bridge && bridge.isValid ? qsTr("Replace license") : qsTr("Import license")
-                Accessible.onPressAction: fileDialog.open()
-                Keys.onSpacePressed: fileDialog.open()
-                Keys.onReturnPressed: fileDialog.open()
-                border.width: activeFocus ? 2 : 0
-                border.color: "white"
-                Layout.fillWidth: true
-                height: 48
-                radius: 12
-                color: importMa.containsMouse
-                       ? Qt.lighter(accent, 1.12)
-                       : accent
-
-                Behavior on color { ColorAnimation { duration: appSettings.reduced_motion ? 0 : 180 } }
-
-                // subtle shimmer overlay
-                Rectangle {
-                    anchors.fill: parent
-                    radius: parent.radius
-                    gradient: Gradient {
-                        orientation: Gradient.Horizontal
-                        GradientStop { position: 0.0; color: Qt.rgba(1,1,1, 0.06) }
-                        GradientStop { position: 0.5; color: "transparent" }
-                        GradientStop { position: 1.0; color: Qt.rgba(1,1,1, 0.03) }
-                    }
-                }
-
-                Text {
-                    anchors.centerIn: parent
-                    text: bridge && bridge.isValid ? qsTr("Replace license…") : qsTr("Import license…")
-                    font.pixelSize: 14 * appSettings.font_size / 12
-                    font.weight: Font.DemiBold
-                    color: appSettings.high_contrast ? Theme.background : "white"
-                }
-
-                MouseArea {
-                    id: importMa
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    enabled: (typeof bridge !== "undefined" && bridge) && !root.isBridgeBusy
-                    onClicked: fileDialog.open()
-                }
-
-                // press effect
-                scale: importMa.pressed ? 0.97 : 1.0
-                Behavior on scale { NumberAnimation { duration: appSettings.reduced_motion ? 0 : 100 } }
-            }
         }
     }
 

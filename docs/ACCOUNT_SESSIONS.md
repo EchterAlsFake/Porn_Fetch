@@ -1,6 +1,6 @@
 # Remember an account on this device
 
-After signing in, open **Accounts → Manage connection → Remember session on this device**. Choose an unlock method for that provider. Porn Fetch encrypts the session cookies locally. The provider password stays out of the saved session.
+After signing in, open **Accounts → Save sign-in**. Choose an unlock method for that provider. Porn Fetch encrypts the session cookies locally. The provider password stays out of the saved session.
 
 To connect your YouPorn account, choose **Accounts → YouPorn**. Desktop users can reuse a browser sign-in. On desktop or mobile, the manual sign-in accepts the Cookie request header from your own signed-in YouPorn page. **Favorites** and **Watch history** load videos directly. Choose **Browse** under **Collections** or **Subscriptions**, select a list or creator, then choose **Load videos**. Downloads use the public media client.
 
@@ -15,7 +15,11 @@ To connect your YouPorn account, choose **Accounts → YouPorn**. Desktop users 
 
 A compatible YubiKey can derive the encryption key when you authorize it. The stock Flipper Zero U2F app cannot perform this operation. The independent Flipper FIDO2 app lists the required features, but physical compatibility with Porn Fetch has not been verified. [Yubico PRF documentation](https://developers.yubico.com/WebAuthn/Concepts/PRF_Extension/) · [Flipper U2F](https://docs.flipper.net/zero/u2f) · [Flipper FIDO2 app](https://github.com/Dospacite/flipperzero-fido2)
 
-Saved accounts start locked. **Unlock account** authorizes local decryption and checks the session with the provider. **Lock account** clears the active client session. Mobile also locks remembered accounts when the OS suspends the app. A network failure leaves the saved session available to retry.
+Saved accounts start locked. Opening **Accounts** shows the last selected locked account or the first locked account available. Device unlock starts automatically. For a PIN or passphrase, enter it in the focused field. Each provider has its own saved session.
+
+Choose **Can’t unlock? Use credentials instead** to sign in temporarily without changing the saved session. Providers that use cookies or tokens offer **Sign in another way**. **End temporary session** returns you to the locked account.
+
+**Unlock account** authorizes local decryption and checks the session with the provider. **Lock account** clears the active client session. Mobile also locks remembered accounts when the OS suspends the app. A network failure leaves the saved session available to retry.
 
 If a session expires, you lose the unlock method, or you want to change methods, choose **Manage connection → Disconnect locally**, sign in to the provider again and save the new session. Disconnecting removes the local copy. To revoke the website session everywhere, use the provider’s own session controls.
 

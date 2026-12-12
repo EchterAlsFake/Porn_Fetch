@@ -47,7 +47,7 @@ async def resolve_subscription(url):
             # Iterator-only sources retain their validated subscription URL.
             canonical = source_url(resolved)
             kind = type(target).__name__
-            label = kind if kind in {"Channel", "Performer", "Playlist", "Collection"} else "Collection" if route.kind == ContentKind.COLLECTION else "Creator"
+            label = kind if kind in {"Channel", "Performer", "Playlist", "Collection", "Category"} else "Collection" if route.kind == ContentKind.COLLECTION else "Creator"
             return route, canonical, label
         finally:
             if hasattr(target, "aclose"):

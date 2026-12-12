@@ -10,7 +10,19 @@ Pane {
     id: window
     property alias section: stackLayout.currentIndex
     readonly property bool materialStyle: appSettings.core_style === "Material"
-    readonly property bool compact: width < 700
+    readonly property bool compact: width < 830 || appSettings.font_size > 15
+    signal restartRequested()
+    function openHistory() {
+        section = 0
+        Qt.callLater(function() {
+            historySwitch.forceActiveFocus(Qt.ShortcutFocusReason)
+            scrollviewVideo.reveal(historySwitch)
+        })
+    }
+    function manageLicense() {
+        section = 5
+        licenseDialog.open()
+    }
     readonly property bool androidLayoutMode: Qt.platform.os === "android"
                                               || (typeof androidLayout !== "undefined" && androidLayout)
 
@@ -26,7 +38,10 @@ Pane {
                 if (item instanceof T.AbstractButton && !item.checkable) return
                 const name = label || item.Accessible.name || (item instanceof T.AbstractButton ? item.text : "")
                 if (name) actions.push({
-                    label: name, keywords: item.Accessible.name, group: sectionNames[sectionIndex],
+                    label: name, group: sectionNames[sectionIndex],
+                    keywords: [item.Accessible.name,
+                        item === historySwitch ? qsTr("track tracking history local PocketBase") : "",
+                        item.objectName === "darkModeSwitch" ? qsTr("theme dark light colors") : ""].join(" "),
                     available: item.enabled,
                     run: () => {
                         openPage()
@@ -36,6 +51,7 @@ Pane {
                             item.forceActiveFocus(Qt.ShortcutFocusReason)
                             const flick = scroll.contentItem
                             const y = item.mapToItem(flick.contentItem, 0, 0).y
+                            Qt.callLater(() => scroll.reveal(item))
                             flick.contentY = Math.max(0, Math.min(y - 16, flick.contentHeight - flick.height))
                         })
                     }
@@ -182,6 +198,25 @@ Pane {
     component SettingsScroll: SmoothScrollView {
         id: scroll
         default property alias groups: body.data
+        function reveal(item) {
+            if (!item || !visible) return
+            const flick = contentItem
+            let parent = item
+            while (parent && parent !== body) parent = parent.parent
+            if (!parent) return
+            const y = item.mapToItem(flick.contentItem, 0, 0).y
+            const target = Math.min(y - 12, Math.max(flick.contentY, y + item.height + 12 - flick.height))
+            flick.contentY = Math.max(0, Math.min(target, flick.contentHeight - flick.height))
+        }
+        onHeightChanged: Qt.callLater(function() {
+            if (scroll.visible && scroll.Window.window) scroll.reveal(scroll.Window.window.activeFocusItem)
+        })
+        property Connections focusTracker: Connections {
+            target: scroll.Window.window
+            function onActiveFocusItemChanged() {
+                if (scroll.visible) scroll.reveal(scroll.Window.window.activeFocusItem)
+            }
+        }
         clip: true
         ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
         ColumnLayout {
@@ -228,9 +263,9 @@ Pane {
         spacing: 24
         ColumnLayout {
             visible: !window.compact
-            Layout.preferredWidth: 196
-            Layout.minimumWidth: 196
-            Layout.maximumWidth: 196
+            Layout.preferredWidth: Math.max(224, appSettings.font_size * 18)
+            Layout.minimumWidth: Layout.preferredWidth
+            Layout.maximumWidth: Layout.preferredWidth
             Layout.fillHeight: true
             spacing: 12
             Label {
@@ -276,13 +311,26 @@ Pane {
             Layout.fillWidth: true
             Layout.minimumWidth: 0
             spacing: 16
-            AppComboBox {
+            RowLayout {
+                Layout.fillWidth: true
                 visible: window.compact
+                AppComboBox {
+                objectName: "settingsSectionSelector"
+                font.pointSize: Math.min(22, appSettings.font_size)
+                Layout.minimumWidth: 80
                 Layout.fillWidth: true
                 Accessible.name: qsTr("Settings sections")
                 model: window.sectionNames
                 currentIndex: stackLayout.currentIndex
                 onActivated: function(index) { stackLayout.currentIndex = index }
+                }
+                AppButton {
+                    objectName: "resetTextSizeButton"
+                    visible: appSettings.font_size !== 12
+                    font.pointSize: Math.min(18, appSettings.font_size)
+                    text: qsTr("Reset text size (%1)").arg(appSettings.font_size)
+                    onClicked: appSettings.font_size = 12
+                }
             }
             Label {
                 visible: !window.compact
@@ -294,13 +342,13 @@ Pane {
                 wrapMode: Text.Wrap
                 Accessible.role: Accessible.Heading
             }
-            Label {
+            AppButton {
                 objectName: "settingsRestartNotice"
                 Layout.fillWidth: true
                 visible: typeof noticeCenter !== "undefined" && noticeCenter.restartRequired
-                text: qsTr("Restart Porn Fetch to apply your changed settings.")
-                color: Theme.ink
-                wrapMode: Text.Wrap
+                text: qsTr("Restart to apply changes…")
+                font.pointSize: Math.min(20, appSettings.font_size)
+                onClicked: window.restartRequested()
             }
             StackLayout {
                 id: stackLayout
@@ -388,27 +436,32 @@ Pane {
                                     Accessible.description: qsTr("Directory where downloaded videos are saved")
                                     Layout.fillWidth: true
                                     readOnly: window.androidLayoutMode
-                                    text: appSettings.output_path
+                                    echoMode: appSettings.anonymous_mode ? TextInput.Password : TextInput.Normal
+                                    text: appSettings.resolved_path(appSettings.output_path)
                                     onEditingFinished: {
-                                        var trimmed = text.trim()
-                                        if (trimmed.length > 0)
-                                            appSettings.output_path = trimmed
-                                        else
-                                            text = appSettings.output_path
+                                        const value = text.trim()
+                                        if (value && value !== appSettings.resolved_path(appSettings.output_path))
+                                            appSettings.output_path = value
+                                        text = Qt.binding(() => appSettings.resolved_path(appSettings.output_path))
                                     }
                                 }
                                 AppButton {
                                     Accessible.name: qsTr("Choose video output folder")
                                     Layout.fillWidth: false
                                     visible: !window.androidLayoutMode
-                                    text: qsTr("Browse…")
+                                    text: qsTr("Change…")
                                     onClicked: outputFolderDialog.open()
+                                }
+                                AppButton {
+                                    text: qsTr("Open")
+                                    visible: !window.androidLayoutMode
+                                    onClicked: backend.open_output_folder()
                                 }
                             }
                         }
                         Preference {
                             helpText: AppStrings.skipExistingFilesHelp
-                            CheckBox {
+                            AppCheckBox {
                                 objectName: "skipExistingFilesCheckBox"
                                 Accessible.name: qsTr("Skip existing files")
                                 Accessible.description: AppStrings.skipExistingFilesHelp
@@ -429,7 +482,7 @@ Pane {
                                 Accessible.name: qsTr("Model Videos")
                                 Accessible.description: AppStrings.modelVideosHelp
                                 Layout.fillWidth: true
-                                model: [qsTr("Both"), qsTr("Uploaded videos"), qsTr("Featured videos")]
+                                model: [qsTr("Uploaded and featured videos"), qsTr("Uploaded videos"), qsTr("Featured videos")]
                                 currentIndex: appSettings.model_videos
                                 onActivated: appSettings.model_videos = currentIndex
                             }
@@ -443,7 +496,7 @@ Pane {
                         }
                         Preference {
                             helpText: AppStrings.strictEnforcementHelp
-                            CheckBox {
+                            AppCheckBox {
                                 objectName: "strictEnforcementCheckBox"
                                 Accessible.name: qsTr("Strict Enforcement for content language")
                                 Accessible.description: AppStrings.strictEnforcementHelp
@@ -457,7 +510,7 @@ Pane {
                             label: qsTr("Maximum results")
                             helpText: AppStrings.resultLimitHelp
                             AppSpinBox {
-                                Layout.maximumWidth: 200
+                                Layout.maximumWidth: Math.max(220, implicitWidth)
                                 objectName: "resultLimitSpinBox"
                                 Accessible.name: qsTr("Max Result Limit")
                                 Accessible.description: AppStrings.resultLimitHelp
@@ -473,7 +526,7 @@ Pane {
                         heading: qsTr("Metadata and history")
                         Preference {
                             helpText: AppStrings.writeMetadataHelp
-                            CheckBox {
+                            AppCheckBox {
                                 objectName: "writeMetadataCheckBox"
                                 Accessible.name: qsTr("Write metadata")
                                 Accessible.description: AppStrings.writeMetadataHelp
@@ -485,12 +538,13 @@ Pane {
                         }
                         Preference {
                             helpText: AppStrings.trackVideosHelp
-                            CheckBox {
+                            AppCheckBox {
+                                id: historySwitch
                                 objectName: "trackVideosCheckBox"
-                                Accessible.name: window.androidLayoutMode ? qsTr("Track Videos") : qsTr("Track Videos in PocketBase")
+                                Accessible.name: window.androidLayoutMode ? qsTr("Track Videos") : qsTr("Save download history on this device")
                                 Accessible.description: AppStrings.trackVideosHelp
                                 Layout.fillWidth: true
-                                text: window.androidLayoutMode ? qsTr("Track Videos") : qsTr("Track Videos (PocketBase)")
+                                text: window.androidLayoutMode ? qsTr("Track Videos") : qsTr("Save download history on this device")
                                 checked: appSettings.track_videos
                                 onToggled: appSettings.track_videos = checked
                             }
@@ -508,21 +562,26 @@ Pane {
                                     Accessible.description: qsTr("Directory where PocketBase data files are stored")
                                     Layout.fillWidth: true
                                     readOnly: window.androidLayoutMode
-                                    text: appSettings.pocketbase_data_path
+                                    echoMode: appSettings.anonymous_mode ? TextInput.Password : TextInput.Normal
+                                    text: appSettings.resolved_path(appSettings.pocketbase_data_path)
                                     onEditingFinished: {
-                                        var trimmed = text.trim()
-                                        if (trimmed.length > 0)
-                                            appSettings.pocketbase_data_path = trimmed
-                                        else
-                                            text = appSettings.pocketbase_data_path
+                                        const value = text.trim()
+                                        if (value && value !== appSettings.resolved_path(appSettings.pocketbase_data_path))
+                                            appSettings.pocketbase_data_path = value
+                                        text = Qt.binding(() => appSettings.resolved_path(appSettings.pocketbase_data_path))
                                     }
                                 }
                                 AppButton {
                                     Accessible.name: qsTr("Choose PocketBase data folder")
                                     Layout.fillWidth: false
                                     visible: !window.androidLayoutMode
-                                    text: qsTr("Browse…")
+                                    text: qsTr("Change…")
                                     onClicked: pocketbaseFolderDialog.open()
+                                }
+                                AppButton {
+                                    text: qsTr("Open")
+                                    visible: !window.androidLayoutMode
+                                    onClicked: Qt.openUrlExternally(appSettings.path_to_file_url(appSettings.pocketbase_data_path))
                                 }
                             }
                         }
@@ -540,7 +599,7 @@ Pane {
                             label: qsTr("Parallel Downloads")
                             helpText: AppStrings.parallelDownloadsHelp
                             AppSpinBox {
-                                Layout.maximumWidth: 200
+                                Layout.maximumWidth: Math.max(220, implicitWidth)
                                 objectName: "parallelDownloadsSpinBox"
                                 Accessible.name: qsTr("Parallel Downloads")
                                 Accessible.description: AppStrings.parallelDownloadsHelp
@@ -553,10 +612,10 @@ Pane {
                             }
                         }
                         Preference {
-                            label: qsTr("Speed Limit (MB/s)")
+                            label: qsTr("Speed limit (MB/s) · 0 means unlimited")
                             helpText: AppStrings.speedLimitHelp
                             DecimalSpinBox {
-                                Layout.maximumWidth: 200
+                                Layout.maximumWidth: Math.max(220, implicitWidth)
                                 objectName: "speedLimitSpinBox"
                                 Accessible.name: qsTr("Speed Limit")
                                 Accessible.description: AppStrings.speedLimitHelp
@@ -571,7 +630,7 @@ Pane {
                             label: qsTr("Download workers")
                             helpText: AppStrings.downloadWorkersHelp
                             AppSpinBox {
-                                Layout.maximumWidth: 200
+                                Layout.maximumWidth: Math.max(220, implicitWidth)
                                 objectName: "downloadWorkersSpinBox"
                                 Accessible.name: qsTr("Download workers")
                                 Accessible.description: AppStrings.downloadWorkersHelp
@@ -589,7 +648,7 @@ Pane {
                             label: qsTr("Maximum retries")
                             helpText: AppStrings.retriesHelp
                             AppSpinBox {
-                                Layout.maximumWidth: 200
+                                Layout.maximumWidth: Math.max(220, implicitWidth)
                                 objectName: "retriesSpinBox"
                                 Accessible.name: qsTr("Maximum retries")
                                 Accessible.description: AppStrings.retriesHelp
@@ -601,12 +660,12 @@ Pane {
                             }
                         }
                         Preference {
-                            label: qsTr("Maximum timeout")
+                            label: qsTr("Maximum timeout (seconds)")
                             helpText: AppStrings.timeoutHelp
                             AppSpinBox {
-                                Layout.maximumWidth: 200
+                                Layout.maximumWidth: Math.max(220, implicitWidth)
                                 objectName: "timeoutSpinBox"
-                                Accessible.name: qsTr("Maximum timeout")
+                                Accessible.name: qsTr("Maximum timeout (seconds)")
                                 Accessible.description: AppStrings.timeoutHelp
                                 Layout.fillWidth: true
                                 editable: true
@@ -619,7 +678,7 @@ Pane {
                             label: qsTr("Delay between requests (seconds)")
                             helpText: AppStrings.networkDelayHelp
                             AppSpinBox {
-                                Layout.maximumWidth: 200
+                                Layout.maximumWidth: Math.max(220, implicitWidth)
                                 objectName: "networkDelaySpinBox"
                                 Accessible.name: qsTr("Network delay")
                                 Accessible.description: AppStrings.networkDelayHelp
@@ -634,7 +693,7 @@ Pane {
                             label: qsTr("Processing delay (seconds)")
                             helpText: AppStrings.processingDelay
                             AppSpinBox {
-                                Layout.maximumWidth: 200
+                                Layout.maximumWidth: Math.max(220, implicitWidth)
                                 objectName: "processingDelaySpinBox"
                                 Accessible.name: qsTr("Processing Delay")
                                 Accessible.description: AppStrings.processingDelay
@@ -649,7 +708,7 @@ Pane {
                             label: qsTr("Videos Concurrency")
                             helpText: AppStrings.videosConcurrencyHelp
                             AppSpinBox {
-                                Layout.maximumWidth: 200
+                                Layout.maximumWidth: Math.max(220, implicitWidth)
                                 objectName: "videosConcurrencySpinBox"
                                 Accessible.name: qsTr("Videos Concurrency")
                                 Accessible.description: AppStrings.videosConcurrencyHelp
@@ -664,7 +723,7 @@ Pane {
                             label: qsTr("Pages concurrency")
                             helpText: AppStrings.pagesConcurrencyHelp
                             AppSpinBox {
-                                Layout.maximumWidth: 200
+                                Layout.maximumWidth: Math.max(220, implicitWidth)
                                 objectName: "pagesConcurrencySpinBox"
                                 Accessible.name: qsTr("Pages Concurrency")
                                 Accessible.description: AppStrings.pagesConcurrencyHelp
@@ -682,7 +741,7 @@ Pane {
                             label: qsTr("Response cache size (MB)")
                             helpText: AppStrings.responseCacheSizeHelp
                             AppSpinBox {
-                                Layout.maximumWidth: 200
+                                Layout.maximumWidth: Math.max(220, implicitWidth)
                                 objectName: "responseCacheSizeSpinBox"
                                 Accessible.name: qsTr("Response cache size (MB)")
                                 Accessible.description: AppStrings.responseCacheSizeHelp
@@ -697,7 +756,7 @@ Pane {
                             label: qsTr("Response cache lifetime (seconds)")
                             helpText: AppStrings.responseCacheTTLHelp
                             AppSpinBox {
-                                Layout.maximumWidth: 200
+                                Layout.maximumWidth: Math.max(220, implicitWidth)
                                 objectName: "responseCacheTTLSpinBox"
                                 Accessible.name: qsTr("Response cache lifetime (seconds)")
                                 Accessible.description: AppStrings.responseCacheTTLHelp
@@ -712,7 +771,7 @@ Pane {
                             label: qsTr("Segment-list cache size (MB)")
                             helpText: AppStrings.segmentCacheSizeHelp
                             AppSpinBox {
-                                Layout.maximumWidth: 200
+                                Layout.maximumWidth: Math.max(220, implicitWidth)
                                 objectName: "segmentCacheSizeSpinBox"
                                 Accessible.name: qsTr("Segment-list cache size (MB)")
                                 Accessible.description: AppStrings.segmentCacheSizeHelp
@@ -727,7 +786,7 @@ Pane {
                             label: qsTr("Segment-list cache lifetime (seconds)")
                             helpText: AppStrings.segmentCacheTTLHelp
                             AppSpinBox {
-                                Layout.maximumWidth: 200
+                                Layout.maximumWidth: Math.max(220, implicitWidth)
                                 objectName: "segmentCacheTTLSpinBox"
                                 Accessible.name: qsTr("Segment-list cache lifetime (seconds)")
                                 Accessible.description: AppStrings.segmentCacheTTLHelp
@@ -745,7 +804,7 @@ Pane {
                             label: qsTr("Initial retry wait (seconds)")
                             helpText: AppStrings.retryInitialDelayHelp
                             DecimalSpinBox {
-                                Layout.maximumWidth: 200
+                                Layout.maximumWidth: Math.max(220, implicitWidth)
                                 objectName: "requestInitialRetryDelaySpinBox"
                                 Accessible.name: qsTr("Initial retry wait (seconds)")
                                 Accessible.description: AppStrings.retryInitialDelayHelp
@@ -759,7 +818,7 @@ Pane {
                             label: qsTr("Maximum retry wait (seconds)")
                             helpText: AppStrings.retryMaxDelayHelp
                             DecimalSpinBox {
-                                Layout.maximumWidth: 200
+                                Layout.maximumWidth: Math.max(220, implicitWidth)
                                 objectName: "requestRetryMaxDelaySpinBox"
                                 Accessible.name: qsTr("Maximum retry wait (seconds)")
                                 Accessible.description: AppStrings.retryMaxDelayHelp
@@ -773,7 +832,7 @@ Pane {
                             label: qsTr("Retry wait multiplier")
                             helpText: AppStrings.retryMultiplierHelp
                             DecimalSpinBox {
-                                Layout.maximumWidth: 200
+                                Layout.maximumWidth: Math.max(220, implicitWidth)
                                 objectName: "requestRetryMultiplierSpinBox"
                                 Accessible.name: qsTr("Retry wait multiplier")
                                 Accessible.description: AppStrings.retryMultiplierHelp
@@ -787,7 +846,7 @@ Pane {
                             label: qsTr("Random extra retry wait (seconds)")
                             helpText: AppStrings.retryJitterHelp
                             DecimalSpinBox {
-                                Layout.maximumWidth: 200
+                                Layout.maximumWidth: Math.max(220, implicitWidth)
                                 objectName: "requestRetryJitterSpinBox"
                                 Accessible.name: qsTr("Random extra retry wait (seconds)")
                                 Accessible.description: AppStrings.retryJitterHelp
@@ -804,7 +863,7 @@ Pane {
                         heading: qsTr("Updates")
                         Preference {
                             helpText: AppStrings.updateChecks
-                            CheckBox {
+                            AppCheckBox {
                                 objectName: "updateChecksCheckBox"
                                 Accessible.name: qsTr("Check for updates at startup")
                                 Accessible.description: AppStrings.updateChecks
@@ -814,9 +873,10 @@ Pane {
                                 onToggled: appSettings.update_checks = checked
                             }
                         }
-                        CheckBox {
+                        AppCheckBox {
                             Layout.fillWidth: true
-                            text: qsTr("Show a dialog when an update is available")
+                            objectName: "updatePromptsCheckBox"
+                            text: qsTr("Show a dialog for automatic update checks")
                             checked: appSettings.update_prompts
                             onToggled: appSettings.update_prompts = checked
                         }
@@ -831,7 +891,7 @@ Pane {
                         heading: qsTr("Notifications")
                         Preference {
                             helpText: AppStrings.systemNotificationsHelp
-                            CheckBox {
+                            AppCheckBox {
                                 Layout.fillWidth: true
                                 text: qsTr("System notifications when the app is inactive")
                                 objectName: "systemNotificationsCheckBox"
@@ -848,7 +908,7 @@ Pane {
                         }
                         Preference {
                             helpText: AppStrings.supressErrors
-                            CheckBox {
+                            AppCheckBox {
                                 objectName: "supressErrorsCheckBox"
                                 Accessible.name: qsTr("Reduce repeated error announcements")
                                 Accessible.description: AppStrings.supressErrors
@@ -889,7 +949,7 @@ Pane {
                         heading: qsTr("Diagnostics")
                         Preference {
                             helpText: AppStrings.debugModeHelp
-                            CheckBox {
+                            AppCheckBox {
                                 objectName: "debugModeCheckBox"
                                 Accessible.name: qsTr("Enable Debug Mode")
                                 Accessible.description: AppStrings.debugModeHelp
@@ -919,47 +979,46 @@ Pane {
                         heading: qsTr("Privacy")
                         Preference {
                             helpText: AppStrings.anonymousModeHelp
-                            CheckBox {
+                            AppCheckBox {
                                 objectName: "anonymousModeCheckBox"
-                                Accessible.name: qsTr("Anonymous Mode")
+                                Accessible.name: qsTr("Hide sensitive details on screen")
                                 Accessible.description: AppStrings.anonymousModeHelp
-                                text: qsTr("Anonymous Mode")
+                                text: qsTr("Hide sensitive details on screen")
                                 Layout.fillWidth: true
                                 checked: appSettings.anonymous_mode
                                 onToggled: appSettings.anonymous_mode = checked
                             }
                         }
-                        Preference {
-                            helpText: backend.errorReportDisclosure
-                            CheckBox {
-                                objectName: "enableLoggingCheckBox"
-                                Accessible.name: qsTr("Share private errors and sampled lookup times")
-                                Accessible.description: backend.errorReportDisclosure
-                                text: qsTr("Share private errors and sampled lookup times")
-                                Layout.fillWidth: true
-                                checked: appSettings.enable_logging
-                                onToggled: appSettings.enable_logging  = checked
-                            }
+                        Label {
+                            Layout.fillWidth: true
+                            wrapMode: Text.Wrap
+                            color: Theme.muted
+                            text: qsTr("Hides titles, names, folders and inactive link fields. Links are visible while editing. Network traffic and saved files are unchanged.")
                         }
                         Preference {
+                            label: qsTr("Error reporting")
                             helpText: backend.errorReportDisclosure
-                            CheckBox {
-                                objectName: "reportTracebacksCheckBox"
-                                Accessible.name: qsTr("Include full Python tracebacks and video URLs")
+                            AppComboBox {
+                                objectName: "reportingModeCombo"
+                                Accessible.name: qsTr("Error reporting")
                                 Accessible.description: backend.errorReportDisclosure
-                                text: qsTr("Include full Python tracebacks and video URLs")
                                 Layout.fillWidth: true
-                                enabled: appSettings.enable_logging
-                                checked: appSettings.error_reporting_full_traceback
-                                onToggled: appSettings.error_reporting_full_traceback = checked
+                                model: [qsTr("Off"), qsTr("Basic"), qsTr("Full")]
+                                currentIndex: !appSettings.enable_logging ? 0 : appSettings.error_reporting_full_traceback ? 2 : 1
+                                onActivated: index => appSettings.set_error_reporting_options(index > 0, index === 2)
                             }
+                        }
+                        Label {
+                            Layout.fillWidth: true
+                            wrapMode: Text.Wrap
+                            text: qsTr("Basic excludes video URLs and file paths. Full includes tracebacks and can reveal URLs, paths and your identity. Both send timing samples for 1% of successful lookups.")
                         }
                     }
                     SettingsGroup {
                         heading: qsTr("Connection protection")
                         Preference {
                             helpText: AppStrings.encryptedCHHelp
-                            CheckBox {
+                            AppCheckBox {
                                 objectName: "encryptedCHCheckBox"
                                 Accessible.name: qsTr("Encrypted Client Hello")
                                 Accessible.description: AppStrings.encryptedCHHelp
@@ -971,7 +1030,7 @@ Pane {
                         }
                         Preference {
                             helpText: AppStrings.dnsOverHTTPSHelp
-                            CheckBox {
+                            AppCheckBox {
                                 objectName: "dnsOverHTTPSCheckBox"
                                 Accessible.name: qsTr("DNS over HTTPS")
                                 Accessible.description: AppStrings.dnsOverHTTPSHelp
@@ -1029,7 +1088,7 @@ Pane {
                         }
                         Preference {
                             helpText: AppStrings.sniObfuscationHelp
-                            CheckBox {
+                            AppCheckBox {
                                 objectName: "sniObfuscationCheckBox"
                                 Accessible.name: qsTr("SNI Obfuscation")
                                 Accessible.description: AppStrings.sniObfuscationHelp
@@ -1104,7 +1163,7 @@ Pane {
                         }
                         Preference {
                             helpText: AppStrings.trustEnvironmentHelp
-                            CheckBox {
+                            AppCheckBox {
                                 objectName: "trustEnvironmentCheckBox"
                                 Accessible.name: qsTr("Trust Environment")
                                 Accessible.description: AppStrings.trustEnvironmentHelp
@@ -1171,7 +1230,7 @@ Pane {
                                 objectName: "customJA3Input"
                                 Accessible.name: qsTr("Custom JA3 String")
                                 Accessible.description: AppStrings.customJA3Help
-                                placeholderText: qsTr("Custom JA3 String")
+                                placeholderText: ""
                                 Layout.fillWidth: true
                                 text: appSettings.custom_ja3
                                 validator: RegularExpressionValidator {
@@ -1282,8 +1341,11 @@ Pane {
                             label: qsTr("Text size")
                             helpText: AppStrings.fontSizeHelp
                             AppSpinBox {
-                                Layout.maximumWidth: 200
+                                Layout.maximumWidth: Math.max(220, implicitWidth)
+                                id: fontSizeEditor
                                 objectName: "fontSizeSpinBox"
+                                font.pointSize: Math.min(30, appSettings.font_size)
+                                onValueChanged: if (activeFocus) Qt.callLater(() => stackLayout.itemAt(4).reveal(fontSizeEditor))
                                 Accessible.name: qsTr("Font Size")
                                 Accessible.description: AppStrings.fontSizeHelp
                                 Layout.fillWidth: true
@@ -1293,12 +1355,19 @@ Pane {
                                 onValueModified: appSettings.font_size = value
                             }
                         }
-                        CheckBox {
+                        AppButton {
+                            visible: !window.compact && appSettings.font_size !== 12
+                            text: qsTr("Reset text size")
+                            onClicked: appSettings.font_size = 12
+                        }
+                        AppCheckBox {
+                            objectName: "highContrastCheckBox"
                             text: qsTr("High contrast")
                             checked: appSettings.high_contrast
                             onToggled: appSettings.high_contrast = checked
                         }
-                        CheckBox {
+                        AppCheckBox {
+                            objectName: "reduceMotionCheckBox"
                             text: qsTr("Reduce motion")
                             checked: appSettings.reduced_motion
                             onToggled: appSettings.reduced_motion = checked
@@ -1316,12 +1385,12 @@ Pane {
                 }
                 SettingsScroll {
                     SettingsGroup {
-                        heading: bridge && bridge.isPremium ? qsTr("Premium active") : qsTr("Premium access")
+                        heading: bridge && bridge.isPremium ? qsTr("Premium active") : qsTr("Free plan")
                         inset: 4
                         rowSpacing: 0
                         SettingsDestination {
                             text: qsTr("Manage license")
-                            detail: qsTr("Import a license, refresh it or manage this device.")
+                            detail: qsTr("Import license or paste a key. Refresh or manage this device.")
                             icon.source: "qrc:/images/graphics/lock.png"
                             divider: true
                             showArrow: true

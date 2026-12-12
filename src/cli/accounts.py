@@ -11,7 +11,7 @@ from typing import Any
 
 from base_api import make_iterator_config
 
-from src.shared.account_capabilities import ACCOUNT_PROVIDERS, account_provider_key
+from src.shared.account_capabilities import ACCOUNT_PROVIDERS, COOKIE_ACCOUNT_PROVIDERS, account_provider_key
 from src.shared.provider_accounts import (
     account_lists,
     account_videos,
@@ -32,6 +32,10 @@ logger = logging.getLogger(__name__)
 class AccountService:
     def __init__(self, pool: ClientPool) -> None:
         self.pool = pool
+
+    def history_browser(self, provider: str = "youjizz") -> str | None:
+        account = self.pool.account_client(account_provider_key(provider)).account
+        return getattr(account, "browser", None)
 
     def logged_in(self, provider: str) -> bool:
         key = account_provider_key(provider)
@@ -56,7 +60,7 @@ class AccountService:
         if key not in ACCOUNT_PROVIDERS:
             raise ValueError(f"accounts are not supported for {provider}")
         client = self.pool.account_client(key)
-        if key in {"redtube", "youporn", "redgifs"}:
+        if key in COOKIE_ACCOUNT_PROVIDERS:
             if browser:
                 return await import_account_browser(client, key, partial(_read_browser_cookies, key), browser_name)
             return await connect_account_cookies(client, key, dict(tokens or {}))
@@ -91,12 +95,13 @@ class AccountService:
 
     async def lists(self, provider: str, source: str):
         key = account_provider_key(provider)
-        if key not in {"redtube", "youporn", "redgifs"} or not self.logged_in(key):
+        if key not in COOKIE_ACCOUNT_PROVIDERS or not self.logged_in(key):
             raise ValueError("A connected account is required.")
         return await account_lists(self.pool.account_client(key).account, source)
 
     def collection(
-        self, provider: str, collection: str, playlist_url: str = "", *, pages: int | None = None, container=None
+        self, provider: str, collection: str, playlist_url: str = "", *, pages: int | None = None,
+        container=None, history_ids: str | None = None, video_ids: str | None = None,
     ) -> tuple[AsyncGenerator[Any, None], str]:
         key = account_provider_key(provider)
         name = collection.casefold()
@@ -109,7 +114,11 @@ class AccountService:
         }
         if pages is not None:
             options["pages"] = pages
-        if key in {"redtube", "youporn", "redgifs"}:
+        if key in COOKIE_ACCOUNT_PROVIDERS:
+            if key == "youjizz" and name == "history" and history_ids is not None:
+                options["history_ids"] = history_ids
+            elif key == "xnxx" and video_ids is not None:
+                options["video_ids"] = video_ids
             return account_videos(key, account, name, options, container)
         if key == "pornhub":
             methods = {"history": "get_history", "recommended": "get_recommended", "favorites": "get_favorites", "feed": "get_feed"}

@@ -160,7 +160,7 @@ class AccountPageControlTests(unittest.TestCase):
                         backend._downloads_model.set_status(item.identifier, "cancelled")
                         _app.processEvents()
                         resume = next(control for control in visual_items(window.downloads)
-                                      if control.objectName() == "downloadStopResumeButton")
+                                      if control.objectName() == "downloadStartButton")
                         self.assertTrue(resume.isEnabled())
                         self.assertEqual(resume.property("text"), "Resume")
                 finally:
@@ -459,6 +459,57 @@ class AccountBackendRecoveryTests(unittest.IsolatedAsyncioTestCase):
                     finally:
                         window.close()
 
+    async def test_saved_account_opens_first_and_temporary_login_keeps_it_locked(self):
+        from types import SimpleNamespace
+        from src.backend import clients
+
+        backend = self.backend
+        backend._saved_methods["xvideos"] = "pin"
+        backend._vault = SimpleNamespace(methods=["pin"])
+        client = SimpleNamespace(core=SimpleNamespace(close=AsyncMock(), session=None))
+        with (patch.object(clients, "new_account_client", return_value=client),
+              patch.object(clients, "replace_account_client", return_value=client),
+              patch("src.backend.login_manager.LoginXVideos.login", AsyncMock(side_effect=[False, True]))):
+            window = AccountWindow(backend, "mobile")
+            try:
+                self.assertEqual(window.page.property("selectedProvider"), "XVideos")
+                window.field("vaultSecret", "12345678")
+                window.activate(window.control("objectName", "accountUseCredentials"))
+                window.click("Cancel")
+                self.assertEqual(window.control("objectName", "vaultSecret").property("text"), "")
+                window.activate(window.control("objectName", "accountUseCredentials"))
+                for expected in ("locked", "connected"):
+                    window.field("accountIdentity", "fixture")
+                    window.field("accountSecret", "fixture")
+                    window.click("Sign in")
+                    await window.finish(backend._login_task)
+                    self.assertEqual(backend.accountStates["xvideos"]["phase"], expected)
+                window.click("End temporary session")
+                self.assertEqual(backend.accountStates["xvideos"]["phase"], "locked")
+                self.assertEqual(backend.accountStates["xvideos"]["savedMethod"], "pin")
+            finally:
+                window.close()
+
+    async def test_biometric_prompt_once_per_visit(self):
+        from types import SimpleNamespace
+
+        backend = self.backend
+        backend._saved_methods["pornhub"] = "biometric"
+        backend._vault = SimpleNamespace(methods=["biometric"])
+        with patch.object(backend, "_begin_account_operation") as begin:
+            window = AccountWindow(backend, "desktop")
+            try:
+                backend.accountStateChanged.emit()
+                _app.processEvents()
+                self.assertEqual(begin.call_count, 1)
+                self.assertEqual(begin.call_args.args[:2], ("pornhub", "unlocking"))
+                window.page.setVisible(False)
+                window.page.setVisible(True)
+                _app.processEvents()
+                self.assertEqual(begin.call_count, 2)
+            finally:
+                window.close()
+
     async def test_remember_lock_restart_wrong_unlock_and_forget(self):
         from types import SimpleNamespace
 
@@ -490,8 +541,7 @@ class AccountBackendRecoveryTests(unittest.IsolatedAsyncioTestCase):
                 window = AccountWindow(self.backend, "desktop")
                 try:
                     window.provider("PornHub")
-                    window.click("Manage connection")
-                    window.click("Remember session on this device")
+                    window.click("Save sign-in")
                     window.field("vaultSecret", phrase)
                     self.assertFalse(window.control("objectName", "accountVaultSubmit").isEnabled())
                     window.field("vaultConfirm", phrase)

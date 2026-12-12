@@ -60,6 +60,7 @@ class SettingsWindow:
         self.tor_status = TorStatus(self.engine)
         context.setContextProperty("torStatus", self.tor_status)
         self.translation = UiTranslation(app_settings, self.engine)
+        context.setContextProperty("uiTranslation", self.translation)
         self.engine.loadData(b'''
 import QtQuick
 import QtQuick.Controls
@@ -81,7 +82,7 @@ ApplicationWindow {
     }
     ActivityEdge {
         objectName: "settingsActivity"; anchors.fill: parent
-        enabled: appSettings.activity_glow_enabled; active: true
+        enabled: appSettings.activity_glow_enabled && !appSettings.reduced_motion; active: true
         accentColor: appSettings.accent_color
     }
 }
@@ -113,6 +114,11 @@ ApplicationWindow {
         if kind in {"check", "switch"}:
             control.setProperty("checked", value)
             control.toggled.emit()
+        elif kind == "slider":
+            self.settings.dark_mode = False
+            control.setProperty("value", value)
+            control.moved.emit()
+            self.settings.dark_mode = True
         elif kind in {"text", "path"}:
             control.setProperty("text", str(value))
             require(control.property("acceptableInput"), f"Test value rejected by {setting.control}")
@@ -130,6 +136,16 @@ ApplicationWindow {
         else:
             if kind == "combo":
                 index = value
+            elif kind == "language":
+                index = next(i for i, option in enumerate(self.translation.languages) if option["index"] == value)
+            elif kind == "channel":
+                index = ["stable", "beta"].index(value)
+            elif kind == "layout":
+                index = ["alongside", "scene-folder"].index(value)
+            elif kind == "export":
+                index = ["off", "jellyfin"].index(value)
+            elif kind == "reporting":
+                index = (2 if prop == "error_reporting_full_traceback" else 1) if value else 0
             elif kind == "locale":
                 index = list(self.clients.SUPPORTED_CONTENT_LOCALES).index(value)
             elif kind == "tor":
@@ -145,7 +161,14 @@ ApplicationWindow {
             else:
                 raise AssertionError(f"Unknown settings action: {kind}")
             control.setProperty("currentIndex", index)
-            control.activated.emit(index)
+            if kind == "channel":
+                from unittest.mock import patch
+                # Exercise the channel choice without starting an external update check.
+                with patch.object(self.backend, "_request_update_check") as check:
+                    control.activated.emit(index)
+                    check.assert_called_once()
+            else:
+                control.activated.emit(index)
             if kind == "tor" and value == "tor_all":
                 warning = self.control("torAllTrafficWarning")
                 require(warning.property("visible"), "All-traffic routing skipped its confirmation")
@@ -220,13 +243,20 @@ ApplicationWindow {
         import re
 
         from src.backend.account_diagnostics import UI
-        source = (UI / "SettingsPage.qml").read_text() + (UI / "TorRouting.qml").read_text()
+        source = "".join((UI / f"{component}.qml").read_text() for component in (
+            "SettingsPage", "TorRouting", "LightThemeBrightness", "GuiLanguageSelector", "UpdateChannelSelector",
+            "LibraryExportSettings"))
         named = set(re.findall(r'objectName:\s*"([^"]+)"', source))
         covered = {setting.control for setting in SETTINGS}
-        ancillary = {"settingsStack", "settingsRestartNotice", "outputFolderDialog", "pocketbaseFolderDialog", "torStatusLabel",
-                     "torAllTrafficWarning", "resetSettingsButton", "guiLanguageComboBox",
-                     "manageInstallationButton", "uninstallButton"}
-        require(not (named - covered - ancillary), f"Settings inventory has uncovered controls: {named - covered - ancillary}")
+        ancillary = {
+            "resetTextSizeButton", "settingsSectionSelector", "settingsStack", "settingsRestartNotice",
+            "outputFolderDialog", "pocketbaseFolderDialog", "torStatusLabel", "torAllTrafficWarning",
+            "resetSettingsButton", "manageInstallationButton", "uninstallButton", "libraryExportSettings",
+            "jellyfinApiKey", "saveJellyfinKey", "metadataVideoFile", "metadataSourceUrl", "metadataPreviewButton",
+            "metadataPreviewText", "metadataExportButton", "metadataExportStatus",
+        }
+        uncovered = {name for name in named - covered - ancillary if not name.endswith("LibraryHelp")}
+        require(not uncovered, f"Settings inventory has uncovered controls: {uncovered}")
         return len(covered)
 
     async def close(self):

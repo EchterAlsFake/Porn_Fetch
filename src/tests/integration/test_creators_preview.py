@@ -31,6 +31,7 @@ QtObject {
  property bool anonymous_mode: false; property bool reduced_motion: true
 }''', QUrl())
         self.settings = component.create()
+        self.settings.setParent(self.engine)
         self.engine.rootContext().setContextProperty("appSettings", self.settings)
         self.engine.load(QUrl.fromLocalFile(str(UI / "CreatorsPreview.qml")))
         self.assertTrue(self.engine.rootObjects(), self.warnings)
@@ -42,7 +43,6 @@ QtObject {
     def tearDown(self):
         self.window.close()
         shiboken6.delete(self.engine)
-        shiboken6.delete(self.settings)
 
     def evaluate(self, code, scope=None):
         expression = QQmlExpression(self.engine.contextForObject(scope or self.page), scope or self.page, code)
@@ -64,6 +64,24 @@ QtObject {
         position = control.mapToScene(control.boundingRect().center())
         QTest.mouseClick(self.window, Qt.LeftButton, Qt.NoModifier, QPoint(round(position.x()), round(position.y())))
         _app.processEvents()
+
+    def test_screen_privacy_requires_reveal_each_time_and_rejects_invalid_dates(self):
+        self.settings.setProperty("anonymous_mode", True)
+        self.evaluate("openSource('s1')")
+        for _ in range(2):
+            self.evaluate("present('s1', null)", self.dialog)
+            QTest.qWait(30)
+            for name in ("creatorUrlInput", "creatorNameInput", "creatorFolderInput"):
+                field = self.control(name)
+                self.assertNotEqual(field.property("text"), field.property("displayText"))
+            self.control("creatorRevealButton").clicked.emit()
+            field = self.control("creatorNameInput")
+            self.assertEqual(field.property("text"), field.property("displayText"))
+            self.evaluate("close()", self.dialog)
+        for value in ("", "56 years ago", "1970-01-01", "0"):
+            self.assertEqual(self.evaluate(f"publishedText('{value}')"), "Date unavailable")
+        self.assertIn("Published", self.evaluate("publishedText('2025-03-09')"))
+        self.assertEqual(self.warnings, [])
 
     def test_add_edit_duplicate_and_modal_focus(self):
         self.click(self.control("creatorAddButton"))
@@ -281,7 +299,7 @@ QtObject {
         self.evaluate('previewModel.premium = false; openSource("s1", null)')
         _app.processEvents()
         self.assertIn("Premium", self.control("creatorPremiumNotice").property("text"))
-        self.assertEqual(self.control("creatorDownloadButton").property("text"), "Resume free preview")
+        self.assertEqual(self.control("creatorDownloadButton").property("text"), "Download 5 preview videos")
         self.assertEqual(self.control("creatorQualityValue").property("text"), "1080p")
         self.assertTrue(self.control("creatorDestinationValue").property("text"))
         self.assertNotEqual(self.control("creatorLastAttemptValue").property("color"), self.control("creatorLastCompleteValue").property("color"))

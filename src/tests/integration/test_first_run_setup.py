@@ -83,10 +83,8 @@ class FirstRunSetupTests(mobile.MobileOnboardingTests):
         self.advance()
         self.assertTrue(self.settings.enable_logging)
         self.assertFalse(self.settings.error_reporting_full_traceback)
-        self.assertEqual(dialog.property('step'), 'ukraine')
         self.assertFalse(self.settings.ukraine_message_seen)
-        self.assertFalse(self.settings.setup_completed)
-        self.advance()
+        self.assertTrue(Path(self.settings.output_path).is_absolute())
         self.assertTrue(self.settings.setup_completed)
         for _ in range(30):
             if not dialog.property('visible'):

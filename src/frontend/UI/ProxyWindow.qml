@@ -281,7 +281,7 @@ Dialog {
                 }
             }
 
-            CheckBox {
+            AppCheckBox {
                 id: authenticationCheck
                 Accessible.name: qsTr("Proxy requires authentication")
                 text: qsTr("Proxy requires authentication")
@@ -313,7 +313,7 @@ Dialog {
                 }
 
                 Item { Layout.preferredWidth: 1; Layout.preferredHeight: 1 }
-                CheckBox {
+                AppCheckBox {
                     id: showPasswordCheck
                     Accessible.name: qsTr("Show password")
                     text: qsTr("Show password")

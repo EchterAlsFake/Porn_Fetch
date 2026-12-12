@@ -9,6 +9,7 @@ SmoothWheelHandler 1.0 SmoothWheelHandler.qml
 ActivityEdge 1.0 ActivityEdge.qml
 
 AppButton 1.0 AppButton.qml
+AppCheckBox 1.0 AppCheckBox.qml
 LibraryExportSettings 1.0 LibraryExportSettings.qml
 ContentLanguageComboBox 1.0 ContentLanguageComboBox.qml
 AppTextField 1.0 AppTextField.qml
@@ -24,3 +25,5 @@ SettingsDestination 1.0 SettingsDestination.qml
 SettingsHelp 1.0 SettingsHelp.qml
 DesktopActions 1.0 DesktopActions.qml
 ActionPicker 1.0 ActionPicker.qml
+StatusStrip 1.0 StatusStrip.qml
+TransferProgress 1.0 TransferProgress.qml

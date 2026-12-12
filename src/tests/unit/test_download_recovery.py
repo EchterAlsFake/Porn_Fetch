@@ -30,6 +30,16 @@ class QueueRecoveryTests(unittest.TestCase):
                            qualities=[240, 720], status="downloading", identifier="a" * 32, output_path=path,
                            selected_quality="240", source_video=object(), thumbnail_data=b"private")
 
+    def test_only_explicitly_unstarted_rows_reopen_ready(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "queue.json"
+            video = self.video(Path(directory) / "movie.mp4")
+            for status, progress, expected in (("pending", 0, "pending"), ("cancelled", 0, "cancelled"),
+                                               ("pending", 5, "cancelled"), ("downloading", 10, "cancelled")):
+                write_queue(path, [queue_record(video, progress, status=status)])
+                restored, _ = read_queue(path)[0]
+                self.assertEqual(restored.status, expected)
+
     def test_round_trip_keeps_job_and_path_but_restores_paused_without_a_session(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "queue.json"

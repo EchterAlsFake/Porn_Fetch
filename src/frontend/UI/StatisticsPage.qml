@@ -7,6 +7,14 @@ Pane {
     id: root
     objectName: "statisticsPage"
     padding: 0
+    signal historyRequested()
+    signal restartRequested()
+    signal transfersRequested()
+    readonly property bool hasHistory: !!statistics.enabled && statistics.total > 0
+    readonly property bool pending: typeof appSettings.track_videos === "boolean"
+        && appSettings.track_videos !== !!statistics.enabled && typeof noticeCenter !== "undefined"
+        && noticeCenter.restartRequired
+    readonly property real scaleFactor: Math.max(1, appSettings.font_size / 12)
 
     property var statistics: ({
         "enabled": false,
@@ -50,7 +58,7 @@ Pane {
         if (!value)
             return qsTr("No downloads recorded yet")
         var parsed = new Date(value)
-        return isNaN(parsed.getTime()) ? value : parsed.toLocaleString(Qt.locale())
+        return isNaN(parsed.getTime()) ? value : parsed.toLocaleString(Qt.locale(), Locale.ShortFormat)
     }
 
     function largestSourceTotal() {
@@ -130,6 +138,7 @@ Pane {
 
                 AppButton {
                     objectName: "statisticsRefreshButton"
+                    visible: root.hasHistory
                     text: qsTr("Refresh")
                     enabled: !databaseBridge.busy
                     onClicked: databaseBridge.refresh()
@@ -143,7 +152,7 @@ Pane {
                 Layout.rightMargin: 8
                 implicitHeight: trackingNotice.implicitHeight + 24
                 radius: 10
-                visible: !root.statistics.enabled
+                visible: !root.hasHistory || root.pending
                 color: Qt.rgba(root.pendingColor.r, root.pendingColor.g, root.pendingColor.b, 0.12)
                 border.color: Qt.rgba(root.pendingColor.r, root.pendingColor.g, root.pendingColor.b, 0.45)
 
@@ -153,15 +162,34 @@ Pane {
                     anchors.margins: 12
                     verticalAlignment: Text.AlignVCenter
                     wrapMode: Text.WordWrap
-                    text: qsTr("Download tracking is disabled. Enable it in Settings and restart the app to start building this dashboard.")
+                    text: root.pending ? (appSettings.track_videos ? qsTr("Tracking starts after restart.") : qsTr("Tracking stops after restart."))
+                        : root.statistics.enabled ? qsTr("History is on. Your first recorded transfer will appear here.")
+                        : qsTr("Download history is off. Save download history on this device to see totals and trends. Transfers shows this session.")
                 }
             }
 
+            Flow {
+                Layout.fillWidth: true
+                visible: !root.hasHistory || root.pending
+                spacing: 12
+                AppButton {
+                    objectName: "openHistorySettings"
+                    text: qsTr("Open history settings")
+                    onClicked: root.historyRequested()
+                }
+                AppButton {
+                    visible: root.pending
+                    text: qsTr("Restart…")
+                    onClicked: root.restartRequested()
+                }
+                AppButton { text: qsTr("Transfers"); onClicked: root.transfersRequested() }
+            }
             GridLayout {
+                visible: root.hasHistory
                 Layout.fillWidth: true
                 Layout.leftMargin: 8
                 Layout.rightMargin: 8
-                columns: 4
+                columns: width >= 920 * root.scaleFactor ? 4 : width >= 460 * root.scaleFactor ? 2 : 1
                 columnSpacing: 12
                 rowSpacing: 12
 
@@ -192,22 +220,24 @@ Pane {
                 MetricCard {
                     objectName: "statisticsSuccessRate"
                     label: qsTr("Success rate")
-                    value: root.statistics.successRate + "%"
+                    value: root.statistics.successful + root.statistics.failed > 0 ? root.statistics.successRate + "%" : "—"
                     detail: qsTr("finished attempts")
                     highlight: root.pendingColor
                 }
             }
 
-            RowLayout {
+            GridLayout {
+                visible: root.hasHistory
+                columns: width >= 1100 * root.scaleFactor ? 2 : 1
                 Layout.fillWidth: true
                 Layout.leftMargin: 8
                 Layout.rightMargin: 8
-                spacing: 12
+                columnSpacing: 12
 
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredWidth: 2
-                    Layout.preferredHeight: 285
+                    Layout.preferredHeight: 285 * root.scaleFactor
                     radius: 14
                     color: root.cardColor
                     border.color: appSettings.high_contrast ? Theme.outline : Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.2)
@@ -293,7 +323,7 @@ Pane {
 
                                     Label {
                                         anchors.horizontalCenter: parent.horizontalCenter
-                                        text: qsTr("attempts")
+                                        text: root.outcomeTotal === 1 ? qsTr("attempt") : qsTr("attempts")
                                         color: root.subtleTextColor
                                         font.pixelSize: 12 * appSettings.font_size / 12
                                     }
@@ -329,7 +359,7 @@ Pane {
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1
-                    Layout.preferredHeight: 285
+                    Layout.preferredHeight: 285 * root.scaleFactor
                     radius: 14
                     color: root.cardColor
                     border.color: appSettings.high_contrast ? Theme.outline : Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.2)
@@ -357,9 +387,13 @@ Pane {
                                 Layout.fillWidth: true
                                 text: root.formattedDate(root.statistics.lastDownloaded)
                                 objectName: "statisticsLastActivity"
+                                ToolTip.visible: dateHover.hovered || activeFocus
+                                ToolTip.text: new Date(root.statistics.lastDownloaded).toLocaleString(Qt.locale(), Locale.LongFormat)
+                                HoverHandler { id: dateHover }
+                                activeFocusOnTab: true
                                 font.pixelSize: 16 * appSettings.font_size / 12
                                 font.bold: true
-                                elide: Text.ElideRight
+                                wrapMode: Text.Wrap
                             }
                         }
 
@@ -396,6 +430,7 @@ Pane {
                 Layout.leftMargin: 8
                 Layout.rightMargin: 8
                 Layout.bottomMargin: 8
+                visible: root.hasHistory
                 implicitHeight: sourcesColumn.implicitHeight + 36
                 radius: 14
                 color: root.cardColor
@@ -409,20 +444,12 @@ Pane {
                     anchors.margins: 18
                     spacing: 14
 
-                    RowLayout {
+                    Label {
                         Layout.fillWidth: true
-
-                        Label {
-                            Layout.fillWidth: true
-                            text: qsTr("Downloads by source")
-                            font.pixelSize: 18 * appSettings.font_size / 12
-                            font.bold: true
-                        }
-
-                        Label {
-                            text: qsTr("Iterator names · not URLs")
-                            color: root.subtleTextColor
-                        }
+                        text: qsTr("Downloads by source")
+                        font.pixelSize: 18 * appSettings.font_size / 12
+                        font.bold: true
+                        wrapMode: Text.Wrap
                     }
 
                     Repeater {
@@ -446,7 +473,7 @@ Pane {
                                 }
 
                                 Label {
-                                    text: qsTr("%1 videos").arg(modelData.total)
+                                    text: modelData.total === 1 ? qsTr("1 video") : qsTr("%1 videos").arg(modelData.total)
                                     color: root.subtleTextColor
                                 }
                             }
@@ -512,7 +539,7 @@ Pane {
         required property color highlight
 
         Layout.fillWidth: true
-        Layout.preferredHeight: 112
+        Layout.preferredHeight: Math.max(112 * root.scaleFactor, metricColumn.implicitHeight + 24)
         radius: 13
         color: root.cardColor
         border.color: appSettings.high_contrast ? Theme.outline : Qt.rgba(highlight.r, highlight.g, highlight.b, 0.34)
@@ -528,6 +555,7 @@ Pane {
         }
 
         Column {
+            id: metricColumn
             anchors.left: parent.left
             anchors.leftMargin: 28
             anchors.right: parent.right
@@ -536,17 +564,23 @@ Pane {
             spacing: 2
 
             Label {
+                width: parent.width
+                wrapMode: Text.Wrap
                 text: parent.parent.label
                 color: root.subtleTextColor
             }
 
             Label {
+                width: parent.width
+                wrapMode: Text.Wrap
                 text: parent.parent.value
                 font.pixelSize: 27 * appSettings.font_size / 12
                 font.bold: true
             }
 
             Label {
+                width: parent.width
+                wrapMode: Text.Wrap
                 text: parent.parent.detail
                 color: root.subtleTextColor
                 font.pixelSize: 11 * appSettings.font_size / 12

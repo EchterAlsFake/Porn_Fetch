@@ -5,7 +5,7 @@ from copy import copy
 from dataclasses import replace
 from typing import Any, AsyncIterator, Callable, Mapping
 
-from src.shared.account_capabilities import ACCOUNT_PROVIDERS
+from src.shared.account_capabilities import ACCOUNT_PROVIDERS, COOKIE_ACCOUNT_PROVIDERS
 from src.shared.error_reporting import measure_video_lookup
 from src.shared.provider_routing import (
     PROVIDER_MODULES as PROVIDER_MODULES,
@@ -73,6 +73,10 @@ class ClientPool:
     def client(self, provider: str) -> Any:
         return self._client(provider, self.clients, self.cores, account=False)
 
+    @property
+    def eporner_account(self):
+        return getattr(self._accounts.get("eporner"), "account", None)
+
     def account_client(self, provider: str) -> Any:
         if provider not in ACCOUNT_PROVIDERS:
             raise ValueError(f"accounts are not supported for {provider}")
@@ -100,7 +104,7 @@ class ClientPool:
         if self._closed:
             return
         self._closed = True
-        for provider in ("redtube", "youporn", "redgifs"):
+        for provider in COOKIE_ACCOUNT_PROVIDERS:
             client = self._accounts.get(provider)
             account = getattr(client, "account", None)
             if account is not None:

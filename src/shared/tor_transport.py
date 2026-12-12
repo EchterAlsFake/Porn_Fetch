@@ -10,7 +10,9 @@ from curl_cffi import CurlError
 from curl_cffi.const import CurlOpt
 
 from .public_media import RestrictedMediaError, check_public_host
+from .remux import RemuxProgress
 from .tor_runtime import TorUnavailable, runtime
+from .transfer_activity import measured_request
 
 FAIL_CLOSED_PROXY = "socks5h://127.0.0.1:9"
 ALL_TRAFFIC_NOTICE = (
@@ -56,6 +58,20 @@ class MediaCore(BaseCore):
         """Retain the same routing and account boundary when a provider renews a session."""
         return MediaCore(configuration, settings=self.routing_settings, manager=self.tor_manager,
                          account_only=self.account_only)
+
+    def _convert_ts_to_mp4(self, input_path, output_path, callback=None, ios_support=False,
+                           metadata=None, thumbnail=None):
+        # BaseCore otherwise reports only the final byte count after FFmpeg exits.
+        if not isinstance(callback, RemuxProgress):
+            return super()._convert_ts_to_mp4(input_path, output_path, callback, ios_support, metadata, thumbnail)
+        binary = getattr(self.configuration, "ffmpeg_path", None)
+        if metadata is not None or thumbnail is not None:
+            try:
+                return callback.convert(input_path, output_path, binary, metadata, thumbnail)
+            except (ImportError, OSError, RuntimeError, ValueError):
+                self.logger.warning("Remux with metadata failed, retrying without tags")
+                self._safe_remove(output_path)
+        return callback.convert(input_path, output_path, binary, None, None)
 
     def validate_playback(self, url, *, is_premium=None):
         if not self.account_only:
@@ -120,7 +136,7 @@ class MediaCore(BaseCore):
                 kwargs.pop("proxies", None)
                 kwargs.update(proxy=proxy, proxy_auth=None, interface=None, http_version="v2", verify=True)
             try:
-                response = await request(*args, **kwargs)
+                response = await measured_request(request, *args, **kwargs)
             except CurlError as error:
                 fallback = getattr(self.configuration, "fallback_dns", None)
                 if (error.code != 6 or not self.configuration.dns_over_https or not fallback

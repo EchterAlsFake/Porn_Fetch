@@ -46,6 +46,7 @@ Frame {
         if (typeof backend.clear_library_preview === "function") backend.clear_library_preview();
     }
     component ExportField: AppTextField {
+        echoMode: appSettings.anonymous_mode && !activeFocus ? TextInput.Password : TextInput.Normal
         Layout.fillWidth: true
         enabled: !root.busy
         onActiveFocusChanged: root.reveal(this)
@@ -55,7 +56,7 @@ Frame {
         onActiveFocusChanged: root.reveal(this)
         Keys.onPressed: function(event) { root.navigate(event, this); }
     }
-    component ExportCheck: CheckBox {
+    component ExportCheck: AppCheckBox {
         Layout.fillWidth: true
         activeFocusOnTab: true
         ContrastOutline { control: parent }
@@ -77,7 +78,7 @@ Frame {
             if (root.hasPreview) { status.text = qsTr("Preview ready. Review the available metadata before exporting."); Qt.callLater(function() { preview.forceActiveFocus(); }); }
         }
         function onLibraryExportFinished(message) {
-            status.text = appSettings.anonymous_mode ? qsTr("Metadata operation finished. Details are hidden in Anonymous Mode.") : message;
+            status.text = appSettings.anonymous_mode ? qsTr("Metadata operation finished. Screen privacy hides details.") : message;
             Qt.callLater(function() { preview.forceActiveFocus(); });
         }
     }
@@ -102,25 +103,23 @@ Frame {
         }
         RowLayout {
             Layout.fillWidth: true
-            HelpButton {
+            layoutDirection: Qt.RightToLeft
+            SettingsHelp {
                 id: modeHelp
                 objectName: "modeLibraryHelp"
                 helpText: AppStrings.libraryExportHelp
                 Accessible.name: qsTr("Help: %1").arg(mode.Accessible.name || mode.text || mode.placeholderText)
                 onActiveFocusChanged: root.reveal(this)
-                KeyNavigation.right: mode
+                KeyNavigation.left: mode
                 Keys.onPressed: function(event) { root.navigate(event, modeHelp); }
             }
             AppComboBox {
                 property string helpText: AppStrings.libraryExportHelp
                 property var helpButton: modeHelp
-                KeyNavigation.left: helpButton
+                KeyNavigation.right: helpButton
                 hoverEnabled: true
 
                 Accessible.description: helpText
-                ToolTip.text: helpText
-                ToolTip.visible: hovered
-                ToolTip.delay: 700
 
                 id: mode; objectName: "metadataExportMode"; Layout.fillWidth: true
                 Accessible.name: qsTr("Automatic library export")
@@ -134,25 +133,23 @@ Frame {
         }
         RowLayout {
             Layout.fillWidth: true
-            HelpButton {
+            layoutDirection: Qt.RightToLeft
+            SettingsHelp {
                 id: layoutChoiceHelp
                 objectName: "layoutChoiceLibraryHelp"
                 helpText: AppStrings.libraryLayoutHelp
                 Accessible.name: qsTr("Help: %1").arg(layoutChoice.Accessible.name || layoutChoice.text || layoutChoice.placeholderText)
                 onActiveFocusChanged: root.reveal(this)
-                KeyNavigation.right: layoutChoice
+                KeyNavigation.left: layoutChoice
                 Keys.onPressed: function(event) { root.navigate(event, layoutChoiceHelp); }
             }
             AppComboBox {
                 property string helpText: AppStrings.libraryLayoutHelp
                 property var helpButton: layoutChoiceHelp
-                KeyNavigation.left: helpButton
+                KeyNavigation.right: helpButton
                 hoverEnabled: true
 
                 Accessible.description: helpText
-                ToolTip.text: helpText
-                ToolTip.visible: hovered
-                ToolTip.delay: 700
 
                 id: layoutChoice; objectName: "metadataExportLayout"; Layout.fillWidth: true
                 Accessible.name: qsTr("New download library layout")
@@ -166,25 +163,23 @@ Frame {
         }
         RowLayout {
             Layout.fillWidth: true
-            HelpButton {
+            layoutDirection: Qt.RightToLeft
+            SettingsHelp {
                 id: genresHelp
                 objectName: "genresLibraryHelp"
                 helpText: AppStrings.libraryGenresHelp
                 Accessible.name: qsTr("Help: %1").arg(genres.Accessible.name || genres.text || genres.placeholderText)
                 onActiveFocusChanged: root.reveal(this)
-                KeyNavigation.right: genres
+                KeyNavigation.left: genres
                 Keys.onPressed: function(event) { root.navigate(event, genresHelp); }
             }
             ExportCheck {
                 property string helpText: AppStrings.libraryGenresHelp
                 property var helpButton: genresHelp
-                KeyNavigation.left: helpButton
+                KeyNavigation.right: helpButton
                 hoverEnabled: true
 
                 Accessible.description: helpText
-                ToolTip.text: helpText
-                ToolTip.visible: hovered
-                ToolTip.delay: 700
 
                 id: genres; objectName: "metadataExportGenres"; text: qsTr("Use source categories as genres")
                 checked: appSettings.metadata_genres; enabled: root.premium && !root.busy
@@ -193,25 +188,23 @@ Frame {
         }
         RowLayout {
             Layout.fillWidth: true
-            HelpButton {
+            layoutDirection: Qt.RightToLeft
+            SettingsHelp {
                 id: studiosHelp
                 objectName: "studiosLibraryHelp"
                 helpText: AppStrings.libraryStudiosHelp
                 Accessible.name: qsTr("Help: %1").arg(studios.Accessible.name || studios.text || studios.placeholderText)
                 onActiveFocusChanged: root.reveal(this)
-                KeyNavigation.right: studios
+                KeyNavigation.left: studios
                 Keys.onPressed: function(event) { root.navigate(event, studiosHelp); }
             }
             ExportCheck {
                 property string helpText: AppStrings.libraryStudiosHelp
                 property var helpButton: studiosHelp
-                KeyNavigation.left: helpButton
+                KeyNavigation.right: helpButton
                 hoverEnabled: true
 
                 Accessible.description: helpText
-                ToolTip.text: helpText
-                ToolTip.visible: hovered
-                ToolTip.delay: 700
 
                 id: studios; objectName: "metadataExportStudioFallback"; text: qsTr("Use credited providers, publishers and channels as studios")
                 checked: appSettings.metadata_studio_fallback; enabled: root.premium && !root.busy
@@ -222,25 +215,23 @@ Frame {
         Label { text: qsTr("Jellyfin must already have access to these files. This connection sends scan notifications; it does not transfer videos. All app traffic mode routes these requests through Tor too."); wrapMode: Text.Wrap; Layout.fillWidth: true }
         RowLayout {
             Layout.fillWidth: true
-            HelpButton {
+            layoutDirection: Qt.RightToLeft
+            SettingsHelp {
                 id: serverHelp
                 objectName: "serverLibraryHelp"
                 helpText: AppStrings.jellyfinServerHelp
                 Accessible.name: qsTr("Help: %1").arg(server.Accessible.name || server.text || server.placeholderText)
                 onActiveFocusChanged: root.reveal(this)
-                KeyNavigation.right: server
+                KeyNavigation.left: server
                 Keys.onPressed: function(event) { root.navigate(event, serverHelp); }
             }
             ExportField {
                 property string helpText: AppStrings.jellyfinServerHelp
                 property var helpButton: serverHelp
-                KeyNavigation.left: helpButton
+                KeyNavigation.right: helpButton
                 hoverEnabled: true
 
                 Accessible.description: helpText
-                ToolTip.text: helpText
-                ToolTip.visible: hovered
-                ToolTip.delay: 700
 
                 id: server; objectName: "jellyfinUrl"; Accessible.name: qsTr("Jellyfin server URL")
                 placeholderText: qsTr("Server URL, for example http://localhost:8096")
@@ -249,25 +240,23 @@ Frame {
         }
         RowLayout {
             Layout.fillWidth: true
-            HelpButton {
+            layoutDirection: Qt.RightToLeft
+            SettingsHelp {
                 id: localRootHelp
                 objectName: "localRootLibraryHelp"
                 helpText: AppStrings.jellyfinLocalRootHelp
                 Accessible.name: qsTr("Help: %1").arg(localRoot.Accessible.name || localRoot.text || localRoot.placeholderText)
                 onActiveFocusChanged: root.reveal(this)
-                KeyNavigation.right: localRoot
+                KeyNavigation.left: localRoot
                 Keys.onPressed: function(event) { root.navigate(event, localRootHelp); }
             }
             ExportField {
                 property string helpText: AppStrings.jellyfinLocalRootHelp
                 property var helpButton: localRootHelp
-                KeyNavigation.left: helpButton
+                KeyNavigation.right: helpButton
                 hoverEnabled: true
 
                 Accessible.description: helpText
-                ToolTip.text: helpText
-                ToolTip.visible: hovered
-                ToolTip.delay: 700
 
                 id: localRoot; objectName: "jellyfinLocalRoot"; Accessible.name: qsTr("Local media root")
                 placeholderText: qsTr("Local media root, for example /mnt/media")
@@ -276,25 +265,23 @@ Frame {
         }
         RowLayout {
             Layout.fillWidth: true
-            HelpButton {
+            layoutDirection: Qt.RightToLeft
+            SettingsHelp {
                 id: remoteRootHelp
                 objectName: "remoteRootLibraryHelp"
                 helpText: AppStrings.jellyfinServerRootHelp
                 Accessible.name: qsTr("Help: %1").arg(remoteRoot.Accessible.name || remoteRoot.text || remoteRoot.placeholderText)
                 onActiveFocusChanged: root.reveal(this)
-                KeyNavigation.right: remoteRoot
+                KeyNavigation.left: remoteRoot
                 Keys.onPressed: function(event) { root.navigate(event, remoteRootHelp); }
             }
             ExportField {
                 property string helpText: AppStrings.jellyfinServerRootHelp
                 property var helpButton: remoteRootHelp
-                KeyNavigation.left: helpButton
+                KeyNavigation.right: helpButton
                 hoverEnabled: true
 
                 Accessible.description: helpText
-                ToolTip.text: helpText
-                ToolTip.visible: hovered
-                ToolTip.delay: 700
 
                 id: remoteRoot; objectName: "jellyfinServerRoot"; Accessible.name: qsTr("Media root inside Jellyfin")
                 placeholderText: qsTr("Jellyfin media root, for example /media")
@@ -303,25 +290,23 @@ Frame {
         }
         RowLayout {
             Layout.fillWidth: true
-            HelpButton {
+            layoutDirection: Qt.RightToLeft
+            SettingsHelp {
                 id: apiKeyHelp
                 objectName: "apiKeyLibraryHelp"
                 helpText: AppStrings.jellyfinApiKeyHelp
                 Accessible.name: qsTr("Help: %1").arg(apiKey.Accessible.name || apiKey.text || apiKey.placeholderText)
                 onActiveFocusChanged: root.reveal(this)
-                KeyNavigation.right: apiKey
+                KeyNavigation.left: apiKey
                 Keys.onPressed: function(event) { root.navigate(event, apiKeyHelp); }
             }
             ExportField {
                 property string helpText: AppStrings.jellyfinApiKeyHelp
                 property var helpButton: apiKeyHelp
-                KeyNavigation.left: helpButton
+                KeyNavigation.right: helpButton
                 hoverEnabled: true
 
                 Accessible.description: helpText
-                ToolTip.text: helpText
-                ToolTip.visible: hovered
-                ToolTip.delay: 700
 
                 id: apiKey; objectName: "jellyfinApiKey"; Accessible.name: qsTr("Jellyfin API key")
                 placeholderText: qsTr("API key (stored locally; leave blank to clear)"); echoMode: TextInput.Password
@@ -329,52 +314,48 @@ Frame {
         }
         RowLayout {
             Layout.fillWidth: true
-            HelpButton {
+            layoutDirection: Qt.RightToLeft
+            SettingsHelp {
                 id: saveKeyHelp
                 objectName: "saveKeyLibraryHelp"
                 helpText: AppStrings.jellyfinSaveKeyHelp
                 Accessible.name: qsTr("Help: %1").arg(saveKey.Accessible.name || saveKey.text || saveKey.placeholderText)
                 onActiveFocusChanged: root.reveal(this)
-                KeyNavigation.right: saveKey
+                KeyNavigation.left: saveKey
                 Keys.onPressed: function(event) { root.navigate(event, saveKeyHelp); }
             }
             ExportButton {
                 property string helpText: AppStrings.jellyfinSaveKeyHelp
                 property var helpButton: saveKeyHelp
-                KeyNavigation.left: helpButton
+                KeyNavigation.right: helpButton
                 hoverEnabled: true
 
                 Accessible.description: helpText
-                ToolTip.text: helpText
-                ToolTip.visible: hovered
-                ToolTip.delay: 700
 
-                id: saveKey; text: qsTr("Save API key"); enabled: root.premium && !root.busy
+                id: saveKey; objectName: "saveJellyfinKey"; text: qsTr("Save API key"); enabled: root.premium && !root.busy
                 onClicked: { if (backend.save_jellyfin_api_key(apiKey.text)) apiKey.clear(); }
             }
         }
         Label { text: qsTr("Export or repair an existing video"); font.bold: true }
         RowLayout {
             Layout.fillWidth: true
-            HelpButton {
+            layoutDirection: Qt.RightToLeft
+            SettingsHelp {
                 id: videoFileHelp
                 objectName: "videoFileLibraryHelp"
                 helpText: AppStrings.libraryExistingFileHelp
                 Accessible.name: qsTr("Help: %1").arg(videoFile.Accessible.name || videoFile.text || videoFile.placeholderText)
                 onActiveFocusChanged: root.reveal(this)
-                KeyNavigation.right: videoFile
+                KeyNavigation.left: videoFile
                 Keys.onPressed: function(event) { root.navigate(event, videoFileHelp); }
             }
             ExportField {
                 property string helpText: AppStrings.libraryExistingFileHelp
                 property var helpButton: videoFileHelp
-                KeyNavigation.left: helpButton
+                KeyNavigation.right: helpButton
                 hoverEnabled: true
 
                 Accessible.description: helpText
-                ToolTip.text: helpText
-                ToolTip.visible: hovered
-                ToolTip.delay: 700
 
                 id: videoFile; objectName: "metadataVideoFile"; Accessible.name: qsTr("Completed video file")
                 echoMode: appSettings.anonymous_mode ? TextInput.Password : TextInput.Normal
@@ -384,48 +365,44 @@ Frame {
         }
         RowLayout {
             Layout.fillWidth: true
-            HelpButton {
+            layoutDirection: Qt.RightToLeft
+            SettingsHelp {
                 id: chooseFileHelp
                 objectName: "chooseFileLibraryHelp"
                 helpText: AppStrings.libraryChooseFileHelp
                 Accessible.name: qsTr("Help: %1").arg(chooseFile.Accessible.name || chooseFile.text || chooseFile.placeholderText)
                 onActiveFocusChanged: root.reveal(this)
-                KeyNavigation.right: chooseFile
+                KeyNavigation.left: chooseFile
                 Keys.onPressed: function(event) { root.navigate(event, chooseFileHelp); }
             }
             ExportButton {
                 property string helpText: AppStrings.libraryChooseFileHelp
                 property var helpButton: chooseFileHelp
-                KeyNavigation.left: helpButton
+                KeyNavigation.right: helpButton
                 hoverEnabled: true
 
                 Accessible.description: helpText
-                ToolTip.text: helpText
-                ToolTip.visible: hovered
-                ToolTip.delay: 700
                 id: chooseFile; text: qsTr("Choose video"); enabled: !root.busy; onClicked: picker.open()
             }
         }
         RowLayout {
             Layout.fillWidth: true
-            HelpButton {
+            layoutDirection: Qt.RightToLeft
+            SettingsHelp {
                 id: sourceHelp
                 objectName: "sourceLibraryHelp"
                 helpText: AppStrings.librarySourceUrlHelp
                 Accessible.name: qsTr("Help: %1").arg(source.Accessible.name || source.text || source.placeholderText)
                 onActiveFocusChanged: root.reveal(this)
-                KeyNavigation.right: source
+                KeyNavigation.left: source
                 Keys.onPressed: function(event) { root.navigate(event, sourceHelp); }
             }
             ExportField {
                 property string helpText: AppStrings.librarySourceUrlHelp
                 property var helpButton: sourceHelp
-                KeyNavigation.left: helpButton
+                KeyNavigation.right: helpButton
                 hoverEnabled: true
                 Accessible.description: helpText
-                ToolTip.text: helpText
-                ToolTip.visible: hovered
-                ToolTip.delay: 700
 
                 id: source; objectName: "metadataSourceUrl"; Accessible.name: qsTr("Original video URL")
                 echoMode: appSettings.anonymous_mode ? TextInput.Password : TextInput.Normal
@@ -435,25 +412,23 @@ Frame {
         }
         RowLayout {
             Layout.fillWidth: true
-            HelpButton {
+            layoutDirection: Qt.RightToLeft
+            SettingsHelp {
                 id: previewHelp
                 objectName: "previewLibraryHelp"
                 helpText: AppStrings.libraryPreviewHelp
                 Accessible.name: qsTr("Help: %1").arg(preview.Accessible.name || preview.text || preview.placeholderText)
                 onActiveFocusChanged: root.reveal(this)
-                KeyNavigation.right: preview
+                KeyNavigation.left: preview
                 Keys.onPressed: function(event) { root.navigate(event, previewHelp); }
             }
             ExportButton {
                 property string helpText: AppStrings.libraryPreviewHelp
                 property var helpButton: previewHelp
-                KeyNavigation.left: helpButton
+                KeyNavigation.right: helpButton
                 hoverEnabled: true
 
                 Accessible.description: helpText
-                ToolTip.text: helpText
-                ToolTip.visible: hovered
-                ToolTip.delay: 700
 
                 id: preview; objectName: "metadataPreviewButton"; text: qsTr("Preview metadata")
                 enabled: root.premium && !root.busy && !appSettings.anonymous_mode && videoFile.text.trim().length > 0
@@ -482,24 +457,22 @@ Frame {
         }
         RowLayout {
             Layout.fillWidth: true
-            HelpButton {
+            layoutDirection: Qt.RightToLeft
+            SettingsHelp {
                 id: exportButtonHelp
                 objectName: "exportButtonLibraryHelp"
                 helpText: AppStrings.libraryWriteHelp
                 Accessible.name: qsTr("Help: %1").arg(exportButton.Accessible.name || exportButton.text || exportButton.placeholderText)
                 onActiveFocusChanged: root.reveal(this)
-                KeyNavigation.right: exportButton
+                KeyNavigation.left: exportButton
                 Keys.onPressed: function(event) { root.navigate(event, exportButtonHelp); }
             }
             ExportButton {
                 property string helpText: AppStrings.libraryWriteHelp
                 property var helpButton: exportButtonHelp
-                KeyNavigation.left: helpButton
+                KeyNavigation.right: helpButton
                 hoverEnabled: true
                 Accessible.description: helpText
-                ToolTip.text: helpText
-                ToolTip.visible: hovered
-                ToolTip.delay: 700
 
                 id: exportButton; objectName: "metadataExportButton"; text: qsTr("Export metadata")
                 enabled: root.premium && !root.busy && root.hasPreview
@@ -508,24 +481,22 @@ Frame {
         }
         RowLayout {
             Layout.fillWidth: true
-            HelpButton {
+            layoutDirection: Qt.RightToLeft
+            SettingsHelp {
                 id: retryHelp
                 objectName: "retryLibraryHelp"
                 helpText: AppStrings.libraryRetryHelp
                 Accessible.name: qsTr("Help: %1").arg(retry.Accessible.name || retry.text || retry.placeholderText)
                 onActiveFocusChanged: root.reveal(this)
-                KeyNavigation.right: retry
+                KeyNavigation.left: retry
                 Keys.onPressed: function(event) { root.navigate(event, retryHelp); }
             }
             ExportButton {
                 property string helpText: AppStrings.libraryRetryHelp
                 property var helpButton: retryHelp
-                KeyNavigation.left: helpButton
+                KeyNavigation.right: helpButton
                 hoverEnabled: true
                 Accessible.description: helpText
-                ToolTip.text: helpText
-                ToolTip.visible: hovered
-                ToolTip.delay: 700
 
                 id: retry; text: qsTr("Retry pending exports and notifications")
                 enabled: root.premium && !root.busy; onClicked: backend.retry_library_exports()

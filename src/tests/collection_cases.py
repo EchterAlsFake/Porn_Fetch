@@ -31,6 +31,9 @@ def collection_cases(overrides=None):
     for _, url in COLLECTION_TESTS:
         route = route_url(url, container_kind=ContentKind.COLLECTION)
         playlists.setdefault(route.provider, url)
+    # Routes with no verified live fixture can still receive --source overrides.
+    profiles.setdefault("beeg", None)
+    playlists.setdefault("porntrex", None)
     for key, url in (overrides or {}).items():
         targets = {"model": profiles, "playlist": playlists}
         provider, separator, kind = key.partition(".")
@@ -50,7 +53,7 @@ def collection_cases(overrides=None):
             if provider == "spankbang":
                 state, reason = "MANUAL", "Website/CDN remains manual; no automated requests"
             elif url is None:
-                state, reason = "UNVERIFIED", "No public playlist fixture found or supplied; library route is not claimed verified"
+                state, reason = "UNVERIFIED", f"No public {kind} fixture found or supplied; library route is not claimed verified"
             if url is not None:
                 route = route_url(url, container_kind=ContentKind.PROFILE if kind == "model" else ContentKind.COLLECTION)
                 assert route.provider == provider and route.kind.value == ("profile" if kind == "model" else "collection")

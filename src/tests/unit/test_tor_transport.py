@@ -13,6 +13,7 @@ from curl_cffi.const import CurlOpt
 from src.shared.service_transport import ServicePolicy
 from src.shared.tor_runtime import TorUnavailable
 from src.shared.tor_transport import MediaCore
+from src.shared.transfer_activity import Activity, observe
 
 
 class MediaRoutingTests(unittest.IsolatedAsyncioTestCase):
@@ -58,7 +59,8 @@ class MediaRoutingTests(unittest.IsolatedAsyncioTestCase):
         config.request_attempts = 1
         config.timeout = 3
         async with server, MediaCore(config, manager=manager) as core:
-            with patch.dict("os.environ", {"NO_PROXY": "*", "ALL_PROXY": "http://unused.invalid:9999"}):
+            activity = Activity()
+            with observe(activity), patch.dict("os.environ", {"NO_PROXY": "*", "ALL_PROXY": "http://unused.invalid:9999"}):
                 self.assertEqual(await core.fetch_bytes("http://provider.invalid/page"), payload)
                 self.assertEqual(await core.download_segment("http://cdn.invalid/segment.ts", timeout=3),
                                  ("http://cdn.invalid/segment.ts", payload, True))
@@ -69,6 +71,9 @@ class MediaRoutingTests(unittest.IsolatedAsyncioTestCase):
                         callback=lambda *_: None, max_retries=1, read_timeout=3,
                     ))
                     self.assertEqual(path.read_bytes(), payload)
+        self.assertEqual(activity.started, len(destinations))
+        self.assertEqual(activity.finished, activity.started)
+        self.assertEqual(activity.received, sum(len(payload) for _, line in destinations if line.startswith(b"GET ")))
         self.assertEqual({host for host, _ in destinations}, {"provider.invalid", "cdn.invalid"})
         self.assertTrue(any(line.startswith(b"HEAD /video.mp4") for _, line in destinations))
         self.assertTrue(any(line.startswith(b"GET /video.mp4") for _, line in destinations))

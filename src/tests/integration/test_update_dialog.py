@@ -165,7 +165,7 @@ def verify_manual_download():
     size = state['dialog'].findChild(QObject, 'updateDownloadSizeText')
     assert size.property('text') == 'Download size: unavailable', 'Unknown size must clear the previous offer'
     button = state['dialog'].findChild(QObject, 'installUpdateButton')
-    assert button.property('text') == 'Open downloads', 'Manual updates need a download link'
+    assert button.property('text') == 'Open release page ↗', 'Manual updates need a download link'
     assert button.property('enabled'), 'Manual updates must remain actionable'
     print('Update dialog verified', flush=True)
     application.app.quit()

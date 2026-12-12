@@ -9,7 +9,7 @@ from importlib import import_module
 from typing import Any, AsyncIterator
 from urllib.parse import parse_qs, urljoin, urlparse
 
-from .public_media import check_public_host, require_public_media
+from .public_media import check_public_host, porntrex_image_fragment, require_public_media
 
 
 class ContentKind(StrEnum):
@@ -85,18 +85,19 @@ HOST_PATTERNS = {
 }
 
 PROFILE_SEGMENTS = {
+    "beeg": set(),  # Single tag at the root of the site.
     "pornhub": {"pornstar", "model", "users", "user", "channels", "channel"},
-    "eporner": {"pornstar", "pornostar", "channel", "channels"},
+    "eporner": {"pornstar", "pornostar", "channel", "channels", "profile"},
     "xnxx": {"profile", "user", "users", "pornstar"},
     "xvideos": {"pornstar", "pornstars", "model", "models", "profiles", "channels", "channel", "amateur-channels"},
     "xhamster": {"pornstars", "pornstar", "creators", "creator", "users", "channels", "channel"},
     "spankbang": {"pornstar", "profile", "creator", "channel"},
     "youporn": {"pornstar", "channel"},
-    "porntrex": {"model", "models", "channel", "channels"},
+    "porntrex": {"model", "models", "channel", "channels", "members"},
     "redtube": {"pornstar", "channel", "channels", "amateur", "users", "user"},
     "thumbzilla": {"pornstar", "channel", "amateur"},
     "tube8": {"pornstar", "channel", "amateur", "user", "users"},
-    "empflix": {"profile", "pornstar", "pornstars"},
+    "empflix": {"profile", "pornstar", "pornstars", "channel"},
     "tnaflix": {"profile", "pornstar", "pornstars", "channel", "channels"},
     "porndoe": {"pornstars-profile", "channel-profile"},
     "pornhat": {"models", "sites"},
@@ -110,6 +111,7 @@ COLLECTION_SEGMENTS = {
     "pornhub": {"playlist"}, "xvideos": {"playlist", "favorite"},
     "youporn": {"collections", "collection"}, "redtube": {"playlist"},
     "thumbzilla": {"playlist"},
+    "porntrex": {"playlists"},
     "redgifs": {"niches", "collections"},
     "porn": set(),
     "youjizz": {"most-popular", "newest-clips", "top-rated", "top-rated-week",
@@ -221,6 +223,11 @@ def route_url(url: str, *, container_kind: ContentKind | None = None) -> Route:
         return _porn_route(parsed, url.strip(), container_kind)
     if provider == "bellesa":
         return _bellesa_route(parsed, url.strip())
+    if (provider == "tnaflix" and host in {"tnaflix.com", "www.tnaflix.com"}
+            and re.fullmatch(r"/[a-z0-9]+(?:-[a-z0-9]+)*-porn(?:/featured/[1-9][0-9]*)?/?", parsed.path)):
+        return Route(provider, ContentKind.COLLECTION, url.strip())
+    if provider == "porntrex" and porntrex_image_fragment(parsed):
+        return Route(provider, ContentKind.VIDEO, url.strip())
     if provider == "redgifs":
         return _redgifs_route(parsed, url.strip())
     parts = [segment for segment in parsed.path.casefold().split("/") if segment]
@@ -235,6 +242,8 @@ def route_url(url: str, *, container_kind: ContentKind | None = None) -> Route:
         has_id = len(parts) >= 2 or bool(query.get("playlist_id") or query.get("id"))
         if provider == "youporn":
             has_id = len(parts) >= 3 and parts[1] == "videos" and parts[2].isdigit()
+        if provider == "porntrex":
+            has_id = len(parts) == 3 and parts[1].isdigit()
         if not has_id:
             raise ValueError("An individual playlist or collection URL is required")
         kind = ContentKind.COLLECTION
@@ -243,6 +252,8 @@ def route_url(url: str, *, container_kind: ContentKind | None = None) -> Route:
         if len(parts) < offset + 2:
             raise ValueError("An individual profile or channel URL is required")
         name = parts[offset + 1]
+        if provider == "porntrex" and section == "members" and (not name.isdigit() or parts[2:] not in ([], ["videos"])):
+            raise ValueError("A PornTrex member or member uploads URL is required")
         if provider == "pornhat" and (
             len(parts) != 2
             or (section == "models" and (name.isdigit() or name in {"abc", "videos", "updated", "favorites"}))
@@ -252,6 +263,9 @@ def route_url(url: str, *, container_kind: ContentKind | None = None) -> Route:
                 or (provider == "pornhub" and section in {"user", "users"} and name in {"search", "discover"})):
             raise ValueError("Profile directories are not supported")
         suffix = parts[offset + 2:]
+        if (provider == "eporner" and section == "profile" and suffix
+                and not re.fullmatch(r"uploaded-videos(?:/[1-9][0-9]*)?", "/".join(suffix))):
+            raise ValueError("Use the EPorner creator profile or uploaded videos tab.")
         if any(part in {"shorts", "moments", "albums", "photos", "gifs", "favorites"} for part in suffix):
             raise ValueError("This profile tab is not supported for video fetching")
         if provider == "pornhub" and suffix[:1] == ["videos"]:
@@ -264,6 +278,11 @@ def route_url(url: str, *, container_kind: ContentKind | None = None) -> Route:
         kind = ContentKind.PROFILE
     elif _is_video_url(provider, parsed.path, query):
         kind = ContentKind.VIDEO
+    elif provider == "beeg":
+        from beeg_api import creator_slug
+
+        creator_slug(url.strip())
+        kind = ContentKind.PROFILE
     else:
         raise ValueError(f"Unsupported {provider} URL type; enter an individual supported media URL")
     return Route(provider, kind, url.strip(), profile_mode=mode)
@@ -335,6 +354,8 @@ async def _resolve_video(client: Any, route: Route, *, strict_language: bool | N
             route.url, load_html=True,
             load_api=load_api,
         ))
+    if route.provider == "porntrex" and porntrex_image_fragment(urlparse(route.url)):
+        return await client.get_image(route.url)
     if route.provider == "beeg":
         return await _await_if_needed(client.get_video(route.url, load_api=True))
     if route.provider == "bellesa":
@@ -347,6 +368,10 @@ async def _resolve_video(client: Any, route: Route, *, strict_language: bool | N
 async def resolve_container(client: Any, route: Route, *, pages: int | str = 5, iterator_config: Any = None) -> Any:
     check_public_host(route.url)
     require_public_media(client)
+    if route.provider == "beeg":
+        if route.kind != ContentKind.PROFILE:
+            raise ValueError("A Beeg creator URL is required")
+        return await client.get_creator(route.url)
     if route.provider == "youjizz":
         from src.shared.youjizz import resolve_container as resolve_youjizz_container
         return await resolve_youjizz_container(client, route)
@@ -371,6 +396,8 @@ async def resolve_container(client: Any, route: Route, *, pages: int | str = 5, 
             return await client.get_user(user_url, load_api=True)
         raise ValueError("A RedGIFs user, niche or collection URL is required")
     if route.kind == ContentKind.COLLECTION:
+        if route.provider == "tnaflix":
+            return await client.get_category(route.url)
         if route.provider not in COLLECTION_SEGMENTS:
             raise ValueError(f"public playlists are not supported for {route.provider}")
         if route.provider == "xvideos":
@@ -404,7 +431,9 @@ async def resolve_container(client: Any, route: Route, *, pages: int | str = 5, 
             "get_channel" if "channel" in segments or "channels" in segments else "get_pornstar"
         )
     elif route.provider == "porntrex":
-        method = "get_channel" if segments & {"channel", "channels"} else "get_model"
+        method = "get_user" if section == "members" else (
+            "get_channel" if section in {"channel", "channels"} else "get_model"
+        )
     elif route.provider == "porndoe":
         method = "get_channel" if section == "channel-profile" else "get_pornstar"
     elif route.provider == "pornhat":
@@ -414,13 +443,13 @@ async def resolve_container(client: Any, route: Route, *, pages: int | str = 5, 
     elif route.provider == "xnxx":
         method = "get_user"
     elif route.provider == "eporner":
-        method = "get_pornstar" if section in {"pornstar", "pornostar"} else "get_channel"
-    elif route.provider == "tnaflix":
+        method = {"profile": "get_user", "pornstar": "get_pornstar", "pornostar": "get_pornstar"}.get(
+            section, "get_channel"
+        )
+    elif route.provider in {"empflix", "tnaflix"}:
         method = "get_channel" if segments & {"channel", "channels"} else (
             "get_pornstar" if segments & {"pornstar", "pornstars"} else "get_profile"
         )
-    elif route.provider == "empflix":
-        method = "get_pornstar" if segments & {"pornstar", "pornstars"} else "get_profile"
     else:
         method = "get_pornstar"
     # AJAX/video tabs can return JSON or omit the profile header. Load identity

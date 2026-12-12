@@ -51,6 +51,6 @@ class IOSLegalTests(unittest.TestCase):
                     self.assertIn("ffmpeg/0/" + name, contents.namelist())
 
     def test_ci_passes_the_native_legal_directory_to_the_collector(self):
-        workflow = (ROOT / ".github/workflows/build_all.yml").read_text()
+        workflow = (ROOT / ".github/workflows/ios.yml").read_text()
         self.assertIn('--ffmpeg-legal "$IOS_WORK_ROOT/lab/device/native/packages/ffmpeg-legal"', workflow)
 

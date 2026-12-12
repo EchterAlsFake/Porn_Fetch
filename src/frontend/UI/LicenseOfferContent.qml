@@ -158,7 +158,7 @@ ColumnLayout {
     }
     Label {
         Layout.fillWidth: true
-        text: qsTr("After purchase, open Settings → Import License File to activate your key.")
+        text: qsTr("Open Settings → License → Manage license to import a file or paste your key.")
         color: root.accent
         font.pixelSize: 14 * root.textScale
         wrapMode: Text.Wrap

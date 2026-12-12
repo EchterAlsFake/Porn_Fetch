@@ -67,7 +67,7 @@ async def run(provider, binary, directory):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("provider", choices=("redtube", "pornhub", "youporn", "redgifs"))
+    parser.add_argument("provider", choices=("redtube", "pornhub", "youporn", "redgifs", "eporner", "beeg", "porntrex", "empflix", "tnaflix", "tube8"))
     parser.add_argument("--pocketbase", type=Path, required=True)
     args = parser.parse_args()
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")

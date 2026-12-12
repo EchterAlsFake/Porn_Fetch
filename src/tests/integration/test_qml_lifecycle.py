@@ -21,6 +21,35 @@ ROOT = Path(__file__).resolve().parents[3]
 
 
 class QmlLifecycleTests(unittest.TestCase):
+    @unittest.skipUnless(sys.platform == "linux", "Linux desktop source launcher")
+    def test_fresh_source_run_isolates_state_and_keeps_home_for_browser_sign_in(self):
+        script = """
+import os, runpy, sys
+from pathlib import Path
+from types import SimpleNamespace
+home = Path.home()
+sys.argv = ['main.py', '--fresh']
+def check_launch():
+    assert Path(sys.argv[0]).is_file() and '--fresh' not in sys.argv
+sys.modules['src.backend.application'] = SimpleNamespace(Backend=None, ProcessVideos=None, main=check_launch)
+runpy.run_path('main.py', run_name='__main__')
+from PySide6.QtCore import QStandardPaths
+from src.backend.config import TEMP_DIRECTORY, app_settings
+from src.shared.paths import shared_data_dir
+profile = Path.cwd()
+assert profile.parent == home and profile.name.startswith('PornFetch-test-')
+assert Path.home() == home and os.path.expanduser('~') == str(home)
+assert Path(app_settings._settings.fileName()).is_relative_to(profile)
+assert TEMP_DIRECTORY.is_relative_to(profile)
+assert shared_data_dir().is_relative_to(profile)
+assert Path(QStandardPaths.writableLocation(QStandardPaths.DownloadLocation)) == profile / 'Downloads'
+assert not app_settings.setup_completed
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            result = subprocess.run([sys.executable, "-c", script], cwd=ROOT,
+                                    env=dict(os.environ, HOME=directory), capture_output=True, text=True, timeout=20)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
     @unittest.skipUnless(sys.platform == "linux" and os.environ.get("WAYLAND_DISPLAY")
                          and qVersion() == "6.12.0", "requires a native Wayland session and Qt 6.12.0")
     def test_wayland_fullscreen_during_startup_avoids_native_swipe_callback(self):
@@ -94,6 +123,7 @@ application.main()
     def test_real_app_close_and_smoke_exit_have_no_null_context_errors(self):
         script = """
 import gc
+import os
 import sys
 from PySide6.QtCore import QTimer
 from src.backend.config import app_settings
@@ -104,6 +134,7 @@ app_settings.set_error_reporting_consent(False)
 mode, layout = sys.argv[1:]
 sys.argv = ['main.py'] + (['--smoke-test'] if mode == 'smoke' else []) + (['--android'] if layout == 'mobile' else [])
 from src.backend import application
+assert os.environ.get('QML_DISABLE_DISK_CACHE') == '1'
 # Import after the application: importing unittest disables its production GUI setup.
 from unittest.mock import patch
 from base_api import BaseCore
@@ -128,6 +159,7 @@ print('Clean application exit')
                                XDG_CONFIG_HOME=directory + "/config", XDG_DATA_HOME=directory + "/data",
                                XDG_CACHE_HOME=directory + "/cache")
                     env.pop("PORN_FETCH_TEST_ENV", None)
+                    env.pop("QML_DISABLE_DISK_CACHE", None)
                     result = subprocess.run([sys.executable, "-c", script, mode, layout], cwd=ROOT,
                                             env=env, capture_output=True, text=True, timeout=30)
                     output = result.stdout + result.stderr

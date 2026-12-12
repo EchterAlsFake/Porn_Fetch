@@ -22,7 +22,9 @@ ColumnLayout {
         objectName: "creatorImportFrom-" + root.provider.key
         text: root.loading ? qsTr("Importing…") : root.onAccountPage
             ? qsTr("Import subscriptions into Creators") : qsTr("Import from %1").arg(root.provider.name)
-        Accessible.description: qsTr("Follow all creators from this account using your default download folder.")
+        Accessible.description: root.provider.key === "tnaflix"
+            ? qsTr("Follow subscribed creators and categories using your default download folder.")
+            : qsTr("Follow all creators from this account using your default download folder.")
         enabled: root.library && root.library.available && !root.library.saving && !root.library.transferBusy
         onClicked: root.library.importSubscriptions(root.provider.key)
     }
@@ -35,6 +37,12 @@ ColumnLayout {
         text: {
             if (!root.library) return ""
             if (!root.library.available && root.onAccountPage) return qsTr("Open Creators to check library availability.")
+            if (!root.current && root.library.available && root.provider.key === "tube8")
+                return qsTr("Imports all followed performers and channels. Existing subscriptions stay unchanged.")
+            if (!root.current && root.library.available && root.provider.key === "tnaflix")
+                return root.library.premium
+                    ? qsTr("Imports include creators and categories. Large categories can take a long time to scan.")
+                    : qsTr("Preview up to five videos per creator or category.")
             if (!root.current) return ""
             switch (root.state.phase) {
             case "expired": return qsTr("Sign in again on the Accounts page, then retry.")
@@ -42,7 +50,7 @@ ColumnLayout {
             case "stopped": return qsTr("Import stopped.") + " " + root.summary
             case "folder": return qsTr("Choose a download folder in Settings, then retry.")
             case "done":
-                if (!root.state.added && !root.state.existing && !root.state.failed) return qsTr("This account has no creator subscriptions.")
+                if (!root.state.added && !root.state.existing && !root.state.failed) return qsTr("This account has no subscriptions.")
                 return root.summary
             case "loading": return root.summary
             default: return ""

@@ -437,6 +437,21 @@ def find_apache_ant(configured: str = "") -> Path:
                      "Run the build as your normal user.")
 
 
+def ensure_android_sdk_packages(sdk_path: Path, api: str) -> None:
+    """Provision missing packages without asking Buildozer for the newest preview."""
+    manager = ensure_android_sdk_tools(sdk_path)
+    missing = []
+    if not (sdk_path / "platform-tools/adb").is_file():
+        missing.append("platform-tools")
+    if not (sdk_path / "platforms" / f"android-{api}" / "android.jar").is_file():
+        missing.append(f"platforms;android-{api}")
+    if not any((sdk_path / "build-tools").glob("*/aidl")):
+        missing.append("build-tools;36.0.0")  # Match the release workflow.
+    if missing:
+        build_output.run([str(manager), f"--sdk_root={sdk_path}", *missing],
+                         label="Install missing Android SDK packages")
+
+
 def update_buildozer_spec(spec_path: Path, buildozer_arch: str, sdk_path: Path, ndk_path: Path, project_root: Path) -> None:
     """Update buildozer.spec for target architecture and current environment."""
     content = spec_path.read_text(encoding="utf-8")
@@ -453,6 +468,9 @@ def update_buildozer_spec(spec_path: Path, buildozer_arch: str, sdk_path: Path, 
         r"^p4a\.hook\s*=.*$": f"p4a.hook = {project_root / 'scripts' / 'android_storage_hook.py'}",
         r"^android\.archs\s*=.*$": f"android.archs = {buildozer_arch}",
         r"^android\.sdk_path\s*=.*$": f"android.sdk_path = {sdk_path}",
+        # Buildozer normalizes SDK preview IDs (38.0.0-rc1 -> 38.0.0rc1).
+        r"^android\.skip_update\s*=.*$": "android.skip_update = True",
+        r"^android\.api\s*=.*$": f"android.api = {current.get('app', 'android.api', fallback='36')}",
         r"^android\.ant_path\s*=.*$": f"android.ant_path = {ant_home}",
         r"^android\.ndk_path\s*=.*$": f"android.ndk_path = {ndk_path}",
         r"^android\.ndk\s*=.*$": f"android.ndk = {ANDROID_NDK_VERSION}",
@@ -1029,7 +1047,7 @@ def main() -> int:
 
     if not args.dry_run:
         try:
-            ensure_android_sdk_tools(sdk_path)
+            ensure_android_sdk_packages(sdk_path, host_config.get("app", "android.api", fallback="36"))
             zipalign = find_android_build_tool("zipalign", sdk_path)
             apksigner = find_android_build_tool("apksigner", sdk_path)
         except (ValueError, OSError) as error:

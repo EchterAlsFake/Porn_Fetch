@@ -80,4 +80,16 @@
         <file alias="bn.qm">translations/qm/bn.qm</file>
         <file alias="zh_CN.qm">translations/qm/zh_CN.qm</file>
     </qresource>
+    <qresource prefix="/navigation">
+        <file alias="queue.svg">graphics/navigation/queue.svg</file>
+        <file alias="account.svg">graphics/navigation/account.svg</file>
+        <file alias="creators.svg">graphics/navigation/creators.svg</file>
+        <file alias="insights.svg">graphics/navigation/insights.svg</file>
+        <file alias="settings.svg">graphics/navigation/settings.svg</file>
+        <file alias="about.svg">graphics/navigation/about.svg</file>
+        <file alias="transfers.svg">graphics/navigation/transfers.svg</file>
+        <file alias="search.svg">graphics/navigation/search.svg</file>
+        <file alias="network.svg">graphics/navigation/network.svg</file>
+        <file alias="premium.svg">graphics/navigation/premium.svg</file>
+    </qresource>
 </RCC>

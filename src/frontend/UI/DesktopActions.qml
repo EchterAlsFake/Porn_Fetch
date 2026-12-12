@@ -15,7 +15,7 @@ Item {
     readonly property string findKeys: find.nativeText
     readonly property string urlKeys: url.nativeText
     readonly property string downloadKeys: startDownloads.nativeText
-    readonly property string downloadGroup: qsTr("Downloads")
+    readonly property string downloadGroup: qsTr("Queue")
     readonly property string accountGroup: qsTr("Account")
     readonly property string creatorGroup: qsTr("Creators")
     readonly property string navigationGroup: qsTr("Navigation")
@@ -49,7 +49,7 @@ Item {
         Command { group: root.downloadGroup; label: qsTr("Focus playlist URL"); onRun: root.focusInput("playlist") },
         Command { group: root.downloadGroup; label: qsTr("Edit custom title"); onRun: root.focusInput("title") },
         Command {
-            group: root.downloadGroup; label: qsTr("Video selection")
+            group: root.downloadGroup; label: qsTr("Load filters")
             onRun: { shell.openDesktopPage(0); downloads.focusSelection() }
         },
         Command {
@@ -71,10 +71,12 @@ Item {
         },
         ButtonCommand {
             button: downloads.selectAllButton; group: root.downloadGroup; sequences: [StandardKey.SelectAll]
+            available: root.page === 0 && button.enabled
             keyScope: downloads.queueFocused
         },
         ButtonCommand {
             button: downloads.clearSelectionButton; group: root.downloadGroup; sequence: "Ctrl+Shift+A"
+            available: root.page === 0 && button.enabled
             keyScope: downloads.queueFocused
         },
         ButtonCommand { button: downloads.cancelButton; group: root.downloadGroup },
@@ -131,7 +133,9 @@ Item {
             ]) entries.push({label, group: downloadGroup, nativeText: keys})
         } else {
             for (let i = 0; i < tabs.count; ++i) {
-                entries.push({label: tabs.itemAt(i).Accessible.name, group: navigationGroup,
+                entries.push({label: tabs.itemAt(i).Accessible.name,
+                              keywords: [qsTr("Downloads"), qsTr("Accounts"), qsTr("Creator library"), qsTr("Statistics"),
+                                         "", qsTr("Information"), qsTr("Download manager")][i], group: navigationGroup,
                               available: true, run: () => shell.openDesktopPage(i)})
             }
             entries.push({label: qsTr("Supported websites"), group: navigationGroup,

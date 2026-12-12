@@ -17,9 +17,13 @@ _packaged_resources = (
     "__compiled__" in globals() or getattr(sys, "frozen", False)
     or _native_android or sys.platform == "ios"
 )
+if not _packaged_resources:
+    # Release builds leave ahead-of-time .qmlc files next to the source. Qt can
+    # load these even after the .qml changes. Set this before creating any engine.
+    os.environ.setdefault("QML_DISABLE_DISK_CACHE", "1")
 if not (_packaged_resources and _rcc_candidate.is_file()
         and QResource.registerResource(str(_rcc_candidate))):
-    import src.frontend.UI.resources  # Use the tracked resources in source runs.
+    import src.frontend.UI.resources  # noqa: F401 - registers the tracked Qt resources
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuickControls2 import QQuickStyle
@@ -127,9 +131,11 @@ except ImportError:
     RichHelpFormatter = argparse.HelpFormatter  # type: ignore[assignment, misc]
 from typing import AsyncIterator
 from base_api.modules.config import IteratorConfig
-from base_api import DownloadConfigHLS, DownloadConfigRAW
+from base_api import DownloadConfigHLS, DownloadConfigRAW, LoginFailed
 from base_api.modules.errors import DownloadCancelled
 from src.shared.logging_setup import configure_app_logging
+from src.shared.remux import RemuxProgress
+from src.shared.transfer_activity import Activity, observe
 from importlib.metadata import metadata, packages_distributions, version
 
 update_splash(QCoreApplication.translate("SplashScreen", "Importing (Qt)"))
@@ -148,7 +154,7 @@ from src.backend import account_session_vault
 from src.shared.release import GITHUB_RELEASES_URL
 from src.backend.config import (__version__, IS_SOURCE_RUN, TEMP_DIRECTORY,
                                 TEMP_DIRECTORY_STATES, TEMP_DIRECTORY_SEGMENTS, app_settings)
-from src.backend.shared_gui import ui_popup, set_notice_handler, Signals
+from src.backend.shared_gui import ui_popup, set_notice_handler, Signals as Signals
 from src.backend.notifications import NotificationCenter
 from src.backend.helper_functions import safe_rmtree
 from src.shared.error_reporting import ERROR_REPORT_DISCLOSURE, ERROR_REPORT_EXAMPLE, report_exception
@@ -160,6 +166,9 @@ from src.backend.login_manager import (
     get_account_video_iterator,
     provider_is_logged_in,
 )
+from eporner_api.modules.errors import SignInRequired as EPornerSignInRequired
+from xnxx_api import BrowserListUnavailable
+from youjizz_api import HistoryUnavailable
 from pornhub_api.modules.errors import LoginFailed as phLoginFailed
 from xhamster_api.modules.errors import LoginFailed as xhLoginFailed
 from src.backend.update_service import AutoUpdater, CheckUpdates, find_maintenance_tool, launch_maintenance_tool
@@ -177,7 +186,7 @@ from src.backend.download_manager import (
     select_allowed_quality,
 )
 from src.shared.access import bulk_video_requires_premium, download_parallelism, public_collection_items
-from src.shared.account_capabilities import ACCOUNT_PROVIDERS, account_provider_key
+from src.shared.account_capabilities import ACCOUNT_PROVIDERS, COOKIE_ACCOUNT_PROVIDERS, account_provider_key
 from src.backend.video_processor import ProcessVideos
 from src.database.bridge import DatabaseBridge
 from src.backend.proxy_tester import test_proxy as run_proxy_test, validate_proxy_url
@@ -226,6 +235,9 @@ class Backend(QObject):
     loginStateChanged = Signal()
     accountStateChanged = Signal()
     accountFetchStateChanged = Signal()
+    queueUndoChanged = Signal()
+    queueResult = Signal(str, str, bool)
+    lookupFinished = Signal(str)
     downloadsChanged = Signal()
     busyChanged = Signal()
     activityChanged = Signal()
@@ -257,7 +269,7 @@ class Backend(QObject):
         self._account_fetch_in_progress = False
         self._video_fetch_task: asyncio.Task[object] | None = None
         self._input_errors = {}
-        self._title_highlighters = {}
+        self._init_queue_state()
         self._prepared_items = 0
         self._preparation_had_errors = False
         self._proxy_test_task: asyncio.Task[object] | None = None
@@ -421,8 +433,12 @@ class Backend(QObject):
 
     @Property("QVariantMap", notify=accountStateChanged)
     def accountStates(self):
-        return {key: dict(self._connection(key), savedMethod=self._saved_methods.get(key, ""))
-                for key in ACCOUNT_PROVIDERS}
+        states = {key: dict(self._connection(key), savedMethod=self._saved_methods.get(key, ""))
+                  for key in ACCOUNT_PROVIDERS}
+        for key in ("youjizz", "xnxx"):
+            account = clients.account_client(key).account
+            states[key]["browserHistory"] = (getattr(account, "browser", None) or "").title()
+        return states
 
     @Property("QStringList", constant=True)
     def vaultMethods(self):
@@ -653,7 +669,7 @@ class Backend(QObject):
     @Slot(str, result=str)
     def download_error_details(self, job_id: str) -> str:
         if app_settings.anonymous_mode:
-            return self.tr("Turn off Anonymous Mode to view the Python traceback and video URL.")
+            return self.tr("Turn off Hide sensitive details on screen to view the Python traceback and video URL.")
         return self._downloads_model.error_details(job_id) or self.tr("No error details are available for this download.")
 
     @Slot()
@@ -681,6 +697,40 @@ class Backend(QObject):
             self.auto_updater.run(update=self._verified_update),
             name="auto-update",
         )
+
+    def _record_result(self, job_id, path, *, skipped=False):
+        if is_mobile:
+            return
+        self._result_paths[job_id] = path.resolve()
+        self._downloads_model.record_result(job_id, path.name, skipped)
+        self.queueResult.emit(job_id, path.name, skipped)
+
+    @Slot(str)
+    def show_in_folder(self, job_id):
+        from PySide6.QtGui import QDesktopServices
+        from PySide6.QtCore import QProcess
+
+        path = self._result_paths.get(job_id)
+        if not path:
+            return
+        if sys.platform.startswith("linux") and shutil.which("dbus-send"):
+            # ShowItems selects the file. Fall back to the containing directory
+            # on desktops without a FileManager1 service.
+            process = QProcess(self)
+            def finished(code, _status):
+                if code:
+                    QDesktopServices.openUrl(QUrl.fromLocalFile(str(path.parent)))
+                process.deleteLater()
+            process.finished.connect(finished)
+            process.start("dbus-send", ["--session", "--print-reply", "--reply-timeout=3000",
+                          "--dest=org.freedesktop.FileManager1", "/org/freedesktop/FileManager1",
+                          "org.freedesktop.FileManager1.ShowItems", "array:string:" + path.as_uri(), "string:"])
+            return
+        elif sys.platform == "darwin" and QProcess.startDetached("open", ["-R", str(path)])[0]:
+            return
+        elif sys.platform == "win32" and QProcess.startDetached("explorer", ["/select,", str(path)])[0]:
+            return
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(path.parent)))
 
     @Slot()
     def open_output_folder(self) -> None:
@@ -753,11 +803,34 @@ class Backend(QObject):
     def toggle_user_interface_language(self, value: int) -> None:
         ...
 
+    @staticmethod
+    def _restart_settings():
+        return (app_settings.track_videos, app_settings.pocketbase_data_path, app_settings.core_style, app_settings.language,
+                app_settings.enable_tor, app_settings.enable_tor_server_routing,
+                app_settings.sni_obfuscation, app_settings.sni_obfuscation_lite,
+                app_settings.sni_obfuscation_strict, app_settings.sni_obfuscation_strict_profile)
+
     @Slot()
     def setting_requires_restart(self) -> None:
-        if not self._restart_warning_shown:
+        if self.sender() is app_settings and self._restart_settings() == self._startup_settings:
+            self._restart_warning_shown = False
+            self.notifications.clear_restart()
+        elif not self._restart_warning_shown:
             self._restart_warning_shown = True
             self.notifications.require_restart()
+
+    @Slot()
+    def restart_application(self) -> None:
+        if is_mobile or self._is_shutting_down:
+            return
+        if (self.busy or any(not task.done() for task in self._download_tasks.values())
+                or self.libraryExportBusy or (self.creator_bridge and self.creator_bridge.activity)
+                or (self._auto_update_task and not self._auto_update_task.done())):
+            self.notifications.publish(self.tr("Finish or stop active work before restarting."),
+                                       self.tr("Restart later"), "warning", direct=True)
+            return
+        self._restart_requested = True
+        self.initiate_shutdown()
 
     @Slot(str)
     def handle_message(self, message: str) -> None:
@@ -898,6 +971,11 @@ class Backend(QObject):
         from src.backend.download_recovery import DownloadRecovery
         self._download_recovery = DownloadRecovery(self, Path(TEMP_DIRECTORY) / "download-queue.json")
         self._download_recovery.restore()
+        self._restored_count = self._downloads_model.rowCount()
+
+    @Property(int, constant=True)
+    def restoredCount(self):
+        return self._restored_count
 
     def _enforce_parallel_access(self) -> None:
         self.update_parallel_downloads(app_settings.parallel_downloads)
@@ -1060,6 +1138,46 @@ class Backend(QObject):
         self._downloads_model.remove_video(job_id)
         self.download_manager.remove_video(job_id)
 
+    def _init_queue_state(self):
+        self._removed_rows = []
+        self._undo_timeout = QTimer(self, singleShot=True, interval=15000)
+        self._undo_timeout.timeout.connect(self._forget_removed)
+        self._result_paths = {}
+        self._restored_count = 0
+        self._restart_requested = False
+        self._startup_settings = self._restart_settings()
+        self._title_highlighters = {}
+
+    @Property(bool, notify=queueUndoChanged)
+    def canUndoRemoval(self):
+        return bool(self._removed_rows)
+
+    def _forget_removed(self):
+        self._removed_rows = []
+        self.queueUndoChanged.emit()
+
+    @Slot(str)
+    def remove_prepared(self, job_id):
+        """Keep active transfers intact, including jobs waiting for a slot."""
+        rows = self._downloads_model.take_prepared(job_id, self._download_tasks)
+        if not rows:
+            return
+        self._removed_rows = rows
+        for _, row in rows:
+            self.download_manager.remove_video(row["jobId"])
+        self._undo_timeout.start()
+        self.queueUndoChanged.emit()
+
+    @Slot()
+    def undo_removal(self):
+        rows = [(i, row) for i, row in self._removed_rows
+                if not self._downloads_model.get_video(row["jobId"])]
+        self._undo_timeout.stop()
+        self._forget_removed()
+        for _, row in rows:
+            self.download_manager.restore_video(row["_video"])
+        self._downloads_model.restore_rows(rows)
+
     @Slot()
     def clear_download_list(self) -> None:
         if self._is_shutting_down:
@@ -1136,7 +1254,10 @@ class Backend(QObject):
             allowed_quality = str(video.selected_quality or "best")
         if not allowed_quality:
             self.logger.warning("No permitted quality is available for this download")
-            self.showMessage.emit(self.tr("No permitted quality is available for this video."))
+            if isinstance(video.source_video, clients.pt_Image):
+                self.showMessage.emit(self.tr("PornTrex only offers the original image. This resolution requires Premium."))
+            else:
+                self.showMessage.emit(self.tr("No permitted quality is available for this video."))
             return
         if allowed_quality != str(video.selected_quality or ""):
             video.selected_quality = allowed_quality
@@ -1296,6 +1417,7 @@ class Backend(QObject):
                     if is_mobile or "--android" in sys.argv:
                         await self._save_to_output_folder(output_path, video.export_destination)
                     self._downloads_model.update_progress(job_id, 100)
+                    self._record_result(job_id, output_path, skipped=True)
                     self._downloads_model.set_status(job_id, "completed")
                     self.download_manager.update_status(job_id, "completed")
                     self.notifications.publish(self.tr("An existing file was kept in your output folder."),
@@ -1308,25 +1430,46 @@ class Backend(QObject):
                 download_started = True
 
                 event_loop = asyncio.get_running_loop()
-                last_reported_percentage = -1
+                last_report = None
+                active = True
+
+                def apply_progress(phase, percentage):
+                    if not active or stop_event.is_set():
+                        return
+                    current = self._downloads_model.get_status(job_id)
+                    if current == "downloading" and phase == "remuxing":
+                        self._downloads_model.update_progress(job_id, 0)
+                        self._downloads_model.set_status(job_id, phase)
+                    elif current != phase:
+                        return
+                    self._downloads_model.update_progress(job_id, percentage)
+
+                def report(phase, position, total):
+                    nonlocal last_report
+                    if not active:
+                        return
+                    # Only the final, successfully saved file earns 100%.
+                    percentage = max(0, min(99, int(position * 100 / total))) if total else 0
+                    if (phase, percentage) != last_report:
+                        last_report = phase, percentage
+                        event_loop.call_soon_threadsafe(apply_progress, phase, percentage)
 
                 def update_progress(position: int, total: int) -> None:
-                    nonlocal last_reported_percentage
-                    if not total:
-                        return
-                    percentage = max(0, min(100, int(position * 100 / total)))
-                    if percentage == last_reported_percentage:
-                        return
-                    last_reported_percentage = percentage
-                    event_loop.call_soon_threadsafe(
-                        self._downloads_model.update_progress,
-                        job_id,
-                        percentage,
-                    )
+                    report("downloading", position, total)
+
+                def remux_progress(position, total):
+                    report("remuxing", position, total)
+
+                if live := getattr(self, "live_status", None):
+                    slots.enter_context(live.download())
 
                 quality = video.selected_quality or "best"
                 source_video = video.source_video
                 require_public_media(source_video)
+                if isinstance(source_video, clients.pt_Image):
+                    available = await clients.get_available_qualities(source_video)
+                    if not select_allowed_quality(quality, available, self.has_premium_access()):
+                        raise ValueError(self.tr("PornTrex only offers the original image. This resolution requires Premium."))
                 if isinstance(source_video, clients.rg_Video):
                     from src.shared.redgifs import quality_label
                     quality = await quality_label(source_video, quality)
@@ -1341,7 +1484,7 @@ class Backend(QObject):
                 await asyncio.to_thread(prepare_public_checkpoint, output_path, segment_state_path, segment_dir,
                                         video.url, str(quality))
                 raw_video_types = (
-                    clients.ep_Video, clients.pt_Video, clients.xf_Video,
+                    clients.ep_Video, clients.pt_Video, clients.pt_Image, clients.xf_Video,
                     clients.ef_Video, clients.tf_Video, clients.pd_Video, clients.rg_Video,
                 )
 
@@ -1358,7 +1501,12 @@ class Backend(QObject):
                         max_retries=app_settings.retries,
                     )
                     if isinstance(source_video, clients.ep_Video):
-                        result = await source_video.download(configuration, mode="h264")
+                        # Resolve and validate public metadata first. Only the EPorner
+                        # download endpoint needs the connected session for HD.
+                        account = None
+                        if self.has_premium_access() and self._connection("eporner")["phase"] == "connected":
+                            account = clients.account_client("eporner").account
+                        result = await source_video.download(configuration, mode="h264", account=account)
                     else:
                         result = await source_video.download(configuration)
                 else:
@@ -1371,7 +1519,7 @@ class Backend(QObject):
                         quality=quality,
                         path=output_path,
                         callback=update_progress,
-                        callback_remux=update_progress,
+                        callback_remux=RemuxProgress(remux_progress, stop_event.is_set),
                         no_title=True,
                         stop_event=stop_event,
                         remux=can_remux,
@@ -1414,6 +1562,11 @@ class Backend(QObject):
                     else:
                         result = await source_video.download(configuration)
 
+                # A fast worker can finish before the event loop gets to its
+                # queued progress reports. Drain them before changing phases.
+                if last_report:
+                    await asyncio.sleep(0)
+                active = False
                 report_status = getattr(result, "status", None)
                 video.missing_segments = getattr(result, "missing", None)
                 if stop_event.is_set() or report_status == "cancelled":
@@ -1432,6 +1585,7 @@ class Backend(QObject):
                 if status != "completed":
                     self._downloads_model.set_status(job_id, status)
                 if status == "completed":
+                    self._downloads_model.set_status(job_id, "finishing")
                     public_checkpoint_marker(segment_state_path).unlink(missing_ok=True)
                     metadata_written = bool(getattr(result, "metadata_written", False))
                     if is_mobile:
@@ -1466,9 +1620,10 @@ class Backend(QObject):
                                 if stop_event.is_set():
                                     raise asyncio.CancelledError
                                 raise
-                    self._downloads_model.update_progress(job_id, 100)
                     if is_mobile or "--android" in sys.argv:
                         await self._save_to_output_folder(output_path, video.export_destination)
+                    self._record_result(job_id, output_path)
+                    self._downloads_model.update_progress(job_id, 100)
                     self._downloads_model.set_status(job_id, "completed")
                 self.download_manager.update_status(job_id, status)
                 if status == "completed":
@@ -1489,7 +1644,10 @@ class Backend(QObject):
             self._downloads_model.set_status(job_id, "failed")
             self.download_manager.update_status(job_id, "failed")
             if rejected_public_media(error):
-                message = str(error) if isinstance(error, RestrictedMediaError) else str(PublicMediaUnavailableError())
+                if isinstance(error, EPornerSignInRequired):
+                    message = self.tr("Connect EPorner in Accounts for 1080p and higher, or select 720p or lower.")
+                else:
+                    message = str(error) if isinstance(error, RestrictedMediaError) else str(PublicMediaUnavailableError())
                 self._downloads_model.set_error(job_id, "", message)
                 self.notifications.download_failed("", message)
                 return
@@ -1518,6 +1676,7 @@ class Backend(QObject):
                 message = self.tr("PornHub did not provide a working HLS or MP4 download after 8 page refreshes. This is an issue with PornHub's video servers, not Porn Fetch. There is no fix available in Porn Fetch for this server-side failure. Please try again later.")
             self.notifications.download_failed(report_id, message)
         finally:
+            active = False
             if download_started and cleanup_on_stop and stop_event.is_set():
                 # The provider has stopped and closed its writers before these
                 # files are removed. Include the RAW checkpoint introduced by
@@ -1570,7 +1729,14 @@ class Backend(QObject):
         if self._video_fetch_task is task:
             self._video_fetch_task = None
             self.busyChanged.emit()
-            if not self._is_shutting_down and not task.get_name().startswith("browse-account-"):
+            direct = task.get_name() in {"single-video-processing", "model-video-processing", "playlist-video-processing"}
+            stopped = stop_flag.is_set() or task.cancelled()
+            failed = self._preparation_had_errors or (not stopped and task.exception() is not None)
+            if direct and not self._is_shutting_down:
+                outcome = ("stopped" if stopped else "added" if self._prepared_items else
+                           "failed" if failed else "empty")
+                self.lookupFinished.emit(outcome)
+            if not self._is_shutting_down and not failed and not task.get_name().startswith("browse-account-"):
                 message = (self.tr("Loading stopped. Items added: %s") if stop_flag.is_set()
                            else self.tr("Loading finished. Items added: %s")) % self._prepared_items
                 self.notifications.publish(message, self.tr("Download list"), "info", key="preparation",
@@ -1603,7 +1769,7 @@ class Backend(QObject):
             if route.kind not in allowed[field]:
                 raise ValueError("Wrong content type")
         except ValueError:
-            message = {"video": self.tr("Enter a supported video URL."),
+            message = {"video": self.tr("Enter a supported video, channel or playlist link."),
                        "model": self.tr("Enter a supported profile or channel URL."),
                        "playlist": self.tr("Enter a supported public playlist or collection URL.")}[field]
             self._input_errors[field] = message
@@ -1745,6 +1911,14 @@ class Backend(QObject):
         self._library_task = self._spawn(retry(), name="library-export-retry")
         self.libraryExportChanged.emit()
 
+    @Slot(str, result=str)
+    def link_kind(self, url):
+        try:
+            kind = route_url(url.strip()).kind
+        except ValueError:
+            return ""
+        return {ContentKind.PROFILE: "model", ContentKind.COLLECTION: "playlist"}.get(kind, "video")
+
     @Slot(str, str, dict, result=bool)
     def process_single_url(self, url: str, custom_options: str, filters: dict):
         """
@@ -1779,7 +1953,8 @@ class Backend(QObject):
                                        origin_iterator_name=origin_iterator_name)
         def preparation_error(message):
             self._preparation_had_errors = True
-            self.showMessage.emit(message)
+            self.notifications.publish(message, self.tr("Lookup failed"), "error",
+                                       key="lookup-failed", quiet=app_settings.supress_errors)
         process_videos.error_signal.connect(preparation_error)
         await process_videos.start_processing()
 
@@ -1809,7 +1984,8 @@ class Backend(QObject):
             videos = container_stream(target, pages=pages, provider=route.provider,
                                       profile_mode=route.profile_mode or mode, iterator_config=options)
         except ValueError as error:
-            self.showMessage.emit(str(error))
+            self._preparation_had_errors = True
+            self.notifications.publish(str(error), self.tr("Lookup failed"), "error", key="lookup-failed")
             return
         premium = self.has_premium_access()
         if not premium:
@@ -1834,7 +2010,8 @@ class Backend(QObject):
             target = await resolve_container(clients.client_for(route.provider), route, pages=30)
             videos = container_stream(target, pages=30, provider=route.provider)
         except ValueError as error:
-            self.showMessage.emit(str(error))
+            self._preparation_had_errors = True
+            self.notifications.publish(str(error), self.tr("Lookup failed"), "error", key="lookup-failed")
             return
         premium = self.has_premium_access()
         if not premium:
@@ -1862,6 +2039,14 @@ class Backend(QObject):
             return
         if self._connection(key)["phase"] != "connected":
             return
+        if (
+            (key, collection) in {("xnxx", "liked"), ("youjizz", "history")}
+            and not playlist_url.strip()
+            and not getattr(clients.account_client(key).account, "browser", None)
+        ):
+            self._account_jobs.setdefault(key, {})[collection] = {"phase": "input_required"}
+            self.accountFetchStateChanged.emit()
+            return
         browse = source.choose_list and not playlist_url
         self._active_account_source = (key, collection)
         self._account_jobs.setdefault(key, {})[collection] = {"phase": "loading"}
@@ -1878,7 +2063,9 @@ class Backend(QObject):
         phase = "failed"
         try:
             selected = {}
-            if key in {"redtube", "youporn", "redgifs"} and collection in {"collections", "playlists", "subscriptions"}:
+            if key in COOKIE_ACCOUNT_PROVIDERS and any(
+                entry.key == collection and entry.choose_list for entry in ACCOUNT_PROVIDERS[key].collections
+            ):
                 if not playlist_url:
                     items = await account_lists(clients.account_client(key).account, collection)
                     if generation == self._account_generation.get(key, 0):
@@ -1903,7 +2090,8 @@ class Backend(QObject):
         except Exception as error:
             phase = self._account_page_failure(error)
             if phase == "expired" and generation == self._account_generation.get(key, 0):
-                self._account_states[key] = {"phase": "expired", "configured": True}
+                self._account_states[key] = {"phase": "expired", "configured": True,
+                                             "temporary": self._connection(key).get("temporary", False)}
                 self.accountStateChanged.emit()
             self.logger.warning("Account list %s/%s: %s", key, collection, phase)
         finally:
@@ -1917,7 +2105,11 @@ class Backend(QObject):
     def _account_page_failure(error):
         while error is not None:
             status = getattr(error, "status_code", None)
-            if status == 401 or isinstance(error, (SessionExpired, phLoginFailed, xhLoginFailed)):
+            if isinstance(error, BrowserListUnavailable):
+                return "browser_list_unavailable"
+            if isinstance(error, HistoryUnavailable):
+                return "history_unavailable"
+            if status == 401 or isinstance(error, (SessionExpired, LoginFailed, phLoginFailed, xhLoginFailed)):
                 return "expired"
             if status in (403, 451):
                 return "denied"
@@ -1944,7 +2136,13 @@ class Backend(QObject):
         generation = self._account_generation.get(key, 0) + 1
         self._account_generation[key] = generation
         self._account_states[key] = dict(previous, phase=phase, error="")
-        task = self._spawn(run(generation, previous), name=f"{phase}-{key}")
+        if (live := getattr(self, "live_status", None)) and phase in {"authenticating", "checking", "unlocking"}:
+            activity = Activity()
+            with observe(activity):
+                task = self._spawn(run(generation, previous), name=f"{phase}-{key}")
+            live.watch_login(task, key, phase, activity)
+        else:
+            task = self._spawn(run(generation, previous), name=f"{phase}-{key}")
         self._account_tasks[key] = (task, previous)
         self._login_task = task
 
@@ -1967,6 +2165,13 @@ class Backend(QObject):
         self._begin_account_operation(key, "authenticating", lambda generation, previous:
             self._authenticate(key, identity, secret, from_cookies, generation, previous))
 
+    @Slot(str, str, str, bool)
+    def login_temporary_account(self, key, identity, secret, from_cookies):
+        if not self._saved_methods.get(key) or self._connection(key)["phase"] != "locked":
+            return
+        self._begin_account_operation(key, "authenticating", lambda generation, previous:
+            self._authenticate(key, identity, secret, from_cookies, generation, previous))
+
     async def _authenticate(self, key, identity, secret, browser, generation, previous):
         candidate = None
         try:
@@ -1980,6 +2185,8 @@ class Backend(QObject):
                 self._spawn(previous_client.core.close(), name=f"close-previous-{key}")
                 self._account_states[key] = {"phase": "connected", "configured": True,
                                              "identity": self._account_identity(key)}
+                if previous["phase"] == "locked":
+                    self._account_states[key]["temporary"] = True
                 self._account_jobs.pop(key, None)
                 self._account_lists.pop(key, None)
                 self.accountFetchStateChanged.emit()
@@ -2001,7 +2208,7 @@ class Backend(QObject):
                     reason = "unknown"
                 # A failed replacement leaves an existing working connection intact.
                 state = dict(previous, error=reason)
-                if previous["phase"] != "connected":
+                if previous["phase"] not in ("connected", "locked"):
                     if reason == "expired":
                         state.update(phase="expired", configured=True)
                     elif reason == "unknown":
@@ -2105,6 +2312,8 @@ class Backend(QObject):
         except Exception:
             state = dict(previous, phase="unknown", error="unknown")
         if generation == self._account_generation[key]:
+            if previous.get("temporary"):
+                state["temporary"] = True
             self._account_states[key] = state
 
     @Slot(str)
@@ -2318,6 +2527,7 @@ def main() -> None:
         print(f"SNI proxy route: {local_url}")
 
     global app, engine, splash
+    assert app is not None and engine is not None  # Created together in the GUI process.
 
     # Initialize the app + organization values
     # The organization values handle settings, licenses etc, please do not change this :)
@@ -2401,6 +2611,10 @@ def main() -> None:
     tor_status.installResult.connect(backend_instance.updateStatus)
     tor_status.installOutcome.connect(backend_instance.auto_updater.outcome)
     engine.rootContext().setContextProperty("torStatus", tor_status)
+    if not is_mobile and not args.android:
+        from src.backend.live_status import LiveStatus
+        backend_instance.live_status = LiveStatus(backend_instance, clients.config, sni_proxy_manager)
+        engine.rootContext().setContextProperty("liveStatus", backend_instance.live_status)
     engine.rootContext().setContextProperty("androidLayout", is_mobile or args.android)
     from src.backend.android_display import AndroidDisplay
     display_geometry = AndroidDisplay(os.environ.get("ANDROID_PRIVATE", "") if is_android else "", parent=engine)
@@ -2498,6 +2712,10 @@ def main() -> None:
         splash = None
         engine = None
 
+    if backend_instance._restart_requested:
+        # Relaunch only after queue persistence, settings sync and service teardown.
+        arguments = sys.argv[1:] if _packaged_resources else sys.argv
+        os.execv(sys.executable, [sys.executable, *arguments])
 
 
 def get_imported_licenses():

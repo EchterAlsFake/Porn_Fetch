@@ -292,10 +292,12 @@ async def download_video(
     available_qualities: list[str | int] | None = None,
     controller: DownloadController | None = None,
     metadata: Any = None,
+    eporner_account: Any = None,
 ) -> DownloadOutcome:
     """Dispatch RAW/HLS downloads and enforce licensing at dispatch time."""
     from base_api import DownloadConfigHLS, DownloadConfigRAW
     from base_api.modules.errors import DownloadCancelled
+    from eporner_api.modules.errors import SignInRequired as EPornerSignInRequired
 
     from src.shared.download_recovery import prepare_public_checkpoint
     from src.shared.public_media import (
@@ -307,8 +309,8 @@ async def download_video(
 
     require_public_media(video)
     target = Path(path)
-    from src.shared.download_options import is_redgifs_image, video_file_path
-    if is_redgifs_image(video):
+    from src.shared.download_options import is_image, is_porntrex_image, porntrex_image_qualities, video_file_path
+    if is_image(video):
         target = video_file_path(target, video)
     state_directory = controller.state_directory if controller else None
     paused_store = controller.paused_store if controller else PausedStore()
@@ -343,6 +345,10 @@ async def download_video(
         available = video.available_qualities or []
         if not select_allowed_quality(quality, available, has_premium):
             raise ValueError("This Bellesa video has no rendition permitted by the current quality limit")
+    if is_porntrex_image(video):
+        available = await porntrex_image_qualities(video)
+        if not select_allowed_quality(quality, available, has_premium):
+            raise ValueError("PornTrex only offers the original image. This resolution requires Premium.")
     if module == "redgifs_api":
         # Labels such as HD/SD cannot establish the 720p entitlement boundary.
         from src.shared.redgifs import available_qualities as redgifs_qualities
@@ -416,7 +422,11 @@ async def download_video(
         controller._download_running = True
     try:
         if raw:
-            result = await video.download(raw_config, mode="h264") if module == "eporner_api" else await video.download(raw_config)
+            if module == "eporner_api":
+                options = {"account": eporner_account} if has_premium and eporner_account is not None else {}
+                result = await video.download(raw_config, mode="h264", **options)
+            else:
+                result = await video.download(raw_config)
         elif module == "pornhub_api" and type(video).__name__ == "Video":
             from src.shared.pornhub_download import download as download_pornhub
             result = await download_pornhub(video, hls_config, raw_config)
@@ -429,7 +439,7 @@ async def download_video(
             raise
         # RAW providers raise on cooperative stop; HLS can return a report.
         result = None
-    except RestrictedMediaError:
+    except (RestrictedMediaError, EPornerSignInRequired):
         raise
     except Exception as error:
         if rejected_public_media(error):

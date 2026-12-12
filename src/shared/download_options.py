@@ -73,9 +73,22 @@ def is_redgifs_image(source) -> bool:
     return type(source).__module__.startswith("redgifs_api.") and getattr(type(source), "expected_type", None) == 2
 
 
+def is_porntrex_image(source) -> bool:
+    return type(source).__module__.startswith("porntrex_api.") and type(source).__name__ == "Image"
+
+
+def is_image(source) -> bool:
+    return is_redgifs_image(source) or is_porntrex_image(source)
+
+
+async def porntrex_image_qualities(source) -> list[int]:
+    await source.load_sources("dimensions")
+    return [min(source.width, source.height)]
+
+
 def video_file_path(path: Path, source=None) -> Path:
     """Dots in ordinary titles must not suppress the media extension."""
-    if is_redgifs_image(source):
+    if is_image(source):
         if path.suffix.casefold() in VIDEO_EXTENSIONS:
             return path.with_suffix(".jpg")
         return path if path.suffix.casefold() in {".jpg", ".jpeg"} else Path(str(path) + ".jpg")

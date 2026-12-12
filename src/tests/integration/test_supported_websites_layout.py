@@ -62,6 +62,11 @@ try:
             assert page.implicitWidth() == hint, (hint, page.implicitWidth(), width)
             assert any(item.objectName() == 'websiteCard-pornhub' for item in visual_items(page))
             page.parentItem().setProperty('currentIndex', 0)
+    search = window.findChild(QQuickItem, 'websiteSearch')
+    for query in ('pornhub', 'pornhub.com', 'www.pornhub.com', 'https://www.pornhub.com/channels/example'):
+        search.setProperty('text', query)
+        QTest.qWait(20)
+        assert any(item.objectName() == 'websiteCard-pornhub' for item in visual_items(page)), query
     assert not warnings, warnings
 finally:
     window.close()

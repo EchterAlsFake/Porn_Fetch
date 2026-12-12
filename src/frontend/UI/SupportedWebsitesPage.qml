@@ -13,7 +13,8 @@ Pane {
     property var websites: backend.supportedWebsites
     readonly property real scale: appSettings.font_size / 12
     readonly property var filteredWebsites: {
-        const query = search.text.trim().toLowerCase()
+        const query = search.text.trim().toLowerCase().replace(/^https?:\/\//, "")
+                      .split(/[\/?#]/)[0].replace(/^www\./, "").replace(/:\d+$/, "")
         return websites.filter(site => (!query || (site.name + " " + site.domain).toLowerCase().includes(query))
                                && (typeFilter.currentIndex !== 1 || site.profiles)
                                && (typeFilter.currentIndex !== 2 || site.collections))
@@ -134,7 +135,8 @@ Pane {
                     Label {
                         Layout.fillWidth: true
                         visible: root.filteredWebsites.length === 0
-                        text: qsTr("No matching websites. Try another name or choose All websites.")
+                        text: typeFilter.currentIndex === 0 ? qsTr("No matching websites. Try another name or domain.")
+                              : qsTr("No matching websites. Try another name or choose All websites.")
                         color: Theme.ink
                         wrapMode: Text.WordWrap
                         padding: 24

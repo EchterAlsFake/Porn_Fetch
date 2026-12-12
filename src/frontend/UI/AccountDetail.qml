@@ -22,8 +22,11 @@ SmoothScrollView {
     readonly property var jobs: (bridge.accountSources || {})[key] || ({})
     readonly property bool loading: Object.values(jobs).some(job => job.phase === "loading")
     readonly property var collectionIcons: ({
-        history: "history", recommended: "sparkles", feed: "feed", favorites: "heart",
-        liked_gifs: "heart", liked_images: "heart", liked: "heart", watch_later: "clock", playlist: "playlist", playlists: "playlist", collections: "playlist", subscriptions: "feed"
+        following: "feed", saved: "playlist",
+        history: "history", recommended: "sparkles", feed: "feed",
+        favorites: (view.key === "empflix" || view.key === "tnaflix") ? "sparkles" : "heart",
+        liked_gifs: "heart", liked_images: "heart", liked: "heart", watch_later: "clock", playlist: "playlist", playlists: "playlist", collections: "playlist", subscriptions: "feed",
+        favorite_albums: "heart", subscription_albums: "feed"
     })
     property bool setup: false
     property bool managing: false
@@ -34,7 +37,8 @@ SmoothScrollView {
         case "vault_save": return qsTr("The session could not be saved. Check your unlock method and try again.")
         case "vault_unlock": return qsTr("Unlock failed or was cancelled. Your saved session is still locked.")
         case "vault_remove": return qsTr("The saved session could not be removed.")
-        case "expired": return connection.savedMethod ? qsTr("Remove the expired session and sign in again.") : qsTr("This session has expired. Please sign in again.")
+        case "expired": return phase === "locked" ? qsTr("This session has expired. Sign in again to continue.")
+                             : connection.savedMethod && !connection.temporary ? qsTr("Remove the expired session and sign in again.") : qsTr("This session has expired. Please sign in again.")
         case "cookies": return qsTr("No usable browser session was found. Sign in on the website first.")
         case "rejected": return qsTr("Sign-in failed. Check your details and try again.")
         case "unconfirmed": return qsTr("The provider could not confirm these session details.")
@@ -57,7 +61,15 @@ SmoothScrollView {
         else if (manage.visible) manage.forceActiveFocus()
         else cancelOperation.forceActiveFocus()
     }
+    function presentUnlock() {
+        resetPanel()
+        vault.focusUnlock()
+        if (vault.method === "biometric" && vault.methods.includes("biometric"))
+            bridge.unlock_account_session(key, "")
+    }
     function openSetup() {
+        vault.reset()
+        managing = false
         setup = true; confirming = false
         method.currentIndex = cookieHeader && allowBrowser ? 1 : 0
         Qt.callLater(() => { if (method.visible) method.forceActiveFocus(); else if (cookieHeader) secret.forceActiveFocus(); else first.forceActiveFocus() })
@@ -126,7 +138,11 @@ SmoothScrollView {
             text: view.phase === "expired" || view.connection.needsLogin ? qsTr("Please sign in again.")
                   : view.phase === "unknown" ? qsTr("The connection could not be checked.")
                   : view.phase === "pending" ? qsTr("Check the session to use your lists.")
-                  : qsTr("Connect this account to load these lists into Downloads.")
+                  : qsTr("Connect this account to add these lists to the queue.")
+        }
+        Copy {
+            visible: view.key === "eporner" && !view.working
+            text: qsTr("Downloads at 1080p and higher require an EPorner sign-in and Porn Fetch Premium.")
         }
         Copy {
             visible: !view.connection.savedMethod && !view.connected && !view.working && !view.setup
@@ -145,15 +161,15 @@ SmoothScrollView {
                 else view.openSetup()
             }
         }
+        AccountVault { id: vault; panel: view }
         AppButton {
             id: manage
-            visible: Boolean(view.connection.configured) && !view.setup
+            visible: Boolean(view.connection.configured) && !view.setup && !vault.enrolling && !view.working
             enabled: !view.loading
             flat: true; text: qsTr("Manage connection")
             Accessible.expanded: view.managing
             onClicked: { view.managing = !view.managing; view.confirming = false; vault.reset() }
         }
-        AccountVault { id: vault; panel: view }
         ColumnLayout {
             visible: view.managing && !view.setup && !vault.enrolling
             Layout.fillWidth: true
@@ -169,7 +185,11 @@ SmoothScrollView {
                 visible: !view.confirming
                 text: qsTr("Disconnect locally"); onClicked: view.confirming = true
             }
-            Copy { visible: view.confirming; text: qsTr("Remove this account session from Porn Fetch? Your browser stays signed in.") }
+            Copy {
+                visible: view.confirming
+                text: view.connection.temporary ? qsTr("End this temporary session and delete the saved sign-in from this device?")
+                      : qsTr("Remove this account session from Porn Fetch? Your browser stays signed in.")
+            }
             RowLayout {
                 visible: view.confirming
                 AppButton { text: qsTr("Cancel"); onClicked: view.confirming = false }
@@ -183,6 +203,10 @@ SmoothScrollView {
             visible: view.setup && !view.working
             Layout.fillWidth: true; Layout.maximumWidth: 420 * page.scale
             spacing: 4
+            Copy {
+                visible: Boolean(view.connection.savedMethod)
+                text: qsTr("Sign in for this session only. Your saved sign-in will stay locked.")
+            }
             Section { text: qsTr("Sign-in method"); visible: method.visible }
             AppComboBox {
                 id: method
@@ -215,9 +239,15 @@ SmoothScrollView {
                 id: emailWarning; objectName: "xhamsterEmailWarning"; visible: view.invalidEmail
                 text: qsTr("Enter a valid email address.")
             }
-            Section { id: secretLabel; visible: !view.browser; text: view.cookieHeader ? qsTr("Cookie header") : view.tokens ? "session_token_auth" : qsTr("Password") }
+            Section {
+                id: secretLabel
+                visible: !view.browser
+                text: view.key === "beeg" ? qsTr("Cookie from auth.beeg.com")
+                      : view.cookieHeader ? qsTr("Cookie header") : view.tokens ? "session_token_auth" : qsTr("Password")
+            }
             AppTextField {
                 id: secret; objectName: "accountSecret"; visible: !view.browser
+                placeholderText: view.key === "beeg" ? "refreshToken=…" : ""
                 Layout.fillWidth: true; echoMode: TextInput.Password
                 Accessible.name: secretLabel.text; Accessible.description: view.issue
                 inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
@@ -238,7 +268,12 @@ SmoothScrollView {
                     enabled: !view.working && !view.loading && !view.invalidEmail
                              && (view.browser || ((view.cookieHeader || first.text.trim().length > 0) && secret.text.length > 0))
                     onClicked: {
-                        view.bridge.login_account(view.key, view.browser || view.cookieHeader ? "" : first.text, view.browser ? "" : secret.text, view.browser)
+                        const identity = view.browser || view.cookieHeader ? "" : first.text
+                        const password = view.browser ? "" : secret.text
+                        if (view.connection.savedMethod)
+                            view.bridge.login_temporary_account(view.key, identity, password, view.browser)
+                        else
+                            view.bridge.login_account(view.key, identity, password, view.browser)
                         secret.clear()
                         if (view.tokens) first.clear()
                     }
@@ -250,7 +285,10 @@ SmoothScrollView {
             }
         }
         Copy {
-            visible: Boolean(view.issue) && !view.working && (view.setup || view.connection.savedMethod || view.phase !== "unknown")
+            readonly property bool explainedAbove: !view.setup && !view.connection.savedMethod
+                && (view.phase === "unknown" || (view.phase === "expired" && view.connection.error === "expired"))
+            visible: Boolean(view.issue) && !view.working && !explainedAbove
+                && !(view.setup && view.connection.error === "vault_unlock")
             text: view.issue
             onTextChanged: function(value) { if (visible && value) Accessible.announce(value, Accessible.Polite) }
         }
@@ -266,8 +304,23 @@ SmoothScrollView {
             onAccountPage: true
             Layout.fillWidth: true
         }
-        Section { visible: view.connected && !view.setup; text: view.key === "redgifs" ? qsTr("GIFs and images from your account") : qsTr("Videos from your account") }
-        Copy { visible: view.connected && !view.setup; text: qsTr("Loaded items appear under Downloads.") }
+        Section {
+            visible: view.connected && !view.setup
+            text: view.key === "redgifs" ? qsTr("GIFs and images from your account")
+                : view.key === "porntrex" ? qsTr("Videos and albums from your account")
+                : qsTr("Videos from your account")
+        }
+        Copy {
+            visible: view.connected && !view.setup
+            text: view.key === "porntrex" ? qsTr("Loaded items appear in the queue. Albums contain original images only.")
+                : qsTr("Loaded items appear in the queue.")
+        }
+        Copy {
+            visible: view.connected && !view.setup && view.key === "xnxx"
+            text: view.connection.browserHistory
+                ? qsTr("Likes come from %1. History combines recent views in %1 with your XNXX account.").arg(view.connection.browserHistory)
+                : qsTr("XNXX stores likes and recent views in your browser. Paste video links or IDs separated by spaces. Leave history blank to load server entries only.")
+        }
         Copy {
             visible: view.connected && view.bridge.busy && !view.loading
             text: qsTr("Another list is loading. You can load this list afterwards.")
@@ -279,6 +332,14 @@ SmoothScrollView {
                 required property var modelData
                 readonly property var job: view.jobs[modelData.key] || ({})
                 readonly property bool picker: Boolean(modelData.chooseList)
+                readonly property bool localHistory: view.key === "youjizz" && modelData.key === "history"
+                readonly property bool xnxx: view.key === "xnxx"
+                readonly property bool pasteVideos: xnxx && (!view.connection.browserHistory || job.phase === "browser_list_unavailable")
+                readonly property bool privateList: localHistory || xnxx
+                readonly property bool needsInput: Boolean(modelData.urlHint)
+                    || (localHistory && !view.connection.browserHistory)
+                    || (xnxx && !view.connection.browserHistory && modelData.key === "liked")
+                readonly property bool missingList: privateList && needsInput && !playlist.text.trim()
                 property var choices: []
                 function updateChoices() {
                     const incoming = job.choices || []
@@ -306,6 +367,8 @@ SmoothScrollView {
                         objectName: "accountLoad-" + sourceRow.modelData.key
                         flat: true
                         text: {
+                            if (sourceRow.missingList)
+                                return sourceRow.xnxx ? qsTr("Enter links") : qsTr("Enter history")
                             if (sourceRow.picker)
                                 return sourceRow.choices.length ? qsTr("Refresh list") : qsTr("Browse")
                             switch (sourceRow.modelData.key) {
@@ -317,7 +380,11 @@ SmoothScrollView {
                         Accessible.name: sourceName.text + " · " + text
                         Accessible.description: resultText.text
                         enabled: !view.bridge.busy && (!sourceRow.modelData.urlHint || playlist.text.trim().length > 0)
-                        onClicked: view.bridge.fetch_account_videos(view.key, sourceRow.modelData.key, playlist.text.trim())
+                        onClicked: {
+                            view.bridge.fetch_account_videos(view.key, sourceRow.modelData.key, playlist.text.trim())
+                            if (sourceRow.missingList) playlist.forceActiveFocus()
+                            else if (sourceRow.privateList) playlist.clear()
+                        }
                     }
                 }
                 AppComboBox {
@@ -327,19 +394,40 @@ SmoothScrollView {
                     model: sourceRow.choices
                     Accessible.name: sourceName.text
                 }
+                Copy {
+                    visible: choice.visible && sourceRow.modelData.key.endsWith("_albums")
+                    text: qsTr("Images over 720 pixels on the shorter side require Premium.")
+                }
                 AppButton {
                     objectName: "accountLoadChoice-" + sourceRow.modelData.key
                     visible: choice.visible
                     enabled: !view.bridge.busy && choice.currentIndex >= 0
-                    text: view.key === "redgifs" ? qsTr("Load media") : qsTr("Load videos")
+                    text: sourceRow.modelData.key.endsWith("_albums") ? qsTr("Load images")
+                        : view.key === "redgifs" ? qsTr("Load media") : qsTr("Load videos")
                     Accessible.name: text + " · " + choice.currentText
                     onClicked: view.bridge.fetch_account_videos(view.key, sourceRow.modelData.key, String(choice.currentIndex))
                 }
+                Copy {
+                    visible: sourceRow.localHistory
+                    text: view.connection.browserHistory
+                        ? qsTr("Uses the most recently updated YouJizz history in %1.").arg(view.connection.browserHistory)
+                        : qsTr("On your computer, open Developer Tools in the YouJizz tab. Copy yjHistory from Session Storage.")
+                }
                 Section { id: urlLabel; visible: Boolean(sourceRow.modelData.urlHint); text: qsTr("Playlist URL") }
                 AppTextField {
-                    id: playlist; objectName: "accountPlaylist"; visible: Boolean(sourceRow.modelData.urlHint)
-                    Layout.fillWidth: true; Accessible.name: urlLabel.text
-                    placeholderText: sourceRow.modelData.urlHint || ""; inputMethodHints: Qt.ImhUrlCharactersOnly
+                    id: playlist
+                    objectName: sourceRow.xnxx ? "accountVideoIds-" + sourceRow.modelData.key
+                        : sourceRow.localHistory ? "accountHistoryIds" : "accountPlaylist"
+                    visible: sourceRow.pasteVideos || sourceRow.localHistory || Boolean(sourceRow.modelData.urlHint)
+                    Layout.fillWidth: true
+                    Accessible.name: sourceRow.xnxx ? sourceName.text + " · " + placeholderText
+                        : sourceRow.localHistory ? qsTr("YouJizz history from Session Storage") : urlLabel.text
+                    placeholderText: sourceRow.xnxx ? (sourceRow.needsInput ? qsTr("Video links or IDs") : qsTr("Video links or IDs (optional)"))
+                        : !sourceRow.localHistory ? sourceRow.modelData.urlHint || ""
+                        : sourceRow.needsInput ? qsTr("Paste yjHistory")
+                        : qsTr("Optional yjHistory from another tab")
+                    inputMethodHints: sourceRow.privateList ? Qt.ImhSensitiveData | Qt.ImhNoPredictiveText : Qt.ImhUrlCharactersOnly
+                    echoMode: sourceRow.privateList ? TextInput.Password : TextInput.Normal
                     selectByMouse: true; onAccepted: if (load.enabled) load.clicked()
                 }
                 Copy {
@@ -356,6 +444,12 @@ SmoothScrollView {
                         case "cancelled": return qsTr("Stopped. Items added: %1").arg(sourceRow.job.count)
                         case "complete": return sourceRow.job.count ? qsTr("Items added: %1").arg(sourceRow.job.count) : qsTr("No items added.")
                         case "partial": return qsTr("Some entries could not be loaded. Items added: %1").arg(sourceRow.job.count)
+                        case "input_required":
+                            if (!sourceRow.missingList) return ""
+                            return sourceRow.xnxx ? qsTr("Paste at least one XNXX video link or ID.")
+                                                  : qsTr("Paste the yjHistory list from Session Storage.")
+                        case "browser_list_unavailable": return qsTr("Could not read this list. Paste XNXX video links or IDs separated by spaces.")
+                        case "history_unavailable": return qsTr("Could not read this tab’s history. Paste the full yjHistory list from Session Storage.")
                         case "invalid": return qsTr("Enter a valid account playlist URL.")
                         case "denied": return qsTr("The provider denied access to this list.")
                         case "limited": return qsTr("The provider is limiting requests. Try again later.")

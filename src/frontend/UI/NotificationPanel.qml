@@ -6,6 +6,39 @@ ColumnLayout {
     id: root
     property var controller: typeof noticeCenter !== "undefined" ? noticeCenter : null
     property bool blocked: false
+    property bool canRestart: false
+    function offerRestart() {
+        if (canRestart) restartDialog.open()
+        else {
+            pendingFeedback = {title: qsTr("Restart required"), message: qsTr("Restart Porn Fetch to apply your changed settings.")}
+            showFeedback()
+        }
+    }
+
+    Dialog {
+        id: restartDialog
+        objectName: "restartDialog"
+        title: qsTr("Restart required")
+        modal: true
+        focus: true
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: Math.min(540, parent.width - 32)
+        contentItem: ColumnLayout {
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                text: qsTr("Restart to apply your changes. Your queue is saved. Transfers stay paused. Finish or stop active work first.")
+            }
+            RowLayout {
+                AppButton { text: qsTr("Later"); onClicked: restartDialog.close() }
+                AppButton {
+                    text: qsTr("Restart now")
+                    onClicked: { restartDialog.close(); backend.restart_application() }
+                }
+            }
+        }
+    }
     readonly property int entryCount: controller ? controller.entries.length : 0
     readonly property var decision: controller ? controller.pendingDecision : ({})
     property string pendingAnnouncement: ""
@@ -63,6 +96,7 @@ ColumnLayout {
 
     Connections {
         target: root.controller
+        function onRestartPrompt() { root.offerRestart() }
         function onDirectRequested(title, message) {
             root.pendingFeedback = {title: title, message: message};
             root.showFeedback();
@@ -93,10 +127,10 @@ ColumnLayout {
     RowLayout {
         AppButton {
             id: activityButton
+            font.pointSize: Math.min(20, appSettings?.font_size || 12)
             objectName: "recentActivityButton"
             Layout.minimumWidth: 0
-            text: root.controller && root.controller.restartRequired ? qsTr("Restart required")
-                  : qsTr("Activity (%1)").arg(root.entryCount)
+            text: qsTr("Activity (%1)").arg(root.entryCount)
             Accessible.name: qsTr("Recent activity (%1)").arg(root.entryCount)
             ToolTip.visible: hovered
             ToolTip.text: qsTr("View messages and errors")

@@ -25,7 +25,7 @@ from src.backend import clients
 from src.backend.config import __version__, app_settings
 from src.backend.download_manager import DownloadManager, VideoFilters, VideoObject
 from src.shared.error_reporting import report_exception
-from src.shared.download_options import title_template, video_output_path
+from src.shared.download_options import is_image, title_template, video_file_path, video_output_path
 from src.shared.errors import (
     AppBotBlocked,
     AppNetworkError,
@@ -178,7 +178,8 @@ class ProcessVideos(QObject):
         return video, video_attributes
 
     def create_output_path(self, video_attributes: VideoObject, index: int, user_pattern: str) -> Path:
-        return video_output_path(video_attributes, index, user_pattern, self.output_path)
+        path = video_output_path(video_attributes, index, user_pattern, self.output_path)
+        return video_file_path(path, video_attributes.source_video) if is_image(video_attributes.source_video) else path
 
     async def start_processing(self):
         self.logger.info("Starting Processing of Iterator!")
@@ -224,6 +225,7 @@ class ProcessVideos(QObject):
                     if matches:
                         identifier = uuid.uuid4().hex
                         self.logger.info(f"Successfully received Video! [Identifier ->: {identifier}]")
+                        video_object.source_video = video
                         output_path = self.create_output_path(video_object, idx, self.custom_path_options)
 
                         quality = app_settings.mappings_quality.get(int(app_settings.quality))
@@ -233,7 +235,6 @@ class ProcessVideos(QObject):
                         video_object.identifier = identifier
                         video_object.index = idx
                         video_object.selected_quality = quality
-                        video_object.source_video = video
                         video_object.origin_iterator_url = self.origin_iterator_url
                         video_object.origin_iterator_name = self.origin_iterator_name
 

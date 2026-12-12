@@ -20,6 +20,7 @@ class TorStatus(QObject):
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        self._state = "idle"
         self._text = "Tor starts when a routed request needs it."
         self.received.connect(self._receive)
         runtime.progress = self.received.emit
@@ -38,10 +39,15 @@ class TorStatus(QObject):
         if state == "missing":
             self._failure(service_transport.service_failure_message("missing"))
             return
+        self._state = state
         self._text = {"stopped": "Tor is stopped.", "ready": "Connected through Tor.",
                       "error": "Tor is unavailable. No direct connection was attempted.",
                       "connecting": f"Connecting to Tor… {percentage}%"}[state]
         self.changed.emit()
+
+    @Property(str, notify=changed)
+    def state(self):
+        return self._state
 
     @Property(str, notify=changed)
     def text(self):
@@ -49,6 +55,7 @@ class TorStatus(QObject):
 
     @Slot(str)
     def _failure(self, message):
+        self._state = "error"
         self._text = message
         self.changed.emit()
         now = time.monotonic()

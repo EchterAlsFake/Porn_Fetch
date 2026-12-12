@@ -38,6 +38,7 @@ ApplicationWindow {
     title: qsTr("Video Downloader")
     property alias safeToClose: shutdownController.safeToClose
     property bool startupContinued: false
+    property bool firstSession: false
     property bool showingWebsites: false
     readonly property bool onboardingActive: setupWizard.active
 
@@ -114,7 +115,14 @@ ApplicationWindow {
         settings: appSettings
         licenseText: applicationLicenseText
         reportDisclosure: backend.errorReportDisclosure
-        onFinished: window.continueStartup()
+        onFinished: {
+            window.firstSession = true
+            window.continueStartup()
+            if (importAfterSetup) Qt.callLater(function() {
+                window.openDesktopPage(4)
+                settingsPage.manageLicense()
+            })
+        }
         onQuitRequested: backend.initiate_shutdown()
     }
 
@@ -147,7 +155,7 @@ ApplicationWindow {
             updateDialog.statusMessage = ""
             updateDialog.downloadedBytes = 0
             updateDialog.totalBytes = 0
-            if (!details.automatic || appSettings.update_prompts)
+            if (!details.automatic || (appSettings.update_prompts && !window.firstSession && !window.onboardingActive))
                 updateDialog.open()
         }
 
@@ -200,7 +208,7 @@ ApplicationWindow {
         modal: true
         focus: true
         padding: 20
-        closePolicy: Popup.NoAutoClose
+        closePolicy: updateInProgress ? Popup.NoAutoClose : Popup.CloseOnEscape
 
         background: Rectangle {
             radius: 12
@@ -216,31 +224,11 @@ ApplicationWindow {
                 Layout.fillWidth: true
                 text: qsTr("Update available")
                 color: Theme.accent
-                font.pixelSize: 26 * appSettings.font_size / 12
+                font.pixelSize: Math.min(36, 26 * appSettings.font_size / 12)
                 font.bold: true
                 horizontalAlignment: Text.AlignHCenter
             }
 
-            Label {
-                Layout.fillWidth: true
-                text: qsTr("Installed: %1").arg(backend.installed_release)
-                wrapMode: Text.Wrap
-            }
-            Label {
-                Layout.fillWidth: true
-                text: updateDialog.entitlementMessage
-                wrapMode: Text.WordWrap
-                color: Theme.ink
-            }
-            Label {
-                objectName: "updateDownloadSizeText"
-                Layout.fillWidth: true
-                text: updateDialog.downloadSize > 0
-                    ? qsTr("Download size: %1").arg(updateDialog.formatBytes(updateDialog.downloadSize))
-                    : qsTr("Download size: unavailable")
-                wrapMode: Text.WordWrap
-                color: Theme.ink
-            }
             SmoothScrollView {
                 id: updateScroll
                 Layout.fillWidth: true
@@ -253,6 +241,26 @@ ApplicationWindow {
                 ColumnLayout {
                     width: Math.max(1, updateScroll.availableWidth)
                     spacing: 14
+                    Label {
+                        Layout.fillWidth: true
+                        text: qsTr("Installed: %1").arg(backend.installed_release)
+                        wrapMode: Text.Wrap
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        text: updateDialog.entitlementMessage
+                        wrapMode: Text.WordWrap
+                        color: Theme.ink
+                    }
+                    Label {
+                        objectName: "updateDownloadSizeText"
+                        Layout.fillWidth: true
+                        text: updateDialog.downloadSize > 0
+                            ? qsTr("Download size: %1").arg(updateDialog.formatBytes(updateDialog.downloadSize))
+                            : qsTr("Download size: unavailable")
+                        wrapMode: Text.WordWrap
+                        color: Theme.ink
+                    }
 
                     RowLayout {
                         Layout.fillWidth: true
@@ -337,10 +345,10 @@ ApplicationWindow {
                 horizontalAlignment: Text.AlignRight
             }
 
-            CheckBox {
+            AppCheckBox {
                 objectName: "hideUpdatePromptsCheckBox"
                 Layout.fillWidth: true
-                text: qsTr("Don't show update dialogs again")
+                text: qsTr("Hide update dialogs (keep checking for updates)")
                 checked: !appSettings.update_prompts
                 enabled: !updateDialog.updateInProgress
                 onToggled: appSettings.update_prompts = !checked
@@ -360,7 +368,7 @@ ApplicationWindow {
                 AppButton {
                     objectName: "installUpdateButton"
                     text: updateDialog.updateInProgress ? qsTr("Preparing update…")
-                          : updateDialog.installAllowed ? qsTr("Update now") : qsTr("Open downloads")
+                          : updateDialog.installAllowed ? qsTr("Update now") : qsTr("Open release page ↗")
                     enabled: !updateDialog.updateInProgress
                     highlighted: true
                     onClicked: {
@@ -392,95 +400,57 @@ ApplicationWindow {
                 onCurrentIndexChanged: window.showingWebsites = false
 
                 Layout.fillWidth: true
+                Layout.minimumWidth: 0
 
-                TabButton {
-                    Accessible.name: qsTr("Downloads")
-                    onClicked: window.showingWebsites = false
-                    icon.source: "qrc:/images/graphics/download.svg"
-                    icon.width: 24
-                    icon.height: 24
+                // Keep complete captions whenever the widest label fits.
+                readonly property real widestLabel: Math.max(...[qsTr("Queue"), qsTr("Account"), qsTr("Creators"),
+                    qsTr("Insights"), qsTr("Settings"), qsTr("About"), qsTr("Transfers")].map(label => navMetrics.advanceWidth(label)))
+                readonly property bool captions: width / count >= widestLabel + 52
+                FontMetrics { id: navMetrics; font: navigation.font }
+                component Destination: TabButton {
+                    Accessible.name: text
+                    icon.width: 26
+                    icon.height: 26
+                    leftPadding: 6
+                    rightPadding: 6
+                    spacing: 6
                     icon.color: "transparent"
-                    display: AbstractButton.IconOnly
-                }
-
-                TabButton {
-                    Accessible.name: qsTr("Account")
+                    display: navigation.captions ? AbstractButton.TextBesideIcon
+                           : navigation.width / navigation.count >= navigation.widestLabel + 16
+                             ? AbstractButton.TextUnderIcon : AbstractButton.IconOnly
+                    ToolTip.visible: display === AbstractButton.IconOnly && (hovered || visualFocus)
+                    ToolTip.delay: 500
+                    ToolTip.timeout: 1500
+                    ToolTip.text: text
                     onClicked: window.showingWebsites = false
-                    icon.source: "qrc:/images/graphics/account.svg"
-                    icon.width: 24
-                    icon.height: 24
-                    icon.color: "transparent"
-                    display: AbstractButton.IconOnly
                 }
-
-                TabButton {
+                Destination { text: qsTr("Queue"); icon.source: "qrc:/navigation/queue.svg" }
+                Destination { text: qsTr("Account"); icon.source: "qrc:/navigation/account.svg" }
+                Destination {
                     objectName: "creatorsTab"
                     text: qsTr("Creators")
-                    display: window.width < 1150 ? AbstractButton.IconOnly : AbstractButton.TextBesideIcon
-                    icon.source: "qrc:/images/graphics/creators.svg"
-                    icon.width: 24
-                    icon.height: 24
-                    icon.color: Theme.ink
-                    ToolTip.visible: hovered
-                    ToolTip.text: Accessible.name
-                    Accessible.name: qsTr("Creator library")
+                    icon.source: "qrc:/navigation/creators.svg"
                     Keys.onReturnPressed: clicked()
                     Keys.onEnterPressed: clicked()
                     Keys.onSelectPressed: clicked()
                     onClicked: {
                         navigation.currentIndex = 2
-                        window.showingWebsites = false
                         Qt.callLater(function() { creatorsPage.focusInitial() })
                     }
                 }
-
-                TabButton {
-                    Accessible.name: qsTr("Statistics")
-                    onClicked: window.showingWebsites = false
-                    icon.source: "qrc:/images/graphics/database.svg"
-                    icon.width: 24
-                    icon.height: 24
-                    icon.color: "transparent"
-                    display: AbstractButton.IconOnly
-                }
-
-                TabButton {
-                    objectName: "settingsTab"
-                    Accessible.name: qsTr("Settings")
-                    onClicked: window.showingWebsites = false
-                    icon.source: "qrc:/images/graphics/settings.svg"
-                    icon.width: 24
-                    icon.height: 24
-                    icon.color: "transparent"
-                    display: AbstractButton.IconOnly
-                }
-
-                TabButton {
-                    Accessible.name: qsTr("Information")
-                    onClicked: window.showingWebsites = false
-                    icon.source: "qrc:/images/graphics/information.svg"
-                    icon.width: 24
-                    icon.height: 24
-                    icon.color: "transparent"
-                    display: AbstractButton.IconOnly
-                }
-
-                TabButton {
+                Destination { text: qsTr("Insights"); icon.source: "qrc:/navigation/insights.svg" }
+                Destination { objectName: "settingsTab"; text: qsTr("Settings"); icon.source: "qrc:/navigation/settings.svg" }
+                Destination { text: qsTr("About"); icon.source: "qrc:/navigation/about.svg" }
+                Destination {
                     objectName: "downloadManagerTab"
-                    onClicked: window.showingWebsites = false
-                    text: qsTr("Manager")
-                    icon.source: "qrc:/images/graphics/download.svg"
-                    icon.color: Theme.ink
-                    display: window.width < 1150 ? AbstractButton.IconOnly : AbstractButton.TextBesideIcon
-                    Accessible.name: qsTr("Download manager")
-                    ToolTip.visible: hovered
-                    ToolTip.text: Accessible.name
+                    text: qsTr("Transfers")
+                    icon.source: "qrc:/navigation/transfers.svg"
                 }
             }
             ToolButton {
                 objectName: "findActionButton"
-                icon.source: "qrc:/images/graphics/search.svg"
-                icon.color: Theme.ink
+                icon.source: "qrc:/navigation/search.svg"
+                icon.color: "transparent"
                 display: AbstractButton.IconOnly
                 Accessible.name: actions.findLabel
                 ToolTip.visible: hovered
@@ -488,16 +458,9 @@ ApplicationWindow {
                 onClicked: actions.present(false)
             }
             NotificationPanel {
+                id: activity
+                canRestart: true
                 blocked: window.onboardingActive
-            }
-            AppButton {
-                id: websitesButton
-                text: qsTr("Supported websites")
-                highlighted: window.showingWebsites
-                onClicked: {
-                    window.showingWebsites = true
-                    Qt.callLater(function() { websitesPage.focusInitial() })
-                }
             }
         }
 
@@ -512,6 +475,7 @@ ApplicationWindow {
                 id: downloadsPage
                 urlShortcut: actions.urlKeys
                 downloadShortcut: actions.downloadKeys
+                onWebsitesRequested: window.openDesktopPage(7)
                 onShortcutsRequested: actions.present(true)
             }
 
@@ -521,9 +485,12 @@ ApplicationWindow {
             }
 
             StatisticsPage {
+                onHistoryRequested: { window.openDesktopPage(4); settingsPage.openHistory() }
+                onRestartRequested: activity.offerRestart()
+                onTransfersRequested: window.openDesktopPage(6)
             }
 
-            SettingsPage { id: settingsPage }
+            SettingsPage { id: settingsPage; onRestartRequested: activity.offerRestart() }
 
             Item {
                 InfoPage {
@@ -539,15 +506,22 @@ ApplicationWindow {
                 }
 
             }
-            DownloadManagerPage {}
-            CreatorsPage { id: creatorsPage }
+            DownloadManagerPage { cleanupOnStop: downloadsPage.cleanupOnStop }
+            CreatorsPage { id: creatorsPage; onWebsitesRequested: window.openDesktopPage(7) }
             SupportedWebsitesPage {
                 id: websitesPage
                 onBackRequested: {
                     history.step(-1)
-                    websitesButton.forceActiveFocus(Qt.BacktabFocusReason)
+                    navigation.currentItem.forceActiveFocus(Qt.BacktabFocusReason)
                 }
             }
+        }
+
+        StatusStrip {
+            Layout.fillWidth: true
+            Layout.leftMargin: 6
+            Layout.rightMargin: 6
+            queueVisible: navigation.currentIndex === 0 && !window.showingWebsites
         }
     }
 }

@@ -5,6 +5,11 @@ import QtQuick.Layouts
 
 ItemDelegate {
     id: root
+    function scanDate(value) {
+        if (!value) return qsTr("Not yet")
+        const parsed = new Date(String(value).replace(/^(\d{4}-\d\d-\d\d) /, "$1T"))
+        return isNaN(parsed.getTime()) ? value : parsed.toLocaleString(Qt.locale(), Locale.ShortFormat)
+    }
     readonly property real fontScale: typeof appSettings !== "undefined" && appSettings ? Math.max(1, appSettings.font_size / 12) : 1
     required property var sourceData
     required property var counts
@@ -49,7 +54,7 @@ ItemDelegate {
             Layout.fillWidth: true
             CreatorStatus { id: state; status: root.sourceData.scan }
             Item { Layout.fillWidth: true }
-            Label { text: qsTr("%1 videos").arg(root.counts.total); color: Theme.muted; font.pixelSize: 12 * root.fontScale }
+            Label { text: root.counts.total === 1 ? qsTr("1 video") : qsTr("%1 videos").arg(root.counts.total); color: Theme.muted; font.pixelSize: 12 * root.fontScale }
         }
         ProgressBar {
             Layout.fillWidth: true; from: 0; to: Math.max(1, root.downloadTotal); value: root.counts.completed
@@ -66,7 +71,7 @@ ItemDelegate {
             Layout.fillWidth: true; color: Theme.muted; font.pixelSize: 12 * root.fontScale; elide: Text.ElideRight
             text: root.sourceData.scan === "scanning" ? qsTr("Scanning · %1 videos found").arg(root.sourceData.scan_discovered || 0) + (root.sourceData.scan_pages > 0 ? qsTr(" · %1 pages reached").arg(root.sourceData.scan_pages) : "")
                 : root.sourceData.scan === "incomplete" ? qsTr("Some pages could not be reached")
-                : root.sourceData.automatic ? qsTr("Auto-download new videos is on") : qsTr("Last scan: %1").arg(root.sourceData.lastScan)
+                : root.sourceData.automatic ? qsTr("Auto-download new videos is on") : qsTr("Last scan: %1").arg(root.scanDate(root.sourceData.lastScan))
         }
     }
 }

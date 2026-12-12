@@ -153,8 +153,8 @@ class CollectionChecks:
         self.gui.set_selection({"start_index": start, "end_index": end, "title_regex": title,
                                 "author_regex": author, "duration_minimum": minimum or None})
         self.control("downloadTitlePattern").setProperty("text", "$index-$video_id.mp4")
-        field = "modelUrlInput" if self.case["kind"] == "model" else "playlistUrlInput"
-        button = "getModelVideosButton" if self.case["kind"] == "model" else "getPlaylistVideosButton"
+        field = "videoUrlInput"
+        button = "getVideoButton"
         self.control(field).setProperty("text", self.case["url"])
         self.gui.window.requestActivate()
         self.gui.pump()
@@ -178,8 +178,7 @@ class CollectionChecks:
         await asyncio.sleep(0)
         await self.drain()
         require(not self.gui.backend.busy and not self.control("cancelLoadingButton").isEnabled(), "Fetch left stale busy controls")
-        button = "getModelVideosButton" if self.case["kind"] == "model" else "getPlaylistVideosButton"
-        require(self.control(button).isEnabled(), "Source button did not recover after preparation")
+        require(self.control("getVideoButton").isEnabled() or not self.control("videoUrlInput").property("text"), "Source controls did not recover after preparation")
         require(not self.gui.errors, f"GUI reported an error: {self.gui.errors[:1]}")
         return await self.verify_rows()
 
@@ -525,8 +524,8 @@ async def offline_contract(args, directory):
     try:
         with patch.object(BaseCore, "request", forbidden), patch.object(AsyncSession, "request", forbidden):
             for kind in ("model", "playlist"):
-                field = "modelUrlInput" if kind == "model" else "playlistUrlInput"
-                button = "getModelVideosButton" if kind == "model" else "getPlaylistVideosButton"
+                field = "videoUrlInput"
+                button = "getVideoButton"
                 gui.control(field).setProperty("text", "")
                 gui.pump()
                 require(not gui.control(button).isEnabled(), "Empty source URL enabled submission")
@@ -542,6 +541,13 @@ async def offline_contract(args, directory):
                     valid = gui.set_selection({"title_regex": regex})
                     gui.control(field).setProperty("text", url)
                     gui.pump()
+                    if label in {"single-video", "wrong-kind"}:
+                        # A single entry detects all three types before any HTTP request.
+                        expected = "video" if label == "single-video" else "playlist" if kind == "model" else "model"
+                        require(gui.backend.link_kind(url) == expected, "Incorrect detected link type")
+                        require(gui.control(button).isEnabled(), "Recognised link cannot be submitted")
+                        report["results"].append({"id": kind + "." + label, "status": "PASS"})
+                        continue
                     if valid:
                         gui.click(button)
                     else:
@@ -591,7 +597,7 @@ def main():
         parser.error("Unsupported source providers: " + ", ".join(sorted(unknown)))
     args.cases = [case for case in inventory
                   if (not args.provider or case["provider"] in args.provider) and (not args.kind or case["kind"] == args.kind)]
-    if not args.cases:
+    if not args.offline_only and not args.cases:
         parser.error("No matching supported model/playlist sources")
     if args.list:
         for case in args.cases:

@@ -138,8 +138,11 @@ uv run python scripts/patch_qtasyncio.py .venv
 
 # 5. Launch the application!
 uv run main.py              # Desktop GUI
+uv run main.py --fresh      # Linux desktop with a new test profile
 uv run Porn_Fetch_CLI.py    # Headless CLI
 ```
+
+On Linux, `--fresh` starts setup in a new `~/PornFetch-test-*` folder. The terminal prints its location. Settings, the queue, local history and the default download folder stay separate. Porn Fetch keeps your normal home directory for browser sign-in. The test folder remains after exit, including any files downloaded there.
 
 > **Headless / Termux note:** If you only need the CLI (e.g. on headless servers or in Android Termux), you don't need any Qt dependencies or the QtAsyncio patch. Just run `uv sync` (or `pip install -e .` on Termux) and execute `uv run Porn_Fetch_CLI.py`.
 

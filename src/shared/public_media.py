@@ -1,5 +1,6 @@
 """Public playback rules shared by the GUI and CLI."""
 
+import re
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from base_api import is_resource_gone
@@ -72,6 +73,15 @@ def require_public_media(media) -> None:
         raise RestrictedMediaError()
 
 
+def porntrex_image_fragment(parts) -> str:
+    """Keep the numeric photo identity when stripping private URL parameters."""
+    if (parts.hostname in {"porntrex.com", "www.porntrex.com"}
+            and re.fullmatch(r"/albums/[0-9]+/[^/]+/?", parts.path)
+            and re.fullmatch(r"image-[0-9]+", parts.fragment)):
+        return parts.fragment
+    return ""
+
+
 def guest_account_url(url: str) -> str:
     """Keep the watch identifier while discarding account query data."""
     parts = urlsplit(url)
@@ -79,12 +89,12 @@ def guest_account_url(url: str) -> str:
     pornhub = any(host == domain or host.endswith("." + domain)
                   for domain in ("pornhub.com", "pornhubpremium.com"))
     query = urlencode([(key, val) for key, val in parse_qsl(parts.query) if key == "viewkey"]) if pornhub else ""
-    return urlunsplit(("https", host, parts.path, query, ""))
+    return urlunsplit(("https", host, parts.path, query, porntrex_image_fragment(parts)))
 
 
 def account_video_row(media, provider: str) -> VideoObject:
     url = guest_account_url(str(listed_value(media, "url", "")))
-    video_id = str(listed_value(media, "video_id", ""))
+    video_id = str(listed_value(media, "video_id") or listed_value(media, "image_id", ""))
     length = listed_value(media, "length_seconds") or listed_value(media, "duration") or listed_value(media, "length")
     return VideoObject(
         url=url, title=str(listed_value(media, "title", video_id or "Untitled video")),

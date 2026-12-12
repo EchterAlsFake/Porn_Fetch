@@ -58,6 +58,51 @@ class QueueNumberingTests(unittest.TestCase):
         self.assertEqual(value(1, "status"), "cancelled")
         self.assertEqual(DownloadListModel().session_history.rowCount(), 0)
 
+    def test_undo_preserves_quality_selection_and_running_jobs(self):
+        from src.backend.account_diagnostics import make_account_backend
+        backend = make_account_backend()
+        model = backend._downloads_model
+        for job in ("first", "running", "last"):
+            item = video(job)
+            item.qualities = [240, 720]
+            backend.download_manager.add_video(item)
+        model.set_video_quality("last", "240")
+        model.set_selected("first", True)
+        model.set_status("running", "downloading")
+        model.set_status("last", "queued")
+        model.set_status("last", "cancelled")
+        backend.remove_prepared("")
+        self.assertEqual(model.job_ids(), ["running"])
+        self.assertTrue(backend.canUndoRemoval)
+        backend.undo_removal()
+        self.assertFalse(backend.canUndoRemoval)
+        self.assertEqual(model.job_ids(), ["first", "running", "last"])
+        self.assertEqual(model.selected_job_ids(), ["first"])
+        self.assertEqual(model.get_video("last").selected_quality, "240")
+        self.assertEqual(model.get_status("running"), "downloading")
+        model.set_status("last", "queued")
+        self.assertEqual(model.session_history.rowCount(), 2)
+
+    def test_bulk_actions_only_count_work_that_can_start(self):
+        model = DownloadListModel()
+        for job in ("first", "second", "third"):
+            model.add_video(video(job), "720")
+        model.set_all_selected(True)
+        model.set_status("first", "queued")
+        self.assertEqual(model.selectedCount, 2)
+        self.assertEqual(model.removableCount, 2)
+        model.set_all_selected(True)
+        self.assertEqual(model.selected_job_ids(), ["second", "third"])
+        removed = []
+        model.rowsRemoved.connect(lambda _, first, last: removed.append((first, last)))
+        rows = model.take_prepared("", set())
+        self.assertEqual(removed, [(1, 2)])
+        self.assertEqual(model.removableCount, 0)
+        model.restore_rows(rows)
+        self.assertEqual(model.selectedCount, 2)
+        model.set_status("first", "cancelled")
+        self.assertEqual(model.removableCount, 3)
+
     def test_numbering_and_job_lookup_follow_row_removal(self):
         model = DownloadListModel()
         for identifier in ("a", "b", "c"):
@@ -92,10 +137,11 @@ class QueueLifecycleTests(unittest.IsolatedAsyncioTestCase):
         model.add_video(item, "720")
         manager.add_video(item)
         backend = SimpleNamespace(_downloads_model=model, download_manager=manager,
+                                  _result_paths={}, queueResult=Mock(),
                                   _download_semaphore=asyncio.Semaphore(1), _download_tasks={},
                                   _download_stop_events={}, logger=Mock(), notifications=Mock(),
                                   has_premium_access=lambda: False, tr=lambda text: text)
-        for method in ("remove_video", "stop_download", "_download_task_finished"):
+        for method in ("remove_video", "stop_download", "_download_task_finished", "_record_result"):
             setattr(backend, method, MethodType(getattr(Backend, method), backend))
         return backend
 
@@ -216,6 +262,47 @@ class QueueLifecycleTests(unittest.IsolatedAsyncioTestCase):
                                            for item in (first, second)))
                 self.assertEqual(maximum, 2 if premium else 1)
                 self.assertEqual(backend.notifications.download_completed.call_count, 2)
+
+    async def test_remux_progress_is_separate_and_late_callbacks_cannot_change_results(self):
+        from copy import deepcopy
+
+        item = video("job")
+        backend = self.backend(item)
+        model = backend._downloads_model
+        steps = []
+        model.dataChanged.connect(lambda *_: steps.append((model.get_status("job"), model._items[0]["progress"])))
+        callbacks = []
+
+        async def transfer(configuration):
+            configuration.callback(18, 18)
+            await asyncio.sleep(0)
+            callback = deepcopy(configuration.callback_remux)
+            callbacks.append(callback)
+            await asyncio.to_thread(callback, 0, 0)
+            await asyncio.to_thread(callback, 14, 40)
+            await asyncio.to_thread(callback, 40, 40)
+            configuration.path.write_bytes(b"finished")
+            return SimpleNamespace(status="completed")
+
+        with tempfile.TemporaryDirectory() as directory:
+            item.output_path = Path(directory) / "result.mp4"
+            item.source_video = SimpleNamespace(download=transfer)
+            settings = SimpleNamespace(processing_delay=0, skip_existing_files=False, write_metadata=False)
+            with (patch("src.backend.application.app_settings", settings),
+                  patch("src.backend.application.TEMP_DIRECTORY_STATES", Path(directory) / "states"),
+                  patch("src.backend.application.TEMP_DIRECTORY_SEGMENTS", Path(directory) / "segments")):
+                await Backend._download_video(backend, "job", item, asyncio.Event(), False)
+        self.assertIn(("downloading", 99), steps)
+        self.assertIn(("remuxing", 35), steps)
+        self.assertIn(("remuxing", 99), steps)
+        self.assertNotIn(("remuxing", 100), steps)
+        self.assertEqual(steps[-1], ("completed", 100))
+        model.add_video(video("job"), "720")
+        model.set_status("job", "downloading")
+        callbacks[0](15, 40)
+        await asyncio.sleep(0)
+        self.assertEqual(steps[-1], ("downloading", 0))
+        self.assertEqual(model.session_history._items[0]["progress"], 100)
 
     async def test_stopped_download_stays_available_to_resume(self):
         item = video("job")

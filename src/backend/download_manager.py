@@ -13,6 +13,7 @@ class SessionDownloadModel(QAbstractListModel):
     """Small session snapshots, independent of queue removal and persistent history."""
 
     _fields = ("jobId", "title", "author", "selectedQuality", "progress", "status")
+    _roles = _fields + ("attached", "filename")
 
     def __init__(self, source):
         super().__init__(source)
@@ -24,15 +25,15 @@ class SessionDownloadModel(QAbstractListModel):
 
     def roleNames(self):
         return {Qt.ItemDataRole.UserRole + index + 1: field.encode()
-                for index, field in enumerate(self._fields)}
+                for index, field in enumerate(self._roles)}
 
     def rowCount(self, parent=QModelIndex()):
         return 0 if parent.isValid() else len(self._items)
 
     def data(self, index, role=Qt.ItemDataRole.DisplayRole):
         field_index = role - Qt.ItemDataRole.UserRole - 1
-        if index.isValid() and 0 <= index.row() < len(self._items) and 0 <= field_index < len(self._fields):
-            return self._items[index.row()][self._fields[field_index]]
+        if index.isValid() and 0 <= index.row() < len(self._items) and 0 <= field_index < len(self._roles):
+            return self._items[index.row()][self._roles[field_index]]
         return None
 
     def _record_changes(self, first, last, _roles):
@@ -41,6 +42,10 @@ class SessionDownloadModel(QAbstractListModel):
             job_id = item["jobId"]
             row = self._active_rows.get(job_id)
             snapshot = {field: item[field] for field in self._fields}
+            snapshot["attached"] = True
+            snapshot["filename"] = item.get("filename", "")
+            if item.get("skipped"):
+                snapshot["status"] = "skipped"
             if row is None:
                 # Prepared links and restored paused rows are not session downloads
                 # until the user starts them. Retries keep their original entry.
@@ -58,11 +63,31 @@ class SessionDownloadModel(QAbstractListModel):
 
     def _detach_rows(self, _parent, first, last):
         for item in self._source._items[first:last + 1]:
-            self._active_rows.pop(item["jobId"], None)
+            row = self._active_rows.pop(item["jobId"], None)
+            if row is not None:
+                item["_session_row"] = row
+                self._items[row]["attached"] = False
+                index = self.index(row, 0)
+                self.dataChanged.emit(index, index, [])
+
+    def reattach(self, item):
+        row = item.pop("_session_row", None)
+        if row is not None:
+            self._active_rows[item["jobId"]] = row
+            self._items[row]["attached"] = True
+            index = self.index(row, 0)
+            self.dataChanged.emit(index, index, [])
 
 
 class DownloadListModel(QAbstractListModel):
     selectedCountChanged = Signal()
+    removableCountChanged = Signal()
+
+    _removable = {"pending", "cancelled", "failed"}
+
+    @Property(int, notify=removableCountChanged)
+    def removableCount(self):
+        return self._removable_count
 
     @Property(int, notify=selectedCountChanged)
     def selectedCount(self):
@@ -84,9 +109,12 @@ class DownloadListModel(QAbstractListModel):
         super().__init__(parent)
         self._items = []
         self._selected_count = 0
+        self._removable_count = 0
         self._row_by_id: dict[str, int] = {}  # O(1) row lookup cache because why not optimizing for nanoseconds xD
         self._premium_access = premium_access or (lambda: False) # The function which checks if user has premium access
         self.session_history = SessionDownloadModel(self)
+        self.rowsInserted.connect(lambda *_: self.removableCountChanged.emit())
+        self.rowsRemoved.connect(lambda *_: self.removableCountChanged.emit())
         app_settings.qualityChanged.connect(self.update_all_qualities)
         # if the user changed the preferred quality in settings it will instantly update all rows
 
@@ -195,7 +223,8 @@ class DownloadListModel(QAbstractListModel):
 
         new_row = len(self._items)
         self.beginInsertRows(QModelIndex(), len(self._items), len(self._items)) # Tells Qt to start creating
-        self._items.append(item_data) # Puts the tem data into the row
+        self._items.append(item_data)
+        self._removable_count += 1 # Puts the tem data into the row
         self._row_by_id[job_id] = new_row
         self.endInsertRows() # Stops creating (QML starts displaying the row here)
         return selected_quality # For verification the actual quality is returned
@@ -204,17 +233,59 @@ class DownloadListModel(QAbstractListModel):
         row = self._row_by_id.get(str(job_id))
         if row is None:
             return False
-        self.beginRemoveRows(QModelIndex(), row, row)
-        removed = self._items.pop(row)
-        if removed["selected"]:
-            self._selected_count -= 1
-        self._row_by_id = {item["jobId"]: index for index, item in enumerate(self._items)}
-        self.endRemoveRows()
-        if removed["selected"]:
-            self.selectedCountChanged.emit()
-        if row < len(self._items):
-            self.dataChanged.emit(self.index(row, 0), self.index(len(self._items) - 1, 0), [self.TitleRole])
+        self._remove_range(row, row)
         return True
+
+    def _remove_range(self, first: int, last: int) -> None:
+        self.beginRemoveRows(QModelIndex(), first, last)
+        removed = self._items[first:last + 1]
+        del self._items[first:last + 1]
+        selected = sum(item["selected"] for item in removed)
+        self._selected_count -= selected
+        self._removable_count -= sum(item["status"] in self._removable for item in removed)
+        self._row_by_id = {item["jobId"]: i for i, item in enumerate(self._items)}
+        self.endRemoveRows()
+        if selected:
+            self.selectedCountChanged.emit()
+        if first < len(self._items):
+            self.dataChanged.emit(self.index(first), self.index(len(self._items) - 1), [self.TitleRole])
+
+    @staticmethod
+    def _groups(rows):
+        # One Qt change per contiguous block, including when removing the entire queue.
+        blocks = []
+        for position, row in rows:
+            if not blocks or position != blocks[-1][0] + len(blocks[-1][1]):
+                blocks.append((position, []))
+            blocks[-1][1].append(row)
+        return blocks
+
+    def take_prepared(self, job_id, active_jobs):
+        rows = [(i, item) for i, item in enumerate(self._items)
+                if (not job_id or item["jobId"] == job_id)
+                and item["status"] in self._removable and item["jobId"] not in active_jobs]
+        for first, items in reversed(self._groups(rows)):
+            self._remove_range(first, first + len(items) - 1)
+        return rows
+
+    def restore_rows(self, rows):
+        for position, items in self._groups(rows):
+            position = min(position, len(self._items))
+            self.beginInsertRows(QModelIndex(), position, position + len(items) - 1)
+            self._items[position:position] = items
+            self._selected_count += sum(item["selected"] for item in items)
+            self._removable_count += len(items)
+            self._row_by_id = {row["jobId"]: n for n, row in enumerate(self._items)}
+            self.endInsertRows()
+            for item in items:
+                self.session_history.reattach(item)
+        if self._items:
+            self.dataChanged.emit(self.index(0), self.index(len(self._items) - 1), [self.TitleRole])
+        self.selectedCountChanged.emit()
+
+    def record_result(self, job_id, filename, skipped):
+        item = self._items[self._row_by_id[job_id]]
+        item.update(filename=filename, skipped=skipped)
 
     def set_video_quality(self, job_id: str, new_quality: str) -> bool:
         """This applies a new quality based on the users choice for a given video"""
@@ -276,7 +347,7 @@ class DownloadListModel(QAbstractListModel):
             return False
 
         item = self._items[row]
-        selected = bool(selected)
+        selected = bool(selected) and item["status"] in self._removable
         if item.get("selected") != selected:
             item["selected"] = selected
             self._selected_count += 1 if selected else -1
@@ -292,12 +363,13 @@ class DownloadListModel(QAbstractListModel):
         changed_rows = []
         selected = bool(selected)
         for row, item in enumerate(self._items):
-            if item.get("selected") != selected:
-                item["selected"] = selected
+            checked = selected and item["status"] in self._removable
+            if item.get("selected") != checked:
+                item["selected"] = checked
                 changed_rows.append(row)
 
         if changed_rows:
-            self._selected_count = len(self._items) if selected else 0
+            self._selected_count = self.removableCount if selected else 0
             self.selectedCountChanged.emit()
             first = self.index(changed_rows[0], 0)
             last = self.index(changed_rows[-1], 0)
@@ -322,7 +394,13 @@ class DownloadListModel(QAbstractListModel):
 
         item = self._items[row]
         if item.get("status") != status:
+            delta = int(status in self._removable) - int(item["status"] in self._removable)
             item["status"] = status
+            if delta:
+                self._removable_count += delta
+                if delta < 0:
+                    self.set_selected(job_id, False)
+                self.removableCountChanged.emit()
             idx = self.index(row, 0)
             self.dataChanged.emit(idx, idx, [self.StatusRole])
 
@@ -352,6 +430,10 @@ class DownloadManager(QObject): # Inherit from QObject so we can work with Slots
         # Notice: This function is connected to the PocketBase bridge using a Signal
         self._videos[video.identifier] = video # Adds a new video using the identifier
         self.video_added.emit(video)
+
+    def restore_video(self, video: VideoObject) -> None:
+        """Reattach an existing queue entry without recording another discovery."""
+        self._videos[video.identifier] = video
 
     def update_status(self, identifier: str, new_status):
         # Notice: This function is connected to the PocketBase bridge using a Signal

@@ -190,6 +190,9 @@ ApplicationWindow {
             self.control("downloadTitlePattern").setProperty("text", filename)
             self.click("downloadListButton")
             self.pump()
+        if not self.controls("videoUrlInput"):
+            self.click("downloadListButton")
+            self.pump()
         self.control("videoUrlInput").setProperty("text", url)
         self.pump()
         self.click("getVideoButton")
@@ -209,7 +212,7 @@ ApplicationWindow {
         assert video is not None and video.source_video is not None, "Row lost its real provider video"
         assert video.output_path is not None, "Prepared row has no output path"
         labels = [item.property("text") for item in self.visual_row(job)]
-        require(f"{before + 1}) {video.title}" in labels and video.author in labels,
+        require(f"{before + 1}) {video.title}" in labels and any(str(label).endswith(video.author) for label in labels),
                 "Rendered metadata differs from the video")
         allowed = sorted(q for q in video.qualities if q <= 720)
         require(bool(allowed), "No verified free quality at or below 720p")
@@ -361,7 +364,7 @@ async def check_case(args, provider, transport, url, scenario, directory, ffmpeg
                             require(row.property("progress") == percentage, "Rendered row lost live progress")
                             require(int(gui.control("downloadProgressBar").property("value")) == percentage,
                                     "Visible progress bar differs from the model")
-                            gui.click("downloadRemoveButton" if scenario == "remove" else "downloadStopResumeButton")
+                            gui.click("downloadStartButton")
 
                     def changed(*_):
                         # Qt signal handlers cannot propagate exceptions back
@@ -397,7 +400,8 @@ async def check_case(args, provider, transport, url, scenario, directory, ffmpeg
                         result["live_progress_verified"] = True
                         result["stop_control_verified"] = True
                         if scenario == "remove":
-                            await gui.wait(lambda: model.rowCount() == 0, "Active row was not removed after stopping")
+                            gui.click("downloadRemoveButton")
+                            await gui.wait(lambda: model.rowCount() == 0, "Stopped row was not removed")
                             require(backend.download_manager.get_video(job) is None, "Active entry remained in manager")
                             require(not artifacts(directory, video, job), "Active removal with cleanup left partial files")
                             result.update(active_removal_verified=True, cleanup_verified=True, stage="completed")
@@ -405,8 +409,8 @@ async def check_case(args, provider, transport, url, scenario, directory, ffmpeg
                         require(model.rowCount() == 1 and model.get_status(job) == "cancelled",
                                 "Stopped download disappeared instead of offering Resume")
                         gui.pump()
-                        require(gui.control("downloadStopResumeButton").isEnabled()
-                                and gui.control("downloadStopResumeButton").property("text") == "Resume",
+                        require(gui.control("downloadStartButton").isEnabled()
+                                and gui.control("downloadStartButton").property("text") == "Resume",
                                 "Stopped row did not offer its Resume control")
                         retained = set()
                         checkpoint_bytes = 0
@@ -435,7 +439,7 @@ async def check_case(args, provider, transport, url, scenario, directory, ffmpeg
                             result["retained_bytes"] = checkpoint_bytes
                         core.phase = "restart" if cleanup else "resume"
                         result["stage"] = core.phase
-                        gui.click("downloadStopResumeButton")
+                        gui.click("downloadStartButton")
                         require(job in backend._download_tasks, "Resume control did not start a task")
                         await gui.wait(lambda: job not in backend._download_tasks, "Resumed download timed out")
                         require(video.status == "completed", f"Resume/restart ended as {video.status}")

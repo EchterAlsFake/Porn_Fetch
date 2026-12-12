@@ -146,6 +146,7 @@ async def handle_batch_management(ctx: WizardContext) -> None:
                                     target,
                                     eff_q,
                                     ctx.settings,
+                                    eporner_account=ctx.pool.eporner_account if route.provider == "eporner" else None,
                                     has_premium=has_premium,
                                     progress=on_pending_progress,
                                     available_qualities=media.qualities,

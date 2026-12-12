@@ -38,7 +38,6 @@ class RoutingTests(unittest.IsolatedAsyncioTestCase):
         for url in (
             "https://pornhub.com/",
             "https://eporner.com/channels/",
-            "https://eporner.com/profile/example",
             "https://redtube.com/channel",
             "https://xhamster.com/creators/all/countries",
             "https://xhamster.com/creators/example/shorts",

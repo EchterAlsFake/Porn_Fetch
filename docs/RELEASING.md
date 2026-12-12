@@ -14,7 +14,12 @@ The experimental RISC-V job uses GCC 14 explicitly. Ubuntu 24.04's default
 GCC 13 rejects the `-mno-omit-leaf-frame-pointer` flag inherited from Python 3.15
 when compiling native dependencies.
 
-All workflow host tools are pinned to Python 3.15.2. Android embeds Python 3.15.2; iOS reuses the pinned Python 3.15.0rc2 runtime and matching native archives. Updating that iOS runtime requires rebuilding and publishing the matching toolchain.
+The iOS build uses the project Python from `.python-version` for both the
+deployment environment and the embedded framework. It selects the project's
+Qt version, resolves current dependencies for ARM64 iOS, and compiles missing
+extensions from source. Run `uv run --no-sync python ios-lab/device/dependencies.py --check`
+to check imports before release. See the [device build guide](iOS.md) for kit
+updates, build artifacts and local testing.
 
 CI resolves current compatible Python dependencies with `uv sync --upgrade`.
 It does not use a committed `uv.lock`. Each job keeps its environment unchanged

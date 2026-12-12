@@ -146,6 +146,7 @@ async def handle_resume_paused(ctx: WizardContext) -> None:
                         target_path,
                         quality,
                         ctx.settings,
+                        eporner_account=ctx.pool.eporner_account if route.provider == "eporner" else None,
                         has_premium=has_premium,
                         controller=controller,
                         progress=on_progress,

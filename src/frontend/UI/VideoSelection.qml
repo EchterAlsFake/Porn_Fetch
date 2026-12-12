@@ -63,7 +63,7 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.minimumWidth: 0
             spacing: 6
-            Label { text: qsTr("Video selection"); font.bold: true; font.pixelSize: 22 * appSettings.font_size / 12; Accessible.role: Accessible.Heading }
+            Label { text: qsTr("Load filters"); font.bold: true; font.pixelSize: 22 * appSettings.font_size / 12; Accessible.role: Accessible.Heading }
             Label { text: qsTr("Choose which videos to include."); Layout.fillWidth: true; wrapMode: Text.Wrap }
             Label {
                 Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.muted

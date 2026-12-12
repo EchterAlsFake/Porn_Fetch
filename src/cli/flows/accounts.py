@@ -4,7 +4,7 @@ from __future__ import annotations
 from contextlib import aclosing
 
 from src.shared.account_capabilities import account_providers
-from src.shared.download_options import is_redgifs_image
+from src.shared.download_options import is_image
 from src.shared.media import VideoObject
 from src.shared.provider_accounts import account_list_name, parse_cookie_header
 from src.shared.public_media import account_video_row
@@ -64,7 +64,12 @@ async def handle_account_auth(ctx: WizardContext) -> None:
                 continue
 
             if providers[provider].login == "cookie_header":
-                header = await questionary.password(f"{provider} Cookie header:", style=WIZARD_STYLE).ask_async()
+                prompt = {
+                    "beeg": "Beeg cookie from auth.beeg.com (refreshToken=value):",
+                    "youjizz": "YouJizz cookie from www.youjizz.com (token=value)",
+                    "xnxx": "XNXX Cookie header including session_token and session_token_auth",
+                }.get(providers[provider].key, f"{provider} Cookie header:")
+                header = await questionary.password(prompt, style=WIZARD_STYLE).ask_async()
                 if header:
                     try:
                         await ctx.account_service.login(provider, tokens=parse_cookie_header(header))
@@ -163,6 +168,28 @@ async def handle_account_auth(ctx: WizardContext) -> None:
                 ).ask_async() or ""
 
             selection = {}
+            if providers[prov].key == "xnxx":
+                browser = ctx.account_service.history_browser(prov)
+                prompt = "Paste XNXX video links or IDs separated by spaces"
+                if browser:
+                    prompt += f" or press Enter to load from {browser.title()}"
+                elif selected_col == "history":
+                    prompt += " or press Enter for server history only"
+                ids = await questionary.password(prompt, style=WIZARD_STYLE).ask_async()
+                if ids is None or (not ids.strip() and not browser and selected_col == "liked"):
+                    continue
+                if ids.strip():
+                    selection["video_ids"] = ids.strip()
+            elif providers[prov].key == "youjizz" and selected_col == "history":
+                browser = ctx.account_service.history_browser()
+                prompt = "Paste yjHistory from YouJizz Session Storage"
+                if browser:
+                    prompt += f" or press Enter to use the latest YouJizz tab in {browser.title()}"
+                ids = await questionary.password(prompt, style=WIZARD_STYLE).ask_async()
+                if ids is None or (not ids.strip() and not browser):
+                    continue
+                if ids.strip():
+                    selection["history_ids"] = ids.strip()
             if collection.choose_list:
                 try:
                     lists = await ctx.account_service.lists(prov, selected_col)
@@ -179,14 +206,14 @@ async def handle_account_auth(ctx: WizardContext) -> None:
                     continue
                 selection["container"] = lists[choice]
             items: list[tuple[VideoObject, str]] = []
-            with ctx.console.status(f"[bold cyan]Fetching account videos from {prov}...[/]", spinner="dots"):
+            with ctx.console.status(f"[bold cyan]Loading items from {prov}...[/]", spinner="dots"):
                 try:
                     stream, label = ctx.account_service.collection(prov, selected_col, playlist_url, **selection)
                     provider_key = providers[prov].key
                     async with aclosing(stream) as collection_items:
                         async for result in collection_items:
                             source = unwrap_scrape_result(result)
-                            kind = "Image" if is_redgifs_image(source) else "GIF"
+                            kind = "Image" if is_image(source) else ("GIF" if provider_key == "redgifs" else "Video")
                             items.append((account_video_row(source, provider_key), kind))
                             if len(items) >= ctx.settings.result_limit:
                                 break
@@ -205,12 +232,12 @@ async def handle_account_auth(ctx: WizardContext) -> None:
             col_table = Table(title=f"{label} ({len(items)} items)", border_style="#00e5ff", header_style="bold cyan")
             col_table.add_column("Index", style="cyan", justify="right")
             col_table.add_column("Title", style="white")
-            if provider_key == "redgifs":
+            if provider_key in {"redgifs", "porntrex"}:
                 col_table.add_column("Type")
             col_table.add_column("Duration", style="magenta")
             col_table.add_column("Access")
             for idx, (med, kind) in enumerate(items, 1):
-                media_type = [kind] if provider_key == "redgifs" else []
+                media_type = [kind] if provider_key in {"redgifs", "porntrex"} else []
                 col_table.add_row(str(idx), med.title, *media_type, f"{med.length} min" if med.length else "-",
                                   "Restricted" if med.provider_restricted else "Public access unchecked")
             ctx.console.print(col_table)

@@ -20,6 +20,8 @@ Pane {
     palette.button: root.cardColor
     background: Rectangle { color: root.pageColor }
 
+    UkraineMessageDialog { id: personalMessage; settings: appSettings }
+
     ScrollView {
         id: scroll
         anchors.fill: parent
@@ -93,6 +95,10 @@ Pane {
                 AppButton {
                     text: qsTr("Third-party notices")
                     onClicked: { legalDialog.showNotices = true; legalDialog.open() }
+                }
+                AppButton {
+                    text: qsTr("A personal message from the developer")
+                    onClicked: personalMessage.open()
                 }
                 AppButton {
                     text: qsTr("Full credits")

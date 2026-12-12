@@ -21,6 +21,8 @@ from PySide6.QtTest import QSignalSpy, QTest
 
 from src.backend.profile_diagnostics import make_test_backend
 from src.shared.account_capabilities import ACCOUNT_PROVIDERS, account_provider_key
+from src.shared.download_options import is_image
+from src.shared.media import quality_requires_premium
 
 UI = Path(__file__).resolve().parents[1] / "frontend/UI"
 PROVIDERS = tuple(provider.name for provider in ACCOUNT_PROVIDERS.values())
@@ -363,8 +365,8 @@ ApplicationWindow {
         QTest.qWait(30)
         require(view.property("count") == model.rowCount(), "ListView count differs from its Qt model")
         if count == 0:
-            expected = "No downloads" if self.layout == "desktop" else "Your downloads start here"
-            require(any(item.isVisible() and item.property("text") == expected for item in visual_items(self.downloads)),
+            require(any(item.isVisible() and (item.objectName() == "queueEmptyHint" if self.layout == "desktop"
+                        else item.property("text") == "Your downloads start here") for item in visual_items(self.downloads)),
                     "Empty account list did not show the production empty-state message")
             require(not self.warnings, "Empty account list emitted QML binding errors")
             return {"status": "EMPTY", "rows": 0, "roles_verified": 0,
@@ -376,20 +378,28 @@ ApplicationWindow {
             if video is None or video.source_video is None:
                 raise AssertionError("A row lost its native video")
             require(video.title.strip() and video.author.strip(), "A row has missing title/author metadata")
-            require(isinstance(video.length, int) and video.length > 0, "A row has no positive normalized duration")
+            photo = is_image(video.source_video)
+            if photo:
+                require(video.library_metadata.media_kind == "image", "A photo lost its media type")
+                require(video.output_path.suffix.lower() in {".jpg", ".jpeg"}, "A photo lost its JPEG extension")
+            else:
+                require(isinstance(video.length, int) and video.length > 0, "A row has no positive normalized duration")
             require(video.url.startswith("https://") and video.thumbnail_url.startswith("https://"), "A row has missing media/thumbnail URLs")
             require(bool(video.video_id) and isinstance(video.tags, list), "A row has missing identity/tags")
             require(video.output_path is not None and not video.output_path.exists(), "Account loading created a media file")
             expected = {
                 "jobId": job, "title": f"{row + 1}) {video.title}", "author": video.author,
-                "duration": model.tr("%d min") % video.length,
+                "duration": model.tr("Image") if photo else model.tr("%d min") % video.length,
                 "availableQualities": [str(q) for q in video.qualities],
                 "selectedQuality": video.selected_quality, "progress": 0, "selected": False, "status": "pending",
                 "errorId": "",
             }
             # The model may choose another concrete free quality than the provider's preferred one.
             expected["selectedQuality"] = model.data(index, model.SelectedQualityRole)
-            require(expected["selectedQuality"] in expected["availableQualities"], "Selected quality is unavailable")
+            if photo and not model.has_premium_access() and all(map(quality_requires_premium, video.qualities)):
+                require(video.qualities and not expected["selectedQuality"], "A locked image has a selected quality")
+            else:
+                require(expected["selectedQuality"] in expected["availableQualities"], "Selected quality is unavailable")
             delegates = [item for item in visual_items(view) if item.property("jobId") == job]
             require(bool(delegates), "The actual Downloads ListView did not instantiate an account row")
             delegate = delegates[0]

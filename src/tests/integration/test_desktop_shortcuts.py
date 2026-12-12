@@ -45,7 +45,7 @@ def run_workflow(application):
     errors = []
 
     def fetch(backend, url, title, filters):
-        assert url == "https://example.invalid/fixture"
+        assert url == "https://www.pornhub.com/playlist/1234"
         for i in range(3):
             video = VideoObject(url, f"Sample {i}", "Creator", 2, [], "", str(i), None, [480], "pending")
             backend._downloads_model.add_video(video, "480")
@@ -91,9 +91,9 @@ def run_workflow(application):
         press(key.Key_A, ctrl)
         assert video.property("selectedText") == "editable text"
         palette("playlist url")
-        playlist = obj("playlistUrlInput")
+        playlist = obj("videoUrlInput")
         assert window.activeFocusItem() == playlist
-        application.app.clipboard().setText("https://example.invalid/fixture")
+        application.app.clipboard().setText("https://www.pornhub.com/playlist/1234")
         press(key.Key_V, ctrl)
         press(key.Key_Return, ctrl)
         assert not model.rowCount(), "Modified Enter started an ordinary URL fetch"
@@ -110,7 +110,7 @@ def run_workflow(application):
         press(key.Key_Down)
         press(key.Key_Space)
         assert model.selected_job_ids() == ["0", "2"], (model.selected_job_ids(), rows.property("currentIndex"), window.activeFocusItem().objectName())
-        assert obj("downloadSelectedButton").property("text").endswith("(2)")
+        assert obj("downloadSelectedButton").property("text") == "Download selected (2)"
         press(key.Key_Return, ctrl)
         assert downloaded == ["0", "2"], downloaded
         press(key.Key_A, ctrl)
@@ -128,6 +128,10 @@ def run_workflow(application):
         assert rows.property("activeFocus")
         palette("output folder")
         assert opened_folders == [True]
+        for word in ("tracking", "history", "track", "theme", "dark"):
+            palette(word)
+            target = "darkModeSwitch" if word in ("theme", "dark") else "trackVideosCheckBox"
+            assert window.activeFocusItem() == obj(target), word
         palette("output path")
         assert tabs.property("currentIndex") == 4 and window.activeFocusItem() == obj("outputPathInput")
         palette("focus download queue")
@@ -160,7 +164,7 @@ def run_workflow(application):
         assert window.activeFocusItem() == video
         creators = obj("creatorsPage")
         QQmlExpression(qmlContext(creators), creators, "dataSource = previewModel").evaluate()
-        palette("creator library")
+        palette("creators")
         press(key.Key_N, ctrl)
         assert obj("creatorSubscriptionDialog").property("visible")
         press(key.Key_Escape)

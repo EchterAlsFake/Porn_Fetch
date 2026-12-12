@@ -66,12 +66,21 @@ Pane {
         return reached ? qsTr("%1 · %2").arg(videos).arg(reached) : videos
     }
 
+    signal websitesRequested()
+    readonly property int eligible: (selectedCounts.newCount || 0) + (selectedCounts.paused || 0) + (selectedCounts.failed || 0)
+    function publishedText(value) {
+        // Older libraries include relative strings calculated from missing timestamps.
+        if (!value || !/^\d{4}-\d\d-\d\d/.test(value)) return qsTr("Date unavailable")
+        const date = new Date(String(value).slice(0, 10) + "T12:00:00")
+        return isNaN(date.getTime()) || date.getFullYear() <= 1970 ? qsTr("Date unavailable")
+            : qsTr("Published %1").arg(date.toLocaleDateString(Qt.locale(), Locale.ShortFormat))
+    }
     function dateText(value) {
         if (!value) return qsTr("Not yet")
         var date = new Date(String(value).replace(/^(\d{4}-\d\d-\d\d) /, "$1T"))
         return isNaN(date.getTime()) ? value : date.toLocaleString(Qt.locale(), Locale.ShortFormat)
     }
-    readonly property bool compact: width < 760
+    readonly property bool compact: width < 760 * fontScale
     readonly property bool privateMode: typeof appSettings !== "undefined" && appSettings && appSettings.anonymous_mode === true
     readonly property var selectedSource: { var all = dataSource.sources; return dataSource.source(selectedId) }
     readonly property var selectedCounts: dataSource.counts(selectedSource)
@@ -130,7 +139,7 @@ Pane {
         var ancestor = item
         while (ancestor && ancestor !== scroll.contentItem) ancestor = ancestor.parent
         if (!ancestor) return
-        var point = item.mapToItem(scroll.contentItem, 0, 0)
+        var point = item.mapToItem(scroll.contentItem.contentItem, 0, 0)
         scroll.contentItem.contentY = Math.max(0, Math.min(scroll.contentItem.contentHeight - scroll.availableHeight,
             Math.min(point.y - 12, Math.max(scroll.contentItem.contentY, point.y + item.height + 12 - scroll.availableHeight))))
     }
@@ -192,7 +201,7 @@ Pane {
         }
     }
     CreatorPreviewModel { id: mockData; active: root.visible && root.dataSource.isPreview }
-    CreatorSubscriptionDialog { id: subscriptionDialog; preview: root.dataSource }
+    CreatorSubscriptionDialog { id: subscriptionDialog; preview: root.dataSource; onWebsitesRequested: root.websitesRequested() }
     LibraryStorageDialog { id: storageDialog }
     Dialog {
         id: removeDialog
@@ -220,6 +229,7 @@ Pane {
             width: scroll.availableWidth
             spacing: 20
             ColumnLayout {
+                visible: !root.detailOpen
                 Layout.fillWidth: true; spacing: 12
                 ColumnLayout {
                     Layout.fillWidth: true; spacing: 5
@@ -250,45 +260,6 @@ Pane {
                         library: liveData.bridge
                         Layout.fillWidth: true
                     }
-                }
-            }
-            Frame {
-                objectName: "creatorIntegrityNotice"
-                visible: root.dataSource.integrityBusy || root.dataSource.integrityMessage.length > 0
-                Layout.fillWidth: true
-                background: Rectangle { color: Theme.surface; radius: 10; border.width: 1; border.color: root.dataSource.integrityIssues > 0 ? root.waitingTone : Theme.outline }
-                contentItem: ColumnLayout {
-                    spacing: 8
-                    Label { Layout.fillWidth: true; text: qsTr("Download integrity"); color: Theme.ink; font.bold: true }
-                    Label { objectName: "creatorIntegrityMessage"; Layout.fillWidth: true; text: root.dataSource.integrityMessage; textFormat: Text.PlainText; color: Theme.ink; wrapMode: Text.WordWrap }
-                    ProgressBar {
-                        objectName: "creatorIntegrityProgress"; Layout.fillWidth: true
-                        visible: root.dataSource.integrityBusy
-                        from: 0; to: Math.max(1, root.dataSource.integrityTotal); value: root.dataSource.integrityDone
-                        indeterminate: root.dataSource.integrityTotal === 0
-                        Accessible.name: qsTr("Checking downloaded files")
-                        Accessible.description: qsTr("%1 of %2 files checked").arg(root.dataSource.integrityDone).arg(root.dataSource.integrityTotal)
-                    }
-                    Label { Layout.fillWidth: true; visible: root.dataSource.integrityBusy && root.dataSource.integrityTotal > 0; text: qsTr("%1 of %2 files checked").arg(root.dataSource.integrityDone).arg(root.dataSource.integrityTotal); color: Theme.muted; wrapMode: Text.WordWrap }
-                    Label { Layout.fillWidth: true; visible: root.dataSource.integrityPaused; text: qsTr("Content verification is paused during downloads or library storage operations."); color: Theme.muted; wrapMode: Text.WordWrap }
-                    Label { Layout.fillWidth: true; text: qsTr("Quick checks use file metadata. Full verification reads every byte and runs only when you request it."); color: Theme.muted; wrapMode: Text.WordWrap }
-                    Flow {
-                        Layout.fillWidth: true; spacing: 8
-                        CreatorButton { objectName: "creatorCheckIntegrityButton"; text: qsTr("Quick check"); enabled: !root.dataSource.integrityBusy && !root.dataSource.transferBusy; onClicked: root.dataSource.checkIntegrity() }
-                        CreatorButton { objectName: "creatorFullVerificationButton"; text: qsTr("Full verification"); enabled: !root.dataSource.integrityBusy && !root.dataSource.transferBusy; onClicked: root.dataSource.fullVerification() }
-                    }
-                }
-            }
-            Rectangle {
-                Layout.fillWidth: true; implicitHeight: premiumNotice.implicitHeight + 32
-                color: Theme.surface; radius: 10; border.width: Theme.highContrast ? 2 : 1; border.color: root.newTone
-                ColumnLayout {
-                    id: premiumNotice
-                    anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 16
-                    spacing: 10
-                    Label { objectName: "creatorPremiumNotice"; Layout.fillWidth: true; text: root.dataSource.premium ? qsTr("Premium creator archives") : qsTr("Creator archives are a Premium feature"); color: root.newTone; font.pixelSize: 18 * root.fontScale; font.bold: true; wrapMode: Text.WordWrap }
-                    Label { Layout.fillWidth: true; text: root.dataSource.premium ? qsTr("Full scans, the highest available quality and automatic downloads are unlocked.") : qsTr("Try it free: download and resume five videos per subscription at up to 720p. Premium unlocks full creator scans, higher resolutions and automatic downloads."); color: Theme.ink; wrapMode: Text.WordWrap }
-                    CreatorButton { visible: !root.dataSource.premium; text: qsTr("Get Premium ↗"); onClicked: Qt.openUrlExternally("https://pornfetch.to"); Accessible.description: qsTr("Open pornfetch.to in your browser. Activate your license in Settings.") }
                 }
             }
             Rectangle {
@@ -353,7 +324,7 @@ Pane {
             GridLayout {
                 visible: !root.detailOpen; Layout.fillWidth: true; columns: root.compact ? 2 : 4; columnSpacing: 12; rowSpacing: 12
                 Repeater {
-                    model: [{label: qsTr("Subscriptions"), value: dataSource.sources.length}, {label: qsTr("New videos"), value: dataSource.total("newCount")}, {label: qsTr("Downloaded"), value: dataSource.total("completed")}, {label: qsTr("Needs attention"), value: dataSource.total("failed")}]
+                    model: [{label: qsTr("Subscriptions"), value: dataSource.sources.length}, {label: qsTr("Newly discovered"), value: dataSource.total("newCount")}, {label: qsTr("Downloaded"), value: dataSource.total("completed")}, {label: qsTr("Needs attention"), value: dataSource.total("failed")}]
                     delegate: Rectangle {
                         required property var modelData
                         Layout.fillWidth: true; Layout.preferredWidth: 1; implicitHeight: 96; radius: 10; color: Theme.surface
@@ -423,7 +394,7 @@ Pane {
                 }
                 Flow {
                     Layout.fillWidth: true; spacing: 8
-                    CreatorButton { objectName: "creatorDownloadButton"; text: !root.dataSource.premium ? (root.selectedCounts.paused > 0 ? qsTr("Resume free preview") : qsTr("Download free preview")) : qsTr("Download all videos"); highlighted: true; enabled: root.selectedCounts.newCount + root.selectedCounts.paused + root.selectedCounts.failed > 0; onClicked: dataSource.bulk(root.selectedId, "download") }
+                    CreatorButton { objectName: "creatorDownloadButton"; text: !root.dataSource.premium ? (root.eligible === 1 ? qsTr("Download 1 preview video") : qsTr("Download %1 preview videos").arg(root.eligible)) : qsTr("Download all videos"); highlighted: true; enabled: root.selectedCounts.newCount + root.selectedCounts.paused + root.selectedCounts.failed > 0; onClicked: dataSource.bulk(root.selectedId, "download") }
                     CreatorButton { text: qsTr("Pause downloads"); enabled: root.selectedCounts.pending + root.selectedCounts.downloading > 0; onClicked: dataSource.bulk(root.selectedId, "pause") }
                     CreatorButton { id: scanButton; objectName: "creatorScanButton"; text: root.selectedSource && root.selectedSource.scan === "scanning" ? qsTr("Stop scan") : qsTr("Scan now"); onClicked: dataSource.scan(root.selectedId) }
                     CreatorButton { id: sourceSettings; text: qsTr("Settings"); onClicked: subscriptionDialog.present(root.selectedId, this) }
@@ -433,7 +404,7 @@ Pane {
                     Layout.fillWidth: true
                     text: root.dataSource.premium
                         ? qsTr("Downloads all discovered videos across every page, resumes paused downloads and retries failures. Downloaded and ignored videos are skipped.")
-                        : qsTr("Downloads the five-video free preview, resumes paused downloads and retries failures. Premium unlocks the full library.")
+                        : qsTr("Free scans find up to five videos. Downloads include paused and failed items and skip ignored and completed videos.")
                     color: Theme.muted; wrapMode: Text.WordWrap
                 }
                 ColumnLayout {
@@ -526,23 +497,24 @@ Pane {
                             ColumnLayout {
                                 Layout.fillWidth: true; spacing: 4
                                 Label { Layout.fillWidth: true; text: root.privateMode ? qsTr("Hidden video") : videoRow.modelData.title; textFormat: Text.PlainText; color: Theme.ink; font.bold: true; wrapMode: Text.WordWrap }
-                                Label { text: [videoRow.modelData.duration, videoRow.modelData.quality, videoRow.modelData.published].filter(function(value) { return !!value }).join(" · ") || qsTr("Details load when downloading"); color: Theme.muted; font.pixelSize: 12 * root.fontScale }
+                                Label { Layout.fillWidth: true; wrapMode: Text.Wrap; text: [videoRow.modelData.duration, videoRow.modelData.quality, root.publishedText(videoRow.modelData.published)].filter(function(value) { return !!value }).join(" · ") || qsTr("Details load when downloading"); color: Theme.muted; font.pixelSize: 12 * root.fontScale }
                                 ProgressBar { visible: ["downloading", "paused"].indexOf(videoRow.modelData.status) >= 0; Layout.fillWidth: true; from: 0; to: 100; value: videoRow.modelData.progress; Accessible.name: qsTr("Video progress"); Accessible.description: value + "%" }
                                 Label { visible: videoRow.modelData.status === "failed" || (videoRow.modelData.status === "paused" && !!videoRow.modelData.error); text: videoRow.modelData.error || qsTr("Connection interrupted. Ready to retry."); color: Theme.muted; font.pixelSize: 12 * root.fontScale; Layout.fillWidth: true; wrapMode: Text.WordWrap }
                             }
                             CreatorStatus { status: videoRow.modelData.status }
                             RowLayout {
                                 CreatorButton {
+                                    id: videoActionButton
                                     objectName: "creatorVideoAction-" + videoRow.modelData.id
                                     text: videoRow.modelData.status === "downloading" ? qsTr("Pause") : videoRow.modelData.status === "failed" ? qsTr("Retry") : videoRow.modelData.status === "paused" ? qsTr("Resume") : videoRow.modelData.status === "ignored" ? qsTr("Restore") : qsTr("Download")
                                     visible: videoRow.modelData.status !== "completed"
                                     Accessible.name: text + " " + (root.privateMode ? qsTr("video") : videoRow.modelData.title)
-                                    onClicked: { var focus = videoStatusFilter; dataSource.videoAction(root.selectedId, videoRow.modelData.id, videoRow.modelData.status === "downloading" ? "paused" : videoRow.modelData.status === "ignored" ? "new" : "downloading"); Qt.callLater(function() { focus.forceActiveFocus() }) }
+                                    onClicked: { dataSource.videoAction(root.selectedId, videoRow.modelData.id, videoRow.modelData.status === "downloading" ? "paused" : videoRow.modelData.status === "ignored" ? "new" : "downloading") }
                                 }
                                 CreatorButton {
                                     text: qsTr("Ignore"); flat: true; visible: ["new", "failed", "pending"].indexOf(videoRow.modelData.status) >= 0
                                     Accessible.name: qsTr("Ignore %1").arg(root.privateMode ? qsTr("video") : videoRow.modelData.title)
-                                    onClicked: { dataSource.videoAction(root.selectedId, videoRow.modelData.id, "ignored"); Qt.callLater(function() { videoStatusFilter.forceActiveFocus() }) }
+                                    onClicked: { videoActionButton.forceActiveFocus(Qt.TabFocusReason); dataSource.videoAction(root.selectedId, videoRow.modelData.id, "ignored") }
                                 }
                             }
                         }
@@ -563,7 +535,48 @@ Pane {
                     CreatorButton { text: qsTr("Remove subscription"); flat: true; onClicked: { removeDialog.returnFocusItem = this; removeDialog.open() } }
                 }
             }
-            Label { Layout.fillWidth: true; text: qsTr("Checks run on startup and when you choose Scan now. Porn Fetch needs to be open to scan and download."); color: Theme.muted; wrapMode: Text.WordWrap; font.pixelSize: 12 * root.fontScale; Layout.topMargin: 8; Layout.bottomMargin: 8 }
+            Label { Layout.fillWidth: true; text: (root.detailOpen ? root.selectedSource.startup : root.dataSource.sources.some(s => s.startup))
+                    ? qsTr("Startup scans run for subscriptions with that option enabled. Choose Scan now for a manual scan.")
+                    : qsTr("Manual scans only. Choose Scan now to check for new videos."); color: Theme.muted; wrapMode: Text.WordWrap; font.pixelSize: 12 * root.fontScale; Layout.topMargin: 8; Layout.bottomMargin: 8 }
+            Frame {
+                objectName: "creatorIntegrityNotice"
+                visible: root.dataSource.integrityBusy || root.dataSource.integrityMessage.length > 0
+                Layout.fillWidth: true
+                background: Rectangle { color: Theme.surface; radius: 10; border.width: 1; border.color: root.dataSource.integrityIssues > 0 ? root.waitingTone : Theme.outline }
+                contentItem: ColumnLayout {
+                    spacing: 8
+                    Label { Layout.fillWidth: true; text: qsTr("Download integrity"); color: Theme.ink; font.bold: true }
+                    Label { objectName: "creatorIntegrityMessage"; Layout.fillWidth: true; text: root.dataSource.integrityMessage; textFormat: Text.PlainText; color: Theme.ink; wrapMode: Text.WordWrap }
+                    ProgressBar {
+                        objectName: "creatorIntegrityProgress"; Layout.fillWidth: true
+                        visible: root.dataSource.integrityBusy
+                        from: 0; to: Math.max(1, root.dataSource.integrityTotal); value: root.dataSource.integrityDone
+                        indeterminate: root.dataSource.integrityTotal === 0
+                        Accessible.name: qsTr("Checking downloaded files")
+                        Accessible.description: qsTr("%1 of %2 files checked").arg(root.dataSource.integrityDone).arg(root.dataSource.integrityTotal)
+                    }
+                    Label { Layout.fillWidth: true; visible: root.dataSource.integrityBusy && root.dataSource.integrityTotal > 0; text: qsTr("%1 of %2 files checked").arg(root.dataSource.integrityDone).arg(root.dataSource.integrityTotal); color: Theme.muted; wrapMode: Text.WordWrap }
+                    Label { Layout.fillWidth: true; visible: root.dataSource.integrityPaused; text: qsTr("Content verification is paused during downloads or library storage operations."); color: Theme.muted; wrapMode: Text.WordWrap }
+                    Label { Layout.fillWidth: true; text: qsTr("Quick checks use file metadata. Full verification reads every byte and runs only when you request it."); color: Theme.muted; wrapMode: Text.WordWrap }
+                    Flow {
+                        Layout.fillWidth: true; spacing: 8
+                        CreatorButton { objectName: "creatorCheckIntegrityButton"; text: qsTr("Quick check"); enabled: !root.dataSource.integrityBusy && !root.dataSource.transferBusy; onClicked: root.dataSource.checkIntegrity() }
+                        CreatorButton { objectName: "creatorFullVerificationButton"; text: qsTr("Full verification"); enabled: !root.dataSource.integrityBusy && !root.dataSource.transferBusy; onClicked: root.dataSource.fullVerification() }
+                    }
+                }
+            }
+            Rectangle {
+                Layout.fillWidth: true; implicitHeight: premiumNotice.implicitHeight + 32
+                color: Theme.surface; radius: 10; border.width: Theme.highContrast ? 2 : 1; border.color: root.newTone
+                ColumnLayout {
+                    id: premiumNotice
+                    anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 16
+                    spacing: 10
+                    Label { objectName: "creatorPremiumNotice"; Layout.fillWidth: true; text: root.dataSource.premium ? qsTr("Premium creator archives") : qsTr("Creator archives are a Premium feature"); color: root.newTone; font.pixelSize: 18 * root.fontScale; font.bold: true; wrapMode: Text.WordWrap }
+                    Label { Layout.fillWidth: true; text: root.dataSource.premium ? qsTr("Full scans, the highest available quality and automatic downloads are unlocked.") : qsTr("Try it free: download and resume five videos per subscription at up to 720p. Premium unlocks full creator scans, higher resolutions and automatic downloads."); color: Theme.ink; wrapMode: Text.WordWrap }
+                    CreatorButton { visible: !root.dataSource.premium; text: qsTr("Get Premium ↗"); onClicked: Qt.openUrlExternally("https://pornfetch.to"); Accessible.description: qsTr("Open pornfetch.to in your browser. Activate your license in Settings.") }
+                }
+            }
         }
     }
 }

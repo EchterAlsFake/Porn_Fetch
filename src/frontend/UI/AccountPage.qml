@@ -99,9 +99,20 @@ Pane {
             search.forceActiveFocus()
         })
     }
+    // Prompt once per visit. A cancellation or a manual lock must not reopen the OS prompt.
+    function presentSavedSession() {
+        if (!visible) return
+        const locked = providers.filter(p => states[p.key]?.phase === "locked")
+        if (!locked.length) return
+        selectedKey = (locked.find(p => p.key === selectedKey) || locked[0]).key
+        showDetail = true
+        detail.presentUnlock()
+    }
+    onVisibleChanged: if (visible) Qt.callLater(presentSavedSession)
     onStatesChanged: Qt.callLater(regroup)
     Component.onCompleted: {
         regroup()
+        Qt.callLater(presentSavedSession)
         const previous = backendController.lastAccountProvider
         selectedKey = (providers.find(p => p.key === previous)
                        || providers.find(p => states[p.key]?.configured))?.key || ""
@@ -123,7 +134,7 @@ Pane {
         detailIcon: root.statusIcon(phase)
         detailIconColor: root.statusColor(phase)
         icon.source: modelData.icon || ""
-        initials: modelData.icon || !text ? "" : (text.match(/[A-Z]/g) || [text.charAt(0)]).slice(0, 2).join("")
+        initials: modelData.icon || !text ? "" : (text.match(/[A-Z0-9]/g) || [text.charAt(0)]).slice(0, 2).join("")
         highlighted: root.selectedKey === providerKey
         showArrow: root.narrow
         objectName: "accountProvider-" + providerKey
@@ -138,17 +149,28 @@ Pane {
     ColumnLayout {
         anchors.fill: parent
         spacing: 12
-        Heading { text: qsTr("Accounts"); font.pixelSize: Math.round(26 * root.scale) }
+        RowLayout {
+            Layout.fillWidth: true
+            Heading { Layout.fillWidth: true; text: qsTr("Accounts"); font.pixelSize: Math.round(26 * root.scale) }
+            AppButton {
+                visible: !riskNotice.visible
+                text: qsTr("Account ban risk")
+                onClicked: riskNotice.expanded = true
+            }
+        }
         Label {
             visible: !root.narrow || !root.showDetail
-            text: qsTr("Connect your accounts and load videos from your personal lists.")
+            text: qsTr("Connect your accounts to load videos and images from your lists.")
             Layout.fillWidth: true; color: Theme.muted; wrapMode: Text.Wrap
         }
         AccountNotice {
             Layout.fillWidth: true
             Layout.maximumHeight: Math.max(80, root.availableHeight * 0.45)
-            visible: !appSettings.account_notice_seen
+            id: riskNotice
+            property bool expanded: false
+            visible: expanded || !appSettings.account_notice_seen
             onDismissed: {
+                expanded = false
                 appSettings.dismiss_account_notice()
                 if (root.narrow && root.showDetail) detail.focusFirst()
                 else search.forceActiveFocus(Qt.TabFocusReason)

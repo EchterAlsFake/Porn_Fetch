@@ -27,6 +27,7 @@ class NotificationCenter(QObject):
     systemRequested = Signal(str)
     decisionAccepted = Signal(str)
     directRequested = Signal(str, str)
+    restartPrompt = Signal()
 
     def __init__(self, settings, parent=None):
         super().__init__(parent)
@@ -103,7 +104,7 @@ class NotificationCenter(QObject):
         # Anonymous mode may be switched on after an entry was created. Do not
         # retain arbitrary caller text that could contain a media title or name.
         if self.settings.anonymous_mode:
-            title, message, details = self._private_text(severity)
+            title, message, details = self._private_text(severity, key)
         preserve_error = self.latest.get("severity") == "error" and severity not in {"error", "warning"}
         entry = next((e for e in self._entries if key and e["key"] == key), None)
         if entry is None:
@@ -165,11 +166,15 @@ class NotificationCenter(QObject):
         )
         self.systemRequested.emit("failed")
 
+    def clear_restart(self):
+        self._restart = False
+        self.changed.emit()
+
     def require_restart(self):
         self._restart = True
         self.changed.emit()
         self.announced.emit(self.tr("Restart required. Your settings will take effect after restarting."), False)
-        self.directRequested.emit(self.tr("Restart required"), self.tr("Restart Porn Fetch to apply your changed settings."))
+        self.restartPrompt.emit()
 
     def begin_shutdown(self):
         self._shutting_down = True
@@ -195,7 +200,18 @@ class NotificationCenter(QObject):
             QGuiApplication.clipboard().setText(text)
             self.announced.emit(self.tr("Copied to clipboard."), False)
 
-    def _private_text(self, severity):
+    def _private_text(self, severity, key=""):
+        # Never use caller-supplied text or interpolate arbitrary keys here.
+        categories = {
+            "lookup-failed": (self.tr("Lookup failed"), self.tr("Edit the link or retry in Queue.")),
+            "preparation": (self.tr("Link lookup"), self.tr("Check the queue for results.")),
+            "download-completed": (self.tr("Download finished"), self.tr("Open Transfers to locate the file.")),
+            "download-failed": (self.tr("Download failed"), self.tr("Check the queue and retry.")),
+            "download-skipped": (self.tr("Download skipped"), self.tr("An existing file was kept.")),
+            "bulk-preview": (self.tr("Free preview"), self.tr("Up to five items per link.")),
+        }
+        if key in categories:
+            return (*categories[key], "")
         return (
             self.tr("Application update"),
             self.tr("An operation needs attention. Check the task status.")
@@ -207,5 +223,5 @@ class NotificationCenter(QObject):
     def _privacy_changed(self, anonymous):
         if anonymous:
             for entry in self._entries:
-                entry["title"], entry["message"], entry["details"] = self._private_text(entry["severity"])
+                entry["title"], entry["message"], entry["details"] = self._private_text(entry["severity"], entry["key"])
             self.changed.emit()

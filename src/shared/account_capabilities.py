@@ -32,6 +32,15 @@ class AccountProvider:
 _HISTORY = AccountCollection("history", QT_TRANSLATE_NOOP("AccountPage", "Watch history"))
 _LIKED = AccountCollection("liked", QT_TRANSLATE_NOOP("AccountPage", "Liked videos"))
 
+_EMPFLIX_TNAFLIX_COLLECTIONS = (
+    AccountCollection("watch_later", QT_TRANSLATE_NOOP("AccountPage", "Watch later")),
+    _HISTORY,
+    _LIKED,
+    AccountCollection("favorites", QT_TRANSLATE_NOOP("AccountPage", "Favorite videos")),
+    AccountCollection("playlists", QT_TRANSLATE_NOOP("AccountPage", "Playlists"), choose_list=True),
+    AccountCollection("subscriptions", QT_TRANSLATE_NOOP("AccountPage", "Subscriptions"), choose_list=True),
+)
+
 # Each entry describes existing application support, including any input the
 # account flow needs. Sites outside this mapping use the same unavailable state.
 ACCOUNT_PROVIDERS = {
@@ -42,6 +51,46 @@ ACCOUNT_PROVIDERS = {
             AccountCollection("recommended", QT_TRANSLATE_NOOP("AccountPage", "Recommendations")),
             AccountCollection("feed", QT_TRANSLATE_NOOP("AccountPage", "Subscription feed")),
             AccountCollection("favorites", QT_TRANSLATE_NOOP("AccountPage", "Favorites")),
+        ),
+    ),
+    "beeg": AccountProvider(
+        "beeg", "Beeg", "cookie_header", "cookies", creator_import=True,
+        collections=(
+            AccountCollection("following", QT_TRANSLATE_NOOP("AccountPage", "Following feed")),
+            AccountCollection("subscriptions", QT_TRANSLATE_NOOP("AccountPage", "Followed creators"), choose_list=True),
+            AccountCollection("saved", QT_TRANSLATE_NOOP("AccountPage", "Saved videos")),
+            AccountCollection("collections", QT_TRANSLATE_NOOP("AccountPage", "Saved collections"), choose_list=True),
+            _LIKED,
+            AccountCollection("watch_later", QT_TRANSLATE_NOOP("AccountPage", "Watch later")),
+        ),
+    ),
+    "empflix": AccountProvider(
+        "empflix", "EMPFlix", "cookie_header", "cookies", creator_import=True,
+        collections=_EMPFLIX_TNAFLIX_COLLECTIONS,
+    ),
+    "tnaflix": AccountProvider(
+        "tnaflix", "TNAFlix", "cookie_header", "cookies", creator_import=True,
+        collections=_EMPFLIX_TNAFLIX_COLLECTIONS,
+    ),
+    "eporner": AccountProvider(
+        "eporner", "EPorner", "cookie_header", "cookies", creator_import=True,
+        collections=(
+            AccountCollection("subscriptions", QT_TRANSLATE_NOOP("AccountPage", "Subscriptions"), choose_list=True),
+            AccountCollection("watch_later", QT_TRANSLATE_NOOP("AccountPage", "Watch later")),
+            AccountCollection("favorites", QT_TRANSLATE_NOOP("AccountPage", "Favorite videos")),
+            _HISTORY,
+            AccountCollection("playlists", QT_TRANSLATE_NOOP("AccountPage", "Playlists"), choose_list=True),
+        ),
+    ),
+    "porntrex": AccountProvider(
+        "porntrex", "PornTrex", "cookie_header", "cookies", creator_import=True,
+        collections=(
+            AccountCollection("playlists", QT_TRANSLATE_NOOP("AccountPage", "Playlists"), choose_list=True),
+            AccountCollection("favorites", QT_TRANSLATE_NOOP("AccountPage", "Favorite videos")),
+            AccountCollection("favorite_albums", QT_TRANSLATE_NOOP("AccountPage", "Favorite albums"), choose_list=True),
+            AccountCollection("subscriptions", QT_TRANSLATE_NOOP("AccountPage", "Subscribed members"), choose_list=True),
+            AccountCollection("feed", QT_TRANSLATE_NOOP("AccountPage", "Subscription videos")),
+            AccountCollection("subscription_albums", QT_TRANSLATE_NOOP("AccountPage", "Subscription albums"), choose_list=True),
         ),
     ),
     "redgifs": AccountProvider(
@@ -61,6 +110,21 @@ ACCOUNT_PROVIDERS = {
             AccountCollection("playlists", QT_TRANSLATE_NOOP("AccountPage", "Playlists"), choose_list=True),
             AccountCollection("subscriptions", QT_TRANSLATE_NOOP("AccountPage", "Subscriptions"), choose_list=True),
         ),
+    ),
+    "tube8": AccountProvider(
+        "tube8", "Tube8", "cookie_header", "cookies", creator_import=True,
+        collections=(
+            AccountCollection("favorites", QT_TRANSLATE_NOOP("AccountPage", "Favorites")),
+            AccountCollection("subscriptions", QT_TRANSLATE_NOOP("AccountPage", "Subscriptions"), choose_list=True),
+            _HISTORY,
+        ),
+    ),
+    "xnxx": AccountProvider(
+        "xnxx", "XNXX", "cookie_header", "cookies", collections=(_LIKED, _HISTORY),
+    ),
+    "youjizz": AccountProvider(
+        "youjizz", "YouJizz", "cookie_header", "cookies",
+        collections=(_HISTORY, AccountCollection("favorites", QT_TRANSLATE_NOOP("AccountPage", "Favorites"))),
     ),
     "xhamster": AccountProvider(
         "xhamster", "XHamster", "password", "cookies", email_required=True,
@@ -94,6 +158,11 @@ if hasattr(youporn_api.Client, "get_account") and hasattr(getattr(youporn_api, "
             _HISTORY,
         ),
     )
+
+
+COOKIE_ACCOUNT_PROVIDERS = frozenset(
+    key for key, provider in ACCOUNT_PROVIDERS.items() if provider.login == "cookie_header"
+)
 
 
 def account_provider_key(value: str) -> str:

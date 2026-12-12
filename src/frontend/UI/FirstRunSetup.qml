@@ -18,6 +18,7 @@ Dialog {
     property var steps: []
     property int currentIndex: 0
     property int reportingChoice: -1
+    property bool importAfterSetup: false
     readonly property string step: steps.length ? steps[currentIndex] : ""
     readonly property bool active: !settings.smoke_test && (!settings.setup_completed || visible)
     readonly property bool compactHeight: height < 480
@@ -38,7 +39,7 @@ Dialog {
         if (!settings.license_accepted) pending.push("license")
         if (!settings.license_offer_seen) pending.push("offer")
         if (!settings.error_reporting_decided) pending.push("reporting")
-        if (!settings.ukraine_message_seen) pending.push("ukraine")
+        if ((fullScreen || requireOutputFolder) && !settings.ukraine_message_seen) pending.push("ukraine")
         if (requireOutputFolder && !settings.android_output_folder) pending.push("folder")
         steps = pending
         currentIndex = 0
@@ -75,7 +76,7 @@ Dialog {
     // Keep the remote inside this modal, skipping unavailable choices. Moving
     // focus across reporting options must never select one implicitly.
     function navigationItems() {
-        var items = [discoveryButton, pageScroll, buyLicenseButton,
+        var items = [discoveryButton, pageScroll, ownerButton, buyLicenseButton,
             reportsOff, reportsBasic, reportsFull, disclosureToggle,
             chooseFolderButton, sharedDownloadsButton, acceptLicense, backButton, continueButton]
         return items.filter(function(item) { return item.visible && item.enabled })
@@ -283,6 +284,7 @@ Dialog {
         SmoothScrollView {
             id: pageScroll
             objectName: "setupPageScroll"
+            padding: 10
             Layout.fillWidth: true
             Layout.fillHeight: true
             contentWidth: availableWidth
@@ -325,6 +327,20 @@ Dialog {
                         Accessible.name: qsTr("Full application license")
                     }
                 }
+                Label {
+                    visible: root.step === "offer"
+                    Layout.fillWidth: true
+                    text: qsTr("Free plan · Up to 720p and the first 5 videos per channel or playlist.")
+                    font.bold: true
+                    wrapMode: Text.Wrap
+                }
+                SetupButton {
+                    id: ownerButton
+                    objectName: "setupOwnerButton"
+                    visible: root.step === "offer" && !root.fullScreen && !root.requireOutputFolder
+                    text: qsTr("I have a license")
+                    onClicked: { root.importAfterSetup = true; root.advance() }
+                }
                 LicenseOfferContent {
                     settings: root.settings
                     visible: root.step === "offer"
@@ -342,25 +358,12 @@ Dialog {
                     visible: root.step === "reporting"
                     Layout.fillWidth: true
                     spacing: 12
-                    Label {
-                        Layout.fillWidth: true
-                        text: qsTr("Your reports stay private with me. I never publish them or share them with anyone.")
-                        color: Theme.ink
-                        font.bold: true
-                        wrapMode: Text.Wrap
-                    }
-                    Label {
-                        Layout.fillWidth: true
-                        text: qsTr("Basic and Full also send timing samples to my GlitchTip server for 1% of successful video metadata lookups. Each sample contains the duration, app version and platform. Video URLs and provider names are excluded from timings.")
-                        color: Theme.muted
-                        wrapMode: Text.Wrap
-                    }
                     ButtonGroup { id: reportOptions }
                     ReportOption {
                         id: reportsOff
                         objectName: "setupReportsOff"
                         Layout.fillWidth: true
-                        text: qsTr("Off: no error reports")
+                        text: qsTr("Off · No reports or timing samples")
                         ButtonGroup.group: reportOptions
                         checked: root.reportingChoice === 0
                         onClicked: root.reportingChoice = 0
@@ -369,7 +372,7 @@ Dialog {
                         id: reportsBasic
                         objectName: "setupReportsBasic"
                         Layout.fillWidth: true
-                        text: qsTr("Basic reports")
+                        text: qsTr("Basic · Error details and timing samples for 1% of successful lookups")
                         ButtonGroup.group: reportOptions
                         checked: root.reportingChoice === 1
                         onClicked: root.reportingChoice = 1
@@ -384,21 +387,14 @@ Dialog {
                         id: reportsFull
                         objectName: "setupReportsFull"
                         Layout.fillWidth: true
-                        text: qsTr("Full Python tracebacks and video URLs")
+                        text: qsTr("Full · Can include URLs and file paths. Reports can identify you. Includes timing samples for 1% of successful lookups.")
                         ButtonGroup.group: reportOptions
                         checked: root.reportingChoice === 2
                         onClicked: root.reportingChoice = 2
                     }
                     Label {
                         Layout.fillWidth: true
-                        text: qsTr("Full error reports make a significant difference: they often give me the details I need to identify an issue immediately and fix it much faster. Each fix benefits everyone using Porn Fetch.")
-                        color: Theme.ink
-                        font.bold: true
-                        wrapMode: Text.Wrap
-                    }
-                    Label {
-                        Layout.fillWidth: true
-                        text: qsTr("Includes complete exception chains and diagnostic context. Video URLs, query strings, messages and paths can reveal sensitive information. These reports are not anonymous.")
+                        text: qsTr("Full includes Python tracebacks, messages and query strings. Timing samples include duration, app version and platform and exclude URLs and provider names.")
                         color: Theme.muted
                         wrapMode: Text.Wrap
                     }
@@ -506,7 +502,7 @@ Dialog {
             text: qsTr("Use shared Downloads/Porn Fetch")
             onClicked: backend.use_android_shared_downloads()
         }
-        CheckBox {
+        AppCheckBox {
             id: acceptLicense
             objectName: "setupAcceptLicenseCheckBox"
             visible: root.step === "license"
@@ -595,7 +591,7 @@ Dialog {
                     : root.step === "offer" ? qsTr("Continue free") : qsTr("Continue")
                 enabled: root.canContinue
                 highlighted: true
-                onClicked: root.advance()
+                onClicked: { if (root.step === "offer") root.importAfterSetup = false; root.advance() }
             }
         }
     }

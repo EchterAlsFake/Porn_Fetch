@@ -77,6 +77,8 @@ async def prepare(gui, provider="pornhub", filename="settings.mp4"):
     fixtures = {name: url for name, _, url in lifecycle_fixtures()}
     before = gui.model.rowCount()
     control(gui, "downloadTitlePattern").setProperty("text", filename)
+    if not control(gui, "videoUrlInput").isVisible():
+        click(gui, "downloadListButton")
     control(gui, "videoUrlInput").setProperty("text", fixtures[provider])
     gui.pump()
     click(gui, "getVideoButton")
@@ -384,7 +386,8 @@ async def probe(path, ffmpeg):
 
 async def media(gui, lab):
     from src.shared.ffmpeg import find_ffmpeg
-    core = gui.clients.ph_client.core
+    # Public links and account sessions use independent provider clients.
+    core = gui.clients.client_for("pornhub").core
     ffmpeg = find_ffmpeg()
     require(ffmpeg is not None, "FFmpeg is required for settings media checks")
     timings = []
@@ -393,9 +396,11 @@ async def media(gui, lab):
     old_segment = core.download_segment
     active = 0
     peak = 0
+    segments = 0
 
     async def segment(*args, **kwargs):
-        nonlocal active, peak
+        nonlocal active, peak, segments
+        segments += 1
         active += 1
         peak = max(peak, active)
         try:
@@ -421,14 +426,15 @@ async def media(gui, lab):
             calls = []
             original_download = type(video.source_video).download
 
-            async def download(source, configuration):
+            async def download(source, *args, **kwargs):
                 calls.append(time.monotonic())
-                return await original_download(source, configuration)
+                return await original_download(source, *args, **kwargs)
 
             started = time.monotonic()
             with patch.object(type(video.source_video), "download", download):
                 await transfer(gui, job)
-            require(video.status == "completed" and calls and calls[0] - started >= delay * .9,
+            require(video.status == "completed", f"Media transfer ended as {video.status}")
+            require(calls and calls[0] - started >= delay * .9,
                     "Download processing delay did not affect the real native start")
             require(video.output_path.parent == Path(gui.settings.output_path) and video.output_path.is_file(),
                     "Output path did not affect the actual file destination")
@@ -447,16 +453,19 @@ async def media(gui, lab):
         stamp = target.stat().st_mtime_ns
         digest = hashlib.sha256(target.read_bytes()).hexdigest()
         job, skipped = await prepare(gui, filename="settings.mp4")
+        before = segments
         with requests(core) as observed:
             await transfer(gui, job)
-            require(not observed, "Skip existing files made media requests")
+            require(not observed and segments == before, "Skip existing files made media requests")
         require(target.stat().st_mtime_ns == stamp and hashlib.sha256(target.read_bytes()).hexdigest() == digest,
                 "Skip existing files modified a completed output")
         await change(gui, "skip_existing_files", False)
         job, replaced = await prepare(gui, filename="settings.mp4")
         with requests(core) as observed:
             await transfer(gui, job)
-            require(any(".ts" in entry["path"] for entry in observed), "Disabling skip did not fetch real media again")
+            # CDN segment paths need not carry a .ts extension.
+            require(segments > before and any(entry.get("status") in {200, 206} for entry in observed),
+                    "Disabling skip did not fetch real media again")
         require(replaced.status == "completed" and target.stat().st_mtime_ns != stamp,
                 "Disabling skip did not replace the output")
         return {"outputs": outputs, "worker_peaks": worker_peaks, "native_start_delays": timings,
@@ -489,7 +498,7 @@ async def parallel(gui, lab):
                 if (job in videos and job not in stopped and gui.model.get_status(job) == "downloading"
                         and 1 <= progress < 95):
                     stopped.add(job)
-                    click(gui, "downloadStopResumeButton", job)
+                    click(gui, "downloadStartButton", job)
 
         gui.model.dataChanged.connect(interrupt)
         try:
@@ -691,7 +700,7 @@ async def ui(gui, lab):
         await change(gui, "anonymous_mode", hidden)
         labels = [item.property("text") for item in visual_items(control(gui, "downloadRow", job))]
         require((video.title not in " ".join(str(v) for v in labels) and video.author not in labels)
-                if hidden else (any(str(v).endswith(video.title) for v in labels) and video.author in labels),
+                if hidden else (any(str(v).endswith(video.title) for v in labels) and any(str(v).endswith(video.author) for v in labels)),
                 "Anonymous Mode did not change rendered sensitive text")
     await change(gui, "font_size", 16)
     require(QGuiApplication.font().pointSize() == 16 and gui.window.property("font").pointSize() == 16,
@@ -714,6 +723,42 @@ async def ui(gui, lab):
     await clear(gui)
     return {"rendered_privacy_masking": True, "global_font_and_color_scheme": True,
             "material_accent": True, "activity_visibility": True}
+
+
+async def additional_preferences(gui, lab):
+    await change(gui, "high_contrast", True)
+    require(not gui.control("lightThemeBrightnessSlider").isEnabled(), "Brightness override remained enabled")
+    await change(gui, "high_contrast", False)
+    await change(gui, "light_theme_brightness", 82)
+    require(gui.control("lightThemeBrightnessSlider").property("value") == 82, "Brightness value is stale")
+    await change(gui, "reduced_motion", True)
+    require(not gui.window.findChild(QObject, "settingsActivity").isEnabled(), "Motion reduction did not suppress activity glow")
+    await change(gui, "reduced_motion", False)
+    await change(gui, "language", 2)
+    require(gui.control("guiLanguageComboBox").property("currentText") == "Deutsch", "Wrong interface language")
+    await change(gui, "language", 1)
+    await change(gui, "update_prompts", False)
+    require(not gui.control("updatePromptsCheckBox").property("checked"), "Dialog preference did not update")
+    await change(gui, "update_channel", "beta")
+    await change(gui, "update_channel", "stable")
+    return {"scope": "Visible controls and scheduled channel checks. No installation."}
+
+
+async def library_options(gui, lab):
+    from src.shared.library_export import ExportOptions
+    for prop in ("metadata_export", "metadata_layout", "metadata_genres", "metadata_studio_fallback",
+                 "jellyfin_url", "jellyfin_local_root", "jellyfin_server_root"):
+        setting = CASE_BY_PROPERTY[prop]
+        value = setting.values[0]
+        await change(gui, prop, str(gui.directory / value) if setting.kind == "path" else value)
+    options = ExportOptions.from_settings(gui.settings)
+    from src.shared.jellyfin import server_path
+    require(options == ExportOptions("jellyfin", "scene-folder", True, True), "Library export options are stale")
+    remote = server_path(gui.directory / "movies" / "test.mp4", gui.settings.jellyfin_local_root,
+                         gui.settings.jellyfin_server_root)
+    require(remote == "/videos/test.mp4" and gui.settings.jellyfin_url == "http://localhost:8096",
+            "Jellyfin path mapping or server setting is stale")
+    return {"scope": "Read saved library options locally without contacting a server."}
 
 
 async def style(gui, lab):
@@ -918,6 +963,11 @@ async def run_effects(gui, args, report, save, log):
         ("system-notification-controls", ("system_notifications",), system_notifications),
         ("actual-log-output", ("debug_mode", "log_level"), logging_effect),
         ("rendered-ui", ("anonymous_mode", "font_size", "dark_mode", "accent_color", "activity_glow_enabled"), ui),
+        ("additional-preferences", ("high_contrast", "reduced_motion", "light_theme_brightness", "language",
+                                    "update_prompts", "update_channel"), additional_preferences),
+        ("library-export-options", ("metadata_export", "metadata_layout", "metadata_genres",
+                                    "metadata_studio_fallback", "jellyfin_url", "jellyfin_local_root",
+                                    "jellyfin_server_root"), library_options),
         ("restart-style", ("core_style",), style),
         ("startup-update-gate", ("update_checks",), updates),
         ("real-pocketbase", ("track_videos", "pocketbase_data_path"), database),
@@ -998,6 +1048,16 @@ async def auxiliary_controls(gui):
         gui.settings.sync()
         require(getattr(gui.settings, prop) == str(selected), f"{name} did not apply its selected folder")
         gui.verify_disk(CASE_BY_PROPERTY[prop], str(selected))
+    from src.shared import jellyfin
+    with patch.object(jellyfin, "shared_data_dir", return_value=gui.directory):
+        field = gui.control("jellyfinApiKey")
+        field.setProperty("text", "local-test-placeholder")
+        gui.control("saveJellyfinKey").clicked.emit()
+        key_file = gui.directory / "jellyfin-api-key"
+        require(key_file.read_text() == "local-test-placeholder" and not field.property("text"),
+                "API key save did not clear the editor")
+        gui.control("saveJellyfinKey").clicked.emit()
+        require(not key_file.exists(), "Blank key did not clear local storage")
     directory = Path(application.TEMP_DIRECTORY).resolve()
     require(directory.is_relative_to(gui.directory), "Refusing to clear temporary files outside this diagnostic workspace")
     for target in (Path(application.TEMP_DIRECTORY_STATES), Path(application.TEMP_DIRECTORY_SEGMENTS)):

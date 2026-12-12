@@ -48,6 +48,7 @@ try:
 except (ModuleNotFoundError, ImportError):
     from handle_ssl import build_ssl_context
 
+from src.shared.account_capabilities import COOKIE_ACCOUNT_PROVIDERS
 from src.shared.errors import InvalidInput
 from src.backend.config import app_settings
 from src.shared.error_reporting import measure_video_lookup
@@ -59,7 +60,7 @@ from beeg_api import Client as bg_Client, Video as bg_Video
 from xvideos_api import Client as xv_Client, Video as xv_Video
 from xfreehd_api import Client as xf_Client, Video as xf_Video
 from eporner_api import Client as ep_Client, Video as ep_Video
-from porntrex_api import Client as pt_Client, Video as pt_Video
+from porntrex_api import Client as pt_Client, Image as pt_Image, Video as pt_Video
 from tube8_api import Video as tu_Video
 from thumbzilla_api import Client as th_Client, Video as th_Video
 from xhamster_api import Client as xh_Client, Video as xh_Video
@@ -97,7 +98,7 @@ AllowedVideoType: TypeAlias = (
 )
 
 AllowedVideoType_Legacy: TypeAlias = (
-    xf_Video | ep_Video | pt_Video | ef_Video | tf_Video | pd_Video | rg_Video
+    xf_Video | ep_Video | pt_Video | pt_Image | ef_Video | tf_Video | pd_Video | rg_Video
     # Those are all non HLS streams for now
 )
 
@@ -190,27 +191,27 @@ SITE_PATTERNS = [(provider, re.compile(pattern, re.IGNORECASE)) for provider, pa
 # which is also affecting all other APIs when the refresh_clients function is called
 # Initialize clients globally, so that we can override them later with a new configuration from BaseCore if needed
 core = MediaCore(configuration=config, settings=app_settings)
-core_ep = MediaCore(configuration=config, settings=app_settings)
+core_ep = MediaCore(configuration=copy(config), settings=app_settings, account_only=True)
 core_ph = MediaCore(configuration=copy(config), settings=app_settings, account_only=True)
 core_xv = MediaCore(configuration=copy(config), settings=app_settings, account_only=True)
 core_xh = MediaCore(configuration=copy(config), settings=app_settings, account_only=True)
-core_xn = MediaCore(configuration=config, settings=app_settings)
+core_xn = MediaCore(configuration=copy(config), settings=app_settings, account_only=True)
 core_sp = MediaCore(configuration=config, settings=app_settings)
 core_yp = MediaCore(configuration=copy(config), settings=app_settings, account_only=True)
-core_bg = MediaCore(configuration=config, settings=app_settings)
-core_pt = MediaCore(configuration=config, settings=app_settings)
+core_bg = MediaCore(configuration=copy(config), settings=app_settings, account_only=True)
+core_pt = MediaCore(configuration=copy(config), settings=app_settings, account_only=True)
 core_xf = MediaCore(configuration=config, settings=app_settings)
 core_rt = MediaCore(configuration=copy(config), settings=app_settings, account_only=True)
 core_th = MediaCore(configuration=config, settings=app_settings)
-core_tu = MediaCore(configuration=config, settings=app_settings)
-core_ef = MediaCore(configuration=config, settings=app_settings)
-core_tf = MediaCore(configuration=config, settings=app_settings)
+core_tu = MediaCore(configuration=copy(config), settings=app_settings, account_only=True)
+core_ef = MediaCore(configuration=copy(config), settings=app_settings, account_only=True)
+core_tf = MediaCore(configuration=copy(config), settings=app_settings, account_only=True)
 core_pd = MediaCore(configuration=config, settings=app_settings)
 core_pht = MediaCore(configuration=config, settings=app_settings)
 core_rg = MediaCore(configuration=copy(config), settings=app_settings, account_only=True)
 core_bl = MediaCore(configuration=config, settings=app_settings)
 core_pc = MediaCore(configuration=config, settings=app_settings)
-core_yj = MediaCore(configuration=config, settings=app_settings)
+core_yj = MediaCore(configuration=copy(config), settings=app_settings, account_only=True)
 
 ep_client = ep_Client(core=core_ep)
 xv_client = xv_Client(core=core_xv)
@@ -235,7 +236,7 @@ pc_client = pc_Client(core=core_pc)
 yj_client = yj_Client(core=core_yj)
 public_clients = {
     provider: provider_client_class(provider)(core=MediaCore(configuration=config, settings=app_settings))
-    for provider in ("pornhub", "xvideos", "xhamster", "youporn", "redtube", "redgifs")
+    for provider in ("pornhub", "xvideos", "xhamster", *COOKIE_ACCOUNT_PROVIDERS)
 }
 
 cores = [
@@ -243,7 +244,7 @@ cores = [
     core_tu, core_ef, core_tf, core_pd, core_pht, core_rg, core_bl, core_pc, core_yj,
 ]
 
-video_objects = [ep_Video, xv_Video, xh_Video, sp_Video, xn_Video, yp_Video, bg_Video, pt_Video, xf_Video, ph_Video,
+video_objects = [ep_Video, xv_Video, xh_Video, sp_Video, xn_Video, yp_Video, bg_Video, pt_Video, pt_Image, xf_Video, ph_Video,
            rt_Video, th_Video, tu_Video, ef_Video, tf_Video, pd_Video, pht_Video, rg_Video, bl_Video, pc_Video, yj_Video, ph_Short, xh_Short]
 
 logger.debug("Successfully initialized all clients and!")
@@ -251,8 +252,13 @@ logger.debug("Successfully initialized all clients and!")
 
 # Login attempts own an isolated client until the provider confirms the session.
 # Public media clients and previously prepared download rows are independent.
-_ACCOUNT_CLIENTS = {"pornhub": ("ph_client", "core_ph"), "xhamster": ("xh_client", "core_xh"),
+_ACCOUNT_CLIENTS = {"beeg": ("bg_client", "core_bg"),
+                    "empflix": ("ef_client", "core_ef"), "tnaflix": ("tf_client", "core_tf"),
+                    "eporner": ("ep_client", "core_ep"), "porntrex": ("pt_client", "core_pt"),
+                    "pornhub": ("ph_client", "core_ph"), "xhamster": ("xh_client", "core_xh"),
                     "xvideos": ("xv_client", "core_xv"), "youporn": ("yp_client", "core_yp"),
+                    "xnxx": ("xn_client", "core_xn"),
+                    "tube8": ("tu_client", "core_tu"), "youjizz": ("yj_client", "core_yj"),
                     "redtube": ("rt_client", "core_rt"), "redgifs": ("rg_client", "core_rg")}
 
 
@@ -266,6 +272,7 @@ def new_account_client(key):
     core.default_headers.update(previous.core.default_headers)
     client = type(previous)(core=core)
     if previous.core.session is not None:
+        core.initialize_session()
         core.session.curl_options.update(previous.core.session.curl_options)
     return client
 
@@ -276,7 +283,7 @@ def replace_account_client(key, client):
     cores[cores.index(globals()[core_name])] = client.core
     globals()[core_name] = client.core
     globals()[client_name] = client
-    if key in {"redtube", "youporn", "redgifs"} and getattr(previous, "account", None) is not None:
+    if key in COOKIE_ACCOUNT_PROVIDERS and getattr(previous, "account", None) is not None:
         previous.account.clear_session()
     return previous
 
@@ -622,12 +629,21 @@ async def load_video_attributes(video: AnyVideoClass) -> VideoObject:
 
     elif isinstance(video, bg_Video):
         video_source = "beeg"
-        author = "Not available"
+        author = video.author
         length = video.duration
-        tags = "Not available"
-        thumbnail = "Not available"
-        publish_date = "Not available"
+        tags = video.tags
+        thumbnail = video.thumbnail
+        publish_date = video.publish_date
         video_id = video.video_id
+
+    elif isinstance(video, pt_Image):
+        video_source = "porntrex"
+        author = video.author
+        length = None
+        tags = []
+        thumbnail = video.thumbnail
+        publish_date = None
+        video_id = video.image_id
 
     elif isinstance(video, pt_Video):
         video_source = "porntrex"
@@ -787,6 +803,9 @@ async def get_direct_url_legacy(video: AllowedVideoType_Legacy, quality: str | i
         chosen_height = choose_quality_from_list(available, preference)
         return dict(zip(available, video.cdn_urls))[chosen_height]
 
+    elif isinstance(video, pt_Image):
+        return video.download_url
+
     elif isinstance(video, pt_Video):
         await video.load_fields("video_qualities", "direct_download_urls")
         qn = normalize_quality_value(quality)
@@ -830,6 +849,10 @@ async def get_available_qualities(video: Any) -> List[int]:
     if isinstance(video, bl_Video):
         await video.load_fields("available_qualities")
         return list(video.available_qualities or [])
+
+    if isinstance(video, pt_Image):
+        from src.shared.download_options import porntrex_image_qualities
+        return await porntrex_image_qualities(video)
 
     if isinstance(video, rg_Video):
         from src.shared.redgifs import available_qualities

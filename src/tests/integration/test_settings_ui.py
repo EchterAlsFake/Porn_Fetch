@@ -105,6 +105,19 @@ class TestResetSettingsGUI(SettingsGUITestBase):
 class TestRestartNotificationUX(unittest.TestCase):
     """Restart feedback stays visible and is announced only once per session."""
 
+    def test_language_restart_prompt_clears_when_change_is_reverted(self):
+        from main import Backend
+        from src.backend.config import app_settings
+
+        backend = Backend()
+        current = app_settings.language
+        try:
+            app_settings.language = 1 if current != 1 else 2
+            self.assertTrue(backend.notifications.restartRequired)
+        finally:
+            app_settings.language = current
+        self.assertFalse(backend.notifications.restartRequired)
+
     def test_backend_setting_requires_restart_shown_only_once(self) -> None:
         from main import Backend
 

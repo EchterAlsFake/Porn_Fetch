@@ -64,17 +64,17 @@ class TranslationTests(unittest.TestCase):
         engine.loadData(b'''import QtQuick
 Item {
     GuiLanguageSelector {}
-    property string label: qsTranslate("DownloadsPage", "Get Video")
+    property string label: qsTranslate("DownloadsPage", "Download")
     property string missing: qsTranslate("DownloadsPage", "Untranslated fixture")
 }''', QUrl.fromLocalFile(str(ui / 'TranslationFixture.qml')))
         return engine, translation
 
     def test_new_release_languages_are_selectable_and_load_after_restart(self):
         labels = {
-            "Français": ("fr", "Obtenir la vidéo"),
-            "Nederlands": ("nl", "Video ophalen"),
-            "Português (Brasil)": ("pt_BR", "Obter vídeo"),
-            "বাংলা": ("bn", "ভিডিও সংগ্রহ করুন"),
+            "Français": ("fr", "Télécharger"),
+            "Nederlands": ("nl", "Downloaden"),
+            "Português (Brasil)": ("pt_BR", "Baixar"),
+            "বাংলা": ("bn", "ডাউনলোড"),
         }
         with patch.dict(os.environ, {"PORN_FETCH_PREVIEW_TRANSLATIONS": "0"}):
             engine, translation = self._load_translated_gui()
@@ -96,11 +96,11 @@ Item {
             language_path = ":/translations/drafts/de_DE.qm"
         catalog = QTranslator()
         self.assertTrue(catalog.load(language_path))
-        expected = catalog.translate("DownloadsPage", "Get Video") or "Get Video"
+        expected = catalog.translate("DownloadsPage", "Download") or "Download"
         self.settings.language = 1
         with patch.dict(os.environ, {"PORN_FETCH_PREVIEW_TRANSLATIONS": "1"}):
             engine, translation = self._load_translated_gui()
-            self.assertEqual(engine.rootObjects()[0].property("label"), "Get Video")
+            self.assertEqual(engine.rootObjects()[0].property("label"), "Download")
             item = engine.rootObjects()[0]
             picker = item.findChild(QObject, "guiLanguageComboBox")
             self.assertTrue(picker.property("enabled"))
@@ -111,7 +111,7 @@ Item {
             self.assertEqual(self.settings.language, 2)
             self.assertEqual(translation.startupPreference, 1)
             self.assertEqual(engine.uiLanguage(), "en_US")
-            self.assertEqual(engine.rootObjects()[0].property("label"), "Get Video")
+            self.assertEqual(engine.rootObjects()[0].property("label"), "Download")
 
             restarted, translated = self._load_translated_gui()
             self.assertTrue(translated.catalog_loaded)

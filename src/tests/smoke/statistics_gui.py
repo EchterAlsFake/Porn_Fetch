@@ -239,12 +239,12 @@ class HistoryChecks:
         self.gui.click("downloadStartButton", self.hls_job)
         await self.gui.wait(lambda: 0 < model.data(model.index(0, 0), model.ProgressRole) < 95,
                             "No real HLS progress before completion")
-        self.gui.click("downloadStopResumeButton", self.hls_job)
+        self.gui.click("downloadStartButton", self.hls_job)
         await self.gui.wait(lambda: not self.gui.backend._download_tasks, "Stopping did not settle")
         require(self.hls.status == "cancelled", "The real transfer did not stop")
         stopped = await self.verify()
         require(stopped["other"] == 1 and stopped["failed"] == 0, "Stopped download counted as failed")
-        self.gui.click("downloadStopResumeButton", self.hls_job)
+        self.gui.click("downloadStartButton", self.hls_job)
         await self.gui.wait(lambda: not self.gui.backend._download_tasks, "HLS resume did not finish")
         require(self.hls.status == "completed" and self.hls.is_hls, "HLS resume did not complete")
         probe = await validate_media(self.hls.output_path, self.args.ffmpeg, self.hls.length)
@@ -272,7 +272,7 @@ class HistoryChecks:
         require([row["url"] for row in self.bridge.getFailedVideosForIterator("")] == [video.url],
                 "Direct failed-history query missed the real failure")
         video.output_path = original
-        self.gui.click("downloadStopResumeButton", job)
+        self.gui.click("downloadStartButton", job)
         await self.gui.wait(lambda: not self.gui.backend._download_tasks, "RAW retry did not finish")
         require(video.status == "completed" and not video.is_hls, "Real RAW retry did not complete")
         probe = await validate_media(video.output_path, self.args.ffmpeg, video.length)

@@ -256,6 +256,7 @@ async def handle_scrape_profile(ctx: WizardContext) -> None:
                         target,
                         eff_q,
                         ctx.settings,
+                        eporner_account=ctx.pool.eporner_account if rt.provider == "eporner" else None,
                         has_premium=has_premium,
                         progress=on_item_progress,
                         available_qualities=med.qualities,

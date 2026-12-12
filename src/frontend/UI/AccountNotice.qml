@@ -7,7 +7,7 @@ Pane {
     objectName: "accountNotice"
     signal dismissed()
     readonly property color warningColor: Theme.highContrast ? Theme.ink : Theme.dark ? "#f5c46e" : "#805400"
-    padding: 14
+    padding: 8
     implicitHeight: body.implicitHeight + topPadding + bottomPadding
     background: Rectangle {
         color: Theme.surface
@@ -53,7 +53,7 @@ Pane {
             Label {
                 Layout.fillWidth: true
                 color: Theme.ink
-                text: qsTr("Sign-in and personal lists depend on how each site works. A site change can break these features at any time. If something stops working, email me.")
+                text: qsTr("Site changes can interrupt sign-in and access to personal lists.")
                 wrapMode: Text.Wrap
             }
             AppButton {

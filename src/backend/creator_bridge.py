@@ -225,7 +225,7 @@ class CreatorBridge(QObject):
     def _update_integrity_pause(self):
         if self._closing:
             return
-        active = self._transfer_busy or any(row.get("status") in {"queued", "downloading", "stopping"} for row in self.backend._downloads_model._items)
+        active = self._transfer_busy or any(row.get("status") in {"queued", "downloading", "remuxing", "finishing", "stopping"} for row in self.backend._downloads_model._items)
         previous = self._integrity_pause.is_set()
         self._integrity_pause.set() if active else self._integrity_pause.clear()
         if active != previous:
@@ -593,8 +593,9 @@ class CreatorBridge(QObject):
                         creator = result.unwrap()
                         url = guest_account_url(creator.url)
                         route = route_url(url)
-                        if route.provider != key or route.kind != ContentKind.PROFILE:
-                            raise ValueError("Expected a creator profile from the connected provider")
+                        category = key == "tnaflix" and route.kind == ContentKind.COLLECTION
+                        if route.provider != key or (route.kind != ContentKind.PROFILE and not category):
+                            raise ValueError("Expected a subscription from the connected provider")
                         name = loaded(creator, "name") or unquote(urlsplit(url).path.rstrip("/").split("/")[-1])
                         values = {"url": url, "name": name, "folder": folder, "quality": self.defaultQuality}
                         source_id = await self.library.save("", values, resolve_subscription, skip_existing=True)
@@ -972,7 +973,8 @@ class CreatorBridge(QObject):
         if video is None:
             return
         status = model.get_status(job) or video.status
-        status = {"cancelled": "paused", "stopping": "paused"}.get(status, status)
+        status = {"cancelled": "paused", "stopping": "paused",
+                  "remuxing": "downloading", "finishing": "downloading"}.get(status, status)
         row = model._row_by_id.get(job)
         progress = model.data(model.index(row, 0), model.ProgressRole) if row is not None else 0
         # The production engine removes completed rows synchronously after its signal.

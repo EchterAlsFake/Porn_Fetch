@@ -12,6 +12,7 @@ from base_api.modules.errors import DataNotLoadedError
 
 from .library_metadata import Credit, LibraryMetadata
 from .provider_routing import PROVIDER_MODULES
+from .public_media import porntrex_image_fragment
 
 # Fields refer to the native video, not VideoObject.author (whose role varies).
 PROVIDER_FIELDS = {
@@ -81,7 +82,7 @@ def public_url(raw, base="") -> str | None:
     # include account/session/tracking tokens and are not portable metadata.
     query = parse_qs(url.query)
     kept = {"viewkey": query["viewkey"][0]} if "viewkey" in query and "pornhub" in (url.hostname or "") else {}
-    return urlunsplit((url.scheme, url.netloc, url.path, urlencode(kept), ""))
+    return urlunsplit((url.scheme, url.netloc, url.path, urlencode(kept), porntrex_image_fragment(url)))
 
 
 def labels(raw) -> list[str]:
@@ -151,6 +152,8 @@ def source_identity(provider: str, url: str, source=None) -> tuple[str, str]:
     parts = urlsplit(url)
     path = parts.path
     kind = "short" if type(source).__name__ == "Short" or re.search(r"/(?:shorties|short|moments|shorts)/", path) else "video"
+    if provider == "porntrex" and (fragment := porntrex_image_fragment(parts)):
+        return "image", fragment.removeprefix("image-")
     if provider == "beeg" and (key := value(source, "key")):
         return kind, str(key)
     if provider == "pornhat" and (identifier := value(source, "video_id")):

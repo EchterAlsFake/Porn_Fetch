@@ -303,12 +303,12 @@ class RecoveryWorker:
             require(model.get_status(job) == "cancelled" and restored.source_video is None,
                     "Restored row was not paused with a fresh provider lookup deferred")
             await gui.wait(lambda: bool(gui.controls("downloadRow", job)), "Restored delegate did not render")
-            require(gui.control("downloadStopResumeButton", job).isEnabled(), "Restored row offers no Resume action")
+            require(gui.control("downloadStartButton", job).isEnabled(), "Restored row offers no Resume action")
         video = model.get_video(prior["job"])
         assert video is not None and video.output_path is not None
         gui.click("downloadRemoveButton", prior["queued_job"])
         self.evidence.requests.clear()
-        gui.click("downloadStopResumeButton", prior["job"])
+        gui.click("downloadStartButton", prior["job"])
         require(prior["job"] in backend._download_tasks, "Restored Resume control did not create a real download task")
         await gui.wait(lambda: not backend._download_tasks, "Resume in the fresh process did not complete")
         require(video.status == "completed" and model.rowCount() == 0, "Resumed row failed or did not clear")

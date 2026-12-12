@@ -71,7 +71,7 @@ ItemDelegate {
                 text: control.text
                 font.weight: control.highlighted || control.detail ? Font.DemiBold : Font.Normal
                 color: Theme.ink
-                wrapMode: Text.Wrap
+                wrapMode: Text.WordWrap
                 Accessible.ignored: true
             }
             RowLayout {
@@ -92,7 +92,7 @@ ItemDelegate {
                     text: control.detail
                     color: Theme.muted
                     font.pixelSize: Math.round(13 * appSettings.font_size / 12)
-                    wrapMode: Text.Wrap
+                    wrapMode: Text.WordWrap
                     Accessible.ignored: true
                 }
             }

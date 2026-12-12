@@ -51,6 +51,9 @@ jobs:
       - name: Install development dependencies
         run: uv sync --upgrade --extra gui --group dev
 
+      - name: Resolve iOS dependencies and import providers in isolation
+        run: uv run --no-sync python ios-lab/device/dependencies.py --check
+
       - name: Apply and verify required QtAsyncio compatibility patch
         run: |
           uv run --no-sync python scripts/patch_qtasyncio.py .venv

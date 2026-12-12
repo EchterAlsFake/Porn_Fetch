@@ -14,7 +14,7 @@ from pornhub_api.modules.errors import ClientAlreadyLogged, LoginFailed
 from xhamster_api.modules.errors import LoginFailed as xhLoginFailed
 
 from src.backend import clients
-from src.shared.account_capabilities import account_provider_key
+from src.shared.account_capabilities import COOKIE_ACCOUNT_PROVIDERS, account_provider_key
 from src.shared.errors import CookiesNotFound, LoginError
 from src.shared.logging_setup import configure_app_logging
 from src.shared.provider_accounts import (
@@ -59,7 +59,7 @@ def provider_is_logged_in(provider: str) -> bool:
         return bool(clients.ph_client.logged)
     if provider_key == "xhamster":
         return clients.xh_client.account is not None
-    if provider_key in {"redtube", "youporn", "redgifs"}:
+    if provider_key in COOKIE_ACCOUNT_PROVIDERS:
         return getattr(clients.account_client(provider_key), "account", None) is not None
     if provider_key == "xvideos":
         return clients.xv_client.account is not None
@@ -122,9 +122,14 @@ def get_account_video_iterator(
                 "XHamster account playlist",
             )
 
-    elif provider_key in {"redtube", "youporn", "redgifs"}:
+    elif provider_key in COOKIE_ACCOUNT_PROVIDERS:
+        options = {"iterator_config": _account_video_iterator_config()}
+        if provider_key == "youjizz" and collection_key == "history" and playlist_url.strip():
+            options["history_ids"] = playlist_url.strip()
+        elif provider_key == "xnxx" and playlist_url.strip():
+            options["video_ids"] = playlist_url.strip()
         return account_videos(provider_key, clients.account_client(provider_key).account, collection_key,
-                              {"iterator_config": _account_video_iterator_config()}, container)
+                              options, container)
 
     elif provider_key == "xvideos":
         account = clients.xv_client.account
@@ -355,5 +360,4 @@ class CookieHeaderLogin:
 
 
 ACCOUNT_LOGIN_ADAPTERS = {"pornhub": LoginPornhub, "xhamster": LoginXhamster, "xvideos": LoginXVideos,
-                          "redgifs": CookieHeaderLogin("redgifs"),
-                          "youporn": CookieHeaderLogin("youporn"), "redtube": CookieHeaderLogin("redtube")}
+                          **{key: CookieHeaderLogin(key) for key in COOKIE_ACCOUNT_PROVIDERS}}

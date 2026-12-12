@@ -703,7 +703,7 @@ ApplicationWindow {
             AppButton {
                 objectName: "installUpdateButton"
                 Layout.fillWidth: true
-                text: androidUpdateDialog.details.install_allowed === true ? qsTr("Download and install update") : qsTr("Open downloads")
+                text: androidUpdateDialog.details.install_allowed === true ? qsTr("Download and install update") : qsTr("Open release page ↗")
                 enabled: !androidUpdateDialog.busy
                 onClicked: {
                     if (androidUpdateDialog.details.install_allowed !== true) {

@@ -6,6 +6,9 @@ AppButton {
     id: control
     property string helpText: ""
 
+    ToolTip.text: qsTr("Help")
+    ToolTip.visible: hovered && !helpDialog.visible
+    ToolTip.delay: 700
     Accessible.name: qsTr("Help")
     Accessible.description: helpText
 

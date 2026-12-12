@@ -1,0 +1,141 @@
+name: iOS device build
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+      timestamp:
+        type: string
+        required: true
+      channel:
+        type: string
+        required: true
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios:
+    name: iOS (arm64)
+    runs-on: macos-15
+    timeout-minutes: 150
+    defaults:
+      run:
+        shell: bash
+    env:
+      IOS_APP_VERSION: ${{ inputs.version || '0.0.0' }}
+      RELEASE_TIMESTAMP: ${{ inputs.timestamp }}
+      RELEASE_CHANNEL: ${{ inputs.channel || 'stable' }}
+      PORN_FETCH_BUILD_VERBOSE: '1'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+          architecture: arm64
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+
+      - name: Configure native ARM64 tools and Xcode
+        run: |
+          test "$(uname -m)" = arm64
+          test -d /Applications/Xcode_26.3.app/Contents/Developer
+          export DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-path
+          python -c 'import sys; assert sys.version_info[:2] == (3, 15)'
+          for tool in python rsync rustup cargo uv; do command -v "$tool"; done
+          {
+            echo "IOS_WORK_ROOT=$RUNNER_TEMP/ios-ci-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+            echo "PORN_FETCH_SOURCE=$GITHUB_WORKSPACE"
+            echo "DEVELOPER_DIR=$DEVELOPER_DIR"
+          } >> "$GITHUB_ENV"
+
+      - name: Verify the project Python runtime and matching Qt device kit
+        run: python ios-lab/toolchain/kit.py "$IOS_WORK_ROOT"
+
+      - name: Prepare deployment tools
+        run: |
+          bash ios-lab/device/setup-host.sh
+          echo "$IOS_DEPLOY_VENV/bin" >> "$GITHUB_PATH"
+
+      - name: Restore compiled device extensions
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ios-lab/device/native-cache
+          key: ios-native-v2-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ios-native-v2-
+
+      - name: Test staging and bundle validation
+        run: python -m unittest src.tests.unit.test_prepare_ios_ci src.tests.unit.test_ios_app src.tests.unit.test_ios_dependencies
+
+      - name: Resolve current iOS dependencies, build extensions and generate the app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/ios-lab/device/native-cache"
+          ln -s "$GITHUB_WORKSPACE/ios-lab/device/native-cache" "$IOS_WORK_ROOT/lab/device/native-cache"
+          python packaging/write_build_version.py "$IOS_APP_VERSION" --release-timestamp "${RELEASE_TIMESTAMP:-$(date +%s)}" --channel "$RELEASE_CHANNEL"
+          python "$IOS_WORK_ROOT/lab/device/prepare-application.py"
+
+      - name: Cache successful native builds by input digest
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ios-lab/device/native-cache
+          key: ios-native-v2-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Build device app and package IPA for re-signing
+        run: bash ios-lab/device/build-ipa.sh
+
+      - name: Upload re-signable IPA
+        uses: ./.github/actions/upload-artifact
+        with:
+          archive: false
+          if-no-files-found: error
+          path: ${{ env.IOS_WORK_ROOT }}/output/PornFetch_ios_GUI_arm64_resign.ipa
+
+      - name: Upload IPA checksum
+        uses: ./.github/actions/upload-artifact
+        with:
+          archive: false
+          if-no-files-found: error
+          path: ${{ env.IOS_WORK_ROOT }}/output/PornFetch_ios_GUI_arm64_resign.ipa.sha256
+
+      - name: Collect iOS notices
+        run: |
+          HOST_PACKAGES=$(python -c 'import sysconfig; print(sysconfig.get_path("purelib"))')
+          python packaging/collect_legal.py "$IOS_WORK_ROOT/output/PornFetch_ios_GUI_arm64_LEGAL" \
+            --distribution-path "$IOS_WORK_ROOT/lab/device/vendor" --distribution-path "$HOST_PACKAGES" \
+            --ffmpeg-legal "$IOS_WORK_ROOT/lab/device/native/packages/ffmpeg-legal"
+
+      - name: Upload iOS notices
+        uses: ./.github/actions/upload-artifact
+        with:
+          archive: false
+          if-no-files-found: error
+          path: ${{ env.IOS_WORK_ROOT }}/output/PornFetch_ios_GUI_arm64_LEGAL.zip
+
+      - name: Upload IPA validation report
+        uses: ./.github/actions/upload-artifact
+        with:
+          name: ios-validation-report
+          if-no-files-found: error
+          path: ${{ env.IOS_WORK_ROOT }}/output/PornFetch_ios_GUI_arm64_resign.json
+
+      - name: Upload build diagnostics
+        if: always() && env.IOS_WORK_ROOT != ''
+        uses: ./.github/actions/upload-artifact
+        with:
+          name: ios-build-diagnostics
+          path: |
+            ${{ env.IOS_WORK_ROOT }}/xcodebuild.log
+            ${{ env.IOS_WORK_ROOT }}/lab/device/app/pysidedeploy.spec
+            ${{ env.IOS_WORK_ROOT }}/downloads/SHA256SUMS
+            ${{ env.IOS_WORK_ROOT }}/lab/device/pylock.ios.toml
+            ${{ env.IOS_WORK_ROOT }}/lab/device/dependencies.json

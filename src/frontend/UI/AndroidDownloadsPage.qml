@@ -344,6 +344,7 @@ Pane {
                 required property bool selected
                 required property string status
                 readonly property bool active: status === "queued" || status === "downloading" || status === "stopping"
+                                               || status === "remuxing" || status === "finishing"
                 readonly property bool resumable: status === "cancelled" || status === "failed"
                 width: ListView.view.width
                 padding: 12
@@ -422,13 +423,12 @@ Pane {
                             onClicked: root.expandedJob = root.expandedJob === card.jobId ? "" : card.jobId
                         }
                     }
-                    ProgressBar {
+                    TransferProgress {
+                        id: mobileProgress
                         visible: card.active
                         Layout.fillWidth: true
-                        from: 0
-                        to: 100
+                        phase: card.status
                         value: card.progress
-                        indeterminate: card.status === "queued"
                         Accessible.name: qsTr("Download %1 progress").arg(card.index + 1)
                         Accessible.description: card.status
                     }
@@ -443,12 +443,14 @@ Pane {
                                     pending: qsTr("Ready"),
                                     queued: qsTr("Queued"),
                                     downloading: qsTr("Downloading"),
+                                    remuxing: qsTr("Remuxing"),
+                                    finishing: qsTr("Finishing"),
                                     stopping: qsTr("Stopping"),
                                     cancelled: qsTr("Stopped"),
                                     failed: qsTr("Failed"),
                                     completed: qsTr("Completed")
                                 };
-                                return (labels[card.status] || card.status) + (card.status === "downloading" ? " · " + card.progress + "%" : "") + (card.selectedQuality ? " · " + card.selectedQuality : "");
+                                return (labels[card.status] || card.status) + (!mobileProgress.indeterminate && (card.status === "downloading" || card.status === "remuxing") ? " · " + card.progress + "%" : "") + (card.selectedQuality ? " · " + card.selectedQuality : "");
                             }
                         }
                         AppButton {
@@ -456,7 +458,7 @@ Pane {
                             flat: true
                             Accessible.name: qsTr("Download %1: %2").arg(card.index + 1).arg(text)
                             text: card.active ? qsTr("Stop") : card.status === "failed" ? qsTr("Retry") : card.resumable ? qsTr("Resume") : card.status === "completed" ? qsTr("Completed") : qsTr("Download")
-                            enabled: card.status !== "stopping" && card.status !== "completed"
+                            enabled: card.status !== "stopping" && card.status !== "completed" && card.status !== "finishing"
                             onClicked: {
                                 if (card.active)
                                     backend.stop_download(card.jobId);

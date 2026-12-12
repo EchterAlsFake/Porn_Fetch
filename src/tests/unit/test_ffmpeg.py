@@ -76,6 +76,28 @@ print('Windowless remux and metadata passed')
                 self.assertIn("attached pic", description)
                 self.assertIn("Audio: aac", description)
 
+    def test_progress_remux_keeps_single_pass_metadata_cover_and_faststart(self):
+        from base_api.modules.config import RuntimeConfig
+
+        from src.shared.remux import RemuxProgress
+        from src.shared.tor_transport import MediaCore
+
+        core = MediaCore(RuntimeConfig())
+        core.configuration.ffmpeg_path = str(self.binary)
+        events = []
+        callback = RemuxProgress(lambda *event: events.append(event), lambda: False)
+        data = SimpleNamespace(title="Remux progress", thumbnail_data=(FIXTURES / "cover.png").read_bytes())
+        self.assertTrue(core._convert_ts_to_mp4(FIXTURES / "sample.ts", self.output, callback, metadata=data))
+        self.assertEqual(events[0], (0, 0))
+        self.assertEqual(events[-1], (1, 1))
+        info = self.inspect()
+        self.assertIn("Remux progress", info)
+        self.assertIn("attached pic", info)
+        self.assertIn("Audio: aac", info)
+        output = self.output.read_bytes()
+        self.assertLess(output.index(b"moov"), output.index(b"mdat"))
+        self.assertEqual(list(self.output.parent.iterdir()), [self.output])
+
     def test_single_pass_ts_remux_with_metadata_and_covers(self):
         for name in ("cover.jpg", "cover.png"):
             with self.subTest(cover=name):
@@ -110,6 +132,24 @@ print('Windowless remux and metadata passed')
                 self.assertLess(data.index(b"moov"), data.index(b"mdat"))
 
 
+class RemuxStatsTests(unittest.TestCase):
+    def test_live_timestamps_and_cancellation_terminate_the_worker(self):
+        from base_api.modules.errors import DownloadCancelled
+
+        from src.shared.remux import RemuxProgress
+
+        events = []
+        callback = RemuxProgress(lambda *event: events.append(event), lambda: bool(events))
+        with patch("src.shared.remux.subprocess.Popen") as popen:
+            process = popen.return_value.__enter__.return_value
+            process.stderr = iter(["  Duration: 00:01:30.25, start: 1.4\n",
+                                   "frame= 323 size=123KiB time=00:00:12.50 bitrate=0\n",
+                                   "frame= 342 size=456KiB time=00:00:14.25 bitrate=0\n"])
+            with self.assertRaises(DownloadCancelled):
+                callback._run(["ffmpeg"])
+            process.kill.assert_called_once()
+        self.assertEqual(events, [(1250, 9025)])
+
+
 if __name__ == "__main__":
     unittest.main()
-

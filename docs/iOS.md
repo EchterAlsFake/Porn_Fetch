@@ -7,41 +7,95 @@ lets you disable startup checks or update dialogs and check manually. When a
 new IPA is available, **Open downloads** opens the iOS download page. Install
 the new IPA with your sideloading tool.
 
-## GitHub Actions
+## Release builds
 
-The **Cross-Platform Build Pipeline** builds iOS on macOS ARM64 with Xcode alongside the other platforms. Choose `gui`, `both`, or `ios` and supply a three-part
-`release_version`. It uses Python 3.15.2 for host deployment tools and the matching
-Qt/PySide 6.12.0 device wheels with embedded Python 3.15.0rc2 from
-[the iOS toolchain release](https://github.com/EchterAlsFake/PySide6-to-iOS/releases/tag/6.12.0-ios15-cp315).
-The workflow verifies the pinned manifest and asset checksums. The embedded runtime remains 3.15.0rc2 until the matching runtime and native dependencies are rebuilt and published together. It receives the same application version and original run timestamp as every other platform. Enable `deploy_website` and the existing redistribution acknowledgment to publish the IPA, checksum and notices on the website. GitHub Release publication includes the IPA too.
+Choose `ios`, `gui` or `both` in **Cross-Platform Build Pipeline**. The reusable
+[iOS device workflow](../.github/workflows/ios.yml) receives the version, original
+run timestamp and channel. Its Monday and standalone runs build a test IPA
+(version 0.0.0) without publishing it. The IPA needs provisioning and re-signing
+before installation. Verify startup, a download and playback on a real phone.
 
-An Ubuntu job restores the required native dependencies from the archived lab.
-Its token needs access to the draft snapshot release. A public clone alone does
-not contain those dependencies. These native packages and their Python metadata
-must be updated together; desktop wheels cannot replace them.
+The device workflow uses [PySide6-to-iOS](https://github.com/EchterAlsFake/PySide6-to-iOS)
+and public sources. It requires no lab snapshot or write token. The independent
+Intel simulator and historical experiments below still use the original lab.
 
-Staging installs the pure Python PyJWT wheel using the requirement in
-`pyproject.toml`, since the archived overlay predates that startup dependency.
-It disables dependency resolution so the matching native packages stay intact.
-The Xcode bundle phase checks the built app for `jwt` and its distribution
-metadata; CI repeats that check on the final IPA before uploading it.
+## Dependency updates
 
-The output is `PornFetch_ios_GUI_arm64_resign.ipa`. It has ad-hoc signatures,
-not an Apple distribution signature or provisioning profile. Re-sign and
-provision it with your own sideloading setup before installing. Security tools
-may warn about self-built files. The workflow checks packaging but does not
-install on a phone. Test startup and a download on the intended device.
+The source of application requirements is [pyproject.toml](../pyproject.toml).
+`[tool.pyside6-ios]` adds the GUI extra and omits the desktop browser extractor.
+On every build, uv resolves the latest versions allowed by the project with
+device markers, extras and transitive dependencies. It writes a disposable
+`pylock.ios.toml` outside the project root. Installations use hashes from that
+resolution. No previous vendor directory contributes packages to the next build.
 
-Before staging, CI runs `packaging/prepare_ios_legal.py` with the verified
-FFmpeg 9.0.2 source archive. The helper checks the restored extension's recorded
-hash and retains its actual build configuration. Both the IPA and the separate
-legal archive receive the FFmpeg source, bridge sources and replacement
-instructions. Local native rebuilds prepare the same materials automatically.
-Use `IOS_PYTHON_XCFRAMEWORK` to select the matching published Python headers.
-The FFmpeg bundle's `REBUILD.md` also explains replacement in an existing IPA
-without access to the private native dependency snapshot.
+Run the portable check from a checkout with uv and the project's Python:
 
-## Download and verify
+```sh
+uv run --no-sync python ios-lab/device/dependencies.py --check
+```
+
+It stages target wheels and the Python files from native source distributions,
+applies the FFmpeg adapter, checks versions, and imports the providers selected
+in `clients.py`. The isolated smoke test substitutes host extension binaries
+only in a temporary test copy. A successful check doesn't test Apple's linker
+or launch the GUI.
+
+On macOS, missing device wheels use source recipes for chompjs, selectolax,
+cryptography and curl-cffi. New unsupported extensions stop the build with the
+package name. The cache keys include native sources, build scripts, tool versions
+and the Python runtime. FFmpeg uses the reviewed source in `BUILD-REVISIONS.json`.
+Its build generates the corresponding legal materials for the IPA and notices
+archive. The QtAsyncio patch applies to files from the verified device wheel.
+
+Both the Xcode bundle phase and IPA check compare the dependency inventory
+against the staged files, including native framework links. The diagnostics
+artifact contains the resolution and `dependencies.json`. Inspect these for
+version differences if a release behaves differently from a local installation.
+
+### Updating the toolchain
+
+Python follows `.python-version`. Qt follows the PySide6 requirement. Update
+the verified runtime or device kit checksums in PySide6-to-iOS when changing
+these inputs. An ABI change also requires matching bindings and extension
+recipes. Keep iOS 15 as the minimum when auditing the rebuilt artifacts.
+
+The reusable files under `ios-lab/toolchain/` mirror the sibling project's
+`toolchain/` directory. After reviewing changes there, run:
+
+```sh
+python packaging/sync_ios_toolchain.py ../PySide6-to-iOS
+python packaging/sync_ios_toolchain.py ../PySide6-to-iOS --check
+```
+
+### Local ARM64 device IPA
+
+Use a clean work directory outside the checkout, macOS ARM64, Xcode 26.3,
+the project Python, uv, rustup, curl, rsync and the standard build tools.
+Run the following from the repository root with Bash. Use a fresh output
+directory for each IPA because the packager protects existing artifacts.
+
+```sh
+set -euo pipefail
+export DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer
+export PORN_FETCH_SOURCE="$PWD"
+export IOS_APP_VERSION=0.0.0
+work=$(mktemp -d)
+python ios-lab/toolchain/kit.py "$work" --env-file "$work/kit.env"
+source "$work/kit.env"
+bash ios-lab/device/setup-host.sh
+export PATH="$IOS_DEPLOY_VENV/bin:$PATH"
+python "$IOS_WORK_ROOT/lab/device/prepare-application.py"
+bash ios-lab/device/build-ipa.sh
+ls "$IOS_WORK_ROOT/output/"
+```
+
+## Historical lab and simulator
+
+The remaining sections describe the October 2026 experiments. To reproduce
+the original device scripts, use the revision recorded with that snapshot.
+Use the release build above for current device dependencies.
+
+### Download and verify
 
 Install the GitHub CLI, GnuPG and zstd, authenticate `gh` with an account that
 can read the draft, then download into an empty directory:
@@ -126,47 +180,6 @@ If a restored venv cannot start, recreate it at the same path with Python 3.13
 and the package versions recorded in `HOST-ENVIRONMENT.json`; the custom host
 generator wheel is preserved under `device/artifacts/`.
 
-## Build the device application
-
-With the restored kit, wheels and native packages in place:
-
-```sh
-cd /Users/asuna/ios-lab/device
-../.venv/bin/python prepare-application.py
-set -o pipefail
-sh build-application.sh 2>&1 | tee ../build/device-app-build.log
-```
-
-Preparation copies **the current repository's** `src/` into the staging tree,
-generates a binary `resources.rcc`, copies the Python dependency overlay, adds
-arm64 native extensions, and applies the iOS FFmpeg dispatch patch to the staged
-`base_api`. It generates
-`app/deployment/ios_arm64/PornFetch.xcodeproj` and customizes its bundle phase
-to retain nested QML, Python packages, certificates and package metadata.
-
-The build script runs `xcodebuild` for Release/iphoneos with ordinary Apple code
-signing disabled. `finalize-qt-app.py` then adds scene metadata and Files sharing,
-removes desktop/test stdlib payload, signs each framework and the executable with
-`ldid`, and creates the transfer archive. This signing path is specific to the
-tested jailbroken device.
-
-Outputs:
-
-- `app-derived/Build/Products/Release-iphoneos/PornFetch.app`
-- `artifacts/PornFetch.tar`
-- `../build/device-app-build.log`
-
-Inspect the executable before installing:
-
-```sh
-file app-derived/Build/Products/Release-iphoneos/PornFetch.app/PornFetch_bin
-xcrun vtool -show-build app-derived/Build/Products/Release-iphoneos/PornFetch.app/PornFetch_bin
-plutil -lint app-derived/Build/Products/Release-iphoneos/PornFetch.app/Info.plist
-```
-
-Expected target: arm64, platform iOS, minimum OS 15.0. An arm64 **simulator**
-binary is still the wrong platform; architecture alone is insufficient.
-
 ## Install and launch on the phone
 
 Use the already configured palera1n rootless phone with SSH, `sudo`, `uicache`,
@@ -203,28 +216,6 @@ UUIDs vary, so do not reuse the historical absolute data-container path.
 Verify the actual interface on the phone and inspect its runtime log. A successful
 Xcode build alone does not establish successful launch, rendering or downloading.
 Representative downloads and playback are manual, opt-in checks.
-
-## Incremental rebuilds
-
-After Python/QML/resource edits, restage and rebuild:
-
-```sh
-cd /Users/asuna/ios-lab/device
-../.venv/bin/python prepare-application.py --stage-only
-set -o pipefail
-sh build-application.sh 2>&1 | tee ../build/device-app-build.log
-sh deploy-app.sh PornFetch
-```
-
-Use preparation **without** `--stage-only` for the initial build or changes to
-QML inventory, Qt modules, wheel selection, or project settings. The flag reuses
-the existing Xcode project. Staging replaces its generated source copy; edit the
-main repository, not `device/app/src`.
-
-For FFmpeg bridge changes, run `../.venv/bin/python build-ffmpeg.py` before
-restaging. It expects `device/artifacts/ffmpeg-9.0.2.tar.xz` with the recorded
-SHA-256. Its flags come from the main repository's
-`packaging/ffmpeg_configure_flags.txt`.
 
 ## Rebuild device dependencies from preserved sources
 
@@ -264,61 +255,6 @@ Confirm `device/wheels/` contains one full matching PySide/shiboken pair before
 regenerating the app. The manifest distinguishes the earlier Core-only wheels
 from the full application wheels. Their names are the same; their hashes differ.
 Locally rebuilt wheel hashes may differ from the archived artifacts.
-
-### Native networking, parsing, cryptography and media
-
-The recipes expect extracted sources at these paths under `pornfetch/native/`:
-
-```text
-libffi-3.8.0/
-openssl-3.5.9/
-cffi-src/cffi-2.1.1/
-chompjs-src/chompjs-1.4.1/
-selectolax-src/selectolax-1.0.2/
-curl-cffi-src/curl_cffi-0.17.0/
-cryptography-src/cryptography-50.0.2/
-```
-
-The curl device archive is `device/artifacts/libcurl-ios-arm64.tar.gz`
-(curl-impersonate 2.3.1, SHA-256
-`16a3095fe0b107af2007be22b87c9f594658a04a22ad694abfd460f9bd70743e`).
-Its headers and merged static library are restored in `device/native/libcurl-ios/`.
-Use that device library, not the simulator library or Apple's system libcurl.
-
-```sh
-cd /Users/asuna/ios-lab/device
-sh build-libffi.sh
-../.venv/bin/python build-native-python.py
-sh build-cryptography.sh
-../.venv/bin/python build-ffmpeg.py
-```
-
-Cryptography uses the isolated Rust toolchain under `ios-lab/toolchains/`, target
-`aarch64-apple-ios`, and static OpenSSL. The preserved cryptography source also
-restricts its macOS compiler-runtime linkage to apple-darwin targets; retain
-that cross-build correction if using a fresh source archive. It is not included
-as a separate first-party patch, so the restored source is the baseline.
-
-The device recipe consumes the pure-Python/data overlay in `pornfetch/vendor/`
-and replaces its native modules with the device builds. To update the pure
-dependency graph deliberately, run `pornfetch/prepare-pure-deps.py` using the
-lab venv with uv installed. It resolves current dependencies into a local
-`uv.lock` and excludes native/browser-cookie packages. It does not replace the native builds or prepare the QtAsyncio overlay.
-Keep the matching package metadata and certificates. For the recorded baseline,
-reuse the archived overlay; changing dependencies requires new device validation.
-
-Optional focused probes before the full app:
-
-```sh
-cd /Users/asuna/ios-lab/device
-sh build-qt-quick-hello.sh
-sh deploy-app.sh QtQuickPhoneHello
-bash build-native-modules.sh
-sh deploy-app.sh NativeModules
-```
-
-The native probe performs real HTTPS requests to example.com. These commands
-install separate lab apps and do not run automatically during normal builds.
 
 ## Intel simulator
 
@@ -380,7 +316,7 @@ wheels, but it is not a bootstrap for the full app's native dependencies.
 
 | Symptom | Check |
 | --- | --- |
-| Missing kit, vendor package, source archive or signing tool | Restore the complete snapshot; a clone only contains first-party sources |
+| Missing kit, vendor package, source archive or signing tool | For historical builds restore the complete snapshot. For releases rerun kit preparation |
 | Generated project uses an obsolete repository path | Export `PORN_FETCH_SOURCE` and rerun preparation without `--stage-only` |
 | Python version rejected by project installation | Use the isolated lab environments; do not install the desktop project into embedded Python |
 | Newer-iOS symbol or minimum-OS loader failure | Use the patched device Qt kit and arm64/iOS 15 native artifacts, not official iOS 18 wheels |

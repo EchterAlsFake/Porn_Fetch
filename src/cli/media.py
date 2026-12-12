@@ -7,6 +7,7 @@ import re
 from datetime import datetime
 from typing import Any
 
+from src.shared.download_options import is_porntrex_image, porntrex_image_qualities
 from src.shared.media import VideoObject
 from src.shared.provider_parsing import parse_length, parse_publish_date
 from src.shared.public_media import require_public_media
@@ -48,7 +49,7 @@ async def prepare_video(video: Any, provider: str) -> VideoObject:
         thumbnail_url=str(
             _value(video, "thumbnail_url") or _value(video, "thumbnail") or ""
         ),
-        video_id=str(_value(video, "video_id") or title),
+        video_id=str(_value(video, "video_id") or _value(video, "image_id") or title),
         publish_date=_date(_value(video, "publish_date") or _value(video, "created_at")
                            or _value(video, "created_timestamp") or _value(video, "date_ago")),
         qualities=qualities,
@@ -61,6 +62,8 @@ async def prepare_video(video: Any, provider: str) -> VideoObject:
 
 
 async def available_qualities(video: Any) -> list[int]:
+    if is_porntrex_image(video):
+        return await porntrex_image_qualities(video)
     if type(video).__module__.split(".", 1)[0] == "youjizz_api":
         from src.shared.youjizz import available_qualities as youjizz_qualities
         return await youjizz_qualities(video)

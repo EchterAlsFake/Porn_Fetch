@@ -153,6 +153,7 @@ async def handle_download_single(ctx: WizardContext) -> None:
                     target,
                     eff_quality,
                     ctx.settings,
+                    eporner_account=ctx.pool.eporner_account if route.provider == "eporner" else None,
                     has_premium=has_premium,
                     controller=controller,
                     progress=on_progress,

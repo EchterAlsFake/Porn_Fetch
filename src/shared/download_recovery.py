@@ -62,13 +62,15 @@ def discard_changed_hls_quality(checkpoint: Path, segments: Path, quality: str) 
     return True
 
 
-def queue_record(video: VideoObject, progress: int = 0) -> dict:
+def queue_record(video: VideoObject, progress: int = 0, *, status: str = 'cancelled') -> dict:
     record = {name: getattr(video, name) for name in SAVED_FIELDS}
     if video.is_from_account:
         record["url"] = guest_account_url(video.url)
     record["publish_date"] = video.publish_date.isoformat() if video.publish_date else None
     record["output_path"] = str(Path(video.output_path).resolve()) if video.output_path else None
-    record["status"] = "cancelled"  # Reopening never starts a transfer automatically.
+    # Only an explicitly unstarted row is safe to treat as new. Legacy rows
+    # may have a checkpoint even at zero percent.
+    record["status"] = "pending" if status == "pending" and not progress else "cancelled"
     record["progress"] = int(progress)
     return record
 
@@ -99,7 +101,7 @@ def read_queue(path: Path) -> list[tuple[VideoObject, int]]:
         values["output_path"] = Path(saved["output_path"])
         values["thumbnail_url"] = ""
         values["source_video"] = None
-        values["status"] = "cancelled"
+        values["status"] = "pending" if saved.get("status") == "pending" and not saved.get("progress") else "cancelled"
         rows.append((VideoObject(**values), max(0, min(99, int(saved.get("progress", 0))))))
         identifiers.add(identifier)
     return rows

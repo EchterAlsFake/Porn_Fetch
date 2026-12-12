@@ -218,6 +218,8 @@ async def run(args):
 
                         await check(f"{layout}.{provider}.help", help_dialog)
                         async def cookie_login():
+                            # A failed re-login keeps the previous connection active.
+                            previous_client = clients.account_client(provider.casefold())
                             if provider == "XVideos":
                                 jar = await asyncio.to_thread(original_reader, "xvideos", browser_name=args.browser)
                                 names = {cookie.name for cookie in jar if cookie.value}
@@ -237,7 +239,9 @@ async def run(args):
                             backend.login_account(provider, "", "", True)
                             require(task is backend._login_task, "A duplicate login was started while busy")
                             await window.finish(task)
-                            require(backend.property("accountLoginStatus")[provider], "The real server did not authenticate imported cookies")
+                            require(backend.property("accountLoginStatus")[provider]
+                                    and clients.account_client(provider.casefold()) is not previous_client,
+                                    "The provider did not confirm a new browser session")
                             require(not backend.loginInProgress, "Login did not return to idle")
                             return {"server_authenticated": True, "busy_and_duplicate_guard_verified": True}
 

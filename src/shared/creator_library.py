@@ -62,6 +62,10 @@ def identity(provider, url, video_id=None):
     elif provider in {"porn", "bellesa", "porndoe", "redgifs"}:
         match = re.search(r"/(?:scene|videos|watch|embed)/([^/]+)", path)
         key = match[1].lower() if match else None
+    elif provider == "beeg":
+        from beeg_api import extract_key
+
+        key = extract_key(url)
     elif provider == "eporner":
         match = re.search(r"/(?:hd-porn/|video-)([^/]+)", path)
         key = match[1] if match else None

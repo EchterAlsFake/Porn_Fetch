@@ -6,6 +6,7 @@ Pane {
     id: root
     objectName: "downloadManagerPage"
     padding: 12
+    property bool cleanupOnStop: false
     background: Rectangle { color: Theme.background }
 
     ColumnLayout {
@@ -13,7 +14,7 @@ Pane {
         spacing: 12
         Label {
             Layout.fillWidth: true
-            text: qsTr("Download manager")
+            text: qsTr("Transfers")
             font.bold: true
             font.pointSize: appSettings.font_size + 4
             wrapMode: Text.WordWrap
@@ -30,7 +31,7 @@ Pane {
         }
         Label {
             Layout.fillWidth: true
-            text: qsTr("%1 downloads this session").arg(sessionList.count)
+            text: sessionList.count === 1 ? qsTr("1 download this session") : qsTr("%1 downloads this session").arg(sessionList.count)
             color: Theme.muted
             wrapMode: Text.WordWrap
         }
@@ -49,14 +50,18 @@ Pane {
             delegate: Rectangle {
                 id: entry
                 objectName: "sessionDownloadRow"
+                required property string jobId
+                required property bool attached
+                required property string filename
                 required property string title
                 required property string author
                 required property string selectedQuality
                 required property int progress
                 required property string status
                 readonly property string stateText: ({queued: qsTr("Queued"), downloading: qsTr("Downloading"),
+                    remuxing: qsTr("Remuxing"), finishing: qsTr("Finishing"),
                     stopping: qsTr("Stopping"), cancelled: qsTr("Stopped"), failed: qsTr("Failed"),
-                    completed: qsTr("Completed")})[status] || status
+                    skipped: qsTr("Skipped existing file"), completed: qsTr("Completed")})[status] || status
                 width: sessionList.width
                 implicitHeight: entryContent.implicitHeight + 24
                 radius: 10
@@ -89,18 +94,43 @@ Pane {
                     }
                     Label {
                         Layout.fillWidth: true
-                        text: entry.stateText + " · " + entry.progress + "%"
+                        text: entry.stateText + (sessionProgress.indeterminate ? "" : " · " + entry.progress + "%")
                               + (entry.selectedQuality ? " · " + entry.selectedQuality
                                  + (/^\d+$/.test(entry.selectedQuality) ? "p" : "") : "")
                         color: Theme.ink
                         wrapMode: Text.WordWrap
                     }
-                    ProgressBar {
+                    RowLayout {
                         Layout.fillWidth: true
-                        from: 0
-                        to: 100
+                        visible: !!entry.filename || entry.attached
+                        Label {
+                            Layout.fillWidth: true
+                            text: appSettings.anonymous_mode ? "" : entry.filename
+                            textFormat: Text.PlainText
+                            elide: Text.ElideMiddle
+                        }
+                        AppButton {
+                            visible: !!entry.filename
+                            text: qsTr("Show in folder")
+                            onClicked: backend.show_in_folder(entry.jobId)
+                        }
+                        AppButton {
+                            visible: entry.attached && !entry.filename
+                            enabled: entry.status !== "stopping" && entry.status !== "finishing"
+                            text: entry.status === "cancelled" ? qsTr("Resume")
+                                : entry.status === "failed" ? qsTr("Retry") : qsTr("Stop")
+                            onClicked: {
+                                if (entry.status === "cancelled" || entry.status === "failed")
+                                    backend.resume_download(entry.jobId, root.cleanupOnStop)
+                                else backend.stop_download(entry.jobId)
+                            }
+                        }
+                    }
+                    TransferProgress {
+                        id: sessionProgress
+                        Layout.fillWidth: true
+                        phase: entry.status
                         value: entry.progress
-                        indeterminate: entry.status === "queued"
                         Accessible.name: qsTr("Download progress")
                         Accessible.description: entry.stateText
                     }

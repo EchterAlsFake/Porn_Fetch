@@ -85,7 +85,10 @@ Dialog {
         if (migrationAction === "export") storageBridge.exportLibrary(filename)
         else storageBridge.previewImport(filename)
     }
+    property bool detailsRevealed: false
+    readonly property bool masked: typeof appSettings !== "undefined" && !!appSettings.anonymous_mode && !detailsRevealed
     function present(folder, item) {
+        detailsRevealed = false
         migrationOnly = false
         migrationAction = ""
         prepareOperation(item)
@@ -98,7 +101,7 @@ Dialog {
         var ancestor = item
         while (ancestor && ancestor !== form.contentItem) ancestor = ancestor.parent
         if (!ancestor) return
-        var point = item.mapToItem(form.contentItem, 0, 0)
+        var point = item.mapToItem(form.contentItem.contentItem, 0, 0)
         form.contentItem.contentY = Math.max(0, Math.min(form.contentItem.contentHeight - form.availableHeight,
             Math.min(point.y - 8, Math.max(form.contentItem.contentY, point.y + item.height + 8 - form.availableHeight))))
     }
@@ -106,6 +109,7 @@ Dialog {
         (root.supported && !root.migrationOnly ? oldFolder : closeButton).forceActiveFocus(Qt.TabFocusReason)
     })
     onClosed: {
+        detailsRevealed = false
         if (storageBridge) storageBridge.cancelTransfer()
         restoreFocus()
     }
@@ -180,11 +184,16 @@ Dialog {
                 Layout.fillWidth: true; spacing: 12; visible: !root.migrationOnly
                 Label { text: qsTr("Move or locate downloaded videos"); color: Theme.ink; font.bold: true }
                 Label { Layout.fillWidth: true; text: qsTr("Keep filenames and subfolders unchanged. This updates all completed records and subscription destinations under the old folder, including shared history. Paused downloads keep their original locations."); color: Theme.muted; wrapMode: Text.WordWrap }
+                CreatorButton {
+                    visible: typeof appSettings !== "undefined" && !!appSettings.anonymous_mode
+                    text: root.detailsRevealed ? qsTr("Hide details") : qsTr("Reveal details for editing")
+                    onClicked: root.detailsRevealed = !root.detailsRevealed
+                }
                 Label { text: qsTr("Old folder"); color: Theme.ink }
-                AppTextField { id: oldFolder; objectName: "storageOldFolder"; Layout.fillWidth: true; enabled: root.supported && !root.busy; selectByMouse: true; Accessible.name: qsTr("Old video folder") }
+                AppTextField { id: oldFolder; echoMode: root.masked ? TextInput.Password : TextInput.Normal; readOnly: root.masked; objectName: "storageOldFolder"; Layout.fillWidth: true; enabled: root.supported && !root.busy; selectByMouse: true; Accessible.name: qsTr("Old video folder") }
                 CreatorButton { text: qsTr("Choose old folder"); enabled: root.supported && !root.busy; onClicked: { folderPicker.field = oldFolder; folderPicker.open() } }
                 Label { text: qsTr("New folder"); color: Theme.ink }
-                AppTextField { id: newFolder; objectName: "storageNewFolder"; Layout.fillWidth: true; enabled: root.supported && !root.busy; selectByMouse: true; Accessible.name: qsTr("New video folder") }
+                AppTextField { id: newFolder; echoMode: root.masked ? TextInput.Password : TextInput.Normal; readOnly: root.masked; objectName: "storageNewFolder"; Layout.fillWidth: true; enabled: root.supported && !root.busy; selectByMouse: true; Accessible.name: qsTr("New video folder") }
                 CreatorButton { text: qsTr("Choose new folder"); enabled: root.supported && !root.busy; onClicked: { folderPicker.field = newFolder; folderPicker.open() } }
                 Flow {
                     Layout.fillWidth: true; spacing: 8

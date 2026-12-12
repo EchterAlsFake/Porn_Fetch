@@ -27,7 +27,7 @@ class DownloadRecovery:
                 quality = video.selected_quality
                 self.backend.download_manager.add_video(video)
                 self.model.set_video_quality(video.identifier, quality)
-                self.model.set_status(video.identifier, "cancelled")
+                self.model.set_status(video.identifier, video.status)
                 self.model.update_progress(video.identifier, progress)
         except (OSError, ValueError, TypeError, KeyError) as error:
             self.backend.logger.warning("Could not restore the saved download queue: %s", error)
@@ -61,7 +61,8 @@ class DownloadRecovery:
                 index = self.model.index(row, 0)
                 job = self.model.data(index, self.model.JobIdRole)
                 if self.model.get_status(job) != "completed":
-                    rows.append(queue_record(self.model.get_video(job), self.model.data(index, self.model.ProgressRole)))
+                    rows.append(queue_record(self.model.get_video(job), self.model.data(index, self.model.ProgressRole),
+                                             status=self.model.get_status(job)))
             await asyncio.to_thread(write_queue, self.path, rows)
 
     async def close(self):

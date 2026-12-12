@@ -23,6 +23,7 @@ from scripts.build_android import (
     build_single_arch,
     detect_arch_from_filename,
     ensure_android_deploy_deps,
+    ensure_android_sdk_packages,
     ensure_android_sdk_tools,
     ensure_host_patches,
     extract_qt_jars,
@@ -192,7 +193,7 @@ class TestApkSigning(unittest.TestCase):
                         patch("scripts.build_android.find_apache_ant"), \
                         patch("scripts.build_android.ensure_host_patches"), \
                         patch("scripts.build_android.ensure_android_deploy_deps"), \
-                        patch("scripts.build_android.ensure_android_sdk_tools"), \
+                        patch("scripts.build_android.ensure_android_sdk_packages"), \
                         patch("scripts.build_android.find_android_build_tool", side_effect=lambda tool, sdk: tool), \
                         patch("scripts.build_android.prepare_apk_signing", return_value=signing), \
                         patch("scripts.build_android.find_wheels_for_arch", return_value=(root, root)), \
@@ -480,6 +481,22 @@ class BuildozerConfig:
 
 
 class TestAndroidHostDependencies(unittest.TestCase):
+    def test_sdk_provisions_only_missing_packages_without_preview_updates(self):
+        with tempfile.TemporaryDirectory() as directory, patch("scripts.build_android.build_output.run") as run:
+            sdk = Path(directory)
+            manager = sdk / "tools/bin/sdkmanager"
+            for path in (manager, sdk / "platform-tools/adb"):
+                path.parent.mkdir(parents=True)
+                path.touch()
+            ensure_android_sdk_packages(sdk, "36")
+            self.assertEqual(run.call_args.args[0], [str(manager), f"--sdk_root={sdk}",
+                                                     "platforms;android-36", "build-tools;36.0.0"])
+            for path in (sdk / "platforms/android-36/android.jar", sdk / "build-tools/37.0.0/aidl"):
+                path.parent.mkdir(parents=True)
+                path.touch()
+            ensure_android_sdk_packages(sdk, "36")
+            run.assert_called_once()
+
     def test_sdk_tools_link_supports_qt_and_android_studio_layouts(self):
         for layout in ("cmdline-tools", "cmdline-tools/latest"):
             with self.subTest(layout=layout), tempfile.TemporaryDirectory() as directory:
@@ -606,6 +623,8 @@ class AndroidConfig:
             config = configparser.ConfigParser()
             config.read(spec)
             jars = config["app"]["android.add_jars"].split(",")
+            self.assertTrue(config.getboolean("app", "android.skip_update"))
+            self.assertEqual(config["app"]["android.api"], "36")
             self.assertEqual({Path(name).name for name in jars}, {"Qt6Android.jar", "Qt6AndroidBindings.jar"})
             for name in jars:
                 self.assertTrue(Path(name).is_file())

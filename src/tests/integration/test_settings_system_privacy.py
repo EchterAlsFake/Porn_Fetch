@@ -93,14 +93,18 @@ class TestSystemTabGUI(SettingsGUITestBase):
         self.assertFalse(self.settings_manager.supress_errors)
         self.assert_file_value("Misc/supress_errors", False)
 
-    def test_enable_logging_checkbox(self) -> None:
-        self.simulate_checkbox("enableLoggingCheckBox", True)
+    def test_reporting_mode(self) -> None:
+        self.simulate_combobox("reportingModeCombo", 1)
+        self.assertFalse(self.settings_manager.error_reporting_full_traceback)
         self.assertTrue(self.settings_manager.enable_logging)
         self.assertTrue(self.settings_manager.error_reporting_decided)
         self.assert_file_value("Misc/network_logging", True)
         self.assert_file_value("Misc/error_reporting_decided", True)
 
-        self.simulate_checkbox("enableLoggingCheckBox", False)
+        self.simulate_combobox("reportingModeCombo", 2)
+        self.assertTrue(self.settings_manager.error_reporting_full_traceback)
+        self.simulate_combobox("reportingModeCombo", 0)
+        self.assertFalse(self.settings_manager.error_reporting_full_traceback)
         self.assertFalse(self.settings_manager.enable_logging)
         self.assert_file_value("Misc/network_logging", False)
 

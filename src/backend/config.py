@@ -297,6 +297,13 @@ class SettingsManager(QObject):
     def _absolute_path(path: str) -> Path:
         return Path(path).expanduser().resolve()
 
+    @Slot(str, result=str)
+    def resolved_path(self, path: str) -> str:
+        try:
+            return str(self._absolute_path(path))
+        except (ValueError, OSError, RuntimeError):
+            return path
+
     @Slot(str, result=QUrl)
     def path_to_file_url(self, path: str) -> QUrl:
         """Convert a persisted local path into a URL accepted by Qt dialogs."""
@@ -762,9 +769,14 @@ class SettingsManager(QObject):
     @Slot(bool, result=bool)
     def finish_setup(self, require_output_folder: bool) -> bool:
         if (self.smoke_test or not self.license_accepted or not self.license_offer_seen
-                or not self.error_reporting_decided or not self.ukraine_message_seen
+                or not self.error_reporting_decided
+                or (require_output_folder and not self.ukraine_message_seen)
                 or (require_output_folder and not self.android_output_folder)):
             return False
+        if not IS_ANDROID and not self._settings.contains("Video/output_path"):
+            downloads = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DownloadLocation)
+            if downloads:
+                self.output_path = downloads
         self._settings.setValue("Onboarding/setup_completed", True)
         self._settings.sync()
         self.setupChanged.emit()
@@ -1193,6 +1205,8 @@ class SettingsManager(QObject):
         code = self._settings.value("UI/language_locale", None)
         if code is not None:
             return next((i for i, item in enumerate(LANGUAGES) if item[0] == code), 0)
+        if not self._settings.contains("UI/language"):
+            return 0
         index = self.get_int("UI/language", 0)
         index = index if 0 <= index < len(LANGUAGES) else 0
         self._settings.setValue("UI/language_locale", LANGUAGES[index][0])
@@ -1207,6 +1221,7 @@ class SettingsManager(QObject):
             self._settings.setValue("UI/language_locale", LANGUAGES[val][0])
             self._settings.setValue("UI/language", val)
             self.languageChanged.emit(val)
+            self.restartRequired.emit()
 
     @Property(bool, notify=accessibilityChanged)
     def car_controls(self):

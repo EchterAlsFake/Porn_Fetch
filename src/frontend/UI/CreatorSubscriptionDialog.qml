@@ -8,6 +8,10 @@ Dialog {
     readonly property real fontScale: typeof appSettings !== "undefined" && appSettings ? Math.max(1, appSettings.font_size / 12) : 1
     objectName: "creatorSubscriptionDialog"
     property var preview
+    property bool revealed: false
+    readonly property bool privateMode: typeof appSettings !== "undefined" && !!appSettings.anonymous_mode
+    readonly property bool masked: privateMode && !revealed
+    signal websitesRequested()
     property string editingId: ""
     property var returnFocusItem
     readonly property var qualityValues: ["best", "half", "worst", "2160", "1440", "1080", "720", "540", "480", "360", "250", "240", "144"]
@@ -32,6 +36,7 @@ Dialog {
     header: Label { text: root.title; color: Theme.ink; font.pixelSize: 22 * root.fontScale; font.bold: true; padding: 20; wrapMode: Text.WordWrap }
     closePolicy: Popup.CloseOnEscape
     function present(id, focusItem) {
+        revealed = false
         editingId = id || ""; returnFocusItem = focusItem; errorText = ""
         var s = id ? preview.source(id) : null
         urlField.text = s ? s.url : ""; nameField.text = s ? s.name : ""
@@ -58,7 +63,7 @@ Dialog {
         ignoreUnknownSignals: true
         function onSaveFinished(id, error) {
             if (!root.opened) return
-            if (error) root.errorText = error
+            if (error) root.errorText = root.masked ? qsTr("Could not save. Reveal details to review the subscription.") : error
             else { root.close(); root.saved() }
         }
     }
@@ -70,13 +75,32 @@ Dialog {
             var ancestor = item
             while (ancestor && ancestor !== formScroll.contentItem) ancestor = ancestor.parent
             if (!ancestor) return
-            var point = item.mapToItem(formScroll.contentItem, 0, 0)
+            var point = item.mapToItem(formScroll.contentItem.contentItem, 0, 0)
             formScroll.contentItem.contentY = Math.max(0, Math.min(formScroll.contentItem.contentHeight - formScroll.availableHeight,
                 Math.min(point.y - 8, Math.max(formScroll.contentItem.contentY, point.y + item.height + 8 - formScroll.availableHeight))))
         }
     }
-    onOpened: urlField.forceActiveFocus(Qt.TabFocusReason)
-    onClosed: if (returnFocusItem) returnFocusItem.forceActiveFocus(Qt.TabFocusReason)
+    onErrorTextChanged: {
+        if (!errorText) return
+        Qt.callLater(function() {
+            if (!root.opened) return
+            const flick = formScroll.contentItem
+            const y = urlField.mapToItem(flick.contentItem, 0, 0).y
+            flick.contentY = Math.max(0, Math.min(y - 40, flick.contentHeight - flick.height))
+        })
+    }
+    onOpened: {
+        formScroll.contentItem.contentY = 0
+        if (masked && editingId) revealButton.forceActiveFocus(Qt.TabFocusReason)
+        else urlField.forceActiveFocus(Qt.TabFocusReason)
+    }
+    onClosed: {
+        revealed = false
+        urlField.clear()
+        nameField.clear()
+        folder.clear()
+        if (returnFocusItem) returnFocusItem.forceActiveFocus(Qt.TabFocusReason)
+    }
     contentItem: SmoothScrollView {
         id: formScroll
         clip: true
@@ -97,11 +121,34 @@ Dialog {
             spacing: 12
             Label { Layout.fillWidth: true; text: qsTr("Follow a creator, channel, playlist or collection."); wrapMode: Text.WordWrap; color: Theme.muted }
             Label { Layout.fillWidth: true; text: qsTr("Premium unlocks full creator archives, higher resolutions and automatic downloads. Try five videos per subscription free at up to 720p."); wrapMode: Text.WordWrap; color: Theme.ink; font.bold: true }
+            CreatorButton {
+                id: revealButton
+                objectName: "creatorRevealButton"
+                visible: root.privateMode
+                text: root.revealed ? qsTr("Hide details") : qsTr("Reveal details for editing")
+                onClicked: root.revealed = !root.revealed
+            }
             Label { text: qsTr("Source URL"); font.bold: true }
-            AppTextField { id: urlField; KeyNavigation.priority: KeyNavigation.BeforeItem; KeyNavigation.down: nameField; objectName: "creatorUrlInput"; readOnly: !root.preview.isPreview && root.editingId.length > 0; Layout.fillWidth: true; placeholderText: "https://…"; inputMethodHints: Qt.ImhUrlCharactersOnly | Qt.ImhNoAutoUppercase; selectByMouse: true; Accessible.name: qsTr("Source URL"); onTextEdited: root.errorText = "" }
-            Label { Layout.fillWidth: true; text: root.detectedProvider ? (root.preview.isPreview ? qsTr("Provider: %1 · sample resolution") : qsTr("Provider: %1")).arg(root.detectedProvider) : qsTr("Paste an individual source URL, rather than a video link."); color: Theme.muted; font.pixelSize: 12 * root.fontScale; wrapMode: Text.WordWrap }
+            AppTextField { id: urlField; echoMode: root.masked && (root.editingId || !activeFocus) ? TextInput.Password : TextInput.Normal; KeyNavigation.priority: KeyNavigation.BeforeItem; KeyNavigation.down: nameField; objectName: "creatorUrlInput"; readOnly: !root.preview.isPreview && root.editingId.length > 0; Layout.fillWidth: true; placeholderText: text.length ? "" : "https://…"; inputMethodHints: Qt.ImhUrlCharactersOnly | Qt.ImhNoAutoUppercase; selectByMouse: true; Accessible.name: qsTr("Source URL"); onTextEdited: root.errorText = "" }
+            Label {
+                objectName: "creatorValidationError"
+                Layout.fillWidth: true
+                visible: !!root.errorText
+                textFormat: Text.PlainText
+                text: root.errorText
+                wrapMode: Text.Wrap
+                color: Theme.ink
+                font.bold: true
+                Accessible.role: Accessible.AlertMessage
+            }
+            AppButton {
+                visible: !!root.errorText && !root.preview.mobileStorage
+                text: qsTr("Supported websites")
+                onClicked: { root.close(); root.websitesRequested() }
+            }
+            Label { visible: !root.masked; Layout.fillWidth: true; text: root.detectedProvider ? (root.preview.isPreview ? qsTr("Provider: %1 · sample resolution") : qsTr("Provider: %1")).arg(root.detectedProvider) : qsTr("Paste an individual source URL, rather than a video link."); color: Theme.muted; font.pixelSize: 12 * root.fontScale; wrapMode: Text.WordWrap }
             Label { text: qsTr("Display name"); font.bold: true }
-            AppTextField { id: nameField; KeyNavigation.priority: KeyNavigation.BeforeItem; KeyNavigation.up: urlField; KeyNavigation.down: kind; objectName: "creatorNameInput"; Layout.fillWidth: true; placeholderText: qsTr("e.g. My favourite studio"); selectByMouse: true; Accessible.name: qsTr("Display name") }
+            AppTextField { id: nameField; echoMode: root.masked && (root.editingId || !activeFocus) ? TextInput.Password : TextInput.Normal; readOnly: root.masked && !!root.editingId; KeyNavigation.priority: KeyNavigation.BeforeItem; KeyNavigation.up: urlField; KeyNavigation.down: kind; objectName: "creatorNameInput"; Layout.fillWidth: true; placeholderText: text.length ? "" : qsTr("e.g. My favourite studio"); selectByMouse: true; Accessible.name: qsTr("Display name") }
             RowLayout {
                 Layout.fillWidth: true
                 ColumnLayout {
@@ -116,13 +163,12 @@ Dialog {
                 }
             }
             Label { text: qsTr("Save videos to"); font.bold: true }
-            AppTextField { id: folder; readOnly: root.preview.mobileStorage; KeyNavigation.priority: KeyNavigation.BeforeItem; KeyNavigation.up: kind; KeyNavigation.down: root.preview.mobileStorage ? useAppFolderButton : startup; Layout.fillWidth: true; selectByMouse: true; Accessible.name: qsTr("Download destination") }
+            AppTextField { id: folder; objectName: "creatorFolderInput"; echoMode: root.masked ? TextInput.Password : TextInput.Normal; readOnly: root.preview.mobileStorage || root.masked; KeyNavigation.priority: KeyNavigation.BeforeItem; KeyNavigation.up: kind; KeyNavigation.down: root.preview.mobileStorage ? useAppFolderButton : startup; Layout.fillWidth: true; selectByMouse: true; Accessible.name: qsTr("Download destination") }
             CreatorButton { id: useAppFolderButton; visible: root.preview.mobileStorage; text: qsTr("Use current app download folder"); Keys.onUpPressed: folder.forceActiveFocus(); Keys.onDownPressed: startup.forceActiveFocus(); onClicked: folder.text = root.preview.defaultFolder }
             Label { visible: root.preview.mobileStorage; Layout.fillWidth: true; text: qsTr("Choose a shared download folder in app Settings. This subscription keeps its destination when you resume it."); color: Theme.muted; wrapMode: Text.WordWrap; font.pixelSize: 12 * root.fontScale }
             CreatorCheckBox { id: startup; KeyNavigation.up: root.preview.mobileStorage ? useAppFolderButton : folder; KeyNavigation.down: automatic; text: qsTr("Scan when Porn Fetch starts"); Layout.fillWidth: true }
             CreatorCheckBox { id: automatic; enabled: root.preview.premium || checked; KeyNavigation.up: startup; KeyNavigation.down: saveButton; text: qsTr("Automatically download new videos (Premium)"); Layout.fillWidth: true }
-            Label { Layout.fillWidth: true; text: qsTr("The first scan builds your library. Choose Download all videos to download existing videos. New uploads can be downloaded after future startup or manual scans."); wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12 * root.fontScale }
-            Label { Layout.fillWidth: true; visible: root.errorText.length > 0; text: root.errorText; wrapMode: Text.WordWrap; color: Theme.ink; font.bold: true; Accessible.role: Accessible.AlertMessage }
+            Label { Layout.fillWidth: true; text: root.preview.premium ? qsTr("The first scan builds your library. Choose Download all videos for existing items.") : qsTr("The first scan finds up to five videos. Use the preview download button to save eligible videos."); wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12 * root.fontScale }
         }
     }
     footer: Item {

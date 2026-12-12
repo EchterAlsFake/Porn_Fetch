@@ -60,7 +60,8 @@ def next_case():
 def verify_case():
     window = application.engine.rootObjects()[-1]
     dark, contrast = state['dark'], state['contrast']
-    button = window.findChild(QObject, 'downloadListButton')
+    window.findChild(QObject, 'videoUrlInput').setProperty('text', 'https://example.invalid/video')
+    button = window.findChild(QObject, 'getVideoButton')
     background = button.findChild(QObject, 'contrastButtonBackground')
     assert background.property('visible') == contrast
     if contrast:

@@ -10,6 +10,8 @@ from urllib.parse import unquote, urlsplit
 from base_api import CachePolicy, LoginFailed
 from selectolax.lexbor import LexborHTMLParser
 
+from .account_capabilities import ACCOUNT_PROVIDERS, COOKIE_ACCOUNT_PROVIDERS
+
 
 class AccountSessionError(ValueError):
     """An app-generated account failure safe to show without upstream secrets."""
@@ -36,7 +38,7 @@ async def verify_account_session(client: Any, provider: str) -> str:
     Cookie presence and provider Account constructors do not establish login.
     Only return the PornHub username from its authenticated account menu.
     """
-    if provider in {"redtube", "youporn", "redgifs"}:
+    if provider in COOKIE_ACCOUNT_PROVIDERS:
         if client.account is None:
             raise SessionExpired("No active account session.")
         try:
@@ -141,13 +143,17 @@ def parse_cookie_header(header: str) -> dict[str, str]:
     return result
 
 
-async def connect_account_cookies(client, provider, cookies):
+async def connect_account_cookies(client, provider, cookies, *, browser_name=None):
     if not cookies:
         raise AccountSessionError("No session cookies were found for this provider.")
     previous = client.account
     try:
         try:
-            client.get_account(cookies)
+            if provider in {"youjizz", "xnxx"} and browser_name in {"brave", "chrome", "edge", "opera", "vivaldi"}:
+                # Browser-local lists need the same signed-in Chromium profile.
+                client.get_account(cookies, browser=browser_name)
+            else:
+                client.get_account(cookies)
         except LoginFailed as error:
             raise SessionExpired("The provider requested a new sign-in.") from error
         await verify_account_session(client, provider)
@@ -171,7 +177,7 @@ async def import_account_browser(client, provider, reader, browser_name=None):
         jar = await asyncio.to_thread(reader, browser_name=name)
         if jar:
             try:
-                return await connect_account_cookies(client, provider, jar)
+                return await connect_account_cookies(client, provider, jar, browser_name=name)
             except SessionExpired as error:
                 expired = error
     if expired is not None:
@@ -181,16 +187,27 @@ async def import_account_browser(client, provider, reader, browser_name=None):
 
 
 def account_list_name(item):
-    return getattr(item, "name", None) or item.title
+    name = getattr(item, "name", None) or item.title
+    if type(item).__module__.startswith("tnaflix_api.") and type(item).__name__ == "Category":
+        return f"{name} (category)"
+    return name
 
 
 async def account_lists(account, source):
-    methods = {"collections": "get_collections", "playlists": "get_playlists", "subscriptions": "get_subscriptions"}
+    methods = {"collections": "get_collections", "playlists": "get_playlists", "subscriptions": "get_subscriptions",
+               "favorite_albums": "get_favorite_albums", "subscription_albums": "get_subscription_albums"}
     async with aclosing(getattr(account, methods[source])(pages="all")) as stream:
         return [result.unwrap() async for result in stream]
 
 
 def account_videos(provider, account, source, options, container=None):
+    if provider in {"eporner", "beeg", "porntrex", "empflix", "tnaflix", "tube8", "youjizz", "xnxx"}:
+        # Keep streaming up to the app's result limit, even when it exceeds one provider page.
+        options = {"pages": "all", **options}
+    if provider == "porntrex" and source in {"favorite_albums", "subscription_albums"}:
+        if container is None:
+            raise AccountSessionError("Choose an album first.")
+        return container.images(**options), account_list_name(container)
     if provider == "redgifs":
         if source in {"liked_gifs", "liked_images"}:
             kind = "gif" if source == "liked_gifs" else "image"
@@ -201,12 +218,27 @@ def account_videos(provider, account, source, options, container=None):
     if source in {"collections", "playlists", "subscriptions"}:
         if container is None:
             raise AccountSessionError("Choose a collection or subscription first.")
-        method = container.get_videos if provider == "redtube" else container.videos
+        method = container.get_videos if provider in {"redtube", "tube8"} else container.videos
         return method(**options), account_list_name(container)
-    methods = {"favorites": account.get_favorites, "history": account.get_history}
-    if provider == "redtube":
-        methods["liked"] = account.get_liked_videos
+    if provider == "porntrex":
+        methods = {"favorites": account.get_favorites, "feed": account.get_subscription_videos}
+    elif provider == "xnxx":
+        methods = {"liked": account.get_liked_videos, "history": account.get_history}
+    elif provider == "beeg":
+        methods = {
+            "following": account.get_following_videos,
+            "saved": account.get_saved_videos,
+            "liked": account.get_liked_videos,
+            "watch_later": account.get_watch_later_videos,
+        }
+    else:
+        methods = {"favorites": account.get_favorites, "history": account.get_history}
+        if provider in {"redtube", "empflix", "tnaflix"}:
+            methods["liked"] = account.get_liked_videos
+        if provider in {"eporner", "empflix", "tnaflix"}:
+            methods["watch_later"] = account.get_watch_later
     if source not in methods:
         raise AccountSessionError("Unknown account list.")
-    label = "RedTube" if provider == "redtube" else "YouPorn"
-    return methods[source](**options), f"{label} {source}"
+    definition = ACCOUNT_PROVIDERS[provider]
+    label = next(entry.label for entry in definition.collections if entry.key == source)
+    return methods[source](**options), f"{definition.name} {label}"
