@@ -1,7 +1,5 @@
 name: iOS device build
 on:
-  push:
-    branches: [ios-device-test-20261212-01]
   workflow_call:
     inputs:
       version:
