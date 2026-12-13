@@ -56,6 +56,23 @@ class ConsentTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(sleep.await_count, 30)
             self.assertFalse(confirm.call_args.kwargs["default"])
 
+    async def test_cli_consent_expires_if_the_route_changes_during_the_probe(self):
+        for change in ({"proxy": "https://127.0.0.1:8124"}, {"proxy_auth": "new:credentials"},
+                       {"proxy_ca_file": "new.pem"}, {"service_transport": "tor_all"}):
+            ctx = SimpleNamespace(settings=CliSettings(proxy=PROXY), console=MagicMock())
+
+            async def change_route(*args, **kwargs):
+                ctx.settings = ctx.settings.overridden(**change)
+
+            with (self.subTest(change=change), patch("src.shared.proxy_consent.time") as clock,
+                  patch("src.cli.flows.settings.questionary.confirm") as confirm,
+                  patch("src.shared.proxy_probe.probe_proxy", side_effect=change_route) as probe):
+                clock.monotonic.side_effect = [0, 30, 30, 30]
+                confirm.return_value.ask_async = AsyncMock(return_value=True)
+                self.assertFalse(await confirm_tls_exception(ctx))
+                probe.assert_awaited_once()
+                self.assertTrue(ctx.settings.verify_ssl)
+
     def test_malformed_privacy_flags_are_not_treated_as_truthy_strings(self):
         for option in ("trust_environment", "require_protected_connection", "dns_over_https", "verify_ssl"):
             with self.subTest(option=option), self.assertRaises(ValueError):

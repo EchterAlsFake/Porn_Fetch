@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import re
+from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -229,8 +230,11 @@ async def handle_pocketbase_install_flow(ctx: WizardContext) -> Path | None:
 
 async def confirm_tls_exception(ctx: WizardContext) -> bool:
     from src.shared.proxy_consent import ProxyConsent
+    from src.shared.proxy_probe import probe_proxy
 
-    proxy = ctx.settings.proxy.strip()
+    # A route change during confirmation or testing requires a new warning.
+    settings = replace(ctx.settings)
+    proxy = settings.proxy.strip()
     if not proxy:
         print_error(ctx.console, "Proxy required", "Configure an explicit proxy first.")
         return False
@@ -238,7 +242,8 @@ async def confirm_tls_exception(ctx: WizardContext) -> bool:
         "An unverified proxy or website can impersonate a provider, read your activity, steal cookies "
         "or change downloads. Anyone controlling the connection could do this. Choose a trusted proxy "
         "instead. This exception is saved for public media on this proxy until you turn verification "
-        "back on or change the proxy. Account and app services keep verification enabled.",
+        "back on or change the proxy. Account and app services keep verification enabled. "
+        "After confirmation Porn Fetch will test this proxy against Cloudflare before saving.",
         title="Warning • Certificate checks will be disabled", border_style="red",
     ))
     gate = ProxyConsent()
@@ -247,8 +252,18 @@ async def confirm_tls_exception(ctx: WizardContext) -> bool:
         while seconds := gate.remaining(proxy):
             status.update(f"Read the warning. Confirmation available in {seconds} s")
             await asyncio.sleep(min(1, seconds))
-    return await questionary.confirm("I accept the risk. Disable certificate checks for this proxy?",
-                                      default=False, style=WIZARD_STYLE).ask_async() is True
+    accepted = await questionary.confirm("I accept the risk. Test and disable certificate checks for this proxy?",
+                                          default=False, style=WIZARD_STYLE).ask_async()
+    if accepted is not True or ctx.settings != settings:
+        return False
+    try:
+        await probe_proxy(settings, proxy, settings.timeout, verify_ssl=False, use_saved_auth=True)
+    except Exception:
+        # A curl exception can contain proxy credentials.
+        print_error(ctx.console, "Proxy test failed", "Certificate verification remains enabled.")
+        return False
+    gate.tested(proxy)
+    return ctx.settings == settings and gate.consume(proxy)
 
 
 async def handle_settings(ctx: WizardContext) -> None:

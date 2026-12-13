@@ -85,9 +85,9 @@ _PATH_RE = re.compile(
 )
 _BEARER = re.compile(r"(?i)\b(?:bearer|basic)\s+[a-z0-9_~./+=-]{5,}")
 _SECRET_RE = re.compile(
-    r"(?i)\b(authorization|cookie|set-cookie|password|passwd|proxy_auth|"
+    r"(?i)\b(authorization|cookie|set-cookie|(?:proxy[_-]?|account[_-]?)?(?:user(?:name)?|password|passwd)|proxy_auth|"
     r"api[_-]?key|license[_-]?key|secret|session(?:[_-]?(?:token|id))?|sid|jwt|auth|"
-    r"(?:access[_-]?|refresh[_-]?)?token|signature|sig|x-amz-signature|x-goog-signature)\b[\x22\x27]?"
+    r"(?:(?:api|access|refresh)[_-]?)?token|signature|sig|x-amz-signature|x-goog-signature)\b[\x22\x27]?"
     r"(\s*[:=]\s*)(\"[^\"\r\n]*\"|'[^'\r\n]*'|[^\s,;}]+)"
 )
 _CONTROL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")

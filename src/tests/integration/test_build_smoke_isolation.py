@@ -8,6 +8,25 @@ from pathlib import Path
 
 
 class BuildSmokeIsolationTests(unittest.TestCase):
+    def test_gui_smoke_accepts_the_embedded_update_root_without_a_loose_file(self):
+        root = Path(__file__).resolve().parents[3]
+        with tempfile.TemporaryDirectory() as directory:
+            env = {**os.environ, "QT_QPA_PLATFORM": "offscreen", "PYTHONPATH": str(root)}
+            # The desktop deployment ships the Qt bundle, not the CLI source tree.
+            command = """
+import sys
+from pathlib import Path
+sys.argv = ["main.py", "--smoke-test"]
+from src.shared import release
+release.ROOT_FILE = Path.cwd() / "absent" / "update_root.json"
+from src.backend.packaging_smoke import run_isolated_smoke
+raise SystemExit(run_isolated_smoke())
+"""
+            result = subprocess.run([sys.executable, "-c", command], cwd=directory, env=env,
+                                    capture_output=True, text=True, timeout=30)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("GUI smoke test passed", result.stdout)
+
     def test_desktop_and_mobile_smoke_leave_real_settings_and_download_cache_untouched(self):
         root = Path(__file__).resolve().parents[3]
         with tempfile.TemporaryDirectory() as directory:

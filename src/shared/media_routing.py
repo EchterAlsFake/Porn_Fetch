@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 from curl_cffi.const import CurlOpt
 
 from .errors import SNILeak
-from .network_policy import FAIL_CLOSED_PROXY, bound_interface, remote_dns, trusted_ca_options
+from .network_policy import FAIL_CLOSED_PROXY, remote_dns, trusted_ca_options
 from .network_policy import require_network_choice as require_network_choice
 from .post_quantum import mode_for, tls_options
 
@@ -103,9 +103,9 @@ def configure_session(config, session):
     options.pop(CurlOpt.DOH_URL, None)
     if not getattr(config, "trust_env", False) or proxy or required or mode == "strict":
         options.update(trusted_ca_options())
-    if proxy and proxy.lower().startswith("https://") and getattr(config, "proxy_ca_file", ""):
-        options[CurlOpt.PROXY_CAINFO] = config.proxy_ca_file
-    session.interface = bound_interface(config.interface)
+    # Validate the binding at request time so an invalid saved value cannot
+    # prevent the GUI from starting and letting the user correct it.
+    session.interface = None
     if proxy and proxy.lower().startswith("socks5://") and not getattr(config, "ip_resolve", None):
         # curl can hand a single address to the SOCKS server. Avoid choosing
         # an unreachable address family on single-stack networks.

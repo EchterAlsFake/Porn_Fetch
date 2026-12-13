@@ -15,6 +15,11 @@ from pathlib import Path
 
 from .paths import shared_data_dir
 
+TOR_LAUNCH_MESSAGE = (
+    "Porn Fetch could not launch Tor. Check the executable, local application policy and data folder permissions. "
+    "No direct connection was attempted."
+)
+
 TOR_BINARY_MISSING_MESSAGE = (
     "The Tor executable could not be found. Tor may be missing from this build, "
     "or PORNFETCH_TOR_BINARY may point to a missing file.\n\n"
@@ -37,7 +42,11 @@ def checked_proxy(proxy: str) -> str:
     return proxy
 
 
-class TorBinaryMissing(TorUnavailable):
+class TorLaunchError(TorUnavailable):
+    """Local setup needs attention. Retrying as a network outage will not help."""
+
+
+class TorBinaryMissing(TorLaunchError):
     """The configured or bundled Tor executable is absent."""
 
     def __init__(self):
@@ -127,11 +136,11 @@ class TorRuntime:
                 raise TorBinaryMissing()
             private = Path(os.environ["ANDROID_PRIVATE"]) if "ANDROID_PRIVATE" in os.environ else shared_data_dir()
             directory = Path(self.directory or private / "tor-client")
-            directory.mkdir(parents=True, exist_ok=True, mode=0o700)
-            if os.name != "nt":
-                directory.chmod(0o700)
             self._report("connecting")
             try:
+                directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+                if os.name != "nt":
+                    directory.chmod(0o700)
                 # Never consume a stale listener or remove another instance's control files.
                 self._control_dir = tempfile.TemporaryDirectory(dir=directory, prefix="control-")
                 control = Path(self._control_dir.name)
@@ -180,10 +189,12 @@ class TorRuntime:
                         pass
                     stopped.wait(0.25)
                 raise TorUnavailable("Tor did not connect; no direct connection was attempted")
-            except BaseException:
+            except BaseException as error:
                 self._terminate()
                 if not stopped.is_set():
                     self._report("error")
+                if isinstance(error, OSError) and not isinstance(error, TorUnavailable):
+                    raise TorLaunchError(TOR_LAUNCH_MESSAGE) from error
                 raise
 
     def stop(self):

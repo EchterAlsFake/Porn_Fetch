@@ -45,6 +45,12 @@ class ErrorReportFormattingTests(unittest.TestCase):
             "https://example.com/",
         )
 
+    def test_redaction_covers_proxy_and_account_fields(self) -> None:
+        for field in ("proxy_user", "proxy_username", "proxy_password", "username", "api_token", "account_password"):
+            with self.subTest(field=field):
+                self.assertNotIn("sensitive", redact_log_text(f"{field}=sensitive"))
+                self.assertNotIn("sensitive", redact_log_text({field: "sensitive value"}))
+
     def test_redaction_removes_sensitive_values(self) -> None:
         raw = (
             "https://example.com/watch/abc?token=secret\n"

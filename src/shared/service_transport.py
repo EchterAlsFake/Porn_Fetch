@@ -12,15 +12,31 @@ from base_api.modules.config import RuntimeConfig
 from curl_cffi import requests
 from tuf.ngclient.fetcher import FetcherInterface
 
+from .errors import SNILeak
 from .network_policy import Connection, require_network_choice
 from .post_quantum import PostQuantumError, mode_for
 from .route_guard import guard_for
-from .tor_runtime import TOR_BINARY_MISSING_MESSAGE, TorBinaryMissing, TorUnavailable, checked_proxy, runtime
+from .tor_runtime import (
+    TOR_BINARY_MISSING_MESSAGE,
+    TOR_LAUNCH_MESSAGE,
+    TorBinaryMissing,
+    TorLaunchError,
+    TorUnavailable,
+    checked_proxy,
+    runtime,
+)
 
 ONION_ORIGIN = "http://pornfetchc5ct7s7uiervf4ziymmus5gy33gyqc6vkdtqyr5pbxrxmid.onion"
 SERVICE_ORIGINS = {"https://api.pornfetch.to": "", "https://pornfetch.to": "", "https://licenses.pornfetch.to": "/licensing"}
 failure_listener: Callable[[str], None] | None = None
 NETWORK_ERRORS = (ConnectionError, TimeoutError, requests.exceptions.RequestException)
+
+
+def _check_download_route(original: Connection | None, current: Connection) -> None:
+    # The Tor toggle alone cannot detect a proxy removal, a new interface,
+    # a changed DNS policy or a revoked route generation during backoff.
+    if original is not None and current != original:
+        raise SNILeak("The update connection changed. Restart the download.")
 
 
 class TorServiceFailure(TorUnavailable):
@@ -30,6 +46,8 @@ class TorServiceFailure(TorUnavailable):
 def service_failure_message(kind, *, detail=""):
     if kind == "missing":
         return TOR_BINARY_MISSING_MESSAGE
+    if kind == "launch":
+        return TOR_LAUNCH_MESSAGE
     message = {
         "bootstrap": "Tor could not start or connect for Porn Fetch updates and licensing.",
         "connection": "Porn Fetch's update or licensing server could not be reached through Tor. The onion service or Tor connection may be unavailable.",
@@ -86,6 +104,8 @@ class ServicePolicy:
             return checked_proxy(self.manager.ensure_ready())
         except TorBinaryMissing as error:
             raise self.failed("missing") from error
+        except TorLaunchError as error:
+            raise self.failed("launch") from error
         except (TorUnavailable, OSError) as error:
             raise self.failed("bootstrap") from error
 
@@ -203,18 +223,21 @@ class ServiceCore(BaseCore):
 
     async def download_verified(self, url, target, path, *, on_progress=None):
         via_tor = self.tor_enabled
+        original = None
         for attempt in range(3):
+            routed, proxy = await asyncio.to_thread(self.policy.route, url)
+            connection = await self._prepare_connection(via_tor, proxy)
+            _check_download_route(original, connection)
+            original = connection
             try:
-                return await self._download_verified(url, target, path, on_progress=on_progress,
+                return await self._download_verified(routed, target, path, on_progress=on_progress, connection=connection,
                                                      via_tor=via_tor, notify_failure=attempt == 2)
-            except NETWORK_ERRORS:
-                if attempt == 2:
+            except NETWORK_ERRORS as error:
+                if attempt == 2 or isinstance(error, requests.exceptions.SSLError):
                     raise
                 await asyncio.sleep(attempt + 1)
 
-    async def _download_verified(self, url, target, path, *, on_progress, via_tor, notify_failure):
-        routed, proxy = await asyncio.to_thread(self.policy.route, url)
-        connection = await self._prepare_connection(via_tor, proxy)
+    async def _download_verified(self, routed, target, path, *, on_progress, connection, via_tor, notify_failure):
         assert self.session is not None
         total = 0
         try:
@@ -222,7 +245,7 @@ class ServiceCore(BaseCore):
                 async with self.session.stream("GET", routed, proxy=connection.request_proxy, allow_redirects=False,
                                                verify=True, timeout=(15, 30), http_version="v1",
                                                headers={"Accept-Encoding": "identity"}, **resolver) as response:
-                    self.policy.response_received(response.status_code, via_tor=bool(proxy))
+                    self.policy.response_received(response.status_code, via_tor=via_tor)
                     if response.status_code != 200:
                         raise ValueError(f"Update download failed (HTTP {response.status_code})")
                     with path.open("wb") as destination:
@@ -237,7 +260,7 @@ class ServiceCore(BaseCore):
                 target.verify_length_and_hashes(source)
         except NETWORK_ERRORS as error:
             path.unlink(missing_ok=True)
-            if proxy and notify_failure:
+            if via_tor and notify_failure:
                 raise self.policy.failed("connection") from error
             raise
         except BaseException:
@@ -256,9 +279,12 @@ class ServiceFetcher(FetcherInterface):
 
         received = 0
         via_tor = self.policy.tor_enabled
+        original = None
         for attempt in range(3):
             routed, proxy = self.policy.route(url)
             connection = self.policy.connection(via_tor, proxy)
+            _check_download_route(original, connection)
+            original = connection
             headers = {"Accept-Encoding": "identity"}
             if received:
                 headers["Range"] = f"bytes={received}-"
@@ -285,7 +311,7 @@ class ServiceFetcher(FetcherInterface):
                             yield chunk
                 return
             except NETWORK_ERRORS as error:
-                if attempt < 2:
+                if attempt < 2 and not isinstance(error, requests.exceptions.SSLError):
                     time.sleep(attempt + 1)
                     continue
                 if proxy:

@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 import certifi
 from curl_cffi.const import CurlOpt
 
+from .curl_ca import curl_ca_path
 from .encrypted_dns import encrypted_dns, resolver_endpoint, threaded_doh, uses_cares
 from .errors import SNILeak
 from .post_quantum import PostQuantumError, check_route, mode_for, require_backend, tls_options
@@ -80,14 +81,20 @@ def bound_interface(value):
     if not address or "!" in address or "\0" in address:
         raise SNILeak("Use a network interface name or local IP address.")
     try:
-        return "host!" + str(ipaddress.ip_address(address))
+        ip = ipaddress.ip_address(address)
     except ValueError:
         return "if!" + address
+    # A wildcard would let Windows select a different adapter after a route change.
+    source = ip.ipv4_mapped if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None else ip
+    if source.is_unspecified:
+        raise SNILeak("Select a specific local IP address or network interface instead of a wildcard.")
+    return "host!" + str(ip)
 
 
 def trusted_ca_options():
     # curl_cffi reads CA environment variables even with trust_env disabled.
-    return {CurlOpt.CAINFO: certifi.where(), CurlOpt.PROXY_CAINFO: certifi.where()}
+    ca = curl_ca_path(certifi.where())
+    return {CurlOpt.CAINFO: ca, CurlOpt.PROXY_CAINFO: ca}
 
 
 def resolver_for(settings, proxy):
@@ -161,7 +168,7 @@ class Connection:
         if self.pq_mode == "strict" and not self.proxy:
             options[CurlOpt.PROXY] = b""
         if self.proxy_ca_file and self.proxy and self.proxy.lower().startswith("https://"):
-            options[CurlOpt.PROXY_CAINFO] = self.proxy_ca_file
+            options[CurlOpt.PROXY_CAINFO] = curl_ca_path(self.proxy_ca_file)
         return SessionOptions(trust_env=self.trust_env, interface=self.interface, proxy=self.proxy, proxy_auth=self.auth,
                               curl_options=options)
 

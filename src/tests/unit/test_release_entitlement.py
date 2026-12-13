@@ -138,6 +138,7 @@ class SignedReleaseTests(unittest.IsolatedAsyncioTestCase):
             self.repo, "linux_amd64", "3.10", self.base / "keys/online.pem", self.root,
             changelog=notes,
         )
+        self.assertEqual((self.repo / STATIC_CHANGELOG_NAME).read_bytes(), (notes + "\n").encode("utf-8"))
         with (
             patch("src.backend.update_service.platform.system", return_value="Linux"),
             patch("src.backend.update_service.platform.machine", return_value="x86_64"),

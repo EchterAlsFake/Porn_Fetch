@@ -2,17 +2,13 @@
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
-from urllib.parse import urlsplit
 
-from curl_cffi.const import CurlInfo, CurlOpt
-from curl_cffi.requests import AsyncSession
+from curl_cffi.const import CurlInfo
 
-PROXY_TEST_URL = "https://speed.cloudflare.com/__down?bytes=262144"
-SUPPORTED_PROXY_SCHEMES = frozenset(
-    {"http", "https", "socks4", "socks4a", "socks5", "socks5h"}
-)
+from src.shared.proxy_probe import PROXY_TEST_URL, probe_proxy
+from src.shared.proxy_probe import validate_proxy_url as validate_proxy_url
+from src.shared.tor_transport import active_settings
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,34 +41,6 @@ class ProxyTestResult:
         }
 
 
-def validate_proxy_url(proxy_url: str) -> str:
-    """Return a normalized proxy URL or raise ``ValueError`` with a UI-safe reason."""
-    proxy_url = proxy_url.strip()
-    if not proxy_url:
-        raise ValueError("Enter a proxy address.")
-    if re.search(r"\s", proxy_url):
-        raise ValueError("The proxy URL cannot contain whitespace.")
-
-    try:
-        parsed = urlsplit(proxy_url)
-        port = parsed.port
-    except ValueError as error:
-        raise ValueError("The proxy host or port is malformed.") from error
-
-    if parsed.scheme.lower() not in SUPPORTED_PROXY_SCHEMES:
-        raise ValueError("Choose HTTP, HTTPS, SOCKS4, SOCKS4A, SOCKS5, or SOCKS5H.")
-    if not parsed.hostname:
-        raise ValueError("Enter a proxy host.")
-    if port is None:
-        raise ValueError("Enter a proxy port.")
-    if not 1 <= port <= 65535:
-        raise ValueError("The proxy port must be between 1 and 65535.")
-    if parsed.path not in ("", "/") or parsed.query or parsed.fragment:
-        raise ValueError("A proxy URL cannot contain a path, query, or fragment.")
-
-    return proxy_url
-
-
 async def test_proxy(
     proxy_url: str,
     timeout: float,
@@ -80,37 +48,8 @@ async def test_proxy(
     ca_file: str | None = None,
 ) -> ProxyTestResult:
     """Make an HTTPS request through ``proxy_url`` and collect basic stats."""
-    from src.shared.network_policy import Connection
-    from src.shared.tor_transport import active_settings, all_traffic_enabled
-    if all_traffic_enabled():
-        raise ValueError("Turn off All app traffic Tor routing before testing a custom proxy.")
-    proxy_url = validate_proxy_url(proxy_url)
-    info_fields = [
-        CurlInfo.CONNECT_TIME,
-        CurlInfo.STARTTRANSFER_TIME,
-        CurlInfo.SSL_VERIFYRESULT,
-        CurlInfo.PROXY_SSL_VERIFYRESULT,
-    ]
-
-    connection = Connection.from_settings(active_settings(), proxy=proxy_url)
-    options = connection.session_options()
-    options["proxy_auth"] = None  # Never send saved credentials to a test proxy.
-    if ca_file is not None:
-        from src.shared.network_policy import trusted_ca_options
-        options["curl_options"][CurlOpt.PROXY_CAINFO] = ca_file or trusted_ca_options()[CurlOpt.PROXY_CAINFO]
-    if not verify_ssl and proxy_url.lower().startswith("https://"):
-        options["curl_options"][CurlOpt.PROXY_SSL_VERIFYPEER] = 0
-        options["curl_options"][CurlOpt.PROXY_SSL_VERIFYHOST] = 0
-    async with AsyncSession(
-        **options,
-        timeout=timeout,
-        verify=verify_ssl,
-        http_version="v2",
-        curl_infos=info_fields,
-    ) as session:
-        with connection.resolve(PROXY_TEST_URL, session) as resolver:
-            response = await session.get(PROXY_TEST_URL, allow_redirects=False, **resolver)
-        response.raise_for_status()
+    response = await probe_proxy(active_settings(), proxy_url, timeout, verify_ssl=verify_ssl,
+                                 ca_file=ca_file, url=PROXY_TEST_URL)
 
     total_seconds = max(response.elapsed.total_seconds(), 0.001)
     downloaded_bytes = response.download_size or len(response.content)

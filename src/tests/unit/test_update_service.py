@@ -13,11 +13,21 @@ from src.backend.update_service import (
     AutoUpdater,
     CheckUpdates,
     find_maintenance_tool,
+    load_update_root,
 )
 from src.shared.version import RELEASE_TIMESTAMP
 
 
 class UpdateServiceTests(unittest.TestCase):
+    def test_unreadable_embedded_update_root_never_uses_a_loose_file(self):
+        with (patch("src.backend.update_service.QFile") as resource,
+              patch("src.backend.update_service.ROOT_FILE") as loose):
+            resource.return_value.exists.return_value = True
+            resource.return_value.open.return_value = False
+            with self.assertRaisesRegex(ValueError, "Cannot load update trust root"):
+                load_update_root()
+            loose.read_bytes.assert_not_called()
+
     def test_version_parts_parsing(self):
         self.assertEqual(CheckUpdates._version_parts("3.9.0"), (3, 9))
         self.assertEqual(CheckUpdates._version_parts("3.10.1"), (3, 10, 1))
@@ -143,15 +153,18 @@ class AsyncUpdateServiceTests(unittest.IsolatedAsyncioTestCase):
         shutdown = MagicMock()
         updater = AutoUpdater(request_shutdown=shutdown)
         update = {"version": "3.9"}
-        with patch("src.backend.update_service.find_maintenance_tool", return_value=Path("/tool")), \
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        tool, repository = root / "maintenance tool", root / "Verified updates ü"
+        repository.mkdir()
+        with patch("src.backend.update_service.find_maintenance_tool", return_value=tool), \
                 patch.object(CheckUpdates, "check_signed_repository", AsyncMock(return_value=update)) as check, \
-                patch.object(updater, "_stage_repository", AsyncMock(return_value=Path("/verified"))) as stage, \
+                patch.object(updater, "_stage_repository", AsyncMock(return_value=repository)) as stage, \
                 patch("src.backend.update_service.subprocess.Popen") as launch:
             await updater.run("components")
         check.assert_awaited_once_with(include_current=True)
         stage.assert_awaited_once_with(update)
         self.assertEqual(launch.call_args.args[0], [
-            "/tool", "--start-package-manager", "--set-temp-repository", Path("/verified").as_uri(), "--no-proxy",
+            str(tool), "--start-package-manager", "--set-temp-repository", repository.as_uri(), "--no-proxy",
         ])
         shutdown.assert_called_once()
 
@@ -252,16 +265,19 @@ class AsyncUpdateServiceTests(unittest.IsolatedAsyncioTestCase):
     async def test_update_uses_normal_shutdown_only_after_successful_launch(self):
         shutdown = MagicMock()
         updater = AutoUpdater(request_shutdown=shutdown)
-        with patch("src.backend.update_service.find_maintenance_tool", return_value=Path("/tool")), \
+        repository = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        with patch("src.backend.update_service.find_maintenance_tool", return_value=repository.parent / "tool"), \
              patch.object(CheckUpdates, "check_signed_repository", AsyncMock(return_value={})), \
-             patch.object(updater, "_stage_repository", AsyncMock(return_value=Path("/verified"))), \
+             patch.object(updater, "_stage_repository", AsyncMock(return_value=repository)), \
              patch("subprocess.Popen", side_effect=OSError("could not launch")) as launch, \
              patch("src.backend.update_service.QCoreApplication.quit") as quit_app:
             await updater.run()
+            launch.assert_called_once()
             shutdown.assert_not_called()
             quit_app.assert_not_called()
             launch.side_effect = None
             await updater.run()
+            self.assertEqual(launch.call_count, 2)
             shutdown.assert_called_once()
             quit_app.assert_not_called()
 

@@ -36,7 +36,8 @@ def sign_repository(repository, platform, version, private_key, root_file=ROOT_F
     repository = Path(repository)
     xml = ET.parse(repository / "Updates.xml")
     validate_ifw_packages(xml, version, RELEASE_TIMESTAMP)
-    (repository / STATIC_CHANGELOG_NAME).write_text(changelog + "\n", encoding="utf-8")
+    # Keep the signed bytes identical across Windows and Unix build hosts.
+    (repository / STATIC_CHANGELOG_NAME).write_text(changelog + "\n", encoding="utf-8", newline="\n")
     targets = {}
     for path in sorted(repository.rglob("*")):
         if path.is_file() and path.name != "release.json":

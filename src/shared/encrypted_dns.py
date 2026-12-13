@@ -7,6 +7,7 @@ one loopback nameserver while a transfer is active. Never change OS settings.
 """
 from __future__ import annotations
 
+import errno
 import ipaddress
 import os
 import re
@@ -20,6 +21,7 @@ from urllib.parse import urlsplit
 import certifi
 from curl_cffi import Curl, CurlOpt, ffi, lib, requests
 
+from .curl_ca import curl_ca_path
 from .errors import SNILeak
 from .post_quantum import PostQuantumError, native_doh_guard, require_backend, tls_options
 
@@ -120,6 +122,7 @@ def _exchange(query, endpoint, interface, guard=None, pq_mode="prefer"):
         # CONNECT_TO uses a numeric socket address while preserving the original
         # HTTP host and certificate name. RESOLVE alone still triggers type 65.
         options = {CurlOpt.PROXY: b"", CurlOpt.NOPROXY: b"", CurlOpt.ECH: b"false"}
+        options[CurlOpt.CAINFO] = curl_ca_path(certifi.where())
         options.update(tls_options(pq_mode))
         if host != address:
             target = f"[{address}]" if ":" in address else address
@@ -129,7 +132,9 @@ def _exchange(query, endpoint, interface, guard=None, pq_mode="prefer"):
                 raise MemoryError
             options[CurlOpt.CONNECT_TO] = ffi.gc(entries, lib.curl_slist_free_all)
         try:
-            with requests.Session(trust_env=False, verify=certifi.where(), interface=interface,
+            # CAINFO above is applied last. A second filename in verify would
+            # be re-encoded by curl_cffi before the native option takes effect.
+            with requests.Session(trust_env=False, verify=True, interface=interface,
                                   curl_options=options, http_version="v2") as client:
                 response = client.post(url, content=query, timeout=(2, 4), allow_redirects=False,
                                        headers={"Accept": _TYPE, "Content-Type": _TYPE})
@@ -188,14 +193,19 @@ class _Resolver:
         try:
             while True:
                 try:
-                    query, peer = self.sock.recvfrom(4096)
-                except TimeoutError:
+                    # The extra byte also detects truncation on Unix.
+                    query, peer = self.sock.recvfrom(4097)
+                except OSError as error:
+                    # Winsock reports a reply to a closed c-ares UDP port on
+                    # the next receive. Other lookups still share this socket.
+                    if not isinstance(error, (TimeoutError, ConnectionResetError)) and error.errno != errno.EMSGSIZE:
+                        raise
                     with _lock:
                         if not self.users:
                             _active.pop(self.key, None)
                             return
                     continue
-                if (not self.users or peer[0] != "127.0.0.1" or len(query) < 17
+                if (not self.users or peer[0] != "127.0.0.1" or not 17 <= len(query) <= 4096
                         or query[2] & 0xf8 or query[4:6] != b"\0\1"):
                     continue
                 if not self.accepts(query):

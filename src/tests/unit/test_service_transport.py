@@ -60,6 +60,34 @@ class RoutingTests(unittest.TestCase):
             self.assertEqual(policy.last_failure, str(raised.exception))
             session.assert_not_called()
 
+    def test_denied_tor_launch_is_actionable_and_never_uses_direct_transport(self):
+        from src.shared.route_guard import ProtectedTransfer, interrupted
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "Tor Prüfung"
+            root.mkdir()
+            binary = root / "tor.exe"
+            binary.touch()
+            manager = TorRuntime(binary=binary, directory=root)
+            policy = ServicePolicy(SimpleNamespace(service_transport="tor"), manager=manager)
+            with (patch("src.shared.tor_runtime.subprocess.Popen", side_effect=PermissionError("private path")),
+                  patch("src.shared.service_transport.requests.Session") as session):
+                with self.assertRaises(TorServiceFailure) as raised:
+                    list(ServiceFetcher(policy=policy)._fetch("https://api.pornfetch.to/update"))
+                session.assert_not_called()
+                self.assertIn("could not launch", str(raised.exception))
+                self.assertNotIn("private path", str(raised.exception))
+                transfer = ProtectedTransfer(None)
+                with transfer.attempt():
+                    with self.assertRaises(TorUnavailable) as failure:
+                        manager.ensure_ready()
+                    interrupted(failure.exception)
+                    self.assertFalse(transfer.offline)
+            self.assertEqual(manager.state, "error")
+            self.assertIsNone(manager.process)
+            self.assertIsNone(manager.proxy)
+            self.assertFalse(list(root.glob("control-*")))
+
     def test_sync_update_stream_failure_notifies_before_tuf_wraps_it(self):
         manager = MagicMock()
         manager.ensure_ready.return_value = "socks5h://127.0.0.1:12345"

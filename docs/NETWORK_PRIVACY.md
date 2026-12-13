@@ -134,15 +134,18 @@ from the trusted operator. The GUI stores a copy of the public certificates.
 The CLI reads the chosen file. The
 [proxy CA setting](https://curl.se/libcurl/c/CURLOPT_PROXY_CAINFO.html)
 applies only to the HTTPS proxy. It does not add a website authority or
-change system trust.
+change system trust. If Windows curl cannot open a certificate filename
+and the volume has no short path for it, move the PEM file to a path
+containing only ASCII characters and select it again.
 
 **Turning off verification lets an intermediary read or replace downloads
 and steal media cookies.** After a certificate failure, open **Review
 certificate risks**, read the warning, wait 30 seconds, acknowledge the risk
 and retry. The GUI requires a successful test and a separate save. In the
 CLI, disable **Verify certificates** for the selected proxy and confirm
-after the same wait. Declining keeps the checks on. Older saved exceptions
-without this consent are reset on upgrade.
+after the same wait. The CLI then tests that proxy against Cloudflare's
+speed test endpoint. Declining or failing the test keeps verification on.
+Older saved exceptions without this consent are reset on upgrade.
 
 The saved exception applies to public media over that proxy. Account
 clients, updates, licensing, reports, the connection check, all-traffic Tor
@@ -180,8 +183,10 @@ ignores environment proxies for media.
 **Network interface** selects the outbound device or source IP for app
 connections including the proxy and encrypted DNS. An unavailable binding
 can stop requests. [curl's interface support](https://curl.se/libcurl/c/CURLOPT_INTERFACE.html)
-varies by platform. On Windows, use a local IP address. This setting does
-not bind an external Tor process or the system resolver.
+varies by platform. On Windows, use a specific local IP address. Wildcard
+addresses such as `0.0.0.0` and `::` leave the adapter choice to the OS
+and are rejected. This setting does not bind an external Tor process or
+the system resolver.
 
 ## DNS over HTTPS
 

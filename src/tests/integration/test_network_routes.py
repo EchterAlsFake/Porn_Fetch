@@ -11,7 +11,7 @@ import unittest
 from contextlib import ExitStack
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import PropertyMock, patch
+from unittest.mock import AsyncMock, PropertyMock, patch
 from urllib.request import Request
 
 import certifi
@@ -497,6 +497,71 @@ class NetworkRoutes(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(self.questions)
         self.assertEqual(self.targets, [b"/fallback"])
 
+    async def test_wildcard_source_is_not_a_protected_interface(self):
+        self.settings.require_protected_connection = True
+        self.settings.doh_endpoint = self.local + "/dns-query"
+        for address in ("0.0.0.0", "host!0.0.0.0", "::", "0:0:0:0:0:0:0:0", "::ffff:0.0.0.0"):
+            self.settings.interface = address
+            with self.subTest(address=address):
+                async with MediaCore(self.settings.to_runtime_config()) as media, ServiceCore(self.settings) as service:
+                    with self.assertRaises(SNILeak):
+                        await media.session.get(self.local + "/media", timeout=2)
+                    with self.assertRaises(SNILeak):
+                        await service.request(self.domain + "/service", timeout=2)
+        self.assertFalse(self.targets or self.questions)
+
+        self.settings.interface = "127.0.0.1"
+        async with MediaCore(self.settings.to_runtime_config()) as media, ServiceCore(self.settings) as service:
+            await media.session.get(self.local + "/media", timeout=2)
+            await service.request(self.local + "/service", timeout=2)
+        self.assertEqual(self.targets, [b"/media", b"/service"])
+
+    async def test_update_retry_cannot_switch_from_failed_proxy_to_direct(self):
+        import socket
+
+        def disable_protection(_delay):
+            self.settings.proxy = ""
+            self.settings.require_protected_connection = False
+
+        def fetch():
+            with patch("src.shared.service_transport.time") as clock:
+                clock.sleep.side_effect = disable_protection
+                return b"".join(ServiceFetcher(self.settings)._fetch(self.local + "/tuf"))
+
+        with socket.socket() as reserved:
+            reserved.bind(("127.0.0.1", 0))
+            for sync in (True, False):
+                self.settings.proxy = f"http://127.0.0.1:{reserved.getsockname()[1]}"
+                self.settings.require_protected_connection = True
+                with self.subTest(sync=sync), self.assertRaises(SNILeak):
+                    if sync:
+                        await asyncio.to_thread(fetch)
+                    else:
+                        async with ServiceCore(self.settings) as service:
+                            with patch("src.shared.service_transport.asyncio", wraps=asyncio) as loop:
+                                loop.sleep = AsyncMock(side_effect=disable_protection)
+                                await service.download_verified(self.local + "/download", TargetFile.from_data("update", BODY),
+                                                                self.folder / "update")
+                self.assertFalse(self.settings.require_protected_connection)
+        self.assertFalse(self.targets or self.questions)
+
+    async def test_update_certificate_errors_stop_before_retry(self):
+        folder = self.folder / "untrusted"
+        folder.mkdir()
+        tls, _ = local_tls(folder)
+        hellos = []
+        tls.set_servername_callback(lambda *_: hellos.append(True))
+        url = f"https://127.0.0.1:{await self.listen(self.origin, tls)}/download"
+        with self.assertRaises(CurlError) as error:
+            await asyncio.to_thread(lambda: b"".join(ServiceFetcher(self.settings)._fetch(url)))
+        self.assertEqual(error.exception.code, 60)
+        async with ServiceCore(self.settings) as service:
+            with self.assertRaises(CurlError) as error:
+                await service.download_verified(url, TargetFile.from_data("update", BODY), self.folder / "update")
+        self.assertEqual(error.exception.code, 60)
+        self.assertEqual(len(hellos), 2)
+        self.assertFalse(self.targets)
+
     async def test_interface_binding_prevents_origin_proxy_and_dns_connections(self):
         self.settings.doh_endpoint = self.local + "/dns-query"
         self.settings.interface = "no-such-pf-if"
@@ -540,6 +605,27 @@ class NetworkRoutes(unittest.IsolatedAsyncioTestCase):
         self.settings.dns_over_https = False
         await self.exercise_routes()
 
+    async def test_unicode_ca_paths_for_proxy_media_services_and_encrypted_dns(self):
+        proxy_folder = self.folder / "Prüfung Ä"
+        proxy_folder.mkdir()
+        tls, private_ca = local_tls(proxy_folder)
+        bundle = self.folder / "öffentliche Zertifikate.pem"
+        bundle.write_bytes(Path(self.ca).read_bytes())
+        with patch.object(certifi, "where", return_value=str(bundle)):
+            self.settings.doh_endpoint = self.local + "/dns-query"
+            async with MediaCore(self.settings.to_runtime_config()) as media:
+                await media.session.get(f"{self.domain}:{self.port}/via-doh")
+            self.assertTrue(self.questions)
+            self.settings.proxy = f"https://127.0.0.1:{await self.listen(self.proxy, tls)}"
+            self.settings.proxy_ca_file = private_ca
+            async with MediaCore(self.settings.to_runtime_config()) as media, ServiceCore(self.settings) as service:
+                await media.session.get(self.domain + "/media")
+                await service.request(self.domain + "/update")
+            with patch.object(proxy_tester, "PROXY_TEST_URL", self.domain + "/probe"):
+                await proxy_tester.test_proxy(self.settings.proxy, 3, ca_file=private_ca)
+        self.assertEqual(self.targets, [b"/via-doh", b"/media", b"/update", b"/probe"])
+        self.assertEqual(self.connections, [b"origin.invalid:443"] * 3)
+
     async def test_private_proxy_ca_has_no_authority_over_origin_and_accounts_stay_verified(self):
         proxy_folder = self.folder / "proxy"
         proxy_folder.mkdir()
@@ -573,6 +659,26 @@ class NetworkRoutes(unittest.IsolatedAsyncioTestCase):
                         with self.assertRaises(CurlError):
                             await service.request(self.domain + "/service")
                 self.assertEqual(self.targets, [b"/approved"])
+
+    async def test_cli_exception_requires_a_successful_test_of_the_same_proxy(self):
+        from unittest.mock import MagicMock
+
+        from src.cli.flows.settings import confirm_tls_exception
+
+        ctx = SimpleNamespace(settings=self.settings, console=MagicMock())
+        self.settings.proxy = self.https_proxy
+        with (patch("src.shared.proxy_consent.time") as clock,
+              patch("src.cli.flows.settings.questionary.confirm") as confirm):
+            clock.monotonic.side_effect = [0, 30]
+            confirm.return_value.ask_async = AsyncMock(return_value=True)
+            with patch("src.shared.proxy_probe.PROXY_TEST_URL", self.domain + "/relative"):
+                self.assertFalse(await confirm_tls_exception(ctx))
+            self.assertTrue(self.settings.verify_ssl)
+            clock.monotonic.side_effect = [0, 30, 30, 30]
+            with patch("src.shared.proxy_probe.PROXY_TEST_URL", self.domain + "/probe"):
+                self.assertTrue(await confirm_tls_exception(ctx))
+        self.assertEqual(self.targets, [b"/relative", b"/probe"])
+        self.assertEqual(self.connections, [b"origin.invalid:443"] * 2)
 
     async def test_proxy_test_exception_can_connect_to_an_untrusted_https_proxy(self):
         proxy_folder = self.folder / "untrusted"

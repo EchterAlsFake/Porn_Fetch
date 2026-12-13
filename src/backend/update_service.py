@@ -44,6 +44,19 @@ def get_update_url() -> str:
     return os.environ.get(UPDATE_URL_ENVIRONMENT_VARIABLE, DEFAULT_UPDATE_URL)
 
 
+def load_update_root() -> bytes:
+    """Read the desktop trust anchor used by both updates and the offline smoke test."""
+    resource = QFile(":/updates/root.json")
+    if not resource.exists():
+        return ROOT_FILE.read_bytes()
+    if not resource.open(QIODevice.OpenModeFlag.ReadOnly):
+        raise ValueError("Cannot load update trust root")
+    try:
+        return bytes(resource.readAll())
+    finally:
+        resource.close()
+
+
 def find_maintenance_tool() -> Path | None:
     """Locate the Qt Installer Framework maintenancetool binary in the installed application directory."""
     if env_path := os.environ.get("PORNFETCH_MAINTENANCETOOL_PATH"):
@@ -150,16 +163,7 @@ class CheckUpdates:
             return None
         if response.status_code != 200:
             raise _metadata_error(f"The update metadata request returned HTTP {response.status_code}; expected HTTP 200.")
-        resource = QFile(":/updates/root.json")
-        if resource.exists():
-            if not resource.open(QIODevice.OpenModeFlag.ReadOnly):
-                raise ValueError("Cannot load update trust root")
-            try:
-                root_bytes = bytes(resource.readAll())
-            finally:
-                resource.close()
-        else:
-            root_bytes = ROOT_FILE.read_bytes()
+        root_bytes = load_update_root()
         try:
             metadata, release = verify_repository_manifest(response.content, root_bytes, tag)
         except DeserializationError as error:

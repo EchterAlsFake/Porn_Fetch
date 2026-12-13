@@ -2864,10 +2864,11 @@ def main() -> None:
     qml_warnings = []
     if args.smoke_test:
         engine.warnings.connect(lambda errors: qml_warnings.extend(error.toString() for error in errors))
-        from src.shared.release import ROOT_FILE
         from tuf.api.metadata import Metadata, Root
 
-        Metadata[Root].from_file(str(ROOT_FILE))
+        from src.backend.update_service import load_update_root
+
+        Metadata[Root].from_bytes(load_update_root())
         load_production_config()
         for resource_path in (":/images/graphics/logo_transparent.png", ":/licensing/production.json"):
             if not QFile.exists(resource_path):

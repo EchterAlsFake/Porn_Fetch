@@ -9,7 +9,7 @@ from curl_cffi import CurlError
 from curl_cffi.requests import AsyncSession
 
 from .errors import SNILeak
-from .tor_runtime import TorBinaryMissing, TorUnavailable
+from .tor_runtime import TorLaunchError, TorUnavailable
 
 
 class RouteGuard:
@@ -70,7 +70,7 @@ def interrupted(error):
         return
     if isinstance(error, CurlError) and error.code in {5, 6, 7, 16, 18, 28, 45, 52, 55, 56, 92, 97}:
         attempt.offline = True
-    if isinstance(error, TorUnavailable) and not isinstance(error, TorBinaryMissing):
+    if isinstance(error, TorUnavailable) and not isinstance(error, TorLaunchError):
         attempt.offline = True
 
 

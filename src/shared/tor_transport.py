@@ -10,6 +10,7 @@ from base_api import BaseCore
 from curl_cffi import CurlError
 from curl_cffi.const import CurlOpt
 
+from .curl_ca import curl_ca_path
 from .errors import SNILeak
 from .media_redirects import download_origin, install_media_redirects
 from .media_routing import FAIL_CLOSED_PROXY as FAIL_CLOSED_PROXY
@@ -221,6 +222,10 @@ class MediaCore(BaseCore):
                     raise SNILeak("Connection settings changed. Retry with a fresh session.")
                 enforce_media_route(selected, self.routing_settings, kwargs, proxy=selected_proxy, required=required)
                 route = Connection.from_settings(selected)
+                if route.proxy_ca_file and selected_proxy and selected_proxy.lower().startswith("https://"):
+                    session.curl_options[CurlOpt.PROXY_CAINFO] = curl_ca_path(route.proxy_ca_file)
+                if route.interface:
+                    kwargs["interface"] = route.interface
             try:
                 with route.resolve(url, session) as resolver:
                     response = await measured_request(request, *args, **kwargs, **resolver)
