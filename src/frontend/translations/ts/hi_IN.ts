@@ -1533,6 +1533,11 @@
         <translation>कतार में</translation>
     </message>
     <message>
+        <location line="+0"/>
+        <source>Waiting for connection</source>
+        <translation>कनेक्शन की प्रतीक्षा है</translation>
+    </message>
+    <message>
         <location line="+1"/>
         <source>Downloading</source>
         <translation>डाउनलोड हो रहा है</translation>
@@ -1697,12 +1702,12 @@
     <name>AndroidMain</name>
     <message>
         <location filename="../../UI/AndroidMain.qml" line="+12"/>
-        <location line="+272"/>
+        <location line="+281"/>
         <source>Porn Fetch</source>
         <translation>Porn Fetch</translation>
     </message>
     <message>
-        <location line="-223"/>
+        <location line="-232"/>
         <source>Downloads</source>
         <translation>डाउनलोड</translation>
     </message>
@@ -1742,7 +1747,7 @@
         <translation>सब्सक्रिप्शन</translation>
     </message>
     <message>
-        <location line="+320"/>
+        <location line="+329"/>
         <source>Back</source>
         <translation>वापस</translation>
     </message>
@@ -1916,7 +1921,7 @@
 <context>
     <name>AndroidSettingsPage</name>
     <message>
-        <location filename="../../UI/AndroidSettingsPage.qml" line="+16"/>
+        <location filename="../../UI/AndroidSettingsPage.qml" line="+18"/>
         <source>Downloads</source>
         <translation>डाउनलोड</translation>
     </message>
@@ -1971,13 +1976,13 @@
         <translation>Premium की सुविधाएँ</translation>
     </message>
     <message>
-        <location line="+190"/>
-        <location line="+456"/>
+        <location line="+191"/>
+        <location line="+485"/>
         <source>Import license file</source>
         <translation>लाइसेंस फ़ाइल इंपोर्ट करें</translation>
     </message>
     <message>
-        <location line="-455"/>
+        <location line="-484"/>
         <source>All files (*)</source>
         <translation>सभी फाइलें (*)</translation>
     </message>
@@ -2203,32 +2208,29 @@
         <translation>रिपोर्ट में शामिल जानकारी</translation>
     </message>
     <message>
-        <location line="+2"/>
         <source>Include full Python tracebacks and video URLs</source>
-        <translation>पूरे Python ट्रेसबैक और वीडियो URL शामिल करें</translation>
+        <translation type="vanished">पूरे Python ट्रेसबैक और वीडियो URL शामिल करें</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>Off sends basic diagnostics only: no video URLs, messages, paths or tracebacks. Full reports can contain sensitive information.</source>
-        <translation>यह विकल्प बंद होने पर सिर्फ़ बुनियादी जाँच की जानकारी भेजी जाती है। उसमें वीडियो URL, गड़बड़ी के संदेश, फ़ाइल पाथ या ट्रेसबैक नहीं होते। विस्तृत रिपोर्ट में संवेदनशील जानकारी हो सकती है।</translation>
+        <translation type="vanished">यह विकल्प बंद होने पर सिर्फ़ बुनियादी जाँच की जानकारी भेजी जाती है। उसमें वीडियो URL, गड़बड़ी के संदेश, फ़ाइल पाथ या ट्रेसबैक नहीं होते। विस्तृत रिपोर्ट में संवेदनशील जानकारी हो सकती है।</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+11"/>
         <source>Connection protection</source>
         <translation>कनेक्शन सुरक्षा</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+24"/>
         <source>DNS over HTTPS</source>
         <translation>DNS over HTTPS</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>Encrypted Client Hello</source>
-        <translation>एन्क्रिप्टेड क्लाइंट हैलो</translation>
+        <translation type="vanished">एन्क्रिप्टेड क्लाइंट हैलो</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+10"/>
         <source>Configure proxy</source>
         <translation>प्रॉक्सी कॉन्फ़िगर करें</translation>
     </message>
@@ -2238,7 +2240,7 @@
         <translation>प्रॉक्सी सेट अप करें</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+15"/>
         <source>Theme</source>
         <translation>थीम</translation>
     </message>
@@ -2291,7 +2293,7 @@
         <translation>ऐक्सेंट रंग</translation>
     </message>
     <message>
-        <location line="-534"/>
+        <location line="-564"/>
         <source>Video options and saved files</source>
         <translation>वीडियो विकल्प और सहेजी गई फ़ाइलें</translation>
     </message>
@@ -2316,7 +2318,7 @@
         <translation>सूचनाएँ, अपडेट और रीसेट</translation>
     </message>
     <message>
-        <location line="+255"/>
+        <location line="+256"/>
         <source>Download defaults</source>
         <translation>डाउनलोड की डिफ़ॉल्ट सेटिंग्स</translation>
     </message>
@@ -2341,7 +2343,27 @@
         <translation>ऐप</translation>
     </message>
     <message>
-        <location line="+223"/>
+        <location line="+189"/>
+        <source>Include filtered Python tracebacks</source>
+        <translation>फ़िल्टर किए गए Python ट्रेसबैक शामिल करें</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Full reports add file names, functions and line numbers. Both levels exclude video URLs and exception messages.</source>
+        <translation>पूरी रिपोर्ट में फ़ाइलों के नाम, फ़ंक्शन और लाइन नंबर भी होते हैं। दोनों स्तरों में वीडियो URL और अपवाद संदेश शामिल नहीं होते।</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Try Encrypted Client Hello (ECH)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Require ECH for media</source>
+        <translation>मीडिया के लिए ECH अनिवार्य करें</translation>
+    </message>
+    <message>
+        <location line="+44"/>
         <source>Light</source>
         <translation>हल्की</translation>
     </message>
@@ -2877,15 +2899,52 @@ This is off by default. Your device must allow notifications. It does not keep d
     </message>
     <message>
         <location line="+3"/>
+        <source>When enabled, Porn Fetch can use proxy and certificate settings from the environment. NO_PROXY can send matching requests directly.
+
+Leave this off unless you trust those settings. An app proxy or Tor takes priority. Required ECH ignores environment proxies for media. DNS over HTTPS uses its own verified connection.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Bind outgoing app requests and encrypted DNS to a specific network interface. Leave this empty to use the system route. Requests stop if the interface is unavailable or encrypted DNS cannot use it.
+
+On Linux, use the device name or local IP address. On Windows, use the adapter’s local IP address. Tor uses its own connection. This setting does not bind system DNS when encrypted DNS is off.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+28"/>
+        <source>Your proxy resolves website names. DNS settings still apply to the proxy’s own address.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>DNS over HTTPS encrypts name lookups between Porn Fetch and your DNS provider. The DNS provider sees the names you request. The network can still see the resolver and may see website names in TLS.
+
+Tor handles its own lookups. A proxy may need a lookup for its own address. On Android, encrypted lookups stop if an interface or environment proxy could interfere. A SOCKS proxy must use SOCKS4a or SOCKS5h.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Choose a second trusted HTTPS resolver for media requests. If the primary resolver is unreachable, the fallback can see the names you look up. The same address rules apply to both resolvers.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>The proxy carries external requests including downloads, updates and licensing, except when Tor handles them. An HTTPS proxy encrypts the link to the proxy. Plain HTTP and SOCKS can expose website names and credentials.
+
+Choose a provider you trust. It can see destinations. Keep certificate verification on. A named proxy may require a separate DNS lookup. Local services stay on your device.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Allow networking settings from environment variables to affect Porn Fetch, for example a proxy configured outside the app. Environment variables are settings passed to an app when it starts.
 
 Leave this off unless you use such a setup. Those settings may change how requests are routed.</source>
-        <translation>पर्यावरण चर से नेटवर्किंग सेटिंग्स को Porn Fetch को प्रभावित करने की अनुमति दें, उदाहरण के लिए ऐप के बाहर कॉन्फ़िगर किया गया एक प्रॉक्सी। पर्यावरण चर एक ऐप को पारित सेटिंग्स हैं जब यह शुरू होता है।
+        <translation type="vanished">पर्यावरण चर से नेटवर्किंग सेटिंग्स को Porn Fetch को प्रभावित करने की अनुमति दें, उदाहरण के लिए ऐप के बाहर कॉन्फ़िगर किया गया एक प्रॉक्सी। पर्यावरण चर एक ऐप को पारित सेटिंग्स हैं जब यह शुरू होता है।
 
 जब तक आप ऐसा सेटअप इस्तेमाल नहीं करते, यह विकल्प बंद रखें। वे सेटिंग अनुरोधों को कैसे रूट किया जाता है, इसे बदल सकती हैं।</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="-58"/>
         <source>Write detailed diagnostic logs to help investigate a problem. These can include website requests and the steps Porn Fetch takes while loading or downloading.
 
 Leave this off for normal use. It can slow the app and create large log files. Logs may contain sensitive URLs or other information; review them before sharing.</source>
@@ -2915,20 +2974,89 @@ CRITICAL: सिर्फ़ सबसे गंभीर गड़बड़ि�
 कम जानकारी वाला स्तर चुनने पर कुछ लॉग संदेश छिप जाते हैं। इससे गड़बड़ियाँ ठीक नहीं होतीं और न ही रुकती हैं।</translation>
     </message>
     <message>
-        <location line="+3"/>
         <source>Choose the network connection used for website requests. Leave this empty to let your operating system choose.
 
 On Linux, enter an interface name such as wlan0 or eth0. On Windows, enter the local IP address of the adapter, not its name. macOS support has not been verified.
 
 This is an advanced setting. An incorrect value can stop connections. Proxies can change how it is applied, and All app traffic through Tor overrides it.</source>
-        <translation>वेबसाइट अनुरोधों के लिए उपयोग किए जाने वाले नेटवर्क कनेक्शन को चुनें। ऑपरेटिंग सिस्टम को कनेक्शन चुनने देने के लिए फ़ील्ड खाली छोड़ें।
+        <translation type="vanished">वेबसाइट अनुरोधों के लिए उपयोग किए जाने वाले नेटवर्क कनेक्शन को चुनें। ऑपरेटिंग सिस्टम को कनेक्शन चुनने देने के लिए फ़ील्ड खाली छोड़ें।
 
 Linux पर, एक इंटरफेस नाम दर्ज करें जैसे कि wlan0 या eth0। Windows पर, एडाप्टर का स्थानीय आईपी पता दर्ज करें, न कि इसका नाम। macOS समर्थन सत्यापित नहीं किया गया है।
 
 यह एक उन्नत व्यवस्था है। एक गलत मान कनेक्शन को रोक सकता है। प्रॉक्सी इसे लागू करने के तरीके को बदल सकते हैं, और टोर के माध्यम से सभी ऐप ट्रैफिक इसे ओवरराइड कर देते हैं।</translation>
     </message>
     <message>
+        <location line="+6"/>
+        <source>Choose the HTTP version used to communicate with websites. HTTP is the protocol for sending web requests.
+
+v1: HTTP/1.1.
+v2: HTTP/2, the default.
+v3: HTTP/3, which needs support from the website and network.
+
+Keep v2 unless you are troubleshooting. An explicit proxy, required ECH or all app traffic through Tor uses TCP even when you select v3.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Encrypted Client Hello (ECH) can hide the website name at the start of an HTTPS connection. With this option alone, the app may send the name in clear text if ECH is unavailable. Use DNS over HTTPS to obtain ECH configurations.
+
+The destination IP and a public name can still be visible.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location line="+3"/>
+        <source>Require Encrypted Client Hello (ECH) and verified HTTPS for provider requests and downloads. This also turns on DNS over HTTPS. A site, redirect or video server without ECH support can stop a download.
+
+Remove any custom proxy before using this option. Tor for all app traffic takes priority and resolves names through Tor.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Tor handles website names and downloads. Your ECH and DNS preferences are saved for other routes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Media requests are blocked. Remove the custom proxy or turn off required ECH.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>DNS over HTTPS is on. Downloads stop if a site or video server cannot use ECH.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>ECH is off. Your network may see the names of the websites you visit.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Turn on DNS over HTTPS to look up ECH support.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>If ECH is unavailable, the website name may be visible to your network.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Use an HTTPS resolver. New profiles use Applied Privacy with no fallback. Choose a provider you trust with your lookups.
+
+For another provider, enter its HTTPS URL with a numeric address or append its IP after # as in https://resolver.example/dns-query#192.0.2.1. Without a trusted starting address, lookups stop.</source>
+        <translation>HTTPS रिज़ॉल्वर का इस्तेमाल करें। नई प्रोफ़ाइल में Applied Privacy का इस्तेमाल होता है। कोई वैकल्पिक सर्वर नहीं होता। अपनी DNS क्वेरी के लिए किसी भरोसेमंद प्रदाता को चुनें।
+
+किसी और प्रदाता के लिए संख्यात्मक पते वाला HTTPS URL दर्ज करें या # के बाद उसका IP जोड़ें, जैसे https://resolver.example/dns-query#192.0.2.1। भरोसेमंद शुरुआती पता न मिलने पर खोज रुक जाएगी।</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Providers, downloads, updates and licensing will use Tor. Your network may recognize or block Tor, and an exit relay can see destinations. Browser links and other apps keep their usual connections.
+
+Large downloads use shared bandwidth and can slow the network for others. Use this option only when you need it. If Tor is unavailable, requests stop.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Choose the HTTP version used to communicate with websites. HTTP is the protocol for sending web requests.
 
 v1: HTTP/1.1.
@@ -2936,7 +3064,7 @@ v2: HTTP/2, the default.
 v3: HTTP/3, which needs support from the website and network.
 
 Keep v2 unless you are troubleshooting. SNI obfuscation and All app traffic through Tor use HTTP/2 over TCP, even if you select v3.</source>
-        <translation>वेबसाइटों के साथ संवाद करने के लिए उपयोग किए जाने वाले एच. टी. टी. पी. संस्करण का चयन करें। एच. टी. टी. पी. वेब अनुरोध भेजने के लिए प्रोटोकॉल है।
+        <translation type="vanished">वेबसाइटों के साथ संवाद करने के लिए उपयोग किए जाने वाले एच. टी. टी. पी. संस्करण का चयन करें। एच. टी. टी. पी. वेब अनुरोध भेजने के लिए प्रोटोकॉल है।
 
 v1: HTTP/1.1।
 v2: HTTP/2, डिफ़ॉल्ट।
@@ -2945,7 +3073,7 @@ v3:HTTP/3, जिसे वेबसाइट और नेटवर्क स�
 जब तक आप समस्या निवारण नहीं कर रहे हैं, तब तक v2 रखें। एस. एन. आई. अस्पष्टता और टोर के माध्यम से सभी ऐप ट्रैफिक टी. सी. पी. पर HTTP/2 का उपयोग करते हैं, भले ही आप वी3 का चयन करें।</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="-43"/>
         <source>Choose the browser connection profile Porn Fetch uses for website requests, for example chrome. This makes the connection resemble one from that browser. It does not open or install a browser.
 
 Keep the default unless you are troubleshooting a website connection. Changing the profile does not guarantee access to a blocked site.</source>
@@ -2972,47 +3100,42 @@ This helps when someone can see your screen. It does not make your network conne
 इससे मदद मिलती है जब कोई आपकी स्क्रीन देख सकता है। यह आपके नेटवर्क कनेक्शन को गुमनाम नहीं बनाता है या आपके उपकरण का उपयोग करने वाले अन्य लोगों से सहेजी गई फ़ाइलों को नहीं छिपाता है।</translation>
     </message>
     <message>
-        <location line="+3"/>
         <source>Try to encrypt the website name sent at the start of an HTTPS connection. This feature is called Encrypted Client Hello (ECH).
 
 It needs support from the website and the network setup. Leave it off if enabling it causes connection errors. It does not hide the destination IP address or make your traffic anonymous.</source>
-        <translation>HTTPS कनेक्शन की शुरुआत में भेजे गए वेबसाइट के नाम को कूटबद्ध करने का प्रयास करें। इस सुविधा को एन्क्रिप्टेड क्लाइंट हैलो (ईसीएच) कहा जाता है।
+        <translation type="vanished">HTTPS कनेक्शन की शुरुआत में भेजे गए वेबसाइट के नाम को कूटबद्ध करने का प्रयास करें। इस सुविधा को एन्क्रिप्टेड क्लाइंट हैलो (ईसीएच) कहा जाता है।
 
 इसे वेबसाइट और नेटवर्क सेटअप से समर्थन की आवश्यकता है। यदि इसे सक्षम करने से कनेक्शन में त्रुटियाँ होती हैं तो इसे बंद कर दें। यह गंतव्य का आईपी पता नहीं छिपाता है या आपके यातायात को गुमनाम नहीं बनाता है।</translation>
     </message>
     <message>
-        <location line="+3"/>
         <source>DNS looks up a website&apos;s IP address from its name. DNS over HTTPS encrypts those lookup requests between Porn Fetch and the DNS service you choose.
 
 The DNS service can still see the names you look up. Other parts of the connection can also reveal the website, so this alone does not make browsing anonymous.
 
 Use a DNS-over-HTTPS service you trust. All app traffic through Tor uses Tor&apos;s name lookup instead.</source>
-        <translation>DNS किसी वेबसाइट के नाम से उसका IP पता ढूँढता है। DNS over HTTPS, Porn Fetch और आपकी चुनी हुई DNS सेवा के बीच इन लुकअप अनुरोधों को एन्क्रिप्ट करता है।
+        <translation type="vanished">DNS किसी वेबसाइट के नाम से उसका IP पता ढूँढता है। DNS over HTTPS, Porn Fetch और आपकी चुनी हुई DNS सेवा के बीच इन लुकअप अनुरोधों को एन्क्रिप्ट करता है।
 
 DNS सेवा उन वेबसाइटों के नाम अब भी देख सकती है जिनका IP पता आप पूछते हैं। कनेक्शन के दूसरे हिस्सों से भी वेबसाइट का पता चल सकता है। इसलिए सिर्फ़ इस सेटिंग से ब्राउज़िंग गुमनाम नहीं होती।
 
 भरोसेमंद DNS over HTTPS सेवा चुनें। अगर ऐप का पूरा ट्रैफ़िक Tor से भेजा जा रहा है, तो लुकअप Tor करता है।</translation>
     </message>
     <message>
-        <location line="+3"/>
         <source>Enter the HTTPS address of the DNS service to use, for example https://dns.mullvad.net/dns-query.
 
 Use the provider&apos;s DNS-over-HTTPS address, not its homepage or a plain IP address. This setting is used when DNS over HTTPS is enabled.</source>
-        <translation>DNS सेवा का HTTPS पता डालें, जैसे https://dns.mullvad.net/dns-query।
+        <translation type="vanished">DNS सेवा का HTTPS पता डालें, जैसे https://dns.mullvad.net/dns-query।
 
 सेवा प्रदाता का DNS over HTTPS पता इस्तेमाल करें। उसका होमपेज या अकेला IP पता इस्तेमाल न करें। यह सेटिंग DNS over HTTPS चालू होने पर इस्तेमाल होती है।</translation>
     </message>
     <message>
-        <location line="+3"/>
         <source>Enter a second DNS-over-HTTPS service to try if the first service fails. Use its full HTTPS lookup address.
 
 Choose a service you trust, because it can receive your website-name lookups too.</source>
-        <translation>अगर पहली सेवा काम न करे, तो इस्तेमाल करने के लिए वैकल्पिक DNS over HTTPS सेवा का पूरा HTTPS लुकअप पता डालें।
+        <translation type="vanished">अगर पहली सेवा काम न करे, तो इस्तेमाल करने के लिए वैकल्पिक DNS over HTTPS सेवा का पूरा HTTPS लुकअप पता डालें।
 
 भरोसेमंद सेवा चुनें। जिन वेबसाइटों का IP पता आप पूछते हैं, उनके नाम इस सेवा को भी मिल सकते हैं।</translation>
     </message>
     <message>
-        <location line="+3"/>
         <source>Restart Porn Fetch after changing SNI obfuscation, its mode or its profile.
 
 SNI is the website name normally sent at the start of an HTTPS connection. Porn Fetch can split this part of the connection into smaller pieces, which may help on some restricted networks.
@@ -3034,7 +3157,7 @@ This changes only Porn Fetch&apos;s connections. It uses HTTP/2 over TCP, not HT
 Splitting is not encryption. An observer can put the pieces back together and read the website name. DNS lookups and destination IP addresses may also reveal it. This is not a VPN and does not guarantee anonymity or access.
 
 For Linux source runs that need Strict mode, use sudo -E .venv/bin/python main.py to retain your environment. Depending on your sudo setup, a plain sudo launch may use root&apos;s separate settings.</source>
-        <translation>SNI छिपाने की सेटिंग, इसका मोड या इसकी रूपरेखा बदलने के बाद Porn Fetch को फिर से शुरू करें।
+        <translation type="vanished">SNI छिपाने की सेटिंग, इसका मोड या इसकी रूपरेखा बदलने के बाद Porn Fetch को फिर से शुरू करें।
 
 SNI वेबसाइट का नाम है जो आम तौर पर HTTPS कनेक्शन की शुरुआत में भेजा जाता है। Porn Fetch कनेक्शन के इस हिस्से को छोटे टुकड़ों में विभाजित कर सकता है, जो कुछ प्रतिबंधित नेटवर्क पर मदद कर सकता है।
 
@@ -3057,7 +3180,7 @@ Strict Desync: पहले कुछ निरीक्षण प्रणा�
 Linux स्रोत रन के लिए जिन्हें Strict मोड की आवश्यकता होती है, अपने पर्यावरण को बनाए रखने के लिए sudo -E .venv/bin/python main.py का उपयोग करें। आपके सुडो सेटअप के आधार पर, एक सादा सुडो लॉन्च रूट की अलग सेटिंग्स का उपयोग कर सकता है।</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+34"/>
         <source>Tor sends requests through several relays before they reach the destination. Porn Fetch starts its bundled Tor client when needed.
 
 Off: use your normal connection.
@@ -3078,29 +3201,27 @@ Tor: डाउनलोड समेत ऐप का पूरा ट्रै�
 आपके ब्राउज़र में खोले गए लिंक उस ब्राउज़र की कनेक्शन सेटिंग्स का उपयोग करते हैं। Tor गुमनामी या सुरक्षा की गारंटी नहीं देता है।</translation>
     </message>
     <message>
-        <location line="+3"/>
         <source>Only use Tor for video downloads when you need it to reach websites on a restricted network. Large downloads use substantial bandwidth and slow the Tor network for other people.
 
 This setting routes Porn Fetch&apos;s Internet requests through Tor. It does not route other apps or links opened in your browser, and it does not guarantee anonymity or safety.</source>
-        <translation>वीडियो डाउनलोड के लिए केवल तभी टोर का उपयोग करें जब आपको प्रतिबंधित नेटवर्क पर वेबसाइटों तक पहुंचने के लिए इसकी आवश्यकता हो। बड़े डाउनलोड में पर्याप्त बैंडविड्थ का उपयोग किया जाता है और अन्य लोगों के लिए टोर नेटवर्क को धीमा कर दिया जाता है।
+        <translation type="vanished">वीडियो डाउनलोड के लिए केवल तभी टोर का उपयोग करें जब आपको प्रतिबंधित नेटवर्क पर वेबसाइटों तक पहुंचने के लिए इसकी आवश्यकता हो। बड़े डाउनलोड में पर्याप्त बैंडविड्थ का उपयोग किया जाता है और अन्य लोगों के लिए टोर नेटवर्क को धीमा कर दिया जाता है।
 
 यह सेटिंग टोर के माध्यम से Porn Fetch के इंटरनेट अनुरोधों को मार्गित करती है। यह आपके ब्राउज़र में खोले गए अन्य ऐप्स या लिंक को रूट नहीं करता है, और यह गुमनामी या सुरक्षा की गारंटी नहीं देता है।</translation>
     </message>
     <message>
-        <location line="+3"/>
         <source>A proxy forwards requests to websites for you. It affects Porn Fetch, not every app on your device.
 
 Enter the address and port from your proxy provider. Add a username and password only if the provider requires them, then test the connection.
 
 Use a provider you trust. A proxy can see connection information and does not automatically make you anonymous. All app traffic through Tor overrides this setting.</source>
-        <translation>एक प्रॉक्सी आपके लिए वेबसाइटों पर अनुरोध भेजता है। यह Porn Fetch को प्रभावित करता है, आपके उपकरण पर हर ऐप को नहीं।
+        <translation type="vanished">एक प्रॉक्सी आपके लिए वेबसाइटों पर अनुरोध भेजता है। यह Porn Fetch को प्रभावित करता है, आपके उपकरण पर हर ऐप को नहीं।
 
 अपने प्रॉक्सी प्रदाता से पता और पोर्ट दर्ज करें। उपयोगकर्ता नाम और पासवर्ड केवल तभी जोड़ें जब प्रदाता को उनकी आवश्यकता हो, फिर कनेक्शन का परीक्षण करें।
 
 जिस प्रदाता पर आप भरोसा करते हैं, उसका उपयोग करें। एक प्रॉक्सी कनेक्शन की जानकारी देख सकता है और स्वचालित रूप से आपको गुमनाम नहीं बनाता है। टोर के माध्यम से सभी ऐप ट्रैफिक इस सेटिंग को ओवरराइड करता है।</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+9"/>
         <source>Choose the language for menus, buttons and dialogs. Restart Porn Fetch to apply the change. The content language requests translated titles from supported websites.</source>
         <translation>मेनू, बटन और संवाद के लिए भाषा चुनें। परिवर्तन लागू करने के लिए Porn Fetch को फिर से शुरू करें। कॉन्टेंट की भाषा समर्थित वेबसाइटों से अनुवादित शीर्षक का अनुरोध करती है।</translation>
     </message>
@@ -3267,7 +3388,7 @@ ${title}_$video_id
 <context>
     <name>AutoUpdater</name>
     <message>
-        <location filename="../../../backend/update_service.py" line="+283"/>
+        <location filename="../../../backend/update_service.py" line="+249"/>
         <source>Update cancelled.</source>
         <translation>अद्यतन रद्द कर दिया गया।</translation>
     </message>
@@ -3310,8 +3431,8 @@ ${title}_$video_id
 <context>
     <name>Backend</name>
     <message>
-        <location filename="../../../backend/application.py" line="+303"/>
-        <location line="+315"/>
+        <location filename="../../../backend/application.py" line="+312"/>
+        <location line="+310"/>
         <location line="+9"/>
         <location line="+35"/>
         <location line="+27"/>
@@ -3319,7 +3440,7 @@ ${title}_$video_id
         <translation>ऐप के अपडेट</translation>
     </message>
     <message>
-        <location line="-319"/>
+        <location line="-322"/>
         <source>Preparing your download list. Items added: %s</source>
         <translation>डाउनलोड सूची तैयार हो रही है। जोड़े गए आइटम: %s</translation>
     </message>
@@ -3339,7 +3460,7 @@ ${title}_$video_id
         <translation>लाइसेंस इंपोर्ट नहीं हो सका</translation>
     </message>
     <message>
-        <location line="+124"/>
+        <location line="+127"/>
         <source>The update check failed. Check your connection and try again later.</source>
         <translation>अद्यतन जाँच विफल रही। अपने कनेक्शन की जाँच करें और बाद में फिर से प्रयास करें।</translation>
     </message>
@@ -3409,7 +3530,7 @@ ${title}_$video_id
         <translation>अपने फ़ाइल प्रबंधक का उपयोग करके कॉन्फ़िगर किए गए डाउनलोड फ़ोल्डर को खोलें।</translation>
     </message>
     <message>
-        <location line="+85"/>
+        <location line="+83"/>
         <source>Finish or stop active work before restarting.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3490,7 +3611,12 @@ ${title}_$video_id
         <translation>Qt Maintenance Tool नहीं खुल सका। इसे इंस्टॉलेशन फ़ोल्डर से खोलकर देखें।</translation>
     </message>
     <message>
-        <location line="+49"/>
+        <location line="+28"/>
+        <source>Website cookies cleared. Saved logins are locked.</source>
+        <translation>वेबसाइट कुकी मिटा दी गईं। सहेजे गए लॉगिन लॉक हैं।</translation>
+    </message>
+    <message>
+        <location line="+85"/>
         <source>Parallel downloads require an active premium license. Free use allows one download at a time.</source>
         <translation>समानांतर डाउनलोड के लिए एक सक्रिय प्रीमियम लाइसेंस की आवश्यकता होती है। मुफ्त उपयोग एक बार में एक डाउनलोड की अनुमति देता है।</translation>
     </message>
@@ -3500,7 +3626,17 @@ ${title}_$video_id
         <translation>Premium सुविधा</translation>
     </message>
     <message>
-        <location line="+88"/>
+        <location line="+78"/>
+        <source>Finish active work to apply the new connection settings.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+80"/>
+        <source>Review the certificate warning and wait 30 seconds.</source>
+        <translation>प्रमाणपत्र की चेतावनी पढ़ें और 30 सेकंड प्रतीक्षा करें।</translation>
+    </message>
+    <message>
+        <location line="+31"/>
         <source>Warning: The SSL connection or certificate verification failed. Continuing without verification can expose your traffic and credentials to interception.</source>
         <translation>चेतावनी: SSL कनेक्शन या सर्टिफ़िकेट की जाँच विफल रही। जाँच के बिना आगे बढ़ने पर कोई तीसरा पक्ष आपका इंटरनेट ट्रैफ़िक और लॉगिन जानकारी बीच में पकड़ सकता है।</translation>
     </message>
@@ -3515,7 +3651,12 @@ ${title}_$video_id
         <translation>इस प्रॉक्सी से कनेक्ट नहीं हो सका। पता और लॉगिन जानकारी जाँचें।</translation>
     </message>
     <message>
-        <location line="+92"/>
+        <location line="+21"/>
+        <source>Review the certificate warning and test this proxy again.</source>
+        <translation>प्रमाणपत्र की चेतावनी पढ़ें और इस प्रॉक्सी को फिर जाँचें।</translation>
+    </message>
+    <message>
+        <location line="+78"/>
         <source>Stop downloads and clear the list?</source>
         <translation>डाउनलोड करना बंद करें और सूची को साफ़ करें?</translation>
     </message>
@@ -3546,25 +3687,25 @@ ${title}_$video_id
     </message>
     <message>
         <location line="+1"/>
-        <location line="+117"/>
-        <location line="+637"/>
+        <location line="+156"/>
+        <location line="+648"/>
         <location line="+26"/>
         <source>Bulk downloading</source>
         <translation>एक साथ कई वीडियो डाउनलोड करना</translation>
     </message>
     <message>
-        <location line="-762"/>
-        <location line="+214"/>
+        <location line="-812"/>
+        <location line="+253"/>
         <source>PornTrex only offers the original image. This resolution requires Premium.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-212"/>
+        <location line="-251"/>
         <source>No permitted quality is available for this video.</source>
         <translation>इस वीडियो की उपलब्ध क्वालिटी में से कोई भी आपके मौजूदा लाइसेंस में शामिल नहीं है।</translation>
     </message>
     <message>
-        <location line="+96"/>
+        <location line="+135"/>
         <source>This public-collection download requires an active premium license. The free preview includes the first 5 videos.</source>
         <translation>इस सार्वजनिक - संग्रह डाउनलोड के लिए एक सक्रिय प्रीमियम लाइसेंस की आवश्यकता होती है। मुफ्त पूर्वावलोकन में पहले 5 वीडियो शामिल हैं।</translation>
     </message>
@@ -3580,18 +3721,18 @@ ${title}_$video_id
     </message>
     <message>
         <location line="+184"/>
-        <location line="+294"/>
+        <location line="+305"/>
         <location line="+4"/>
         <source>Metadata export</source>
         <translation>मेटाडेटा निर्यात</translation>
     </message>
     <message>
-        <location line="-258"/>
+        <location line="-259"/>
         <source>Connect EPorner in Accounts for 1080p and higher, or select 720p or lower.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+25"/>
         <source>Saving to your output folder failed. Choose the folder again in Settings, then retry. The original file remains in app storage.</source>
         <translation>अपने डाउनलोड फ़ोल्डर में सहेजने में विफल रहा। सेटिंग्स में फ़ोल्डर को फिर से चुनें, फिर फिर से प्रयास करें। मूल फ़ाइल ऐप भंडारण में रहती है।</translation>
     </message>
@@ -5492,6 +5633,54 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
     </message>
 </context>
 <context>
+    <name>DnsProviders</name>
+    <message>
+        <location filename="../../UI/DnsProviders.qml" line="+13"/>
+        <source>AdGuard (unfiltered)</source>
+        <translation>AdGuard (बिना फ़िल्टर)</translation>
+    </message>
+    <message>
+        <location line="+28"/>
+        <source>Fallback DNS server</source>
+        <translation>वैकल्पिक DNS सर्वर</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Primary DNS server</source>
+        <translation>प्राथमिक DNS सर्वर</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Custom</source>
+        <translation>कस्टम</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Off</source>
+        <translation>बंद</translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <source>Fallback DNS over HTTPS Server</source>
+        <translation>वैकल्पिक DNS over HTTPS सर्वर</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Primary DNS over HTTPS Server</source>
+        <translation>मुख्य DNS over HTTPS सर्वर</translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <source>Strict requires encrypted DNS. Each DNS server you use must support hybrid key exchange.</source>
+        <translation>सख्त मोड में एन्क्रिप्टेड DNS ज़रूरी है। आपके इस्तेमाल किए जाने वाले हर DNS सर्वर में हाइब्रिड कुंजी विनिमय की सुविधा होनी चाहिए।</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Your DNS provider can see the names you look up.</source>
+        <translation>आपका DNS प्रदाता देख सकता है कि आप किन नामों की खोज करते हैं।</translation>
+    </message>
+</context>
+<context>
     <name>DownloadListModel</name>
     <message>
         <location filename="../../../backend/download_manager.py" line="+197"/>
@@ -5544,6 +5733,11 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <location line="+0"/>
         <source>Downloading</source>
         <translation>डाउनलोड हो रहा है</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Waiting for connection</source>
+        <translation>कनेक्शन की प्रतीक्षा है</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -5748,7 +5942,12 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+271"/>
+        <location line="+197"/>
+        <source>Waiting for connection</source>
+        <translation>कनेक्शन की प्रतीक्षा है</translation>
+    </message>
+    <message>
+        <location line="+74"/>
         <source>Hidden video %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6156,7 +6355,6 @@ Space से फ़ोकस वाला बटन या चेकबॉक्
 <context>
     <name>ErrorReporting</name>
     <message>
-        <location filename="../../../shared/error_reporting.py" line="+34"/>
         <source>Error reports are optional and disabled until you explicitly enable them. If enabled, Porn Fetch automatically sends a report after an operation fails. Both reporting levels also share the duration of a random 1% of successful video metadata lookups, with app version and platform. These timings contain no video, provider, URL, account or device identifier. You can decline and still use all app features.
 
 Your reports stay private with me. I never publish them or share them with anyone. I am not interested in what you watch or download. I do not go through reported video URLs to see what you watched; I use diagnostic information only to reproduce and fix application errors.
@@ -6178,7 +6376,7 @@ What a report contains
 These details can reveal which adult content you accessed. URLs, error messages and file paths can contain sensitive or personal information, such as account details, URL tokens or your local username. Reports are not anonymous. Python local-variable dumps, browsing history and download records are not collected. The app does not attach account credentials, cookies or authorization headers, but sensitive values may appear in the traceback or URLs.
 
 How reports are sent
-Reports are sent over HTTPS directly to my self-hosted GlitchTip at errors.ops.echteralsfake.me. I store them securely, never share them with third parties and use them only to reproduce, diagnose and fix errors and slow operations. Media-provider proxy settings do not control this connection; the app&apos;s All app traffic Tor setting applies separately.
+Reports are sent over HTTPS to my self-hosted GlitchTip at errors.ops.echteralsfake.me. I store them securely, never share them with third parties and use them only to reproduce, diagnose and fix errors and slow operations. Reports use your app proxy if configured. Tor for all app traffic takes priority.
 
 The server receives connection metadata while handling the request. It is configured not to log or store client IP addresses in diagnostic records. If sending a report fails, your download continues.
 
@@ -6191,7 +6389,7 @@ If you enabled reporting in an earlier version, choose again to send reports and
 
 Privacy details: https://pornfetch.to/privacy_policy</source>
         <extracomment>Full privacy disclosure in first-run setup and Settings. Preserve its meaning and first-person voice.</extracomment>
-        <translation>गड़बड़ी की रिपोर्ट भेजना आपकी मर्ज़ी है। आपकी स्पष्ट अनुमति के बिना रिपोर्ट नहीं भेजी जाती। अनुमति देने पर कोई काम विफल होते ही Porn Fetch अपने आप रिपोर्ट भेजता है। दोनों विकल्पों में वीडियो मेटाडेटा की सफल खोजों में से 1% को बेतरतीब ढंग से चुना जाता है। उनमें लगा समय, ऐप का वर्शन और प्लेटफ़ॉर्म भेजे जाते हैं। इन मापों में वीडियो, प्रदाता, URL या आपके खाते या डिवाइस की कोई पहचान शामिल नहीं होती। रिपोर्ट भेजने से मना करने पर भी आप ऐप की सभी सुविधाएँ इस्तेमाल कर सकते हैं।
+        <translation type="vanished">गड़बड़ी की रिपोर्ट भेजना आपकी मर्ज़ी है। आपकी स्पष्ट अनुमति के बिना रिपोर्ट नहीं भेजी जाती। अनुमति देने पर कोई काम विफल होते ही Porn Fetch अपने आप रिपोर्ट भेजता है। दोनों विकल्पों में वीडियो मेटाडेटा की सफल खोजों में से 1% को बेतरतीब ढंग से चुना जाता है। उनमें लगा समय, ऐप का वर्शन और प्लेटफ़ॉर्म भेजे जाते हैं। इन मापों में वीडियो, प्रदाता, URL या आपके खाते या डिवाइस की कोई पहचान शामिल नहीं होती। रिपोर्ट भेजने से मना करने पर भी आप ऐप की सभी सुविधाएँ इस्तेमाल कर सकते हैं।
 
 आपकी रिपोर्ट मेरे पास गोपनीय रहती हैं। मैं उन्हें कभी प्रकाशित नहीं करता और न ही किसी के साथ शेयर करता हूँ। आप क्या देखते या डाउनलोड करते हैं, इसमें मेरी दिलचस्पी नहीं है। आपने क्या देखा, यह जानने के लिए मैं रिपोर्ट में दिए गए वीडियो URL नहीं खोलता। जाँच की जानकारी का इस्तेमाल सिर्फ़ ऐप की गड़बड़ी फिर से पैदा करने और ठीक करने के लिए करता हूँ।
 
@@ -6212,7 +6410,57 @@ Privacy details: https://pornfetch.to/privacy_policy</source>
 इन जानकारियों से पता चल सकता है कि आपने कौन-सा वयस्क कॉन्टेंट खोला। URL, गड़बड़ी के संदेश और फ़ाइल पाथ में संवेदनशील या निजी जानकारी हो सकती है, जैसे खाते की जानकारी, URL टोकन या आपके डिवाइस का यूज़रनेम। ये रिपोर्ट गुमनाम नहीं होतीं। Python के लोकल वेरिएबल का डंप, ब्राउज़िंग हिस्ट्री और डाउनलोड रिकॉर्ड इकट्ठा नहीं किए जाते। ऐप खाते की लॉगिन जानकारी, कुकीज़ या ऑथराइज़ेशन हेडर संलग्न नहीं करता, लेकिन ट्रेसबैक या URL में संवेदनशील वैल्यू आ सकती हैं।
 
 रिपोर्ट कैसे भेजी जाती हैं
-रिपोर्ट HTTPS के ज़रिए सीधे मेरे अपने GlitchTip सर्वर errors.ops.echteralsfake.me पर भेजी जाती हैं। मैं उन्हें सुरक्षित रखता हूँ और कभी किसी तीसरे पक्ष के साथ साझा नहीं करता। मैं उनका इस्तेमाल सिर्फ़ गड़बड़ियों और धीमे चलने वाले कामों को दोहराने, उनकी वजह समझने और उन्हें ठीक करने के लिए करता हूँ। मीडिया प्रदाताओं की प्रॉक्सी सेटिंग्स इस कनेक्शन पर लागू नहीं होतीं। पूरे ऐप का ट्रैफ़िक Tor से भेजने की सेटिंग अलग से लागू होती है।
+रिपोर्ट HTTPS के ज़रिए मेरे अपने GlitchTip सर्वर errors.ops.echteralsfake.me पर भेजी जाती हैं। मैं उन्हें सुरक्षित रखता हूँ और कभी किसी तीसरे पक्ष के साथ साझा नहीं करता। मैं उनका इस्तेमाल सिर्फ़ गड़बड़ियों और धीमे चलने वाले कामों को दोहराने, उनकी वजह समझने और उन्हें ठीक करने के लिए करता हूँ। रिपोर्ट ऐप में सेट किए गए प्रॉक्सी से भेजी जाती हैं। पूरे ऐप का ट्रैफ़िक Tor से भेजने की सेटिंग को प्राथमिकता मिलती है।
+
+अनुरोध मिलने पर सर्वर को कनेक्शन का मेटाडेटा मिलता है। सर्वर इस तरह कॉन्फ़िगर किया गया है कि जाँच के रिकॉर्ड में क्लाइंट के IP पते लॉग या सेव न हों। रिपोर्ट भेजने में गड़बड़ी हो, तो भी आपका डाउनलोड जारी रहता है।
+
+रिपोर्ट को सेव करना और हटाना
+मेरा GlitchTip सर्वर त्रुटि रिपोर्ट और प्रदर्शन माप 90 दिनों तक रखने के लिए कॉन्फ़िगर किया गया है।
+
+इस विकल्प को बंद करने पर आगे की रिपोर्ट नहीं भेजी जाएँगी। इससे पहले भेजी गई रिपोर्ट नहीं हटेंगी और उनकी पहले की प्रोसेसिंग की वैधता पर असर नहीं पड़ेगा। रिपोर्ट हटवाने के लिए उसकी पहचान संख्या support@echteralsfake.me पर भेजें।
+
+अगर आपने पुराने वर्शन में रिपोर्ट चालू की थीं, तो GlitchTip को रिपोर्ट और माप भेजने से पहले फिर से अपना विकल्प चुनें।
+
+गोपनीयता की जानकारी: https://pornfetch.to/privacy_policy</translation>
+    </message>
+    <message>
+        <location filename="../../../shared/error_reporting.py" line="+34"/>
+        <source>Error reports are optional and disabled until you explicitly enable them. If enabled, Porn Fetch automatically sends a report after an operation fails. Both reporting levels also share the duration of a random 1% of successful video metadata lookups, with app version and platform. These timings contain no video, provider, URL, account or device identifier. You can decline and still use all app features.
+
+Your reports stay private with me. I never publish them or share them with anyone. I am not interested in what you watch or download. I use diagnostic information only to reproduce and fix application errors.
+
+Choose how much to include
+Basic reports contain the correlation ID, UTC timestamp, app/OS information, error type, operation, code location, and provider or selected quality when available. They exclude exception messages, video URLs, local file paths and Python tracebacks.
+
+Full reports add a filtered Python traceback. I use the file names, function names, line numbers and types of chained exceptions to locate failures. I exclude source code, raw exception messages, local directories, video URLs, query strings, cookies, account credentials and authorization headers. Neither level collects browsing history, download records or Python local variables.
+
+Reports are not anonymous. Provider names and technical details can still reveal sensitive information.
+
+How reports are sent
+Reports are sent over HTTPS to my self-hosted GlitchTip at errors.ops.echteralsfake.me. I store them securely, never share them with third parties and use them only to reproduce, diagnose and fix errors and slow operations. Reports use your app proxy if configured. Tor for all app traffic takes priority.
+
+The server receives connection metadata while handling the request. It is configured not to log or store client IP addresses in diagnostic records. If sending a report fails, your download continues.
+
+Storage and deletion
+My GlitchTip server is configured to retain error events and performance measurements for 90 days.
+
+Turning this off stops future reports. It does not delete reports already sent or change the lawfulness of their earlier processing. To request deletion, send the correlation ID to support@echteralsfake.me.
+
+If you enabled reporting in an earlier version, choose again to send reports and timings to GlitchTip.
+
+Privacy details: https://pornfetch.to/privacy_policy</source>
+        <extracomment>Full privacy disclosure in first-run setup and Settings. Preserve its meaning and first-person voice.</extracomment>
+        <translation>गड़बड़ी की रिपोर्ट भेजना आपकी मर्ज़ी है। आपकी स्पष्ट अनुमति के बिना रिपोर्ट नहीं भेजी जाती। अनुमति देने पर कोई काम विफल होते ही Porn Fetch अपने आप रिपोर्ट भेजता है। दोनों विकल्पों में वीडियो मेटाडेटा की सफल खोजों में से 1% को बेतरतीब ढंग से चुना जाता है। उनमें लगा समय, ऐप का वर्शन और प्लेटफ़ॉर्म भेजे जाते हैं। इन मापों में वीडियो, प्रदाता, URL या आपके खाते या डिवाइस की कोई पहचान शामिल नहीं होती। रिपोर्ट भेजने से मना करने पर भी आप ऐप की सभी सुविधाएँ इस्तेमाल कर सकते हैं।
+
+मैं आपकी रिपोर्ट निजी रखता हूँ। उन्हें कभी प्रकाशित या साझा नहीं करता। इनका उपयोग केवल त्रुटियों को दोहराने और ठीक करने के लिए करता हूँ।
+
+तय करें कि रिपोर्ट में कितनी जानकारी शामिल हो
+बुनियादी रिपोर्ट में गड़बड़ी से जुड़ी पहचान संख्या (correlation ID), समय, ऐप और ऑपरेटिंग सिस्टम की जानकारी, गड़बड़ी का प्रकार, चल रहा काम, कोड में उसकी जगह और, जहाँ उपलब्ध हों, सेवा प्रदाता या चुनी हुई क्वालिटी शामिल होती है। इनमें गड़बड़ी के संदेश, वीडियो URL, स्थानीय फ़ाइल पाथ और Python ट्रेसबैक शामिल नहीं होते।
+
+पूरी रिपोर्ट में फ़िल्टर किया गया Python ट्रेसबैक भी होता है जिसमें फ़ाइलों के नाम, फ़ंक्शन, लाइन नंबर और जुड़ी हुई त्रुटियों के प्रकार होते हैं। मैं स्रोत कोड, मूल त्रुटि संदेश, स्थानीय फ़ोल्डर, वीडियो URL, क्वेरी स्ट्रिंग, कुकी, खाते की जानकारी और प्राधिकरण हेडर शामिल नहीं करता। किसी भी स्तर पर ब्राउज़िंग या डाउनलोड इतिहास या Python के स्थानीय वेरिएबल एकत्र नहीं किए जाते। रिपोर्ट गुमनाम नहीं हैं। प्रदाता के नाम और तकनीकी विवरण से संवेदनशील जानकारी पता चल सकती है।
+
+रिपोर्ट कैसे भेजी जाती हैं
+रिपोर्ट HTTPS के ज़रिए मेरे अपने GlitchTip सर्वर errors.ops.echteralsfake.me पर भेजी जाती हैं। मैं उन्हें सुरक्षित रखता हूँ और कभी किसी तीसरे पक्ष के साथ साझा नहीं करता। मैं उनका इस्तेमाल सिर्फ़ गड़बड़ियों और धीमे चलने वाले कामों को दोहराने, उनकी वजह समझने और उन्हें ठीक करने के लिए करता हूँ। रिपोर्ट ऐप में सेट किए गए प्रॉक्सी से भेजी जाती हैं। पूरे ऐप का ट्रैफ़िक Tor से भेजने की सेटिंग को प्राथमिकता मिलती है।
 
 अनुरोध मिलने पर सर्वर को कनेक्शन का मेटाडेटा मिलता है। सर्वर इस तरह कॉन्फ़िगर किया गया है कि जाँच के रिकॉर्ड में क्लाइंट के IP पते लॉग या सेव न हों। रिपोर्ट भेजने में गड़बड़ी हो, तो भी आपका डाउनलोड जारी रहता है।
 
@@ -6363,13 +6611,13 @@ Privacy details: https://pornfetch.to/privacy_policy</source>
     </message>
     <message>
         <location line="+15"/>
-        <source>Full · Can include URLs and file paths. Reports can identify you. Includes timing samples for 1% of successful lookups.</source>
-        <translation type="unfinished"></translation>
+        <source>Full · Adds filtered tracebacks. Reports can identify you. Includes timing samples for 1% of successful lookups.</source>
+        <translation>पूरी · फ़िल्टर किए गए ट्रेसबैक जोड़ता है। रिपोर्ट से आपकी पहचान हो सकती है। 1% सफल खोजों में लगा समय भी शामिल है।</translation>
     </message>
     <message>
         <location line="+7"/>
-        <source>Full includes Python tracebacks, messages and query strings. Timing samples include duration, app version and platform and exclude URLs and provider names.</source>
-        <translation type="unfinished"></translation>
+        <source>Tracebacks include file names, functions and line numbers. Reports exclude video URLs and exception messages. Timing samples exclude provider names.</source>
+        <translation>ट्रेसबैक में फ़ाइलों के नाम, फ़ंक्शन और लाइन नंबर होते हैं। रिपोर्ट में वीडियो URL और अपवाद संदेश नहीं होते। समय के नमूनों में प्रदाता का नाम नहीं होता।</translation>
     </message>
     <message>
         <location line="+6"/>
@@ -7547,7 +7795,7 @@ No subscription.</source>
         <translation>वीडियो डाउनलोडर</translation>
     </message>
     <message>
-        <location line="+187"/>
+        <location line="+195"/>
         <source>Update available</source>
         <translation>अपडेट उपलब्ध है</translation>
     </message>
@@ -7693,6 +7941,268 @@ No subscription.</source>
         <location line="+61"/>
         <source>Widget is hidden due to your privacy settings...</source>
         <translation>विजेट आपकी गोपनीयता सेटिंग्स के कारण छिपा हुआ है...</translation>
+    </message>
+</context>
+<context>
+    <name>NetworkCheck</name>
+    <message>
+        <location filename="../../UI/NetworkCheck.qml" line="+15"/>
+        <source>Require a protected connection</source>
+        <translation>सुरक्षित कनेक्शन अनिवार्य करें</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Pause downloads if the route fails. Use Tor for all traffic, an app proxy or a bound network interface. Local lookups require encrypted DNS. Environment proxies alone cannot protect this route.</source>
+        <translation>मार्ग विफल होने पर डाउनलोड रोकें। सभी ट्रैफ़िक के लिए Tor, ऐप प्रॉक्सी या तय नेटवर्क इंटरफ़ेस चुनें। स्थानीय खोज के लिए एन्क्रिप्टेड DNS ज़रूरी है। केवल एनवायरनमेंट प्रॉक्सी पर्याप्त नहीं हैं।</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Connection paused. Choose a route above or bind an interface with encrypted DNS.</source>
+        <translation>कनेक्शन रुका है। ऊपर कोई मार्ग चुनें या एन्क्रिप्टेड DNS के साथ इंटरफ़ेस बाँधें।</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Warning! Certificate checks are off for public media on this proxy.</source>
+        <translation>चेतावनी! इस प्रॉक्सी पर सार्वजनिक मीडिया के लिए प्रमाणपत्र जाँच बंद है।</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Restore certificate checks</source>
+        <translation>प्रमाणपत्र जाँच फिर चालू करें</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Changing routes signs you out and clears website cookies. Saved logins stay locked on this device.</source>
+        <translation>मार्ग बदलने पर आप साइन आउट हो जाएँगे और वेबसाइट की कुकी मिट जाएँगी। सहेजे गए लॉगिन इस डिवाइस पर लॉक रहेंगे।</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Start a signed-out session</source>
+        <translation>बिना लॉगिन के सत्र शुरू करें</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Check whether the Tor Project sees a Tor exit on a media request.</source>
+        <translation>Tor Project से जाँचें कि मीडिया अनुरोध Tor के एग्ज़िट नोड से होकर आया है या नहीं।</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Check ECH and key exchange with Cloudflare and test the onion service through Tor.</source>
+        <translation>Cloudflare के साथ ECH और कुंजी विनिमय की जाँच करें और Tor के ज़रिए ऑनियन सेवा जाँचें।</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Check routing, ECH and key exchange with Cloudflare. Results apply only to this connection.</source>
+        <translation>Cloudflare के साथ रूट, ECH और कुंजी विनिमय की जाँच करें। नतीजे सिर्फ़ इसी कनेक्शन पर लागू हैं।</translation>
+    </message>
+    <message>
+        <source>Check ECH with Cloudflare and test the Porn Fetch onion service through Tor.</source>
+        <translation type="vanished">Cloudflare से ECH की जाँच करें और Tor के ज़रिए Porn Fetch की ऑनियन सेवा आज़माएँ।</translation>
+    </message>
+    <message>
+        <source>Check the media route and ECH with Cloudflare. Results apply only to this test connection.</source>
+        <translation type="vanished">Cloudflare से मीडिया कनेक्शन और ECH की जाँच करें। नतीजा सिर्फ़ इस जाँच के कनेक्शन पर लागू होता है।</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Cancel check</source>
+        <translation>जाँच रद्द करें</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Check connection</source>
+        <translation>कनेक्शन जाँचें</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Checking connection…</source>
+        <translation>कनेक्शन की जाँच हो रही है…</translation>
+    </message>
+    <message>
+        <location filename="../../../shared/network_check.py" line="+34"/>
+        <source>The Tor Project could not confirm a Tor exit.</source>
+        <translation>Tor Project पुष्टि नहीं कर सका कि अनुरोध Tor के एग्ज़िट नोड से होकर आया है।</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The Tor Project confirmed a Tor exit for media requests.</source>
+        <translation>Tor Project ने पुष्टि की है कि मीडिया अनुरोध Tor के एग्ज़िट नोड से होकर आया है।</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The test request used a proxy.</source>
+        <translation>जाँच के अनुरोध में प्रॉक्सी का इस्तेमाल हुआ।</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The test request connected directly.</source>
+        <translation>जाँच के अनुरोध में सीधे कनेक्शन का इस्तेमाल हुआ।</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Cloudflare confirmed ECH on this connection.</source>
+        <translation>Cloudflare ने इस कनेक्शन पर ECH के इस्तेमाल की पुष्टि की है।</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>The HTTPS proxy can see Cloudflare’s name. The link to the proxy is encrypted.</source>
+        <translation>HTTPS प्रॉक्सी को Cloudflare का नाम दिख सकता है। प्रॉक्सी तक का कनेक्शन एन्क्रिप्टेड है।</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The connection to Cloudflare used a cleartext website name.</source>
+        <translation>Cloudflare से कनेक्ट करते समय वेबसाइट का नाम बिना एन्क्रिप्शन के भेजा गया।</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Cloudflare did not confirm ECH.</source>
+        <translation>Cloudflare ने ECH के इस्तेमाल की पुष्टि नहीं की।</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Cloudflare confirmed hybrid key exchange (X25519MLKEM768) on this connection.</source>
+        <translation>Cloudflare ने इस कनेक्शन पर हाइब्रिड कुंजी विनिमय (X25519MLKEM768) की पुष्टि की।</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Cloudflare did not confirm hybrid key exchange on this connection.</source>
+        <translation>Cloudflare ने इस कनेक्शन पर हाइब्रिड कुंजी विनिमय की पुष्टि नहीं की।</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Strict mode could not confirm hybrid TLS. Check the DNS provider, proxy and server.</source>
+        <translation>सख्त मोड में हाइब्रिड TLS की पुष्टि नहीं हुई। DNS प्रदाता, प्रॉक्सी और सर्वर जाँचें।</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The current privacy settings blocked the test request.</source>
+        <translation>मौजूदा निजता सेटिंग ने जाँच का अनुरोध रोक दिया।</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Could not verify the media connection. Check your network and try again.</source>
+        <translation>मीडिया कनेक्शन की पुष्टि नहीं हो सकी। अपना नेटवर्क जाँचें और फिर कोशिश करें।</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Certificate checks are disabled for media. This test always verifies certificates.</source>
+        <translation>मीडिया के लिए प्रमाणपत्र जाँच बंद है। यह परीक्षण हमेशा प्रमाणपत्रों की जाँच करता है।</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Strict mode blocks the onion service.</source>
+        <translation>सख्त मोड में ऑनियन सेवा ब्लॉक रहती है।</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Could not reach the Porn Fetch onion service.</source>
+        <translation>Porn Fetch की ऑनियन सेवा से कनेक्ट नहीं हो सका।</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Reached the Porn Fetch onion service through Tor.</source>
+        <translation>Tor के ज़रिए Porn Fetch की ऑनियन सेवा से कनेक्ट हो गया।</translation>
+    </message>
+</context>
+<context>
+    <name>NetworkMigration</name>
+    <message>
+        <location filename="../../UI/NetworkMigration.qml" line="+93"/>
+        <source>Choose your connection</source>
+        <translation>अपना कनेक्शन चुनें</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>We removed SNI obfuscation because it could still expose website names. Network requests are paused until you choose a connection.</source>
+        <translation>हमने SNI छिपाने वाला विकल्प हटा दिया है क्योंकि इससे भी वेबसाइटों के नाम उजागर हो सकते थे। आपके कनेक्शन चुनने तक नेटवर्क अनुरोध रुके रहेंगे।</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Keep Tor for all app traffic</source>
+        <translation>पूरे ऐप के लिए Tor चालू रखें</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Keep my saved proxy</source>
+        <translation>मेरी सेव की हुई प्रॉक्सी रखें</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Keep required ECH</source>
+        <translation>ECH अनिवार्य रखें</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Use my usual connection</source>
+        <translation>मेरा सामान्य कनेक्शन इस्तेमाल करें</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Use Tor for all app traffic</source>
+        <translation>पूरे ऐप के लिए Tor इस्तेमाल करें</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Require ECH for media</source>
+        <translation>मीडिया के लिए ECH अनिवार्य करें</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Set up an HTTPS proxy</source>
+        <translation>HTTPS प्रॉक्सी सेट करें</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>HTTPS proxy address</source>
+        <translation>HTTPS प्रॉक्सी का पता</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Requests stop if Tor is unavailable. Your network can detect Tor, and exit relays can see destinations. Large downloads slow Tor for others. Browser links use your browser’s settings.</source>
+        <translation>Tor उपलब्ध न होने पर अनुरोध रुक जाते हैं। आपके नेटवर्क को Tor के इस्तेमाल का पता चल सकता है और एग्ज़िट नोड को गंतव्य दिख सकते हैं। बड़े डाउनलोड से दूसरों के लिए Tor धीमा हो जाता है। लिंक आपके ब्राउज़र की सेटिंग का इस्तेमाल करते हैं।</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The HTTPS proxy handles external requests outside Tor. Its operator can see destinations.</source>
+        <translation>Tor के बाहर के बाहरी अनुरोध HTTPS प्रॉक्सी से होकर जाते हैं। संचालक उनके गंतव्य देख सकता है।</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Your saved proxy handles external requests outside Tor. Plain HTTP and SOCKS can expose destinations to your network.</source>
+        <translation>Tor के बाहर के बाहरी अनुरोध आपकी सेव की हुई प्रॉक्सी से होकर जाते हैं। सादे HTTP या SOCKS के साथ आपके नेटवर्क को गंतव्य दिख सकते हैं।</translation>
+    </message>
+    <message>
+        <source>An HTTPS proxy encrypts the link to your proxy for media requests. The proxy operator can see which sites you visit.</source>
+        <translation type="vanished">मीडिया अनुरोधों के लिए HTTPS प्रॉक्सी आपके और प्रॉक्सी के बीच का कनेक्शन एन्क्रिप्ट करती है। प्रॉक्सी संचालक देख सकता है कि आप किन साइटों पर जाते हैं।</translation>
+    </message>
+    <message>
+        <source>Your proxy can see media destinations. Plain HTTP and SOCKS proxies can also expose them to your network.</source>
+        <translation type="vanished">प्रॉक्सी को मीडिया अनुरोधों के गंतव्य दिख सकते हैं। सादे HTTP या SOCKS के साथ आपके नेटवर्क को भी ये दिख सकते हैं।</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Media requests use encrypted DNS and stop if a website or video server cannot encrypt its name.</source>
+        <translation>मीडिया अनुरोध एन्क्रिप्टेड DNS का इस्तेमाल करते हैं। अगर साइट या वीडियो सर्वर के नाम को एन्क्रिप्ट नहीं किया जा सकता तो अनुरोध रुक जाते हैं।</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Your usual connection may reveal website names to your network. You can change these options later in Privacy &amp; network.</source>
+        <translation>सामान्य कनेक्शन पर आपके नेटवर्क को वेबसाइटों के नाम दिख सकते हैं। आप इन विकल्पों को बाद में निजता और नेटवर्क में बदल सकते हैं।</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Updates and licensing will continue to use Tor.</source>
+        <translation>अपडेट और लाइसेंस के लिए Tor का इस्तेमाल जारी रहेगा।</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Exit</source>
+        <translation>बाहर निकलें</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Continue</source>
+        <translation>जारी रखें</translation>
     </message>
 </context>
 <context>
@@ -7965,6 +8475,59 @@ Stopping downloads and saving application state.</source>
     </message>
 </context>
 <context>
+    <name>PostQuantumSettings</name>
+    <message>
+        <location filename="../../UI/PostQuantumSettings.qml" line="+18"/>
+        <source>Post-quantum key exchange</source>
+        <translation>पोस्ट-क्वांटम कुंजी विनिमय</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Automatic</source>
+        <translation>स्वचालित</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Prefer</source>
+        <translation>प्राथमिकता दें</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Strict</source>
+        <translation>सख्त</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Require verified TLS 1.3 with hybrid key exchange. Block incompatible sites, videos and DNS lookups.</source>
+        <translation>हाइब्रिड कुंजी विनिमय के साथ सत्यापित TLS 1.3 अनिवार्य है। असंगत साइटें, वीडियो और DNS क्वेरी ब्लॉक होंगी।</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Prefer hybrid key exchange to protect recorded traffic from future decryption. Allow other sites to connect.</source>
+        <translation>रिकॉर्ड किए गए ट्रैफ़िक को भविष्य में डिक्रिप्ट होने से बचाने के लिए हाइब्रिड कुंजी विनिमय को प्राथमिकता दें। अन्य साइटों से भी कनेक्ट कर सकते हैं।</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Let the TLS library and browser profile choose the key exchange.</source>
+        <translation>TLS लाइब्रेरी और ब्राउज़र प्रोफ़ाइल को कुंजी विनिमय का तरीका चुनने दें।</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Strict blocks custom and environment proxies. It never switches to a direct connection if a proxy is blocked.</source>
+        <translation>सख्त मोड कस्टम और एनवायरनमेंट प्रॉक्सी को ब्लॉक करता है। प्रॉक्सी ब्लॉक होने पर कभी सीधे कनेक्ट नहीं होगा।</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Strict blocks onion updates and licensing. HTTPS media can still use Tor. This setting does not change Tor’s own encryption.</source>
+        <translation>सख्त मोड ऑनियन सेवा से अपडेट और लाइसेंस जाँच को ब्लॉक करता है। HTTPS मीडिया के लिए Tor का इस्तेमाल कर सकते हैं। Tor का एन्क्रिप्शन नहीं बदलता।</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>This build cannot enforce hybrid DNS. Use Tor for media or choose Prefer.</source>
+        <translation>यह संस्करण DNS के लिए हाइब्रिड TLS अनिवार्य नहीं कर सकता। मीडिया के लिए Tor इस्तेमाल करें या “प्राथमिकता दें” चुनें।</translation>
+    </message>
+</context>
+<context>
     <name>ProcessVideos</name>
     <message>
         <location filename="../../../backend/video_processor.py" line="+248"/>
@@ -8015,18 +8578,28 @@ Stopping downloads and saving application state.</source>
 <context>
     <name>ProxyWindow</name>
     <message>
-        <location filename="../../UI/ProxyWindow.qml" line="+32"/>
+        <location filename="../../UI/ProxyWindow.qml" line="+40"/>
         <source>Proxy connection</source>
         <translation>प्रॉक्सी कनेक्शन</translation>
     </message>
     <message>
         <location line="+7"/>
-        <location line="+108"/>
+        <location line="+142"/>
         <source>Enter the proxy details below.</source>
         <translation>नीचे प्रॉक्सी विवरण दर्ज करें।</translation>
     </message>
     <message>
-        <location line="-78"/>
+        <location line="-131"/>
+        <source>Choose a trusted proxy CA certificate</source>
+        <translation>प्रॉक्सी के लिए विश्वसनीय CA प्रमाणपत्र चुनें</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Choose a valid PEM certificate file up to 256 KiB.</source>
+        <translation>256 KiB तक की मान्य PEM प्रमाणपत्र फ़ाइल चुनें।</translation>
+    </message>
+    <message>
+        <location line="+39"/>
         <source>Enter a proxy host.</source>
         <translation>एक प्रॉक्सी होस्ट दर्ज करें।</translation>
     </message>
@@ -8046,12 +8619,12 @@ Stopping downloads and saving application state.</source>
         <translation>प्रमाणीकरण उपयोगकर्ता नाम दर्ज करें।</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+12"/>
         <source>Format looks valid. Waiting to test…</source>
         <translation>प्रारूप वैध लगता है। परीक्षण का इंतजार कर रहा है...</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+23"/>
         <source>Connecting through the proxy…</source>
         <translation>प्रॉक्सी के माध्यम से जुड़ रहा है...</translation>
     </message>
@@ -8061,7 +8634,7 @@ Stopping downloads and saving application state.</source>
         <translation>SSL सर्टिफ़िकेट जाँचे बिना कनेक्ट हो रहा है…</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+13"/>
         <source>Proxy connection successful</source>
         <translation>प्रॉक्सी कनेक्शन सफल</translation>
     </message>
@@ -8071,12 +8644,57 @@ Stopping downloads and saving application state.</source>
         <translation>प्रॉक्सी कनेक्शन बन गया, लेकिन SSL जाँच बंद है</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+27"/>
         <source>Format looks valid. The proxy will be tested automatically.</source>
         <translation>प्रारूप वैध लगता है। प्रॉक्सी का परीक्षण स्वचालित रूप से किया जाएगा।</translation>
     </message>
     <message>
-        <location line="+88"/>
+        <location line="+78"/>
+        <source>Certificate warning</source>
+        <translation>प्रमाणपत्र की चेतावनी</translation>
+    </message>
+    <message>
+        <location line="+48"/>
+        <source>Someone could read or change your downloads.</source>
+        <translation>कोई आपके डाउनलोड पढ़ या बदल सकता है।</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Without certificate checks, a proxy or someone on your network can impersonate a website, see what you watch, steal cookies or replace a file. Choose a trusted proxy if you are unsure.</source>
+        <translation>प्रमाणपत्र जाँच के बिना प्रॉक्सी या आपके नेटवर्क पर कोई व्यक्ति वेबसाइट का रूप लेकर देख सकता है कि आप क्या देखते हैं, कुकी चुरा सकता है या फ़ाइल बदल सकता है। संदेह हो तो विश्वसनीय प्रॉक्सी चुनें।</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>This applies to the test and public media on this proxy. Saving the proxy keeps the exception after restart. Account and app services keep checking certificates. Change the proxy or restore verification to end the exception.</source>
+        <translation>यह इस प्रॉक्सी पर परीक्षण और सार्वजनिक मीडिया पर लागू होता है। प्रॉक्सी सहेजने पर दोबारा शुरू करने के बाद भी छूट रहेगी। खाता और ऐप सेवाएँ प्रमाणपत्र जाँचती रहेंगी। छूट हटाने के लिए प्रॉक्सी बदलें या जाँच फिर चालू करें।</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>I understand and accept these risks.</source>
+        <translation>मैं ये जोखिम समझता हूँ और स्वीकार करता हूँ।</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Time to review the warning</source>
+        <translation>चेतावनी पढ़ने का समय</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Keep verification on</source>
+        <translation>जाँच चालू रखें</translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>Wait %1 s to retry</source>
+        <translation>%1 सेकंड बाद फिर जाँचें</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Retry without verification</source>
+        <translation>बिना सत्यापन फिर जाँचें</translation>
+    </message>
+    <message>
+        <location line="+31"/>
         <source>Configure proxy</source>
         <translation>प्रॉक्सी कॉन्फ़िगर करें</translation>
     </message>
@@ -8168,7 +8786,22 @@ Stopping downloads and saving application state.</source>
         <translation>पासवर्ड दिखाएँ</translation>
     </message>
     <message>
-        <location line="+38"/>
+        <location line="+8"/>
+        <source>Only import a certificate from a trusted proxy operator. It applies to this HTTPS proxy only. Website trust stays unchanged.</source>
+        <translation>केवल विश्वसनीय प्रॉक्सी संचालक का प्रमाणपत्र आयात करें। यह केवल इस HTTPS प्रॉक्सी पर लागू होता है। वेबसाइटों के भरोसे की सेटिंग नहीं बदलती।</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Remove proxy certificate</source>
+        <translation>प्रॉक्सी प्रमाणपत्र हटाएँ</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Import proxy certificate…</source>
+        <translation>प्रॉक्सी प्रमाणपत्र आयात करें…</translation>
+    </message>
+    <message>
+        <location line="+47"/>
         <source>Response time</source>
         <translation>प्रतिक्रिया का समय</translation>
     </message>
@@ -8209,20 +8842,27 @@ Stopping downloads and saving application state.</source>
         <translation>प्रॉक्सी निष्क्रिय करें</translation>
     </message>
     <message>
-        <location line="+10"/>
-        <location line="+2"/>
-        <source>Ignore SSL and retry</source>
-        <translation>SSL सर्टिफ़िकेट की जाँच के बिना फिर कोशिश करें</translation>
+        <location line="+12"/>
+        <source>Review certificate risks…</source>
+        <translation>प्रमाणपत्र के जोखिम देखें…</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+13"/>
+        <source>Save unverified proxy</source>
+        <translation>बिना सत्यापन प्रॉक्सी सहेजें</translation>
+    </message>
+    <message>
+        <source>Ignore SSL and retry</source>
+        <translation type="vanished">SSL सर्टिफ़िकेट की जाँच के बिना फिर कोशिश करें</translation>
+    </message>
+    <message>
+        <location line="-8"/>
         <location line="+1"/>
         <source>Test again</source>
         <translation>फिर से करें परीक्षण</translation>
     </message>
     <message>
-        <location line="+6"/>
-        <location line="+1"/>
+        <location line="+7"/>
         <source>Use proxy</source>
         <translation>प्रॉक्सी का उपयोग करें</translation>
     </message>
@@ -8324,9 +8964,37 @@ Stopping downloads and saving application state.</source>
     </message>
 </context>
 <context>
+    <name>SettingsManager</name>
+    <message>
+        <location filename="../../../backend/config.py" line="+288"/>
+        <source>Select a connection to continue.</source>
+        <translation>जारी रखने के लिए कनेक्शन चुनें।</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Enter an HTTPS proxy address with a host and port.</source>
+        <translation>होस्ट और पोर्ट के साथ HTTPS प्रॉक्सी का पता डालें।</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>A saved proxy cannot be combined with required ECH.</source>
+        <translation>ECH अनिवार्य होने पर सेव की हुई प्रॉक्सी इस्तेमाल नहीं कर सकते।</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Required ECH conflicts with your saved proxy. Choose Tor or an HTTPS proxy.</source>
+        <translation>आपकी सेव की हुई प्रॉक्सी के साथ ECH अनिवार्य नहीं हो सकता। Tor या HTTPS प्रॉक्सी चुनें।</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Could not save your connection. Check that the settings folder is writable.</source>
+        <translation>कनेक्शन सेव नहीं हुआ। जाँचें कि सेटिंग फ़ोल्डर में लिखने की अनुमति है या नहीं।</translation>
+    </message>
+</context>
+<context>
     <name>SettingsPage</name>
     <message>
-        <location filename="../../UI/SettingsPage.qml" line="+110"/>
+        <location filename="../../UI/SettingsPage.qml" line="+112"/>
         <location line="+339"/>
         <source>Choose video output folder</source>
         <translation>वीडियो डाउनलोड फ़ोल्डर चुनें</translation>
@@ -8368,7 +9036,7 @@ Stopping downloads and saving application state.</source>
         <translation type="vanished">क्रियाएँ</translation>
     </message>
     <message>
-        <location line="+421"/>
+        <location line="+345"/>
         <source>Get lifetime Premium</source>
         <translation>आजीवन Premium खरीदें</translation>
     </message>
@@ -8377,7 +9045,7 @@ Stopping downloads and saving application state.</source>
         <translation type="vanished">लाइसेंस फ़ाइल इंपोर्ट करें</translation>
     </message>
     <message>
-        <location line="-468"/>
+        <location line="-392"/>
         <source>Reset settings</source>
         <translation>सेटिंग्स रीसेट करें</translation>
     </message>
@@ -8699,7 +9367,7 @@ Stopping downloads and saving application state.</source>
         <translation type="vanished">पूरे Python ट्रेसबैक और वीडियो URL शामिल करें</translation>
     </message>
     <message>
-        <location line="+253"/>
+        <location line="+176"/>
         <source>Trust Environment</source>
         <translation>एनवायरनमेंट वेरिएबल की नेटवर्क सेटिंग्स इस्तेमाल करें</translation>
     </message>
@@ -8709,7 +9377,7 @@ Stopping downloads and saving application state.</source>
         <translation>एनवायरनमेंट वेरिएबल की नेटवर्क सेटिंग्स इस्तेमाल करें (उन्नत)</translation>
     </message>
     <message>
-        <location line="-216"/>
+        <location line="-139"/>
         <source>Enable Debug Mode</source>
         <translation>डिबग मोड सक्रिय करें</translation>
     </message>
@@ -8772,7 +9440,12 @@ Stopping downloads and saving application state.</source>
         <translation>लॉग स्तर</translation>
     </message>
     <message>
-        <location line="+211"/>
+        <location line="+47"/>
+        <source>Full adds filtered tracebacks. Both levels exclude video URLs and exception messages and send timing samples for 1% of successful lookups.</source>
+        <translation>पूरी रिपोर्ट में फ़िल्टर किए गए ट्रेसबैक भी होते हैं। दोनों स्तर वीडियो URL और अपवाद संदेश छोड़ते हैं और 1% सफल खोजों में लगा समय भेजते हैं।</translation>
+    </message>
+    <message>
+        <location line="+88"/>
         <source>Advanced connection settings</source>
         <translation>कनेक्शन की उन्नत सेटिंग्स</translation>
     </message>
@@ -8836,13 +9509,13 @@ Stopping downloads and saving application state.</source>
         <translation type="vanished">गुमनाम मोड</translation>
     </message>
     <message>
-        <location line="-1113"/>
-        <location line="+1249"/>
+        <location line="-1037"/>
+        <location line="+1173"/>
         <source>Manage license</source>
         <translation>लाइसेंस प्रबंधित करें</translation>
     </message>
     <message>
-        <location line="-1210"/>
+        <location line="-1134"/>
         <source>Downloads</source>
         <translation>डाउनलोड</translation>
     </message>
@@ -9028,90 +9701,81 @@ Stopping downloads and saving application state.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+8"/>
-        <source>Basic excludes video URLs and file paths. Full includes tracebacks and can reveal URLs, paths and your identity. Both send timing samples for 1% of successful lookups.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+4"/>
+        <location line="+12"/>
         <source>Connection protection</source>
         <translation>कनेक्शन सुरक्षा</translation>
     </message>
     <message>
-        <location line="+5"/>
-        <location line="+2"/>
+        <location line="+6"/>
         <source>Encrypted Client Hello</source>
         <translation>एन्क्रिप्टेड क्लाइंट हैलो</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+2"/>
+        <source>Try Encrypted Client Hello (ECH)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+32"/>
         <location line="+2"/>
         <source>DNS over HTTPS</source>
         <translation>DNS over HTTPS</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="-20"/>
+        <source>Require ECH for media</source>
+        <translation>मीडिया के लिए ECH अनिवार्य करें</translation>
+    </message>
+    <message>
         <source>Primary DNS server</source>
-        <translation>प्राथमिक DNS सर्वर</translation>
+        <translation type="vanished">प्राथमिक DNS सर्वर</translation>
     </message>
     <message>
-        <location line="+5"/>
         <source>Primary DNS over HTTPS Server</source>
-        <translation>मुख्य DNS over HTTPS सर्वर</translation>
+        <translation type="vanished">मुख्य DNS over HTTPS सर्वर</translation>
     </message>
     <message>
-        <location line="+2"/>
         <source>Enter Primary DNS (Must support DNS over HTTPS)</source>
-        <translation>मुख्य DNS पता डालें (DNS over HTTPS का समर्थन ज़रूरी है)</translation>
+        <translation type="vanished">मुख्य DNS पता डालें (DNS over HTTPS का समर्थन ज़रूरी है)</translation>
     </message>
     <message>
-        <location line="+16"/>
         <source>Fallback DNS server</source>
-        <translation>वैकल्पिक DNS सर्वर</translation>
+        <translation type="vanished">वैकल्पिक DNS सर्वर</translation>
     </message>
     <message>
-        <location line="+5"/>
         <source>Fallback DNS over HTTPS Server</source>
-        <translation>वैकल्पिक DNS over HTTPS सर्वर</translation>
+        <translation type="vanished">वैकल्पिक DNS over HTTPS सर्वर</translation>
     </message>
     <message>
-        <location line="+2"/>
         <source>Enter Fallback DNS (Must support DNS over HTTPS)</source>
-        <translation>वैकल्पिक DNS पता डालें (DNS over HTTPS का समर्थन ज़रूरी है)</translation>
+        <translation type="vanished">वैकल्पिक DNS पता डालें (DNS over HTTPS का समर्थन ज़रूरी है)</translation>
     </message>
     <message>
-        <location line="+19"/>
         <source>SNI Obfuscation</source>
-        <translation>SNI छिपाने की सुविधा</translation>
+        <translation type="vanished">SNI छिपाने की सुविधा</translation>
     </message>
     <message>
-        <location line="+2"/>
         <source>SNI Obfuscation (restart required)</source>
-        <translation>SNI छिपाने की सुविधा (ऐप फिर शुरू करना ज़रूरी)</translation>
+        <translation type="vanished">SNI छिपाने की सुविधा (ऐप फिर शुरू करना ज़रूरी)</translation>
     </message>
     <message>
-        <location line="+18"/>
-        <location line="+1"/>
         <source>Lite SNI Obfuscation</source>
-        <translation>Lite मोड में SNI छिपाएँ</translation>
+        <translation type="vanished">Lite मोड में SNI छिपाएँ</translation>
     </message>
     <message>
-        <location line="+9"/>
         <source>Strict SNI Obfuscation</source>
-        <translation>Strict मोड में SNI छिपाएँ</translation>
+        <translation type="vanished">Strict मोड में SNI छिपाएँ</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>Strict SNI Obfuscation (Requires Admin / root rights)</source>
-        <translation>Strict मोड में SNI छिपाएँ (एडमिन या root अधिकार ज़रूरी)</translation>
+        <translation type="vanished">Strict मोड में SNI छिपाएँ (एडमिन या root अधिकार ज़रूरी)</translation>
     </message>
     <message>
-        <location line="+11"/>
         <source>Strict SNI Obfuscation Profile</source>
-        <translation>Strict मोड की SNI प्रोफ़ाइल</translation>
+        <translation type="vanished">Strict मोड की SNI प्रोफ़ाइल</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+31"/>
         <source>Routing</source>
         <translation>रूटिंग</translation>
     </message>
@@ -9131,7 +9795,7 @@ Stopping downloads and saving application state.</source>
         <translation>प्रॉक्सी सेट करें...</translation>
     </message>
     <message>
-        <location line="+165"/>
+        <location line="+166"/>
         <source>Application style (restart required)</source>
         <translation>ऐप शैली (रीस्टार्ट ज़रूरी है)</translation>
     </message>
@@ -9281,7 +9945,7 @@ Stopping downloads and saving application state.</source>
         <translation>बैंगनी</translation>
     </message>
     <message>
-        <location line="-376"/>
+        <location line="-300"/>
         <source>Reset Porn Fetch to default settings</source>
         <translation>Porn Fetch की डिफ़ॉल्ट सेटिंग्स वापस लाएँ</translation>
     </message>
@@ -9308,12 +9972,12 @@ Stopping downloads and saving application state.</source>
 <context>
     <name>SplashScreen</name>
     <message>
-        <location filename="../../../backend/application.py" line="-1894"/>
+        <location filename="../../../backend/application.py" line="-2118"/>
         <source>Importing (General).</source>
         <translation>आयात (सामान्य)।</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+20"/>
         <source>Importing (Qt)</source>
         <translation>आयात (क्यू. टी.)</translation>
     </message>
@@ -9323,12 +9987,12 @@ Stopping downloads and saving application state.</source>
         <translation>आयात (बैकएंड)</translation>
     </message>
     <message>
-        <location line="+49"/>
+        <location line="+48"/>
         <source>Importing (Frontend).</source>
         <translation>आयात (फ्रंटेंड)।</translation>
     </message>
     <message>
-        <location line="+2439"/>
+        <location line="+2658"/>
         <source>Loading Window...</source>
         <translation>विंडो लोड किया जा रहा है...</translation>
     </message>
@@ -9530,17 +10194,12 @@ Stopping downloads and saving application state.</source>
     </message>
     <message>
         <location line="+39"/>
-        <source>SNI</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+0"/>
         <source>Proxy</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+0"/>
-        <source>SNI + proxy</source>
+        <source>ECH required</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -9857,37 +10516,53 @@ Stopping downloads and saving application state.</source>
 <context>
     <name>TorRouting</name>
     <message>
-        <location filename="../../UI/TorRouting.qml" line="+17"/>
         <source>Route connections through the Tor network</source>
-        <translation>Tor नेटवर्क के ज़रिए कनेक्शन भेजें</translation>
+        <translation type="vanished">Tor नेटवर्क के ज़रिए कनेक्शन भेजें</translation>
     </message>
     <message>
+        <location filename="../../UI/TorRouting.qml" line="+17"/>
         <location line="+7"/>
         <source>Tor routing</source>
         <translation>Tor रूटिंग</translation>
     </message>
     <message>
-        <location line="+5"/>
         <source>Off: connect directly</source>
-        <translation>बंदः सीधे जुड़ें</translation>
+        <translation type="vanished">बंदः सीधे जुड़ें</translation>
     </message>
     <message>
-        <location line="+0"/>
         <source>Tor: updates and licensing only</source>
-        <translation>Tor: सिर्फ़ अपडेट और लाइसेंसिंग</translation>
+        <translation type="vanished">Tor: सिर्फ़ अपडेट और लाइसेंसिंग</translation>
+    </message>
+    <message>
+        <source>Tor: all app traffic, including downloads</source>
+        <translation type="vanished">Tor: डाउनलोड समेत ऐप का पूरा ट्रैफ़िक</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Off</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+0"/>
-        <source>Tor: all app traffic, including downloads</source>
-        <translation>Tor: डाउनलोड समेत ऐप का पूरा ट्रैफ़िक</translation>
+        <source>Updates and licensing</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+0"/>
+        <source>All app traffic</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Finish active work before changing Tor routing.</source>
-        <translation>Tor रूटिंग बदलने से पहले चल रहे काम पूरे करें।</translation>
+        <translation type="vanished">Tor रूटिंग बदलने से पहले चल रहे काम पूरे करें।</translation>
     </message>
     <message>
         <location line="+15"/>
+        <source>Website requests and downloads use your usual connection.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
         <source>Using Tor for video downloads</source>
         <translation>वीडियो डाउनलोड के लिए Tor का इस्तेमाल</translation>
     </message>

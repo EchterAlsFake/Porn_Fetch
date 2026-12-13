@@ -16,15 +16,13 @@ class NetworkLab:
     def __init__(self, directory):
         self.directory = directory
         self.requests = []
+        self.connections = 0
         self.counts = Counter()
         self.hellos = []
         self.servers = []
         self.tasks = set()
 
     async def start(self):
-        self.http = await asyncio.start_server(self.handle, "127.0.0.1", 0)
-        self.servers.append(self.http)
-        self.url = f"http://127.0.0.1:{self.http.sockets[0].getsockname()[1]}"
         key, cert = self.directory / "key.pem", self.directory / "cert.pem"
         process = await asyncio.create_subprocess_exec(
             "openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
@@ -40,6 +38,7 @@ class NetworkLab:
         context.set_alpn_protocols(["http/1.1"])
         self.tls = await asyncio.start_server(self.handle, "127.0.0.1", 0, ssl=context)
         self.servers.append(self.tls)
+        self.url = f"https://127.0.0.1:{self.tls.sockets[0].getsockname()[1]}"
         relay = await asyncio.start_server(self.relay, "127.0.0.1", 0)
         self.servers.append(relay)
         port = relay.sockets[0].getsockname()[1]
@@ -49,7 +48,43 @@ class NetworkLab:
         except OSError:
             pass
         self.tls_url = f"https://localhost:{port}"
+        socks = await asyncio.start_server(self.tls_proxy, "127.0.0.1", 0)
+        self.servers.append(socks)
+        self.socks_url = f"socks5://127.0.0.1:{socks.sockets[0].getsockname()[1]}"
         return self
+
+    async def connect_proxy(self, reader, writer):
+        try:
+            request = await reader.readuntil(b"\r\n\r\n")
+            if not request.startswith(b"CONNECT localhost:" + str(urlsplit(self.tls_url).port).encode() + b" "):
+                return
+            self.connections += 1
+            writer.write(b"HTTP/1.1 200 Connection established\r\n\r\n")
+            await self.relay(reader, writer)
+        finally:
+            writer.close()
+
+    async def tls_proxy(self, reader, writer):
+        """Accept only the test client's SOCKS5 handshake to our fixed TLS fixture."""
+        try:
+            async with asyncio.timeout(3):
+                version, count = await reader.readexactly(2)
+                if version != 5 or 0 not in await reader.readexactly(count):
+                    return
+                writer.write(b"\x05\x00")
+                version, command, _, kind = await reader.readexactly(4)
+                if version != 5 or command != 1 or kind not in (1, 4):
+                    return
+                address = await reader.readexactly(4 if kind == 1 else 16)
+                port = int.from_bytes(await reader.readexactly(2), "big")
+                if address not in (b"\x7f\x00\x00\x01", bytes(15) + b"\x01") or port != urlsplit(self.tls_url).port:
+                    return
+                writer.write(b"\x05\x00\x00\x01\x7f\x00\x00\x01\x00\x00")
+            await self.relay(reader, writer)
+        except (OSError, TimeoutError, asyncio.IncompleteReadError):
+            pass
+        finally:
+            writer.close()
 
     async def handle(self, reader, writer):
         task = asyncio.current_task()
@@ -147,10 +182,15 @@ def hello(data):
         end = position + 2 + int.from_bytes(body[position:position + 2], "big")
         position += 2
         extensions = []
+        groups = []
         while position + 4 <= min(end, len(body)):
             extensions.append(int.from_bytes(body[position:position + 2], "big"))
-            position += 4 + int.from_bytes(body[position + 2:position + 4], "big")
+            size = int.from_bytes(body[position + 2:position + 4], "big")
+            if extensions[-1] == 10 and position + 4 + size <= len(body):
+                groups = [int.from_bytes(body[i:i + 2], "big") for i in range(position + 6, position + 4 + size, 2)]
+            position += 4 + size
         return {"ciphers": [v for v in ciphers if v not in grease],
+                "groups": [v for v in groups if v not in grease],
                 "extensions": [v for v in extensions if v not in grease]}
     except (IndexError, ValueError):
         return {"unparsed": True}

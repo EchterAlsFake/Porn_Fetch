@@ -51,7 +51,7 @@ async def run(args, directory):
                             gui.activate(setting.prop, value)
                             runtime = gui.verify_runtime(setting, value) or runtime
                             await gui.clients.close_retired_sessions()
-                        require(gui.restart.count() > 0 if setting.group in {"sni", "strict", "style", "database"} else True,
+                        require(gui.restart.count() > 0 if setting.group in {"style", "database"} else True,
                                 "Restart-only setting emitted no restart notification")
                     record.update(persistence="PASS", active_configuration="PASS" if runtime else "NOT_APPLICABLE")
                 except Exception as error:
@@ -90,7 +90,6 @@ def main():
     parser.add_argument("--effect", action="append", help="Focus a named effect group; persistence/runtime checks still cover every setting")
     parser.add_argument("--require-all", action="store_true", help="Fail if any actual effect remains unverified")
     parser.add_argument("--tor", action="store_true", help="Also bootstrap real Tor and verify its routes (metadata only)")
-    parser.add_argument("--strict", action="store_true", help="Also verify real privileged Strict SNI profiles")
     parser.add_argument("--report", type=Path, default=Path(tempfile.gettempdir()) / "porn-fetch-settings.json")
     args = parser.parse_args()
     args.blocked_requests = 0

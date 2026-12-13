@@ -19,7 +19,7 @@ dependencies = [
     "certifi",
     "cryptography",
     "PyJWT>=2.10.1,<3",
-    "curl-cffi",
+    "curl-cffi>=0.17.0",
     "eaf-base-api[hls]>=4.3.1",
     "platformdirs>=4.3",
     "python-dateutil",
@@ -61,7 +61,6 @@ gui = [
     "PySide6==6.12.0",
     "fido2>=2.0,<3 ; sys_platform == 'darwin' or sys_platform == 'linux' or sys_platform == 'win32'",
     "keyring>=25,<26 ; sys_platform == 'darwin' or sys_platform == 'linux' or sys_platform == 'win32'",
-    "pydivert>=3.1.3; sys_platform == 'linux' or (sys_platform == 'win32' and (platform_machine == 'AMD64' or platform_machine == 'x86_64'))",
     "rich-argparse>=1.8.0",
     "truststore",
 ]
@@ -149,8 +148,6 @@ omit = [
     "src/tests/*",
     "src/cli/selftest/*",
     "src/backend/diagnostics.py",
-    "src/backend/sni_fragment_proxy_lite.py",
-    "src/backend/sni_fragment_proxy_strict.py",
 ]
 
 [tool.coverage.report]

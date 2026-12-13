@@ -35,7 +35,9 @@ class JellyfinTests(unittest.IsolatedAsyncioTestCase):
                 await asyncio.gather(notify_jellyfin(first, settings), notify_jellyfin(second, settings))
             self.assertEqual(len(calls), 1)
             configuration, url, request = calls[0]
-            self.assertEqual(configuration.service_transport, "tor_all")
+            self.assertEqual(configuration.service_transport, "direct")
+            self.assertIsNone(configuration.proxy)
+            self.assertFalse(configuration.trust_env)
             self.assertEqual(url, "http://localhost:8096/jellyfin/Library/Media/Updated")
             self.assertFalse(request["allow_redirects"])
             self.assertEqual([item["Path"] for item in request["json_data"]["Updates"]], ["/media/first.mp4", "/media/sub/second.mp4"])

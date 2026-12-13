@@ -188,43 +188,9 @@ class CheckUpdates:
 
     @staticmethod
     async def check_via_maintenancetool() -> dict | None:
-        if service_core.tor_enabled:
-            return await CheckUpdates.check_signed_repository()
-        tool = find_maintenance_tool()
-        if not tool:
-            return None
-
-        logger.info("Checking for updates via Qt maintenancetool: %s", tool)
-        try:
-            creationflags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
-            proc = await asyncio.create_subprocess_exec(
-                str(tool),
-                "check-updates",
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE,
-                cwd=str(tool.parent),
-                creationflags=creationflags,
-            )
-            stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=30)
-            output = stdout.decode("utf-8", errors="replace").strip()
-
-            if "<updates>" in output and "<update " in output:
-                root = ET.fromstring(output)
-                update_el = root.find("update")
-                if update_el is not None:
-                    version = update_el.get("version", "latest")
-                    name = update_el.get("name", "Porn Fetch")
-                    logger.info("maintenancetool reports update available: %s v%s", name, version)
-                    return {
-                        "version": version,
-                        "name": name,
-                        "size": update_el.get("size", "0"),
-                        "source": "maintenancetool",
-                    }
-        except (asyncio.TimeoutError, Exception) as exc:
-            logger.warning("maintenancetool update check failed or timed out: %s", exc)
-
-        return None
+        # The external updater has no access to the app's network policy.
+        # Keep this compatibility entry point on the signed in-app transport.
+        return await CheckUpdates.check_signed_repository()
 
     @staticmethod
     async def check_via_http() -> dict | None:

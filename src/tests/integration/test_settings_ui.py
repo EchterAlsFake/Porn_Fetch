@@ -148,7 +148,6 @@ class TestRestartNotificationUX(unittest.TestCase):
             mgr.enable_tor = True
             mgr.pocketbase_data_path = "/new/pb/dir"
             mgr.core_style = "Fusion"
-            mgr.set_sni_obfuscation_mode("strict")
             self.assertTrue(backend.notifications.restartRequired)
             self.assertEqual(announcements.count(), 1)
             qs.sync()

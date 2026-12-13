@@ -127,12 +127,12 @@ ApplicationWindow {
             factor = float(control.property("factor") or 1) if kind == "decimal" else 1
             control.setProperty("value", round(value * factor))
             control.valueModified.emit()
-        elif kind in {"proxy", "ssl"}:
-            control.proxyAccepted.emit(value if kind == "proxy" else (self.settings.proxy or "http://127.0.0.1:9"),
-                                       value if kind == "ssl" else self.settings.proxy_ssl_verification)
-        elif kind == "radio":
-            self.settings.sni_obfuscation = True
-            control.clicked.emit()
+        elif kind == "ssl":
+            # Offline persistence fixture only. The interactive warning and live
+            # test are covered separately and cannot be accepted by a QML signal.
+            self.settings.apply_proxy_settings(self.settings.proxy or "http://127.0.0.1:9", value)
+        elif kind == "proxy":
+            control.proxyAccepted.emit(value, True)
         else:
             if kind == "combo":
                 index = value
@@ -148,12 +148,10 @@ ApplicationWindow {
                 index = (2 if prop == "error_reporting_full_traceback" else 1) if value else 0
             elif kind == "locale":
                 index = list(self.clients.SUPPORTED_CONTENT_LOCALES).index(value)
+            elif kind == "pq":
+                index = ["auto", "prefer", "strict"].index(value)
             elif kind == "tor":
                 index = ["direct", "tor", "tor_all"].index(value)
-            elif kind == "profile":
-                self.settings.sni_obfuscation = True
-                self.settings.set_sni_obfuscation_mode("strict")
-                index = ["Strict Fragmentation", "Strict Reverse", "Strict Desync"].index(value)
             elif kind == "style":
                 index = ["Material", "Fusion", "Universal", "Windows"].index(value)
             elif kind == "accent":
@@ -222,6 +220,19 @@ ApplicationWindow {
             if setting.prop == "encrypted_ch":
                 require(session.curl_options[CurlOpt.ECH] == (b"true" if value else b"false"),
                         "ECH did not reach the active curl session")
+            elif setting.prop == "pq_mode":
+                from src.shared.post_quantum import tls_options
+                require(session.curl_options.get(CurlOpt.SSL_EC_CURVES) == tls_options(value).get(CurlOpt.SSL_EC_CURVES),
+                        "Key exchange preferences did not reach provider TLS")
+                if value == "strict":
+                    require(cfg.verify_ssl and cfg.dns_over_https and not session.trust_env,
+                            "Strict requires certificate checks, encrypted DNS and controlled routing")
+            elif setting.prop == "require_ech":
+                require((session.curl_options[CurlOpt.ECH] == b"hard") == value,
+                        "Required ECH did not reach the active curl session")
+                if value:
+                    require(cfg.dns_over_https == settings.dns_server and cfg.verify_ssl and not cfg.trust_env,
+                            "Required ECH needs verified HTTPS and encrypted DNS")
             elif setting.prop in {"dns_over_https", "dns_server", "fallback_dns"}:
                 require(cfg.dns_over_https == (settings.dns_server if settings.dns_over_https else None),
                         "Primary DNS did not reach active providers")
@@ -244,12 +255,12 @@ ApplicationWindow {
 
         from src.backend.account_diagnostics import UI
         source = "".join((UI / f"{component}.qml").read_text() for component in (
-            "SettingsPage", "TorRouting", "LightThemeBrightness", "GuiLanguageSelector", "UpdateChannelSelector",
+            "SettingsPage", "PostQuantumSettings", "DnsProviders", "NetworkCheck", "TorRouting", "LightThemeBrightness", "GuiLanguageSelector", "UpdateChannelSelector",
             "LibraryExportSettings"))
         named = set(re.findall(r'objectName:\s*"([^"]+)"', source))
         covered = {setting.control for setting in SETTINGS}
         ancillary = {
-            "resetTextSizeButton", "settingsSectionSelector", "settingsStack", "settingsRestartNotice",
+            "dnsProviderCombo", "dnsFallbackCombo", "newPrivateSession", "checkConnection", "connectionResult", "resetTextSizeButton", "settingsSectionSelector", "settingsStack", "settingsRestartNotice",
             "outputFolderDialog", "pocketbaseFolderDialog", "torStatusLabel", "torAllTrafficWarning",
             "resetSettingsButton", "manageInstallationButton", "uninstallButton", "libraryExportSettings",
             "jellyfinApiKey", "saveJellyfinKey", "metadataVideoFile", "metadataSourceUrl", "metadataPreviewButton",

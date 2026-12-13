@@ -343,7 +343,7 @@ Pane {
                 required property int progress
                 required property bool selected
                 required property string status
-                readonly property bool active: status === "queued" || status === "downloading" || status === "stopping"
+                readonly property bool active: status === "queued" || status === "waiting" || status === "downloading" || status === "stopping"
                                                || status === "remuxing" || status === "finishing"
                 readonly property bool resumable: status === "cancelled" || status === "failed"
                 width: ListView.view.width
@@ -441,7 +441,7 @@ Pane {
                             text: {
                                 var labels = {
                                     pending: qsTr("Ready"),
-                                    queued: qsTr("Queued"),
+                                    queued: qsTr("Queued"), waiting: qsTr("Waiting for connection"),
                                     downloading: qsTr("Downloading"),
                                     remuxing: qsTr("Remuxing"),
                                     finishing: qsTr("Finishing"),

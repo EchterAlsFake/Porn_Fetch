@@ -79,6 +79,13 @@ jobs:
       - name: Load the GUI offline
         run: uv run --no-sync python main.py --smoke-test
 
+      - name: Test protected connections in an isolated Linux network
+        run: |
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends iproute2 nftables tcpdump tshark
+          # A new network namespace starts without any external links. Do not
+          # change host firewall policy or capture traffic on the runner.
+          sudo env LC_ALL=C PORN_FETCH_TEST_ENV=1 unshare --net -- .venv/bin/python -m src.tests.manual.network_namespace
+
       - name: Run offline unit tests
         run: uv run --no-sync coverage run -m unittest discover -s src/tests/unit -p "test_*.py"
 

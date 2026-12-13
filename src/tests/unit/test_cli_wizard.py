@@ -233,6 +233,49 @@ class WizardFlowTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(reloaded.skip_existing)
 
     @patch("src.cli.prompts.select")
+    async def test_dns_menu_preserves_provider_paths_and_preselects_saved_endpoint(self, select):
+        applied = "https://doh.applied-privacy.net/query"
+        google = "https://dns.google/dns-query"
+        for current, chosen in ((applied, google), (google, applied)):
+            select.reset_mock()
+            select.side_effect = [FakeQuestionaryPrompt(value) for value in
+                                  ["Network", "doh_endpoint", chosen, "__cancel__", "back"]]
+            await handle_settings(self.ctx)
+            menu = select.call_args_list[2].kwargs
+            self.assertEqual(menu["default"], current)
+            choices = {item.title: item.value for item in menu["choices"]}
+            self.assertEqual(choices["Applied Privacy"], applied)
+            self.assertEqual(choices["Google"], google)
+            self.assertEqual(self.settings_store.load().doh_endpoint, chosen)
+
+    async def test_disabling_tor_stops_the_client_before_the_next_license_check(self):
+        self.fake_pool.runtime_config.service_transport = "tor_all"
+        self.ctx.settings = self.settings.overridden(service_transport="direct")
+        events = []
+        with (patch("src.cli.flows.context.runtime.stop", side_effect=lambda: events.append("stop")),
+              patch("src.cli.flows.context.create_license_service", return_value=self.fake_license) as create):
+            self.fake_license.check.side_effect = lambda **_: events.append("license")
+            await self.ctx.refresh_pool()
+            self.assertEqual(events, ["stop", "license"])
+            create.assert_called_once_with(self.ctx.settings)
+
+    async def test_connection_diagnostic_requires_consent_and_uses_saved_route(self):
+        self.ctx.settings = self.ctx.settings.overridden(proxy="https://proxy.invalid:443")
+        for consent in (False, True):
+            with self.subTest(consent=consent), patch("src.cli.prompts.select") as select, \
+                    patch("src.cli.prompts.confirm", return_value=FakeQuestionaryPrompt(consent)) as confirm, \
+                    patch("src.shared.network_check.check_network", return_value=["Proxy confirmed"]) as check:
+                select.side_effect = [FakeQuestionaryPrompt(value) for value in
+                                      ["Network", "__network_check__", "__cancel__", "back"]]
+                await handle_settings(self.ctx)
+                self.assertIn("Cloudflare", confirm.call_args.args[0])
+                self.assertFalse(confirm.call_args.kwargs["default"])
+                if consent:
+                    self.assertEqual(check.await_args.args[0].proxy, self.ctx.settings.proxy)
+                else:
+                    check.assert_not_awaited()
+
+    @patch("src.cli.prompts.select")
     @patch("src.cli.prompts.confirm")
     async def test_settings_category_edit_and_back_restore_focus(self, mock_confirm, mock_select):
         mock_select.side_effect = [FakeQuestionaryPrompt(value) for value in

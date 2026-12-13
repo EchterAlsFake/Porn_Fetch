@@ -6,7 +6,7 @@ ProgressBar {
     required property string phase
     from: 0
     to: 100
-    indeterminate: phase === "queued" || phase === "finishing" || (phase === "remuxing" && !value)
+    indeterminate: phase === "waiting" || phase === "queued" || phase === "finishing" || (phase === "remuxing" && !value)
     Material.accent: phase === "remuxing" && !Theme.highContrast
                      ? (Theme.dark ? "#36D7AD" : "#00866D") : Theme.accent
 }

@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import asyncio
 import re
-from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -16,6 +15,8 @@ from src.database.installer import (
     verify_pocketbase_binary,
 )
 from src.licensing.service import rejection_notice
+from src.shared.dns_providers import DOH_PROVIDERS
+from src.shared.errors import SNILeak
 from src.shared.media import quality_requires_premium
 from src.shared.tor_transport import ALL_TRAFFIC_NOTICE
 
@@ -52,13 +53,15 @@ SETTINGS_METADATA: dict[str, tuple[str, str]] = {
     "bandwidth_limit_mb": ("Performance", "Bandwidth speed limit in MB/s (0 = unlimited)"),
     "processing_delay": ("Performance", "Delay between dispatches (seconds)"),
     # Network / Privacy
-    "proxy": ("Network", "Proxy URL (http:// or socks5://)"),
+    "proxy": ("Network", "Proxy for external requests outside Tor. HTTPS encrypts the link to the proxy."),
+    "pq_mode": ("Network", "Hybrid TLS key exchange for external HTTPS and encrypted DNS. Strict blocks unsupported sites, proxies and onion services."),
     "service_transport": ("Network", "Tor routing: direct, tor (updates/licensing), tor_all (all app traffic)"),
     "http_version": ("Network", "HTTP protocol version (v1, v2, v3)"),
     "ip_preference": ("Network", "IP version preference (auto, ipv4, ipv6)"),
     "impersonation": ("Network", "TLS fingerprint impersonation (chrome, safari)"),
     "dns_over_https": ("Network", "Use DNS-over-HTTPS resolver"),
     "verify_ssl": ("Network", "Verify TLS/SSL certificates"),
+    "require_protected_connection": ("Network", "Stop external traffic unless using Tor for all traffic, an explicit proxy or a bound interface with encrypted DNS."),
     # Logging
     "log_level": ("Logging", "Logging verbosity (DEBUG, INFO, WARNING, ERROR)"),
     "debug": ("Logging", "Enable detailed diagnostic logs"),
@@ -83,11 +86,13 @@ SETTINGS_METADATA.update({
     "response_cache_ttl": ("Cache", "Response cache lifetime in seconds"),
     "segment_cache_mb": ("Cache", "Maximum segment cache size in MB"),
     "segment_cache_ttl": ("Cache", "Segment cache lifetime in seconds"),
+    "proxy_ca_file": ("Network", "Trusted CA file (PEM) for this HTTPS proxy only. Leave empty for default trust."),
     "proxy_auth": ("Network", "Proxy authentication credentials; hidden in lists"),
     "custom_ja3": ("Network", "Custom JA3 TLS fingerprint, empty to use impersonation"),
     "interface": ("Network", "Network interface to bind, empty for automatic"),
-    "doh_endpoint": ("Network", "DNS-over-HTTPS resolver endpoint"),
-    "trust_environment": ("Network", "Use environment proxy and certificate settings"),
+    "doh_endpoint": ("Network", "New profiles use Applied Privacy. For custom resolver names append #IP to the HTTPS URL."),
+    "trust_environment": ("Network", "Use environment proxies and CA bundles. NO_PROXY allows direct connections."),
+    "require_ech": ("Network", "Require ECH and encrypted DNS for media. Unsupported sites and custom proxies fail. All-traffic Tor takes priority."),
     "encrypted_client_hello": ("Network", "Enable encrypted TLS ClientHello when supported"),
     "error_reporting": ("Logging", "Choose Off, Basic or Full private error reports with the full disclosure"),
     "error_reporting_full_traceback": ("Logging", "Full reports include tracebacks and video URLs; opens consent choices"),
@@ -103,6 +108,9 @@ SETTING_NAMES = {
     "quality": "Quality", "output_path": "Output folder", "path_template": "File naming",
     "result_limit": "Result limit", "profile_video_mode": "Profile content",
     "bandwidth_limit_mb": "Speed limit (MB/s)", "service_transport": "Tor routing",
+    "pq_mode": "Post-quantum key exchange",
+    "doh_endpoint": "DNS over HTTPS provider",
+    "require_ech": "Require ECH for media", "encrypted_client_hello": "Try Encrypted Client Hello (ECH)",
     "verify_ssl": "Verify certificates", "dns_over_https": "DNS over HTTPS",
     "pocketbase_binary": "PocketBase executable", "pocketbase_data_path": "Database folder",
     "error_reporting": "Automatic error reports", "error_reporting_full_traceback": "Detailed error reports",
@@ -126,6 +134,11 @@ def setting_value(settings: CliSettings, key: str) -> str:
 async def choose_setting(ctx: WizardContext, category: str | None = None, default: str | None = None) -> str | None:
     print_screen(ctx.console, "Settings", category or "Search all")
     choices = []
+    if category == "Network":
+        choices.append(questionary.Choice("Start a signed-out session", value="__private_session__",
+                                          description="Clear active website cookies and sign out of providers."))
+        choices.append(questionary.Choice("Check connection", value="__network_check__",
+                                          description="Test the selected route with a live request."))
     for key, (group, description) in SETTINGS_METADATA.items():
         if category and group != category:
             continue
@@ -214,6 +227,30 @@ async def handle_pocketbase_install_flow(ctx: WizardContext) -> Path | None:
     return binary_path
 
 
+async def confirm_tls_exception(ctx: WizardContext) -> bool:
+    from src.shared.proxy_consent import ProxyConsent
+
+    proxy = ctx.settings.proxy.strip()
+    if not proxy:
+        print_error(ctx.console, "Proxy required", "Configure an explicit proxy first.")
+        return False
+    ctx.console.print(Panel(
+        "An unverified proxy or website can impersonate a provider, read your activity, steal cookies "
+        "or change downloads. Anyone controlling the connection could do this. Choose a trusted proxy "
+        "instead. This exception is saved for public media on this proxy until you turn verification "
+        "back on or change the proxy. Account and app services keep verification enabled.",
+        title="Warning • Certificate checks will be disabled", border_style="red",
+    ))
+    gate = ProxyConsent()
+    gate.begin(proxy)
+    with ctx.console.status("Waiting for confirmation") as status:
+        while seconds := gate.remaining(proxy):
+            status.update(f"Read the warning. Confirmation available in {seconds} s")
+            await asyncio.sleep(min(1, seconds))
+    return await questionary.confirm("I accept the risk. Disable certificate checks for this proxy?",
+                                      default=False, style=WIZARD_STYLE).ask_async() is True
+
+
 async def handle_settings(ctx: WizardContext) -> None:
     """Browse categories and edit through the existing validation/save path."""
     category = None
@@ -261,6 +298,24 @@ async def handle_settings(ctx: WizardContext) -> None:
                 category = None
                 continue
             selected_keys[category] = target_setting
+            if target_setting == "__private_session__":
+                from src.shared.download_recovery import new_checkpoint_session
+                from src.shared.paths import data_dir
+                await asyncio.to_thread(new_checkpoint_session, data_dir() / "resume" / "states")
+                await ctx.refresh_pool()
+                ctx.console.print("Website sessions cleared. Saved logins are unchanged.")
+                continue
+            if target_setting == "__network_check__":
+                from src.shared.network_check import check_network
+
+                destination = {"direct": "Cloudflare", "tor": "Cloudflare and the Porn Fetch onion service",
+                               "tor_all": "the Tor Project through Tor"}[ctx.settings.service_transport]
+                if await questionary.confirm(f"Check this connection by contacting {destination}?",
+                                              default=False, style=WIZARD_STYLE).ask_async():
+                    with ctx.console.status("Checking connection…"):
+                        messages = await check_network(ctx.settings.to_runtime_config())
+                    ctx.console.print("\n".join(messages), markup=False)
+                continue
             if target_setting in READ_ONLY_SETTINGS:
                 ctx.console.print("[dim]This value is managed by the reporting consent choice.[/]")
                 continue
@@ -286,6 +341,37 @@ async def handle_settings(ctx: WizardContext) -> None:
                                                questionary.Choice("Beta", value="beta")],
                     default=current_val, style=WIZARD_STYLE,
                 ).ask_async()
+            elif target_setting == "doh_endpoint":
+                new_val = await questionary.select(
+                    "Choose a provider you trust with your lookups",
+                    choices=[questionary.Choice(name, value=url) for name, url in DOH_PROVIDERS.items()]
+                            + [questionary.Choice("Custom", value="custom")],
+                    default=current_val if current_val in DOH_PROVIDERS.values() else "custom", style=WIZARD_STYLE,
+                ).ask_async()
+                if new_val == "custom":
+                    from src.shared.encrypted_dns import resolver_endpoint
+                    new_val = await questionary.text(
+                        "HTTPS resolver URL", default=current_val, style=WIZARD_STYLE,
+                    ).ask_async()
+                    if new_val is not None:
+                        new_val = new_val.strip()
+                        try:
+                            resolver_endpoint(new_val)
+                        except SNILeak as error:
+                            print_error(ctx.console, "Invalid DNS provider", str(error))
+                            continue
+            elif target_setting == "pq_mode":
+                new_val = await questionary.select(
+                    "Post-quantum key exchange",
+                    choices=[questionary.Choice("Automatic (use the TLS library defaults)", value="auto"),
+                             questionary.Choice("Prefer (allow traditional key exchange)", value="prefer"),
+                             questionary.Choice("Strict (require TLS 1.3 and X25519MLKEM768)", value="strict")],
+                    default=current_val, style=WIZARD_STYLE,
+                ).ask_async()
+                if new_val == "strict":
+                    ctx.console.print("Strict requires verified HTTPS and encrypted DNS for local lookups. "
+                                      "A site, CDN or resolver without hybrid TLS will stop the request. "
+                                      "Tor can still carry media HTTPS. Onion updates and licensing are blocked.")
             elif target_setting == "service_transport":
                 new_val = await questionary.select(
                     "Tor routing:",
@@ -416,7 +502,19 @@ async def handle_settings(ctx: WizardContext) -> None:
                 try:
                     if target_setting == "parallel_downloads" and int(new_val) > 1 and not ctx.license_service.status.allowed:
                         raise ValueError("Parallel downloads require an active premium license. Free use allows one download at a time.")
-                    updated = replace(ctx.settings, **{target_setting: new_val})
+                    if target_setting == "proxy_ca_file" and new_val:
+                        from cryptography import x509
+                        if not ctx.settings.proxy.lower().startswith("https://"):
+                            raise ValueError("Configure an HTTPS proxy before choosing its certificate.")
+                        source = Path(str(new_val)).expanduser().resolve()
+                        if not source.is_file() or source.stat().st_size > 256 * 1024:
+                            raise ValueError("Select a PEM certificate file up to 256 KiB.")
+                        x509.load_pem_x509_certificates(source.read_bytes())
+                        new_val = str(source)
+                    if target_setting == "verify_ssl" and current_val and not new_val:
+                        if not await confirm_tls_exception(ctx):
+                            continue
+                    updated = ctx.settings.overridden(**{target_setting: new_val})
                     updated.validate()
                     ctx.settings_store.save(updated)
                     ctx.settings = updated

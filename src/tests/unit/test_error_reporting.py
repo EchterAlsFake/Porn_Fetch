@@ -3,7 +3,6 @@ from __future__ import annotations
 import asyncio
 import json
 import tempfile
-import traceback
 import unittest
 from io import StringIO
 from pathlib import Path
@@ -30,12 +29,12 @@ from src.shared.error_reporting import (
 class ErrorReportFormattingTests(unittest.TestCase):
     def test_first_run_text_describes_the_actual_report(self) -> None:
         for detail in (
-            "correlation ID", "UTC timestamp", "full Python traceback", "video URL",
+            "correlation ID", "UTC timestamp", "filtered Python traceback", "video URL",
             "query string", "cookies", "I store them securely", "never share them with third parties",
             "use them only to reproduce, diagnose and fix", "not anonymous",
         ):
             self.assertIn(detail, ERROR_REPORT_DISCLOSURE)
-        self.assertIn('"video_url":', ERROR_REPORT_EXAMPLE)
+        self.assertNotIn('"video_url":', ERROR_REPORT_EXAMPLE)
         self.assertIn("Traceback (most recent call last):", ERROR_REPORT_EXAMPLE)
 
     def test_safe_url_preserves_reproduction_path_only(self) -> None:
@@ -65,7 +64,6 @@ class ErrorReportFormattingTests(unittest.TestCase):
             except ValueError as cause:
                 raise RuntimeError("synthetic failure") from cause
         except RuntimeError as error:
-            expected_traceback = "".join(traceback.format_exception(error))
             message, report_id = build_error_report(
                 error,
                 operation="scrape video",
@@ -77,10 +75,12 @@ class ErrorReportFormattingTests(unittest.TestCase):
         self.assertEqual(report_id, "test-correlation")
         self.assertIn("operation=scrape video", message)
         self.assertIn("location=Example.scrape", message)
-        self.assertIn("https://example.com/video/42?account=private", message)
+        self.assertNotIn("example.com", message)
         self.assertIn("error_type=RuntimeError", message)
-        self.assertIn(expected_traceback, message)
-        self.assertGreater(len(message.encode()), 4096)
+        self.assertIn("ValueError", message)
+        self.assertIn("test_error_reporting.py", message)
+        for private in ("original provider failure", "synthetic failure", "漢", "account=private", __file__):
+            self.assertNotIn(private, message)
 
     def test_basic_report_omits_tracebacks_messages_urls_and_paths(self) -> None:
         try:
@@ -102,13 +102,13 @@ class ErrorReportFormattingTests(unittest.TestCase):
         try:
             raise ValueError("provider source failed")
         except ValueError as source_error:
-            expected_traceback = "".join(traceback.format_exception(source_error))
             error = MediaLoadErrors((source_error,))
 
         message, _ = build_error_report(error, operation="load sources", location="provider")
         self.assertIn("MediaLoadErrors", message)
         self.assertIn("Media source failure 1:", message)
-        self.assertIn(expected_traceback, message)
+        self.assertIn("ValueError", message)
+        self.assertNotIn("provider source failed", message)
 
 
 class ErrorReportDeliveryTests(unittest.IsolatedAsyncioTestCase):
@@ -128,7 +128,8 @@ class ErrorReportDeliveryTests(unittest.IsolatedAsyncioTestCase):
         header, item, event = map(json.loads, kwargs["content"].splitlines())
         self.assertEqual(header["event_id"], event["event_id"])
         self.assertEqual(item["type"], "event")
-        self.assertEqual(event["extra"], {"diagnostic": message})
+        self.assertEqual(event["extra"], {"diagnostic": redact_log_text(message)})
+        self.assertNotIn("token=reproduction", event["extra"]["diagnostic"])
         self.assertFalse(kwargs["allow_redirects"])
         session.close.assert_awaited_once()
 

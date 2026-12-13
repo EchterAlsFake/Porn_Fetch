@@ -10,13 +10,14 @@ import os
 import re
 import sys
 import time
-from contextlib import contextmanager, redirect_stderr, redirect_stdout
+from contextlib import contextmanager, nullcontext, redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 from urllib.parse import urlsplit
 
 from PySide6.QtCore import QMetaObject, QObject
 
+from src.shared.dns_providers import DEFAULT_DOH_ENDPOINT
 from src.tests.settings_cases import CASE_BY_PROPERTY
 from src.tests.smoke.download_lifecycle import lifecycle_fixtures, require, validate_media
 
@@ -44,9 +45,9 @@ async def change(gui, prop, value):
 
 
 async def baseline(gui):
-    for prop, value in {"service_transport": "direct", "sni_obfuscation": False,
+    for prop, value in {"service_transport": "direct", "require_protected_connection": False,
                         "proxy": "", "interface": "", "custom_ja3": "", "impersonation": "chrome",
-                        "encrypted_ch": False, "dns_over_https": False, "trust_environment": False,
+                        "require_ech": False, "encrypted_ch": False, "dns_over_https": False, "trust_environment": False,
                         "retries": 1, "timeout": 20, "network_delay": 0, "processing_delay": 0,
                         "download_workers": 1, "videos_concurrency": 1, "pages_concurrency": 1,
                         "speed_limit": 0, "response_cache_size": 0, "segment_cache_size": 0,
@@ -135,7 +136,6 @@ def requests(core):
 
 
 async def network(gui, lab):
-    from src.backend.sni_fragment_proxy_lite import FragmentingProxyConfig, FragmentingProxyProcess
     core = gui.clients.ph_client.core
     user_agents = []
     for value in ("safari", "chrome"):
@@ -182,14 +182,23 @@ async def network(gui, lab):
             raise AssertionError("Trust Environment ignored the configured proxy")
         await change(gui, "trust_environment", False)
         require((await core.request(lab.url + "/environment")).status_code == 200, "Disabled environment proxy still affected requests")
-    proxy = FragmentingProxyProcess(FragmentingProxyConfig(listen_host="127.0.0.1", listen_port=0))
+    await change(gui, "require_protected_connection", True)
     try:
-        proxy_url = await asyncio.to_thread(proxy.start)
-        await change(gui, "proxy", proxy_url)
-        require((await core.request(lab.url + "/real-proxy")).status_code == 200, "Real native proxy forwarding failed")
-    finally:
-        await change(gui, "proxy", "")
-        await asyncio.to_thread(proxy.stop)
+        await core.session.get(lab.url + "/blocked-direct")
+    except Exception:
+        pass
+    else:
+        raise AssertionError("Protection allowed direct traffic without a route")
+    proxy = await asyncio.start_server(lab.connect_proxy, "127.0.0.1", 0)
+    async with proxy:
+        await change(gui, "proxy", f"http://127.0.0.1:{proxy.sockets[0].getsockname()[1]}")
+        try:
+            target = lab.tls_url + "/real-proxy"
+            require((await core.request(target)).status_code == 200 and lab.connections == 1,
+                    "The local proxy did not receive the HTTPS tunnel")
+        finally:
+            await change(gui, "proxy", "")
+            await change(gui, "require_protected_connection", False)
     return {"wire_user_agents_changed": True, "locale_headers_and_cookies": True,
             "interface_and_proxy_failure_verified": True, "environment_proxy_verified": True}
 
@@ -300,12 +309,9 @@ async def speed(gui, lab):
 
 
 async def tls(gui, lab):
-    from src.backend.sni_fragment_proxy_lite import FragmentingProxyConfig, FragmentingProxyProcess
-    core = gui.clients.ph_client.core
-    proxy = FragmentingProxyProcess(FragmentingProxyConfig(listen_host="127.0.0.1", listen_port=0))
+    core = gui.clients.client_for("pornhub").core
     try:
-        proxy_url = await asyncio.to_thread(proxy.start)
-        await change(gui, "proxy", proxy_url)
+        await change(gui, "proxy", lab.socks_url)
         await change(gui, "proxy_ssl_verification", True)
         try:
             await core.request(lab.tls_url + "/untrusted")
@@ -334,14 +340,40 @@ async def tls(gui, lab):
             await core.request(lab.tls_url + "/ech")
             offers.append(65037 in lab.hellos[-1].get("extensions", []))
         require(offers == [False, True], "ECH toggle did not change the ClientHello offer")
-        return {"self_signed_verification_toggle": True, "real_tls_fingerprints_differ": True,
-                "custom_ja3_cipher_offer": True, "ech_offers": offers,
+        from src.shared.errors import SNILeak
+        await change(gui, "proxy", "")
+        # Observe the actual groups on the wire even though the lab certificate
+        # is deliberately untrusted. Strict must never allow an override.
+        from curl_cffi import CurlError
+        for mode in ("strict", "prefer"):
+            await change(gui, "pq_mode", mode)
+            count = len(lab.hellos)
+            try:
+                await core.session.get(lab.tls_url.replace("localhost", "127.0.0.1") + "/groups", verify=False)
+            except CurlError:
+                pass
+            else:
+                raise AssertionError("A direct request accepted an untrusted certificate")
+            require(len(lab.hellos) > count, "No ClientHello reached the local relay")
+            groups = lab.hellos[-1].get("groups")
+            require(groups == [4588] if mode == "strict" else groups[:2] == [4588, 29],
+                    f"{mode} did not restrict key exchange groups as expected")
+        await change(gui, "require_ech", True)
+        try:
+            await core.session.get(lab.tls_url.replace("https://", "http://") + "/blocked")
+        except SNILeak:
+            pass
+        else:
+            raise AssertionError("Required ECH allowed a cleartext URL")
+        return {"hybrid_groups_verified": True, "self_signed_verification_toggle": True, "real_tls_fingerprints_differ": True,
+                "custom_ja3_cipher_offer": True, "ech_offers": offers, "required_ech_rejects_http": True,
                 "limitation": "Client offer verified; successful ECH negotiation requires an ECH-capable server"}
     finally:
+        await change(gui, "require_ech", False)
+        await change(gui, "pq_mode", "prefer")
         await change(gui, "proxy", "")
         await change(gui, "encrypted_ch", False)
         await change(gui, "custom_ja3", "")
-        await asyncio.to_thread(proxy.stop)
 
 
 async def dns_and_protocol(gui, lab):
@@ -357,7 +389,7 @@ async def dns_and_protocol(gui, lab):
     require(versions[0] in {CurlHttpVersion.V1_0, CurlHttpVersion.V1_1}
             and versions[1] == CurlHttpVersion.V2_0, "HTTP version did not affect real negotiated protocol")
     await change(gui, "dns_over_https", True)
-    for resolver in ("https://cloudflare-dns.com/dns-query", "https://dns.quad9.net/dns-query"):
+    for resolver in (DEFAULT_DOH_ENDPOINT, "https://dns.quad9.net/dns-query"):
         await change(gui, "dns_server", resolver)
         response = await core.request(url)
         require(response.status_code == 200, "Configured DNS resolver could not load real metadata")
@@ -619,8 +651,8 @@ async def errors(gui, lab):
             require(len(received) == int(reporting), "Error-report consent did not control real HTTP delivery")
             if received:
                 message = json.loads(received[0]["body"].splitlines()[2])["extra"]["diagnostic"]
-                require(video.url in message and "Traceback (most recent call last):" in message,
-                        "Consented error report omitted the video URL or traceback")
+                require(video.url not in message and "Traceback (most recent call last):" in message,
+                        "Error report contained a video URL or omitted its filtered traceback")
             deliveries.append(len(received))
             gui.errors.clear()
             await clear(gui)
@@ -883,40 +915,6 @@ async def database(gui, lab):
     return {"real_pocketbase_directories": directories, "enabled_saves_and_disabled_no_service": True}
 
 
-async def sni(gui, lab, *, strict=False):
-    from src.backend.sni_fragment_proxy_strict import StrictFragmentingProxyProcess
-    from src.backend.sni_proxy_manager import SNIProxyManager
-    core = gui.clients.ph_client.core
-    url = next(url for name, _, url in lifecycle_fixtures() if name == "pornhub")
-    manager = SNIProxyManager(gui.settings)
-    profiles = ["Strict Fragmentation", "Strict Reverse", "Strict Desync"] if strict else ["Lite"]
-    routes = []
-    try:
-        await change(gui, "sni_obfuscation", True)
-        for profile in profiles:
-            if strict:
-                await change(gui, "sni_obfuscation_strict_profile", profile)
-            else:
-                await change(gui, "sni_obfuscation_lite", True)
-            proxy = await asyncio.to_thread(manager.start)
-            require(proxy and manager.is_running, f"SNI proxy failed: {manager.last_error}")
-            if strict:
-                require(isinstance(manager._process, StrictFragmentingProxyProcess),
-                        "Strict mode fell back to Lite; packet-level effect remains unverified")
-            gui.clients.refresh_clients()
-            response = await core.request(url)
-            require(response.status_code == 200 and core.configuration.proxy == proxy,
-                    "SNI selection did not route real metadata through its active helper")
-            routes.append(profile)
-            await asyncio.to_thread(manager.stop)
-            gui.clients.refresh_clients()
-        return {"real_helper_routes": routes, "scope": "Native helper routing; not a claim of wire-level hostname secrecy"}
-    finally:
-        await asyncio.to_thread(manager.stop)
-        await change(gui, "sni_obfuscation", False)
-        gui.clients.refresh_clients()
-
-
 async def tor(gui, lab):
     from src.shared.service_transport import ServiceCore
     from src.shared.tor_runtime import runtime
@@ -949,12 +947,12 @@ async def run_effects(gui, args, report, save, log):
     active_timeout = None
     access = AccountAccessGuard(on_wait=lambda seconds: extend_timeout_for_wait(active_timeout, seconds))
     specs = [
-        ("wire-network", ("impersonation", "locale", "interface", "proxy", "trust_environment"), network),
+        ("wire-network", ("impersonation", "locale", "interface", "proxy", "trust_environment", "require_protected_connection"), network),
         ("timeout-delay", ("timeout", "network_delay"), timeout_and_delay),
         ("native-retry", ("retries", "request_initial_retry_delay", "request_retry_max_delay", "request_retry_multiplier", "request_retry_jitter"), retry),
         ("response-playlist-cache", ("response_cache_size", "response_cache_ttl", "segment_cache_size", "segment_cache_ttl"), cache),
         ("bandwidth", ("speed_limit",), speed),
-        ("wire-tls", ("custom_ja3", "proxy_ssl_verification", "encrypted_ch"), tls),
+        ("wire-tls", ("pq_mode", "custom_ja3", "proxy_ssl_verification", "encrypted_ch", "require_ech"), tls),
         ("live-dns-protocol", ("dns_server", "fallback_dns", "dns_over_https", "http_version"), dns_and_protocol),
         ("real-media", ("quality", "output_path", "write_metadata", "skip_existing_files", "processing_delay", "download_workers"), media),
         ("live-parallel", ("parallel_downloads",), parallel),
@@ -971,8 +969,6 @@ async def run_effects(gui, args, report, save, log):
         ("restart-style", ("core_style",), style),
         ("startup-update-gate", ("update_checks",), updates),
         ("real-pocketbase", ("track_videos", "pocketbase_data_path"), database),
-        ("lite-sni-route", ("sni_obfuscation", "sni_obfuscation_lite"), sni),
-        ("strict-sni-routes", ("sni_obfuscation_strict", "sni_obfuscation_strict_profile"), None),
         ("real-tor-routes", ("service_transport",), tor if args.tor else None),
     ]
     covered = {prop for _, props, _ in specs for prop in props}
@@ -986,18 +982,25 @@ async def run_effects(gui, args, report, save, log):
                 result = {"effect": name, "settings": list(props), "status": "UNVERIFIED"}
                 started = time.monotonic()
                 try:
-                    if name == "strict-sni-routes" and args.strict:
-                        async def strict_operation(window, network_lab):
-                            return await sni(window, network_lab, strict=True)
-                        operation = strict_operation
                     if operation is None:
-                        result["reason"] = "Requires --strict and native elevation" if name.startswith("strict") else "Requires --tor (real Tor bootstrap)"
+                        result["reason"] = "Requires --tor (real Tor bootstrap)"
                     else:
                         with redirect_stdout(log), redirect_stderr(log):
                             active_timeout = asyncio.timeout(args.timeout)
                             async with active_timeout:
                                 await baseline(gui)
-                                result["evidence"] = await operation(gui, lab)
+                                trust_lab = operation in {network, timeout_and_delay, retry, cache, speed, errors}
+                                ca_file = gui.directory / "cert.pem"
+                                if operation is errors:
+                                    # Both a real HTTPS provider and the private report receiver.
+                                    import certifi
+                                    bundled = gui.directory / "test-roots.pem"
+                                    bundled.write_bytes(Path(certifi.where()).read_bytes() + b"\n" + ca_file.read_bytes())
+                                    ca_file = bundled
+                                with (patch("certifi.where", return_value=str(ca_file))
+                                      if trust_lab else nullcontext()):
+                                    gui.clients.refresh_clients()
+                                    result["evidence"] = await operation(gui, lab)
                         result["status"] = "PASS"
                 except asyncio.CancelledError:
                     if access.blocked:

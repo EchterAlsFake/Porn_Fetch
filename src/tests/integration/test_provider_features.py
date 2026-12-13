@@ -77,7 +77,7 @@ class GuiProviderTests(unittest.IsolatedAsyncioTestCase):
         settings = SimpleNamespace(processing_delay=0, skip_existing_files=False, download_workers=1,
                                    timeout=30, retries=1, write_metadata=True)
         backend = SimpleNamespace(_download_semaphore=asyncio.Semaphore(1), _downloads_model=Mock(),
-                                  download_manager=Mock(), logger=Mock(), notifications=Mock(),
+                                  download_manager=Mock(), logger=Mock(), notifications=Mock(), _record_result=Mock(),
                                   has_premium_access=lambda: False, tr=lambda text: text)
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "video.mp4"
@@ -95,6 +95,7 @@ class GuiProviderTests(unittest.IsolatedAsyncioTestCase):
                 await Backend._download_video(backend, "job", video, asyncio.Event(), False)
             self.assertEqual(source.download.call_args.args[0].quality, "hd")
             self.assertEqual(video.status, "completed")
+            backend._record_result.assert_called_once_with("job", output)
             writer.assert_called_once_with(str(output), video)
 
     async def test_gui_hls_single_pass_metadata_skips_second_write_tags_pass(self):
@@ -107,7 +108,7 @@ class GuiProviderTests(unittest.IsolatedAsyncioTestCase):
         settings = SimpleNamespace(processing_delay=0, skip_existing_files=False, download_workers=1,
                                    timeout=30, retries=1, write_metadata=True)
         backend = SimpleNamespace(_download_semaphore=asyncio.Semaphore(1), _downloads_model=Mock(),
-                                  download_manager=Mock(), logger=Mock(), notifications=Mock(),
+                                  download_manager=Mock(), logger=Mock(), notifications=Mock(), _record_result=Mock(),
                                   has_premium_access=lambda: False, tr=lambda text: text)
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "hls_video.mp4"
@@ -125,6 +126,7 @@ class GuiProviderTests(unittest.IsolatedAsyncioTestCase):
             self.assertIs(dl_config.metadata, video)
             self.assertTrue(dl_config.remux)
             self.assertEqual(video.status, "completed")
+            backend._record_result.assert_called_once_with("job", output)
             writer.assert_not_called()
 
     def test_unknown_youporn_mp4_is_available_only_with_entitlement(self):
@@ -141,7 +143,7 @@ class GuiProviderTests(unittest.IsolatedAsyncioTestCase):
                 _downloads_model=Mock(get_video=Mock(return_value=media)),
                 has_premium_access=lambda: premium, logger=Mock(), showMessage=Mock(),
                 tr=lambda message: message,
-                _spawn=Mock(side_effect=spawn), _download_video=AsyncMock(),
+                _spawn=Mock(side_effect=spawn), _run_transfer=AsyncMock(),
             )
             with patch("src.backend.application.clients.yp_Video", Video):
                 Backend.download_video(backend, "job")

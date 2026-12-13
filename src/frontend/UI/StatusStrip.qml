@@ -50,7 +50,7 @@ RowLayout {
         objectName: "networkIndicator"
         symbol: "network"
         readonly property string media: ({
-            "sni": qsTr("SNI"), "proxy": qsTr("Proxy"), "combined": qsTr("SNI + proxy"),
+            "proxy": qsTr("Proxy"), "ech_required": qsTr("ECH required"),
             "unavailable": qsTr("Route unavailable")
         })[strip.info.media] || qsTr("Default route")
         readonly property string tor: !strip.torEnabled ? "" : ({

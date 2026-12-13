@@ -14,7 +14,7 @@ RowLayout {
         Layout.minimumWidth: 0
         Label {
             Layout.fillWidth: true
-            text: qsTr("Route connections through the Tor network")
+            text: qsTr("Tor routing")
             font.bold: true
             wrapMode: Text.Wrap
         }
@@ -25,8 +25,7 @@ RowLayout {
             Accessible.description: AppStrings.torIntegrationHelp
             Layout.fillWidth: true
             Layout.minimumWidth: 0
-            enabled: !(backend.activityActive === true)
-            model: [qsTr("Off: connect directly"), qsTr("Tor: updates and licensing only"), qsTr("Tor: all app traffic, including downloads")]
+            model: [qsTr("Off"), qsTr("Updates and licensing"), qsTr("All app traffic")]
             currentIndex: Math.max(0, control.modes.indexOf(appSettings.service_transport))
             onActivated: function(index) {
                 // Keep the current route until the warning is acknowledged.
@@ -40,8 +39,8 @@ RowLayout {
         Label {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: qsTr("Finish active work before changing Tor routing.")
-            visible: !scopeCombo.enabled
+            visible: appSettings.service_transport === "tor"
+            text: qsTr("Website requests and downloads use your usual connection.")
         }
         Label {
             objectName: "torStatusLabel"

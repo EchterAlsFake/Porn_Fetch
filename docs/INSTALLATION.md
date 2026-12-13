@@ -117,8 +117,9 @@ sudo dnf install gcc gcc-c++ make cmake git curl pkgconf-pkg-config zlib-devel \
 ```
 
 The PySide6 wheel supplies Qt. You do not need Qt 5 development packages.
-Linux ARM64 builds that bundle Tor also need libevent, OpenSSL and zlib development
-packages; on Ubuntu add `libevent-dev libssl-dev zlib1g-dev`.
+Linux x64 and ARM64 use pinned Tor Project bundles. An experimental 32-bit
+Linux x86 build needs a native toolchain and the static libevent, OpenSSL
+and zlib development packages.
 
 ### macOS
 

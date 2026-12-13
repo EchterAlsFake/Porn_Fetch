@@ -6,7 +6,7 @@ import time
 from typing import Any, Coroutine
 
 from ..providers import ClientPool
-from ..settings import CliSettings
+from ..settings import CliSettings, SettingsStore
 from ..terminal import Panel, Table, print_screen, terminal_console
 from .cases import COLLECTION_TESTS, GALLERY_TESTS, PROFILE_TESTS, SHORTS_TESTS, SINGLE_VIDEO_TESTS
 from .downloads import test_active_download, test_active_gallery_download
@@ -19,6 +19,7 @@ async def run_cli_self_test(
     filter_pattern: str | None = None,
     concurrency: int = 2,
     include_downloads: bool = False,
+    pq_mode: str | None = None,
 ) -> int:
     console = terminal_console()
     print_screen(console, "Diagnostics")
@@ -28,7 +29,9 @@ async def run_cli_self_test(
     results = await run_offline_tests()
 
     if not offline_only:
-        settings = CliSettings()
+        # Online tests must respect the selected connection. Keep their output,
+        # tracking and library options isolated from normal downloads.
+        settings = SettingsStore().load().overridden(pq_mode=pq_mode)
         pool = ClientPool(settings.to_runtime_config())
         semaphore = asyncio.Semaphore(concurrency)
 
@@ -49,7 +52,7 @@ async def run_cli_self_test(
             with console.status("[cyan]Running provider diagnostics...[/]"):
                 results.extend(await asyncio.gather(*operations))
             if include_downloads:
-                results.append(await test_active_download(pool, settings))
+                results.append(await test_active_download(pool, CliSettings(pq_mode=settings.pq_mode)))
                 for name, url in selected(GALLERY_TESTS):
                     results.append(await test_active_gallery_download(name, url, pool))
         finally:

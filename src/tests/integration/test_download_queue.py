@@ -139,11 +139,52 @@ class QueueLifecycleTests(unittest.IsolatedAsyncioTestCase):
         backend = SimpleNamespace(_downloads_model=model, download_manager=manager,
                                   _result_paths={}, queueResult=Mock(),
                                   _download_semaphore=asyncio.Semaphore(1), _download_tasks={},
-                                  _download_stop_events={}, logger=Mock(), notifications=Mock(),
+                                  _download_stop_events={}, _route_restarts=set(), logger=Mock(), notifications=Mock(),
                                   has_premium_access=lambda: False, tr=lambda text: text)
         for method in ("remove_video", "stop_download", "_download_task_finished", "_record_result"):
             setattr(backend, method, MethodType(getattr(Backend, method), backend))
         return backend
+
+    async def test_waiting_job_resolves_again_and_downgrade_or_stop_cancels_pending_restart(self):
+        from src.backend import clients
+        from src.cli.settings import CliSettings
+
+        for action in ("resume", "downgrade", "stop"):
+            item = video("job")
+            backend = self.backend(item)
+            backend._is_shutting_down = False
+            backend.cancelPrivacyCheck = Mock()
+            backend.accountStateChanged = Mock()
+            settings = CliSettings(require_protected_connection=True)
+            stop = asyncio.Event()
+            backend._download_stop_events["job"] = stop
+            backend._downloads_model.set_status("job", "queued")
+            states = []
+
+            async def download(job, current, flag, cleanup, *, resuming):
+                states.append((flag.is_set(), resuming))
+                backend._downloads_model.set_status(job, "completed")
+
+            backend._download_video = download
+            with (patch("src.backend.application.app_settings", settings),
+                  patch.object(clients, "config", settings),
+                  patch.object(clients, "refresh_clients", return_value=False)):
+                task = asyncio.create_task(Backend._run_transfer(backend, "job", item, stop, False, False))
+                await asyncio.sleep(0)
+                self.assertEqual(backend._downloads_model.get_status("job"), "waiting")
+                self.assertFalse(states)
+                settings.proxy = "https://127.0.0.1:38443"
+                Backend._change_route(backend)
+                if action == "downgrade":
+                    settings.proxy = ""
+                    settings.require_protected_connection = False
+                    Backend._change_route(backend)
+                if action == "stop":
+                    backend.stop_download("job")
+                await asyncio.wait_for(task, .5)
+            self.assertEqual(states, [(False, True)] if action == "resume" else [])
+            self.assertEqual(backend._downloads_model.get_status("job"),
+                             "completed" if action == "resume" else "cancelled")
 
     async def test_unknown_account_item_remains_listed_when_the_guest_request_is_denied(self):
         from base_api.modules.errors import VideoUnavailable
@@ -356,7 +397,7 @@ class QueueLifecycleTests(unittest.IsolatedAsyncioTestCase):
     async def test_provider_exception_details_keep_traceback_and_cause_without_reporting_consent(self):
         async def fail(_configuration):
             try:
-                raise ConnectionError("provider refused the request")
+                raise ConnectionError("provider refused the request, proxy_auth=hide_this")
             except ConnectionError as cause:
                 raise RuntimeError("could not download video") from cause
 
@@ -374,7 +415,9 @@ class QueueLifecycleTests(unittest.IsolatedAsyncioTestCase):
                 self.assertIn("Traceback (most recent call last)", details)
                 self.assertIn("ConnectionError: provider refused the request", details)
                 self.assertIn("RuntimeError: could not download video", details)
-                self.assertIn(item.url, details)
+                self.assertNotIn(item.url, details)
+                self.assertIn("https://example.test/", details)
+                self.assertNotIn("hide_this", details)
                 self.assertFalse(report.call_args.kwargs["enabled"])
                 settings.anonymous_mode = True
                 backend.tr = lambda text: text

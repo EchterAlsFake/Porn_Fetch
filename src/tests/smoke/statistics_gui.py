@@ -423,7 +423,7 @@ async def run(args, directory):
                        "Video/database_path": str(directory / "legacy.db"), "Video/track_videos": False,
                        "Video/write_metadata": False, "Privacy/dns_over_https": False,
                        "Privacy/encrypted_ch": False, "Privacy/service_transport": "direct",
-                       "Privacy/sni_obfuscation": False, "Misc/network_logging": False,
+                       "Misc/network_logging": False,
                        "Misc/supress_errors": True, "Misc/trust_environment": False,
                        "Performance/retries": 2, "Performance/timeout": 25,
                        "Performance/download_workers": 1, "Performance/videos_concurrency": 1,

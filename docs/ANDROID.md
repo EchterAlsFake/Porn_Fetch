@@ -149,6 +149,15 @@ Build a debug APK for your own device (replace the SDK paths):
 ```
 
 Architectures are `aarch64`, `armv7a`, `x86_64`, `i686`, or `all`.
+The wrapper stages a checksum-verified Tor runtime for each architecture
+before deployment and checks the ELF architecture of `libTor.so` in the APK.
+[Tor Browser 16](https://blog.torproject.org/new-release-tor-browser-160/)
+discontinued the Android x86 package. The `i686` build uses the Linux x64
+NDK toolchain, Perl and the pinned Tor, OpenSSL and libevent sources instead.
+Other Android ABIs use the Tor Project expert bundles. The app starts Tor on
+demand from the native library directory, without root or a device VPN.
+See [network privacy](NETWORK_PRIVACY.md) for scope and limitations.
+
 The wrapper regenerates machine paths from the tracked templates, patches Qt
 and QtAsyncio, extracts the required JARs and checks the APK. Use `--clean`
 after changing native recipes or Qt wheels. Downloaded archives are retained.

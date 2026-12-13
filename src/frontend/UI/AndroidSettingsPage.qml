@@ -6,6 +6,8 @@ import QtQuick.Layouts
 
 Pane {
     id: root
+    readonly property bool mediaTor: appSettings.service_transport === "tor_all"
+    readonly property bool remoteDns: mediaTor || /^(https?|socks4a|socks5h):\/\//i.test(appSettings.proxy)
     padding: 0
     property int section: -1
     readonly property bool tablet: width >= 740
@@ -63,6 +65,7 @@ Pane {
             Layout.minimumWidth: Theme.carMode ? 64 : 0
             checked: row.value
             Accessible.name: row.label
+            Accessible.description: row.detail || row.helpText
             onToggled: row.changed(checked)
         }
     }
@@ -483,8 +486,8 @@ Pane {
             SettingsGroup {
                 heading: qsTr("Report details")
                 ToggleRow {
-                    label: qsTr("Include full Python tracebacks and video URLs")
-                    detail: qsTr("Off sends basic diagnostics only: no video URLs, messages, paths or tracebacks. Full reports can contain sensitive information.")
+                    label: qsTr("Include filtered Python tracebacks")
+                    detail: qsTr("Full reports add file names, functions and line numbers. Both levels exclude video URLs and exception messages.")
                     helpText: backend.errorReportDisclosure
                     enabled: appSettings.enable_logging
                     value: appSettings.error_reporting_full_traceback
@@ -493,14 +496,43 @@ Pane {
             }
             SettingsGroup {
                 heading: qsTr("Connection protection")
-                ToggleRow { label: qsTr("DNS over HTTPS"); helpText: AppStrings.dnsOverHTTPSHelp; value: appSettings.dns_over_https; onChanged: function(v) { appSettings.dns_over_https = v } }
-                ToggleRow { label: qsTr("Encrypted Client Hello"); helpText: AppStrings.encryptedCHHelp; value: appSettings.encrypted_ch; onChanged: function(v) { appSettings.encrypted_ch = v } }
+                PostQuantumSettings { Layout.fillWidth: true }
+                ToggleRow {
+                    label: qsTr("Try Encrypted Client Hello (ECH)")
+                    helpText: AppStrings.encryptedCHHelp
+                    enabled: !root.remoteDns && !appSettings.require_ech
+                    value: !root.remoteDns && (appSettings.require_ech || appSettings.encrypted_ch)
+                    onChanged: function(v) { appSettings.encrypted_ch = v }
+                }
+                ToggleRow {
+                    label: qsTr("Require ECH for media")
+                    helpText: AppStrings.requireEchHelp
+                    enabled: !root.mediaTor
+                    value: appSettings.require_ech && !root.mediaTor
+                    onChanged: function(v) { appSettings.require_ech = v }
+                }
+                Label {
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    color: root.textColor
+                    text: AppStrings.echStatus(root.mediaTor, appSettings.require_ech, appSettings.proxy,
+                                               appSettings.encrypted_ch, appSettings.dns_over_https || appSettings.pq_mode === "strict")
+                }
+                ToggleRow {
+                    label: qsTr("DNS over HTTPS")
+                    helpText: AppStrings.dnsOverHTTPSHelp
+                    enabled: !root.mediaTor && !appSettings.require_ech && appSettings.pq_mode !== "strict"
+                    value: !root.mediaTor && (appSettings.require_ech || appSettings.pq_mode === "strict" || appSettings.dns_over_https)
+                    onChanged: function(v) { appSettings.dns_over_https = v }
+                }
+                DnsProviders { Layout.fillWidth: true; remoteDns: root.remoteDns }
                 TorRouting { Layout.fillWidth: true }
                 AppButton {
                     Layout.fillWidth: true
                     text: appSettings.proxy ? qsTr("Configure proxy") : qsTr("Set up proxy")
                     onClicked: proxyWindow.openWithProxy(appSettings.proxy)
                 }
+                NetworkCheck { Layout.fillWidth: true }
             }
             Item { Layout.preferredHeight: 14 }
         }

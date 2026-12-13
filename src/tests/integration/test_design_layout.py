@@ -49,7 +49,7 @@ ApplicationWindow {
     }
     property QtObject torStatus: QtObject { property string state: "ready" }
     property QtObject liveStatus: QtObject {
-        property var snapshot: ({media: "combined", phase: "authenticating", started: 3,
+        property var snapshot: ({media: "proxy", phase: "authenticating", started: 3,
                                  finished: 2, speed: 1572864, connected: 0})
     }
     property QtObject backend: QtObject {
@@ -153,7 +153,7 @@ class DesignLayoutTests(unittest.TestCase):
         self.assertEqual(indicator("speed").property("caption"), "1.5 MiB/s")
         self.assertIn("2/3", indicator("login").property("caption"))
         self.assertIn("Tor connected", indicator("network").property("caption"))
-        self.assertIn("SNI + proxy", indicator("network").property("caption"))
+        self.assertIn("Proxy", indicator("network").property("caption"))
         self.assertIn("Downloads", indicator("savePath").property("text"))
         visible = [indicator(name) for name in ("network", "license", "login", "speed", "savePath")]
         for left, right in zip(visible, visible[1:]):

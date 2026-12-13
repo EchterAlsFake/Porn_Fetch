@@ -2,10 +2,16 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Window
+import QtQuick.Dialogs as Dialogs
 
 Dialog {
     id: root
-    ContrastPopupBackground { popup: root }
+    background: Rectangle {
+        color: Theme.surface
+        radius: 16
+        border.color: Theme.outline
+        border.width: Theme.highContrast ? 2 : 1
+    }
     readonly property bool androidLayoutMode: Qt.platform.os === "android"
                                               || (typeof androidLayout !== "undefined" && androidLayout)
 
@@ -20,6 +26,8 @@ Dialog {
     onOpened: hostField.forceActiveFocus()
     onClosed: {
         automaticTest.stop()
+        resetWarning()
+        backend.closeProxyEditor()
         var item = previousFocus
         Qt.callLater(function() {
             if (item) {
@@ -41,6 +49,34 @@ Dialog {
     property bool lastTestVerifiedSsl: true
     property var stats: ({})
     property bool loadingFields: false
+    property string certificateProxy: ""
+    property bool customCertificate: false
+    readonly property bool hasCertificate: certificateProxy === proxyUrl ? customCertificate
+                                          : (appSettings.proxy === proxyUrl && !!appSettings.proxy_ca_file)
+    Dialogs.FileDialog {
+        id: certificateFile
+        title: qsTr("Choose a trusted proxy CA certificate")
+        fileMode: Dialogs.FileDialog.OpenFile
+        onAccepted: {
+            if (backend.selectProxyCertificate(root.proxyUrl, selectedFile)) {
+                root.certificateProxy = root.proxyUrl
+                root.customCertificate = true
+                root.startTest(true)
+            } else {
+                root.showTestFailure(root.proxyUrl, qsTr("Choose a valid PEM certificate file up to 256 KiB."))
+            }
+        }
+    }
+    property bool exceptionPending: false
+
+    function resetWarning() {
+        if (exceptionPending) {
+            backend.cancelProxyWarning()
+            exceptionPending = false
+        }
+        if (warning.visible)
+            warning.close()
+    }
 
     readonly property string proxyUrl: buildProxyUrl()
     readonly property bool inputValid: validationMessage() === ""
@@ -80,6 +116,7 @@ Dialog {
         if (loadingFields)
             return
 
+        resetWarning()
         stats = ({})
         if (inputValid) {
             testState = "ready"
@@ -100,6 +137,8 @@ Dialog {
             return
         }
 
+        if (verifySsl !== false)
+            resetWarning()
         lastRequestedProxy = proxyUrl
         lastTestVerifiedSsl = verifySsl === undefined ? true : verifySsl
         testState = "testing"
@@ -112,6 +151,8 @@ Dialog {
 
     function showTestSuccess(testedProxy, result) {
         if (testedProxy !== lastRequestedProxy || testedProxy !== proxyUrl)
+            return
+        if (result.sslVerificationEnabled !== lastTestVerifiedSsl || (!lastTestVerifiedSsl && !exceptionPending))
             return
         stats = result
         testState = "success"
@@ -138,6 +179,7 @@ Dialog {
 
     function openWithProxy(value) {
         loadingFields = true
+        certificateProxy = ""
         loadProxyUrl(value || "")
         lastRequestedProxy = ""
         stats = ({})
@@ -211,6 +253,135 @@ Dialog {
         }
     }
 
+    Dialog {
+        id: warning
+        objectName: "proxyCertificateWarning"
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: Math.min(496, parent.width - 32)
+        height: Math.min(implicitHeight, parent.height - 32)
+        modal: true
+        focus: true
+        closePolicy: Popup.CloseOnEscape
+        title: qsTr("Certificate warning")
+        background: Rectangle {
+            color: Theme.surface
+            radius: 16
+            border.color: Theme.outline
+            border.width: Theme.highContrast ? 2 : 1
+        }
+        header: Label {
+            leftPadding: warning.leftPadding
+            topPadding: 18
+            rightPadding: warning.rightPadding
+            text: warning.title
+            color: Theme.ink
+            font.pixelSize: 22 * appSettings.font_size / 12
+            font.bold: true
+            wrapMode: Text.Wrap
+        }
+        property int seconds: 30
+        onOpened: {
+            acceptedRisk.checked = false
+            seconds = 30
+            root.exceptionPending = true
+            backend.beginProxyWarning(root.proxyUrl)
+            warningScroll.contentItem.contentY = 0
+            keepChecks.forceActiveFocus()
+        }
+        onRejected: root.resetWarning()
+        Timer {
+            interval: 200
+            repeat: true
+            running: warning.opened && warning.seconds > 0
+            onTriggered: warning.seconds = backend.proxyWarningSeconds(root.proxyUrl)
+        }
+        contentItem: ScrollView {
+            id: warningScroll
+            clip: true
+            contentWidth: availableWidth
+            implicitHeight: warningBody.implicitHeight
+            rightPadding: 8
+            ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+            ColumnLayout {
+                id: warningBody
+                width: warningScroll.availableWidth
+                spacing: 12
+                Label {
+                    Layout.fillWidth: true
+                    font.bold: true
+                    wrapMode: Text.Wrap
+                    text: qsTr("Someone could read or change your downloads.")
+                }
+                Label {
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    text: qsTr("Without certificate checks, a proxy or someone on your network can impersonate a website, see what you watch, steal cookies or replace a file. Choose a trusted proxy if you are unsure.")
+                }
+                Label {
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    text: qsTr("This applies to the test and public media on this proxy. Saving the proxy keeps the exception after restart. Account and app services keep checking certificates. Change the proxy or restore verification to end the exception.")
+                }
+                AppCheckBox {
+                    id: acceptedRisk
+                    objectName: "proxyRiskAcknowledged"
+                    Layout.fillWidth: true
+                    Layout.minimumHeight: 48
+                    text: qsTr("I understand and accept these risks.")
+                }
+                ProgressBar {
+                    Layout.fillWidth: true
+                    from: 0
+                    to: 30
+                    value: 30 - warning.seconds
+                    Accessible.name: qsTr("Time to review the warning")
+                }
+                AppButton {
+                    id: keepChecks
+                    objectName: "keepCertificateChecks"
+                    Layout.fillWidth: true
+                    Layout.minimumHeight: 48
+                    highlighted: true
+                    background: Rectangle {
+                        radius: 12
+                        color: keepChecks.down ? Qt.darker(Theme.accent, 1.3) : Theme.accent
+                        border.color: Theme.ink
+                        border.width: keepChecks.visualFocus ? 2 : 0
+                    }
+                    text: qsTr("Keep verification on")
+                    onClicked: warning.reject()
+                }
+                AppButton {
+                    id: retry
+                    objectName: "retryWithoutVerification"
+                    contentItem: Label {
+                        text: retry.text
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                        wrapMode: Text.Wrap
+                        color: retry.enabled ? Theme.ink : Theme.disabledInk
+                    }
+                    background: Rectangle {
+                        color: retry.down ? Qt.alpha(Theme.ink, 0.1) : "transparent"
+                        radius: 12
+                        border.width: retry.visualFocus ? 2 : 1
+                        border.color: retry.enabled ? Theme.ink : Theme.outline
+                    }
+                    Layout.fillWidth: true
+                    Layout.minimumHeight: 48
+                    enabled: warning.seconds === 0 && acceptedRisk.checked
+                    text: warning.seconds > 0 ? qsTr("Wait %1 s to retry").arg(warning.seconds)
+                                              : qsTr("Retry without verification")
+                    onClicked: {
+                        warning.accept()
+                        root.startTest(false)
+                    }
+                }
+            }
+        }
+    }
+
     Timer {
         id: automaticTest
         interval: 900
@@ -220,6 +391,7 @@ Dialog {
 
     contentItem: Pane {
         padding: root.androidLayoutMode ? 8 : 22
+        background: Rectangle { color: Theme.surface }
 
         ScrollView {
             anchors.fill: parent
@@ -320,6 +492,30 @@ Dialog {
                 }
             }
 
+            Label {
+                Layout.fillWidth: true
+                visible: schemeBox.currentText === "https"
+                wrapMode: Text.Wrap
+                text: qsTr("Only import a certificate from a trusted proxy operator. It applies to this HTTPS proxy only. Website trust stays unchanged.")
+            }
+            AppButton {
+                Layout.fillWidth: true
+                Layout.minimumHeight: 48
+                visible: schemeBox.currentText === "https"
+                enabled: root.inputValid && root.testState !== "testing"
+                text: root.hasCertificate ? qsTr("Remove proxy certificate") : qsTr("Import proxy certificate…")
+                onClicked: {
+                    if (root.hasCertificate) {
+                        backend.selectProxyCertificate(root.proxyUrl, "")
+                        root.certificateProxy = root.proxyUrl
+                        root.customCertificate = false
+                        root.startTest(true)
+                    } else {
+                        certificateFile.open()
+                    }
+                }
+            }
+
             Frame {
                 Layout.fillWidth: true
                 padding: 14
@@ -388,10 +584,10 @@ Dialog {
                 Item { Layout.fillWidth: true }
 
                 AppButton {
-                    Accessible.name: qsTr("Ignore SSL and retry")
+                    objectName: "reviewCertificateWarning"
                     visible: root.testState === "sslWarning"
-                    text: qsTr("Ignore SSL and retry")
-                    onClicked: root.startTest(false)
+                    text: qsTr("Review certificate risks…")
+                    onClicked: warning.open()
                 }
 
                 AppButton {
@@ -402,9 +598,10 @@ Dialog {
                 }
 
                 AppButton {
-                    Accessible.name: qsTr("Use proxy")
-                    text: qsTr("Use proxy")
-                    enabled: root.testState === "success"
+                    objectName: "useTestedProxy"
+                    text: root.lastTestVerifiedSsl ? qsTr("Use proxy") : qsTr("Save unverified proxy")
+                    enabled: root.testState === "success" && root.lastRequestedProxy === root.proxyUrl
+                    Layout.fillWidth: true
                     highlighted: true
                     onClicked: {
                         root.proxyAccepted(root.proxyUrl, root.lastTestVerifiedSsl)

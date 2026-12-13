@@ -15,8 +15,10 @@ from tempfile import TemporaryDirectory
 from PySide6.QtCore import Property, QObject, QSettings, QStandardPaths, QUrl, Signal, Slot
 from PySide6.QtGui import QGuiApplication
 
+from src.shared.dns_providers import DEFAULT_DOH_ENDPOINT, DOH_PROVIDERS
 from src.shared.error_reporting import ERROR_REPORT_CONSENT_VERSION
 from src.shared.media import quality_requires_premium
+from src.shared.proxy_consent import proxy_scope
 from src.shared.version import __version__ as __version__
 
 __license__ = "Porn Fetch Source-Available License 1.0"
@@ -49,7 +51,7 @@ class SettingsManager(QObject):
     updateChannelChanged = Signal(str)
     languageChanged = Signal(int)
     accessibilityChanged = Signal()
-    sniProxyChanged = Signal(str)
+    networkChoiceChanged = Signal()
     fontSizeChanged = Signal(int)
     themeChanged = Signal(int)
     reloadClients = Signal(object)
@@ -111,31 +113,35 @@ class SettingsManager(QObject):
     customJA3Changed = Signal(str)
     interfaceChanged = Signal(str)
     encryptedCHChanged = Signal(bool)
+    requireEchChanged = Signal(bool)
+    pqModeChanged = Signal(str)
     dnsOverHTTPSChanged = Signal(bool)
     enableTorChanged = Signal(bool)
     enableTorServerRoutingChanged = Signal(bool)
     dnsServerChanged = Signal(str)
     fallbackDNSChanged = Signal(str)
-    sniObfuscationChanged = Signal(bool)
-    sniObfuscationLiteChanged = Signal(bool)
-    sniObfuscationStrictChanged = Signal(bool)
-    sniObfuscationStrictProfileChanged = Signal(str)
     proxyChanged = Signal(str)
     proxySSLVerificationChanged = Signal(bool)
+    proxyCAChanged = Signal()
+    requireProtectedConnectionChanged = Signal(bool)
     serviceTransportChanged = Signal(str)
 
     def __init__(self, settings: QSettings | None = None):
         super().__init__()
+        from src.shared.route_guard import RouteGuard
+        self.route_guard = RouteGuard()
         self._custom_settings = settings
         self._settings = settings if settings is not None else QSettings(__org_name__, __app_name__)
         if not self._settings.contains("Misc/update_channel"):
             from src.shared.version import BUILD_CHANNEL
             # Existing settings migrate to Stable; a fresh Beta install follows its build.
-            self._settings.setValue("Misc/update_channel", "stable" if self._settings.allKeys() else BUILD_CHANNEL)
+            fresh = not self._settings.allKeys()
+            self._settings.setValue("Misc/update_channel", BUILD_CHANNEL if fresh else "stable")
+            if fresh:
+                # Preserve even implicit Mullvad/Quad9 defaults for returning users.
+                self._set_default_dns()
             self._settings.sync()
-        self._normalize_sni_obfuscation_mode()
-        # Runtime-only URL owned by SNIProxyManager; never persist ephemeral ports.
-        self.active_sni_proxy_url: str | None = None
+        self._read_legacy_route()
         self._premium_quality_available = True
         self.log_level_map: dict[int, str] = {
             0: "DEBUG",
@@ -165,17 +171,18 @@ class SettingsManager(QObject):
     def set_settings_storage(self, settings: QSettings) -> None:
         self._custom_settings = settings
         self._settings = settings
-        self._normalize_sni_obfuscation_mode()
+        self._read_legacy_route()
 
     def refresh(self):
         if self._custom_settings is not None:
             self._settings = self._custom_settings
         else:
             self._settings = QSettings(__org_name__, __app_name__)
+        self._read_legacy_route()
 
     @Slot(result="QVariantMap")
     def video_selection(self):
-        from src.shared.video_selection import from_filters, TEXT_FIELDS, BOUNDS
+        from src.shared.video_selection import BOUNDS, TEXT_FIELDS, from_filters
         stored = self._settings.value("VideoSelection/v1", "{}")
         rows = json.loads(stored) if isinstance(stored, str) else stored
         # Accept the backend wire shape as well as operator-aware editor rows.
@@ -203,12 +210,19 @@ class SettingsManager(QObject):
         self.quality = 0  # Best available, including 4K when offered.
         self.sync()
 
+    def _set_default_dns(self) -> None:
+        self._settings.setValue("Privacy/dns_server", DEFAULT_DOH_ENDPOINT)
+        self._settings.setValue("Privacy/fallback_dns", "")
+
     def reset(self):
         preserved = {key: self._settings.value(key) for key in self._settings.allKeys()
                      if key.startswith("Onboarding/") or key in {
                          "Misc/error_reporting_decided", "Misc/error_reporting_consent_version",
                          "Misc/network_logging", "Misc/error_reporting_full_traceback", "Video/android_output_folder"}}
-        self._settings.clear() # Resets settings back to default
+        if self.network_choice_pending:
+            preserved["Privacy/sni_obfuscation"] = True
+        self._settings.clear()
+        self._set_default_dns()
         for key, value in preserved.items():
             self._settings.setValue(key, value)
         self._settings.sync()
@@ -245,53 +259,73 @@ class SettingsManager(QObject):
             return default
         return str(val)
 
-    def _normalize_sni_obfuscation_mode(self) -> None:
-        """Repair mode pairs written by older two-way QML toggle handlers."""
+    _legacy_route_keys = (
+        "Privacy/sni_obfuscation", "Privacy/sni_obfuscation_lite",
+        "Privacy/sni_obfuscation_strict", "Privacy/sni_obfuscation_strict_profile",
+    )
 
-        enabled = self.get_bool("Privacy/sni_obfuscation", False)
-        lite = self.get_bool("Privacy/sni_obfuscation_lite", False)
-        strict = self.get_bool("Privacy/sni_obfuscation_strict", False)
-        changed = False
+    def _read_legacy_route(self):
+        if not self.get_bool("Privacy/proxy_ssl_verification", True) and (
+            not self.proxy or self.get_str("Privacy/tls_consent") != proxy_scope(self.proxy)
+        ):
+            # Older versions had no informed consent. Keep the route, restore TLS.
+            self._settings.setValue("Privacy/proxy_ssl_verification", True)
+            self._settings.remove("Privacy/tls_consent")
+        # Only the main switch activated fragmentation. Older profiles often
+        # retained a mode selection even when the feature had been turned off.
+        switch = self._settings.value(self._legacy_route_keys[0], False)
+        self._network_choice_pending = str(switch).strip().lower() in {"true", "1", "yes", "on"}
+        if not self._network_choice_pending:
+            for key in self._legacy_route_keys:
+                if self._settings.contains(key):
+                    self._settings.remove(key)
 
-        if lite and strict:
-            # Strict could only become true through an explicit user choice,
-            # whereas Lite was historically left behind by the QML handler.
-            self._settings.setValue("Privacy/sni_obfuscation_lite", False)
-            changed = True
-        elif enabled and not (lite or strict):
-            self._settings.setValue("Privacy/sni_obfuscation_lite", True)
-            changed = True
+    @Property(bool, notify=networkChoiceChanged)
+    def network_choice_pending(self):
+        return self._network_choice_pending
 
-        if changed:
-            self._settings.sync()
+    @Slot(str, str, result=str)
+    def choose_network_route(self, choice, proxy_url=""):
+        """Unlock startup only after the user has saved a replacement route."""
+        if not self.network_choice_pending:
+            return ""
+        if choice not in {"keep", "tor_all", "ech", "https"}:
+            return self.tr("Select a connection to continue.")
+        if choice == "https":
+            from src.backend.proxy_tester import validate_proxy_url
+            try:
+                proxy_url = validate_proxy_url(proxy_url)
+                if not proxy_url.lower().startswith("https://"):
+                    raise ValueError
+            except ValueError:
+                return self.tr("Enter an HTTPS proxy address with a host and port.")
+        if choice == "ech" and self.proxy:
+            return self.tr("A saved proxy cannot be combined with required ECH.")
+        if choice == "keep" and self.proxy and self.require_ech and self.service_transport != "tor_all":
+            return self.tr("Required ECH conflicts with your saved proxy. Choose Tor or an HTTPS proxy.")
 
-    def _set_sni_obfuscation_mode(self, mode: str) -> None:
-        if mode not in {"lite", "strict"}:
-            raise ValueError(f"Unknown SNI obfuscation mode: {mode!r}")
+        if choice == "tor_all":
+            self.service_transport = "tor_all"
+        elif choice in {"ech", "https"}:
+            if self.service_transport == "tor_all":
+                self.service_transport = "tor"
+            self.require_ech = choice == "ech"
+            if choice == "https":
+                self.apply_proxy_settings(proxy_url, True)
 
-        lite = mode == "lite"
-        strict = mode == "strict"
-        lite_changed = lite != self.sni_obfuscation_lite
-        strict_changed = strict != self.sni_obfuscation_strict
-        if not (lite_changed or strict_changed):
-            return
-
-        # Persist both halves before notifying QML so observers can never see
-        # an intermediate state with both modes enabled (or neither enabled).
-        self._settings.setValue("Privacy/sni_obfuscation_lite", lite)
-        self._settings.setValue("Privacy/sni_obfuscation_strict", strict)
-        self._settings.sync()
-        if lite_changed:
-            self.sniObfuscationLiteChanged.emit(lite)
-        if strict_changed:
-            self.sniObfuscationStrictChanged.emit(strict)
-        self.restartRequired.emit()
-
-    @Slot(str)
-    def set_sni_obfuscation_mode(self, mode: str) -> None:
-        """Atomically select the Lite or Strict SNI implementation from QML."""
-
-        self._set_sni_obfuscation_mode(mode)
+        # The old switch stays set until the replacement is safely on disk.
+        self.sync()
+        if self._settings.status() == QSettings.Status.NoError:
+            for key in self._legacy_route_keys:
+                self._settings.remove(key)
+            self.sync()
+        if self._settings.status() != QSettings.Status.NoError:
+            self._settings.setValue(self._legacy_route_keys[0], True)
+            return self.tr("Could not save your connection. Check that the settings folder is writable.")
+        self._network_choice_pending = False
+        self.networkChoiceChanged.emit()
+        self.reloadClients.emit(choice)
+        return ""
 
     @staticmethod
     def _absolute_path(path: str) -> Path:
@@ -1010,6 +1044,40 @@ class SettingsManager(QObject):
             self.encryptedCHChanged.emit(val)
             self.reloadClients.emit(val)
 
+    @Property(str, notify=pqModeChanged)
+    def pq_mode(self) -> str:
+        from src.shared.post_quantum import PQ_MODES
+        mode = self.get_str("Privacy/pq_mode", "prefer")
+        return mode if mode in PQ_MODES else "strict"
+
+    @pq_mode.setter
+    def pq_mode(self, mode):
+        from src.shared.post_quantum import PQ_MODES
+        if mode not in PQ_MODES:
+            raise ValueError("Invalid post-quantum mode")
+        if mode != self.pq_mode:
+            self._settings.setValue("Privacy/pq_mode", mode)
+            self._settings.sync()
+            self.pqModeChanged.emit(mode)
+            self.reloadClients.emit(mode)
+
+    @Property(bool, constant=True)
+    def can_require_pq_dns(self):
+        from src.shared.encrypted_dns import uses_cares
+        from src.shared.post_quantum import native_doh_guard
+        return uses_cares() or native_doh_guard()
+
+    @Property(bool, notify=requireEchChanged)
+    def require_ech(self) -> bool:
+        return self.get_bool("Privacy/require_ech", False)
+
+    @require_ech.setter
+    def require_ech(self, val):
+        if val != self.require_ech:
+            self._settings.setValue("Privacy/require_ech", val)
+            self.requireEchChanged.emit(val)
+            self.reloadClients.emit(val)
+
     @Property(bool, notify=dnsOverHTTPSChanged)
     def dns_over_https(self) -> bool:
         return self.get_bool("Privacy/dns_over_https", True)
@@ -1069,9 +1137,13 @@ class SettingsManager(QObject):
             self.enableTorServerRoutingChanged.emit(val)
             self.restartRequired.emit()
 
+    @Property("QVariantList", constant=True)
+    def dns_providers(self):
+        return [{"name": name, "url": url} for name, url in DOH_PROVIDERS.items()]
+
     @Property(str, notify=dnsServerChanged)
     def dns_server(self) -> str:
-        return self.get_str("Privacy/dns_server", "https://dns.mullvad.net/dns-query")
+        return self.get_str("Privacy/dns_server", DOH_PROVIDERS["Mullvad"])
 
     @dns_server.setter
     def dns_server(self, val):
@@ -1082,7 +1154,7 @@ class SettingsManager(QObject):
 
     @Property(str, notify=fallbackDNSChanged)
     def fallback_dns(self) -> str:
-        return self.get_str("Privacy/fallback_dns", "https://dns.quad9.net/dns-query")
+        return self.get_str("Privacy/fallback_dns", DOH_PROVIDERS["Quad9"])
 
     @fallback_dns.setter
     def fallback_dns(self, val):
@@ -1091,61 +1163,17 @@ class SettingsManager(QObject):
             self.fallbackDNSChanged.emit(val)
             self.reloadClients.emit(val)
 
-    @Property(bool, notify=sniObfuscationChanged)
-    def sni_obfuscation(self) -> bool:
-        return self.get_bool("Privacy/sni_obfuscation", False)
+    @Property(bool, notify=requireProtectedConnectionChanged)
+    def require_protected_connection(self):
+        return self.get_bool("Privacy/require_protected_connection", False)
 
-    @sni_obfuscation.setter
-    def sni_obfuscation(self, val):
-        if val != self.sni_obfuscation:
-            if val and not (self.sni_obfuscation_lite or self.sni_obfuscation_strict):
-                self._settings.setValue("Privacy/sni_obfuscation_lite", True)
-                self.sniObfuscationLiteChanged.emit(True)
-            self._settings.setValue("Privacy/sni_obfuscation", val)
-            self.sniObfuscationChanged.emit(val)
-            self.restartRequired.emit()
-
-    @Property(bool, notify=sniObfuscationLiteChanged)
-    def sni_obfuscation_lite(self) -> bool:
-        return self.get_bool("Privacy/sni_obfuscation_lite", False)
-
-    @sni_obfuscation_lite.setter
-    def sni_obfuscation_lite(self, val):
-        val = bool(val)
-        if val:
-            self._set_sni_obfuscation_mode("lite")
-        elif self.sni_obfuscation_lite:
-            self._settings.setValue("Privacy/sni_obfuscation_lite", False)
+    @require_protected_connection.setter
+    def require_protected_connection(self, value):
+        if value != self.require_protected_connection:
+            self._settings.setValue("Privacy/require_protected_connection", value)
             self._settings.sync()
-            self.sniObfuscationLiteChanged.emit(False)
-            self.restartRequired.emit()
-
-    @Property(bool, notify=sniObfuscationStrictChanged)
-    def sni_obfuscation_strict(self) -> bool:
-        return self.get_bool("Privacy/sni_obfuscation_strict", False)
-
-    @sni_obfuscation_strict.setter
-    def sni_obfuscation_strict(self, val):
-        val = bool(val)
-        if val:
-            self._set_sni_obfuscation_mode("strict")
-        elif self.sni_obfuscation_strict:
-            self._settings.setValue("Privacy/sni_obfuscation_strict", False)
-            self._settings.sync()
-            self.sniObfuscationStrictChanged.emit(False)
-            self.restartRequired.emit()
-
-    @Property(str, notify=sniObfuscationStrictProfileChanged)
-    def sni_obfuscation_strict_profile(self) -> str:
-        return self.get_str("Privacy/sni_obfuscation_strict_profile", "Strict Fragmentation")
-
-    @sni_obfuscation_strict_profile.setter
-    def sni_obfuscation_strict_profile(self, val):
-        if val != self.sni_obfuscation_strict_profile:
-            self._settings.setValue("Privacy/sni_obfuscation_strict_profile", val)
-            self.sniObfuscationStrictProfileChanged.emit(val)
-            self.restartRequired.emit()
-
+            self.requireProtectedConnectionChanged.emit(value)
+            self.reloadClients.emit(value)
 
     @Property(str, notify=proxyChanged)
     def proxy(self) -> str:
@@ -1154,35 +1182,42 @@ class SettingsManager(QObject):
     @proxy.setter
     def proxy(self, val):
         if val != self.proxy:
-            self._settings.setValue("Privacy/proxy", val)
-            self.proxyChanged.emit(val)
-            self.reloadClients.emit(val)
+            self.apply_proxy_settings(val, True)
+
+    @Property(str, notify=proxyCAChanged)
+    def proxy_ca_file(self):
+        return self.get_str("Privacy/proxy_ca_file", "")
 
     @Property(bool, notify=proxySSLVerificationChanged)
     def proxy_ssl_verification(self) -> bool:
-        return self.get_bool("Privacy/proxy_ssl_verification", True)
+        # A concurrent settings edit must never transfer an exception to a
+        # different proxy, even if the application has not restarted yet.
+        return (self.get_bool("Privacy/proxy_ssl_verification", True) or not self.proxy
+                or self.get_str("Privacy/tls_consent") != proxy_scope(self.proxy))
 
-    @proxy_ssl_verification.setter
-    def proxy_ssl_verification(self, val):
-        if val != self.proxy_ssl_verification:
-            self._settings.setValue("Privacy/proxy_ssl_verification", val)
-            self.proxySSLVerificationChanged.emit(val)
-            self.reloadClients.emit(val)
-
-    def apply_proxy_settings(self, proxy_url: str, verify_ssl: bool) -> None:
+    def apply_proxy_settings(self, proxy_url: str, verify_ssl: bool, ca_file=None) -> None:
         """Atomically persist proxy settings and rebuild clients exactly once."""
 
+        verify_ssl = bool(verify_ssl or not proxy_url)
         proxy_changed = proxy_url != self.proxy
         verification_changed = verify_ssl != self.proxy_ssl_verification
-        if not (proxy_changed or verification_changed):
+        if ca_file is None:
+            ca_file = "" if proxy_changed else self.proxy_ca_file
+        ca_changed = ca_file != self.proxy_ca_file
+        if not (proxy_changed or verification_changed or ca_changed):
             return
         self._settings.setValue("Privacy/proxy", proxy_url)
+        self._settings.setValue("Privacy/proxy_ca_file", ca_file)
         self._settings.setValue("Privacy/proxy_ssl_verification", verify_ssl)
+        if verify_ssl:
+            self._settings.remove("Privacy/tls_consent")
+        else:
+            self._settings.setValue("Privacy/tls_consent", proxy_scope(proxy_url))
         self._settings.sync()
         if proxy_changed:
-            # SNIProxyManager receives this before reloadClients and rebuilds its
-            # upstream chain so the new local URL is ready for fresh sessions.
             self.proxyChanged.emit(proxy_url)
+        if ca_changed:
+            self.proxyCAChanged.emit()
         if verification_changed:
             self.proxySSLVerificationChanged.emit(verify_ssl)
         self.reloadClients.emit(proxy_url)

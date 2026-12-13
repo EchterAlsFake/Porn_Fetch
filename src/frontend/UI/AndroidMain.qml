@@ -41,7 +41,7 @@ ApplicationWindow {
 
     property bool safeToClose: false
     property bool startupContinued: false
-    readonly property bool onboardingActive: setupWizard.active
+    readonly property bool onboardingActive: setupWizard.active || migration.pending || migration.visible
 
     ActivityEdge {
         objectName: "activityEdge"
@@ -165,7 +165,7 @@ ApplicationWindow {
     }
 
     function continueStartup() {
-        if (startupContinued || appSettings.smoke_test || !appSettings.setup_completed) return
+        if (startupContinued || appSettings.smoke_test || migration.pending || !appSettings.setup_completed) return
         startupContinued = true
         backend.start_configured_services()
         if (appSettings.update_checks)
@@ -175,7 +175,8 @@ ApplicationWindow {
     Component.onCompleted: Qt.callLater(function() {
         window.syncCarControls()
         window.navigationReady = true
-        if (!setupWizard.begin()) window.continueStartup()
+        if (migration.pending) migration.open()
+        else if (!setupWizard.begin()) window.continueStartup()
         window.updateCarState()
     })
 
@@ -207,6 +208,14 @@ ApplicationWindow {
         target: androidDisplay
         ignoreUnknownSignals: true
         function onCarStateChanged() { window.updateCarState() }
+    }
+
+    NetworkMigration {
+        id: migration
+        settings: appSettings
+        enabled: !window.vehicleBlocked
+        onSaved: if (!setupWizard.begin()) window.continueStartup()
+        onQuitRequested: backend.initiate_shutdown()
     }
 
     FirstRunSetup {

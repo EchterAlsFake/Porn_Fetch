@@ -2,12 +2,12 @@
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import json
 import logging
 import platform
 import random
 import re
-import sys
 import time
 import traceback
 import uuid
@@ -33,26 +33,17 @@ _LOGGER = logging.getLogger(__name__)
 #: Full privacy disclosure in first-run setup and Settings. Preserve its meaning and first-person voice.
 ERROR_REPORT_DISCLOSURE = QT_TRANSLATE_NOOP("ErrorReporting", """Error reports are optional and disabled until you explicitly enable them. If enabled, Porn Fetch automatically sends a report after an operation fails. Both reporting levels also share the duration of a random 1% of successful video metadata lookups, with app version and platform. These timings contain no video, provider, URL, account or device identifier. You can decline and still use all app features.
 
-Your reports stay private with me. I never publish them or share them with anyone. I am not interested in what you watch or download. I do not go through reported video URLs to see what you watched; I use diagnostic information only to reproduce and fix application errors.
+Your reports stay private with me. I never publish them or share them with anyone. I am not interested in what you watch or download. I use diagnostic information only to reproduce and fix application errors.
 
 Choose how much to include
-Basic reports contain the correlation ID, timestamp, app/OS information, error type, operation, code location, and provider or selected quality when available. They exclude exception messages, video URLs, local file paths and Python tracebacks.
+Basic reports contain the correlation ID, UTC timestamp, app/OS information, error type, operation, code location, and provider or selected quality when available. They exclude exception messages, video URLs, local file paths and Python tracebacks.
 
-Full error reports make a significant difference: they often give me the details I need to identify an issue immediately and fix it much faster. Each fix benefits everyone using Porn Fetch.
+Full reports add a filtered Python traceback. I use the file names, function names, line numbers and types of chained exceptions to locate failures. I exclude source code, raw exception messages, local directories, video URLs, query strings, cookies, account credentials and authorization headers. Neither level collects browsing history, download records or Python local variables.
 
-Only if you separately choose full tracebacks do reports include the following additional details.
-
-What a report contains
-- A random correlation ID to identify that error.
-- The UTC timestamp, app version, operating system and CPU architecture.
-- The full Python traceback, including chained exceptions, error messages, source-code lines, filenames and line numbers.
-- The video URL that caused the failure, including its path and query string, when available. Related playlist, model or source URLs may also be included.
-- The operation, code location and diagnostic context, such as the provider and selected quality.
-
-These details can reveal which adult content you accessed. URLs, error messages and file paths can contain sensitive or personal information, such as account details, URL tokens or your local username. Reports are not anonymous. Python local-variable dumps, browsing history and download records are not collected. The app does not attach account credentials, cookies or authorization headers, but sensitive values may appear in the traceback or URLs.
+Reports are not anonymous. Provider names and technical details can still reveal sensitive information.
 
 How reports are sent
-Reports are sent over HTTPS directly to my self-hosted GlitchTip at errors.ops.echteralsfake.me. I store them securely, never share them with third parties and use them only to reproduce, diagnose and fix errors and slow operations. Media-provider proxy settings do not control this connection; the app's All app traffic Tor setting applies separately.
+Reports are sent over HTTPS to my self-hosted GlitchTip at errors.ops.echteralsfake.me. I store them securely, never share them with third parties and use them only to reproduce, diagnose and fix errors and slow operations. Reports use your app proxy if configured. Tor for all app traffic takes priority.
 
 The server receives connection metadata while handling the request. It is configured not to log or store client IP addresses in diagnostic records. If sending a report fails, your download continues.
 
@@ -73,29 +64,30 @@ platform=Linux-x86_64
 error_type=RuntimeError
 operation=prepare scraped video
 location=ProcessVideos.start_processing
-context={"video_url":"https://example.com/watch?v=42","provider":"example"}
+context={"provider":"example"}
 
 Traceback (most recent call last):
   File "video_processor.py", line 180, in start_processing
-    video = await get_video(video_url)
   File "provider.py", line 42, in get_video
-    raise RuntimeError("Could not load video sources")
-RuntimeError: Could not load video sources"""
+RuntimeError"""
 
 _LABEL = re.compile(r"[A-Za-z0-9_. -]{1,160}")
-_URL_RE = re.compile(r"https?://[^\s<>\"']+", re.IGNORECASE)
+_URL_RE = re.compile(r"(?:https?|socks[45][ah]?|ftp|file|content)://[^\s<>\"']+", re.IGNORECASE)
 _EMAIL_RE = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}(?![\w.-])")
 _IPV4_RE = re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])")
 _IPV6_RE = re.compile(r"(?<![\w:])(?:[0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4}(?![\w:])")
 _HEADER_SECRET_RE = re.compile(
-    r"(?im)\b(authorization|proxy-authorization|cookie|set-cookie)(\s*[:=]\s*)[^\r\n]+"
+    r"""(?im)\b(authorization|proxy-authorization|cookie|set-cookie|x-api-key|x-auth-token)(["']?\s*[:=]\s*)[^\r\n]+"""
 )
-_HOME_PATH_RE = re.compile(
-    r"(?i)(?<![A-Za-z0-9_.:/])(?:[A-Z]:\\Users\\|/(?:home|Users)/)[^/\\\s]+"
+_PATH_RE = re.compile(
+    r"""(?ix)(?<![a-z0-9_.:/])(?:[a-z]:[\\/]|/(?:home|users|data|storage|private|var|tmp|mnt|media|run|opt|root|sdcard|downloads)/|\\\\)"""
+    r"""[^\r\n"']+"""
 )
+_BEARER = re.compile(r"(?i)\b(?:bearer|basic)\s+[a-z0-9_~./+=-]{5,}")
 _SECRET_RE = re.compile(
     r"(?i)\b(authorization|cookie|set-cookie|password|passwd|proxy_auth|"
-    r"api[_-]?key|license[_-]?key|secret|session[_-]?token|token)\b"
+    r"api[_-]?key|license[_-]?key|secret|session(?:[_-]?(?:token|id))?|sid|jwt|auth|"
+    r"(?:access[_-]?|refresh[_-]?)?token|signature|sig|x-amz-signature|x-goog-signature)\b[\x22\x27]?"
     r"(\s*[:=]\s*)(\"[^\"\r\n]*\"|'[^'\r\n]*'|[^\s,;}]+)"
 )
 _CONTROL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
@@ -116,7 +108,7 @@ def safe_url(value: str) -> str:
 
 
 def redact_log_text(value: object) -> str:
-    """Hide sensitive details in local notification text, separate from reports."""
+    """Scrub rendered messages, including tracebacks and proxy URLs."""
     text = _CONTROL_RE.sub("", str(value))
     text = _URL_RE.sub(lambda match: safe_url(match.group(0).rstrip(".,);]")), text)
     text = _HEADER_SECRET_RE.sub(
@@ -125,21 +117,48 @@ def redact_log_text(value: object) -> str:
     text = _SECRET_RE.sub(lambda match: f"{match.group(1)}{match.group(2)}[REDACTED]", text)
     text = _EMAIL_RE.sub("[EMAIL REDACTED]", text)
     text = _IPV4_RE.sub("[IP REDACTED]", text)
-    text = _IPV6_RE.sub("[IP REDACTED]", text)
-    text = _HOME_PATH_RE.sub("[USER HOME]", text)
+    def ipv6(match):
+        try:
+            ipaddress.IPv6Address(match.group())
+            return "[IP REDACTED]"
+        except ValueError:
+            return match.group()
+
+    text = _IPV6_RE.sub(ipv6, text)
+    text = _PATH_RE.sub("[PATH REDACTED]", text)
+    text = _BEARER.sub("[REDACTED]", text)
     return text
 
 
 def _format_traceback(error: BaseException) -> str:
-    diagnostic = traceback.TracebackException.from_exception(
-        error, capture_locals=False,
-        max_group_width=sys.maxsize, max_group_depth=sys.maxsize,
-    )
-    return "".join(diagnostic.format(chain=True))
+    # Free-form messages and source lines can contain unlabelled secrets.
+    # Only emit structural information from each exception and its causes.
+    lines = []
+    seen = set()
+    pending = [error]
+    while pending:
+        current = pending.pop()
+        if id(current) in seen:
+            continue
+        seen.add(id(current))
+        cause = current.__cause__ or (None if current.__suppress_context__ else current.__context__)
+        if cause is not None:
+            pending.append(cause)
+        if isinstance(current, BaseExceptionGroup):
+            pending.extend(current.exceptions)
+        lines.append("Traceback (most recent call last):")
+        for frame, number in traceback.walk_tb(current.__traceback__):
+            code = frame.f_code
+            name = code.co_filename.replace("\\", "/").rsplit("/", 1)[-1]
+            if not re.fullmatch(r"[a-zA-Z0-9_.-]+\.py", name):
+                name = "[module]"
+            lines.append(f'  File "{name}", line {number}, in {_report_label(code.co_name)}')
+        lines.append(_report_label(type(current).__name__))
+    return "\n".join(lines) + "\n"
 
 
-def _report_label(value: str, full: bool) -> str:
-    return value if full or _LABEL.fullmatch(value) else "[omitted]"
+def _report_label(value: str) -> str:
+    return value if _LABEL.fullmatch(value) else "[omitted]"
 
 
 def build_error_report(
@@ -165,11 +184,10 @@ def build_error_report(
             for index, source_error in enumerate(current.errors, start=1):
                 diagnostic += f"\nMedia source failure {index}:\n" + _format_traceback(source_error)
         current = current.__cause__ or (None if current.__suppress_context__ else current.__context__)
-    if not include_traceback:
-        context = {key: value for key, value in (context or {}).items()
-                   if key in {"provider", "quality"} and re.fullmatch(r"[A-Za-z0-9_. -]{1,100}", str(value))}
-        operation = _report_label(operation, False)
-        location = _report_label(location, False)
+    context = {key: str(value) for key, value in (context or {}).items()
+               if key in {"provider", "quality"} and re.fullmatch(r"[A-Za-z0-9_. -]{1,100}", str(value))}
+    operation = _report_label(operation)
+    location = _report_label(location)
     message = "\n".join([
         "Porn Fetch error report",
         f"correlation_id={report_id}",
@@ -197,16 +215,16 @@ def _envelope(kind: str, event: dict) -> bytes:
 async def report_public_error(message: str, *, error_type: str = "ApplicationError",
                               operation: str = "Application error", location: str = "application",
                               correlation_id: str = "", version: str = __version__) -> bool:
-    """Group by error and location while keeping the consented diagnostic intact."""
+    """Scrub direct callers too, before encoding the outbound envelope."""
     if not message.strip():
         return False
     event = {
         "level": "error",
-        "exception": {"values": [{"type": error_type, "value": operation}]},
-        "fingerprint": [error_type, location],
-        "tags": {"correlation_id": correlation_id, "platform": platform.system()},
-        "extra": {"diagnostic": message},
-        "release": version,
+        "exception": {"values": [{"type": _report_label(error_type), "value": _report_label(operation)}]},
+        "fingerprint": [_report_label(error_type), _report_label(location)],
+        "tags": {"correlation_id": _report_label(correlation_id), "platform": platform.system()},
+        "extra": {"diagnostic": redact_log_text(message)},
+        "release": _report_label(version),
     }
     return await _deliver(_envelope("event", event))
 
@@ -243,27 +261,23 @@ async def _deliver(body: bytes) -> bool:
         _LOGGER.warning("Error report exceeds the receiver's request limit; report was not sent")
         return False
     try:
-        from src.shared.tor_transport import all_traffic_enabled, runtime, tor_options
-        options = {}
-        if all_traffic_enabled():
-            options = tor_options(await asyncio.to_thread(runtime.ensure_ready))
+        from src.shared.tor_transport import auxiliary_connection
+        connection = await asyncio.to_thread(auxiliary_connection)
         session = AsyncSession(
             headers={"Content-Type": "application/x-sentry-envelope"},
             cookies={},
             discard_cookies=True,
             default_headers=False,
-            **(options or {"trust_env": False}),
+            **connection.session_options(),
         )
     except Exception:
         _LOGGER.debug("Could not create error-report session", exc_info=True)
         return False
     try:
-        response = await session.post(
-            ERROR_REPORT_URL,
-            content=body,
-            timeout=5,
-            allow_redirects=False,
-        )
+        with connection.resolve(ERROR_REPORT_URL, session) as resolver:
+            response = await session.post(ERROR_REPORT_URL, content=body, timeout=5,
+                                          proxy=connection.request_proxy, verify=True,
+                                          allow_redirects=False, **resolver)
         if 200 <= response.status_code < 300:
             return True
         if response.status_code != 429:
@@ -302,8 +316,8 @@ async def report_exception(
                 include_traceback=include_traceback,
             )
             await report_public_error(
-                message, error_type=type(error).__name__, operation=_report_label(operation, include_traceback),
-                location=_report_label(location, include_traceback), correlation_id=report_id, version=version,
+                message, error_type=type(error).__name__, operation=_report_label(operation),
+                location=_report_label(location), correlation_id=report_id, version=version,
             )
     except Exception:
         _LOGGER.debug("Could not build error report", exc_info=True)

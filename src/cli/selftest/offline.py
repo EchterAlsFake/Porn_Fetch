@@ -1,6 +1,7 @@
 """Fast, deterministic CLI diagnostics that never use the network."""
 from __future__ import annotations
 
+import sys
 import tempfile
 import time
 from pathlib import Path
@@ -31,6 +32,36 @@ async def run_offline_tests() -> list[TestResult]:
         results.append(TestResult("Offline", "URL routing", f"{len(samples)} routes", True, "All routes matched", time.perf_counter() - started))
     except Exception as error:
         results.append(TestResult("Offline", "URL routing", "routing table", False, "", time.perf_counter() - started, str(error)))
+
+    started = time.perf_counter()
+    try:
+        from src.shared.errors import SNILeak
+        from src.shared.network_policy import FAIL_CLOSED_PROXY, Connection
+        from src.shared.tor_runtime import bundled_binary
+
+        if hasattr(sys, "_MEIPASS") and not bundled_binary().is_file():
+            raise RuntimeError("The packaged CLI has no native Tor executable")
+        protected = CliSettings(require_protected_connection=True, trust_environment=True)
+        try:
+            Connection.from_settings(protected)
+        except SNILeak:
+            pass
+        else:
+            raise RuntimeError("Protected mode allowed a direct route")
+        proxy = "https://127.0.0.1:38443"
+        protected.proxy = proxy
+        connection = Connection.from_settings(protected)
+        if connection.request_proxy != proxy or connection.trust_env:
+            raise RuntimeError("Explicit proxy failed to override the environment")
+        protected.service_transport = "tor_all"
+        tor = protected.to_runtime_config()
+        if tor.proxy != FAIL_CLOSED_PROXY or tor.trust_env or tor.dns_over_https or not tor.verify_ssl:
+            raise RuntimeError("Tor inherited unsafe connection settings")
+        results.append(TestResult("Offline", "Privacy", "protected routes", True,
+                                  "Direct, proxy and Tor settings verified", time.perf_counter() - started))
+    except Exception as error:
+        results.append(TestResult("Offline", "Privacy", "protected routes", False, "",
+                                  time.perf_counter() - started, str(error)))
 
     started = time.perf_counter()
     try:

@@ -6,9 +6,19 @@ import json
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
 from .errors import PocketBaseError
+
+
+class _NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+# The bundled database is local. Never forward its credentials or queries to
+# a system proxy, or follow a redirect to a different service.
+urlopen = build_opener(ProxyHandler({}), _NoRedirect()).open
 
 
 class PocketBaseClient:

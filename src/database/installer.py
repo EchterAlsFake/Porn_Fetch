@@ -23,16 +23,29 @@ DEFAULT_POCKETBASE_VERSION = "0.40.4"
 
 @contextmanager
 def _download_response(request):
-    from src.shared.tor_transport import all_traffic_enabled, runtime, tor_options
-    if all_traffic_enabled():
-        from curl_cffi import requests
-        with requests.Session(**tor_options(runtime.ensure_ready()), verify=True) as session:
-            with session.stream("GET", request.full_url, headers=dict(request.header_items()), timeout=30) as response:
-                response.raise_for_status()
-                yield response.headers, response.iter_content(chunk_size=65536)
-    else:
-        with urllib.request.urlopen(request, timeout=30) as response:
-            yield response.headers, iter(lambda: response.read(65536), b"")
+    from curl_cffi import requests
+    from curl_cffi.const import CurlOpt
+
+    from src.shared.network_policy import require_https
+    from src.shared.tor_transport import auxiliary_connection
+
+    require_https(request.full_url)
+    connection = auxiliary_connection()
+    options = connection.session_options()
+    options["curl_options"][CurlOpt.PROTOCOLS_STR] = b"https"
+    options["curl_options"][CurlOpt.REDIR_PROTOCOLS_STR] = b"https"
+    with (requests.Session(**options, verify=True) as session,
+          connection.resolve(request.full_url, session) as resolver):
+        with session.stream("GET", request.full_url, headers=dict(request.header_items()),
+                            timeout=30, **resolver) as response:
+            response.raise_for_status()
+            def chunks():
+                for chunk in response.iter_content():
+                    if connection.guard:
+                        connection.guard.check()
+                    yield chunk
+
+            yield response.headers, chunks()
 
 
 def resolve_platform(

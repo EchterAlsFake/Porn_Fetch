@@ -18,6 +18,11 @@ from src.shared.transfer_activity import Activity, observe
 
 class MediaRoutingTests(unittest.IsolatedAsyncioTestCase):
     async def test_pages_segments_and_mp4_stream_use_remote_socks_dns(self):
+        from src.tests.integration.test_network_routes import local_tls
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        tls, ca = local_tls(Path(directory.name))
+        self.enterContext(patch("certifi.where", return_value=ca))
         destinations = []
         payload = b"synthetic media payload"
 
@@ -35,6 +40,7 @@ class MediaRoutingTests(unittest.IsolatedAsyncioTestCase):
                 await reader.readexactly(2)
                 writer.write(b"\x05\x00\x00\x01\x7f\x00\x00\x01\x00\x50")
                 await writer.drain()
+                await writer.start_tls(tls)
                 request = await reader.readuntil(b"\r\n\r\n")
                 destinations.append((hostname, request.split(b"\r\n", 1)[0]))
                 writer.write(f"HTTP/1.1 200 OK\r\nContent-Length: {len(payload)}\r\nConnection: close\r\n\r\n".encode())
@@ -61,12 +67,12 @@ class MediaRoutingTests(unittest.IsolatedAsyncioTestCase):
         async with server, MediaCore(config, manager=manager) as core:
             activity = Activity()
             with observe(activity), patch.dict("os.environ", {"NO_PROXY": "*", "ALL_PROXY": "http://unused.invalid:9999"}):
-                self.assertEqual(await core.fetch_bytes("http://provider.invalid/page"), payload)
-                self.assertEqual(await core.download_segment("http://cdn.invalid/segment.ts", timeout=3),
-                                 ("http://cdn.invalid/segment.ts", payload, True))
+                self.assertEqual(await core.fetch_bytes("https://provider.invalid/page"), payload)
+                self.assertEqual(await core.download_segment("https://cdn.invalid/segment.ts", timeout=3),
+                                 ("https://cdn.invalid/segment.ts", payload, True))
                 with tempfile.TemporaryDirectory() as directory:
                     path = Path(directory) / "video.mp4"
-                    await core.legacy_download("http://cdn.invalid/video.mp4", DownloadConfigRAW(
+                    await core.legacy_download("https://cdn.invalid/video.mp4", DownloadConfigRAW(
                         quality="best", path=str(path), allow_multipart=True, max_workers=1,
                         callback=lambda *_: None, max_retries=1, read_timeout=3,
                     ))
@@ -85,7 +91,7 @@ class MediaRoutingTests(unittest.IsolatedAsyncioTestCase):
         manager.ensure_ready.side_effect = TorUnavailable("Tor offline")
         core = MediaCore(config, manager=manager)
         request = AsyncMock()
-        core.session = SimpleNamespace(request=request, curl_options={})
+        core.session = SimpleNamespace(request=request, verify=True, allow_redirects=True, max_redirects=10, curl_options={})
         with patch.object(BaseCore, "initialize_session"):
             core.initialize_session()
             for kwargs in ({}, {"stream": True}):
@@ -100,12 +106,12 @@ class MediaRoutingTests(unittest.IsolatedAsyncioTestCase):
         manager = MagicMock()
         core = MediaCore(config, manager=manager)
         request = AsyncMock()
-        core.session = SimpleNamespace(request=request, curl_options={})
+        core.session = SimpleNamespace(request=request, verify=True, allow_redirects=True, max_redirects=10, curl_options={})
         with patch.object(BaseCore, "initialize_session"):
             core.initialize_session()
             await core.session.request("GET", "https://cdn.invalid/video.mp4")
         manager.ensure_ready.assert_not_called()
-        request.assert_awaited_once_with("GET", "https://cdn.invalid/video.mp4")
+        request.assert_awaited_once_with("GET", "https://cdn.invalid/video.mp4", allow_redirects=False)
         core.session = None
 
     async def test_existing_session_is_guarded_when_all_traffic_is_enabled(self):
@@ -115,10 +121,16 @@ class MediaRoutingTests(unittest.IsolatedAsyncioTestCase):
         manager.ensure_ready.return_value = "socks5h://127.0.0.1:12345"
         core = MediaCore(config, manager=manager)
         request = AsyncMock()
-        core.session = SimpleNamespace(request=request, curl_options={}, proxy_auth=("custom", "secret"))
+        core.session = SimpleNamespace(request=request, verify=True, allow_redirects=True, max_redirects=10, curl_options={}, proxy_auth=("custom", "secret"))
         with patch.object(BaseCore, "initialize_session"):
             core.initialize_session()
             config.service_transport = "tor_all"
+            with self.assertRaises(TorUnavailable):
+                await core.session.request("GET", "https://cdn.invalid/video.mp4", stream=True)
+            request.assert_not_awaited()
+            core.session = SimpleNamespace(request=request, verify=True, allow_redirects=True, max_redirects=10,
+                                           curl_options={}, proxy_auth=("custom", "secret"))
+            core.initialize_session()
             await core.session.request("GET", "https://cdn.invalid/video.mp4", proxy="http://bypass.invalid", stream=True)
         options = request.await_args.kwargs
         self.assertEqual(options["proxy"], manager.ensure_ready.return_value)

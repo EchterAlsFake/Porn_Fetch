@@ -300,12 +300,14 @@ async def download_video(
     from eporner_api.modules.errors import SignInRequired as EPornerSignInRequired
 
     from src.shared.download_recovery import prepare_public_checkpoint
+    from src.shared.media_routing import checkpoint_scope
     from src.shared.public_media import (
         PublicMediaUnavailableError,
         RestrictedMediaError,
         rejected_public_media,
         require_public_media,
     )
+    from src.shared.route_guard import ProtectedTransfer
 
     require_public_media(video)
     target = Path(path)
@@ -404,7 +406,7 @@ async def download_video(
     )
     state_path, segment_dir = get_resume_paths(target, state_directory=state_directory)
     await asyncio.to_thread(prepare_public_checkpoint, target, state_path, segment_dir,
-                            str(getattr(video, "url", "")), str(configuration_quality))
+                            str(getattr(video, "url", "")), str(configuration_quality), checkpoint_scope(settings))
     if not raw:
         state_path.parent.mkdir(parents=True, exist_ok=True)
         segment_dir.mkdir(parents=True, exist_ok=True)
@@ -418,9 +420,7 @@ async def download_video(
             segment_dir=str(segment_dir), return_report=True,
             cleanup_on_stop=False, keep_segment_dir=True,
         )
-    if controller:
-        controller._download_running = True
-    try:
+    async def transfer():
         if raw:
             if module == "eporner_api":
                 options = {"account": eporner_account} if has_premium and eporner_account is not None else {}
@@ -434,6 +434,27 @@ async def download_video(
             result = await video.download(hls_config, backup_configuration=raw_config)
         else:
             result = await video.download(hls_config)
+        return result
+
+    if controller:
+        controller._download_running = True
+    protection = ProtectedTransfer(event)
+    try:
+        while True:
+            with protection.attempt():
+                try:
+                    result = await transfer()
+                except Exception:
+                    if not settings.require_protected_connection or not protection.offline or event.is_set():
+                        raise
+                else:
+                    failed = result is False or getattr(result, "status", None) in {"failed", "missing"}
+                    if not (failed and settings.require_protected_connection and protection.offline):
+                        break
+            logger.warning("Download paused until the protected route is available")
+            if not await protection.retry():
+                result = None
+                break
     except DownloadCancelled:
         if not event.is_set():
             raise
@@ -501,9 +522,28 @@ async def download_gallery(
     from xfreehd_api import Album as XFreeHDAlbum
 
     from src.shared.public_media import require_public_media
+    from src.shared.route_guard import ProtectedTransfer
 
     require_public_media(album)
-    await _load_album(album)
+    event = controller.stop_event if controller is not None else stop_event or asyncio.Event()
+    config = getattr(getattr(album, "core", None), "configuration", None)
+    protected = getattr(config, "require_protected_connection", False) is True
+
+    async def recover(operation):
+        protection = ProtectedTransfer(event)
+        while not event.is_set():
+            with protection.attempt():
+                try:
+                    await operation()
+                    return
+                except Exception:
+                    if not protected or not protection.offline:
+                        raise
+            logger.warning("Gallery paused until the protected route is available")
+            if not await protection.retry():
+                return
+
+    await recover(lambda: _load_album(album))
     require_public_media(album)
     fallback_title = "album-" + Path(urlparse(getattr(album, "url", "")).path).name
     title = _sanitize(str(getattr(album, "title", None) or fallback_title))
@@ -513,10 +553,8 @@ async def download_gallery(
     if controller is not None:
         controller.target = directory
         controller.kind = "gallery"
-        event = controller.stop_event
-        controller.set_state(DownloadState.DOWNLOADING)
-    else:
-        event = stop_event or asyncio.Event()
+        if not event.is_set():
+            controller.set_state(DownloadState.DOWNLOADING)
 
     completed = 0
     discovered = 0
@@ -572,7 +610,15 @@ async def download_gallery(
         if progress:
             _dispatch_progress(progress, completed, discovered if discovery_done else 0)
 
-    await run_workers(images(), fetch, concurrency)
+    async def fetch_all():
+        nonlocal discovered, discovery_done, completed
+        # The producer and all workers have stopped before a retry. Existing
+        # image files are reused, and a fresh iterator renews expiring links.
+        discovered = completed = 0
+        discovery_done = False
+        await run_workers(images(), fetch, concurrency)
+
+    await recover(fetch_all)
     if not discovered and not event.is_set():
         raise ValueError("No downloadable images were found in this album")
     if progress and not event.is_set():

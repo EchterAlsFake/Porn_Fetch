@@ -238,6 +238,19 @@ jobs:
       - name: Sync Dependencies
         run: uv sync --upgrade --no-dev --extra gui --extra build --extra desktop-build
 
+      - name: Verify native privacy controls against local TLS servers
+        env:
+          PORN_FETCH_TEST_ENV: "1"
+          QT_QPA_PLATFORM: offscreen
+          QT_QUICK_BACKEND: software
+        run: >-
+          uv run --no-sync python -m unittest
+          src.tests.integration.test_network_routes
+          src.tests.integration.test_proxy_warning
+          src.tests.unit.test_connection_protection
+          src.tests.unit.test_post_quantum
+          src.tests.unit.test_media_routing
+
       - name: Identify Nuitka build environment
         id: nuitka-environment
         shell: bash
@@ -285,10 +298,6 @@ jobs:
       - name: Prepare bundled Tor
         shell: bash
         run: |
-          if [ "${{ matrix.platform }}" = linux ] && [ "${{ matrix.arch }}" = arm64 ]; then
-            sudo apt-get update
-            sudo apt-get install -y libevent-dev libssl-dev zlib1g-dev pkg-config
-          fi
           uv run --no-sync python packaging/fetch_tor.py --platform ${{ matrix.platform }} --arch ${{ matrix.arch }} --work-dir "$RUNNER_TEMP/tor-build"
 
       - name: Fetch PocketBase
@@ -850,9 +859,6 @@ jobs:
           test "$(wc -l < selected.sha256)" -eq 2
           sha256sum --check --strict selected.sha256
 
-      - name: Prepare bundled Android Tor
-        run: python packaging/fetch_tor.py --platform android --arch "$ANDROID_ARCH" --work-dir "$RUNNER_TEMP/tor-build"
-
       - name: Apply and verify QtAsyncio and Android deployment patches
         run: |
           python scripts/patch_qtasyncio.py "$VIRTUAL_ENV"
@@ -1053,10 +1059,6 @@ jobs:
       - name: Prepare bundled Tor
         shell: bash
         run: |
-          if [ "${{ matrix.platform }}" = linux ] && [ "${{ matrix.arch }}" = arm64 ]; then
-            sudo apt-get update
-            sudo apt-get install -y libevent-dev libssl-dev zlib1g-dev pkg-config
-          fi
           uv run --no-sync python packaging/fetch_tor.py --platform ${{ matrix.platform }} --arch ${{ matrix.arch }} --work-dir "$RUNNER_TEMP/tor-build"
 
       - name: Fetch PocketBase

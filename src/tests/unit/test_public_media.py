@@ -88,7 +88,7 @@ class PublicMediaTests(unittest.IsolatedAsyncioTestCase):
             url="https://www.xvideos.red/fixture", aclose=AsyncMock(), quit_now=asyncio.Event(),
         )
         request = AsyncMock(return_value=response)
-        core.session = SimpleNamespace(request=request)
+        core.session = SimpleNamespace(request=request, verify=True, allow_redirects=True, max_redirects=10, curl_options={})
         with patch.object(BaseCore, "initialize_session"):
             core.initialize_session()
             with self.assertRaises(RestrictedMediaError):

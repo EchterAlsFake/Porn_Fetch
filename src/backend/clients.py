@@ -76,19 +76,20 @@ from youjizz_api import Client as yj_Client, Video as yj_Video
 from porndoe_api import Client as pd_Client, Video as pd_Video
 from pornhat_api import Client as pht_Client, Video as pht_Video  # noqa: E402
 from redgifs_api import Client as rg_Client, Video as rg_Video, Image as rg_Image  # noqa: E402
-from base_api import BaseCore, ScrapeResult, Cache
+from base_api import ScrapeResult, Cache
 from src.shared.errors import SomethingStupidHappened
 from src.shared.provider_routing import (
     HOST_PATTERNS, ContentKind, eporner_video_id, provider_client_class, resolve_video, route_url,
 )
-from src.shared.logging_setup import configure_app_logging, log_file_path
+from src.shared.logging_setup import configure_app_logging, log_file_path, protect_logs
 from src.shared.media import VideoObject
-from src.shared.tor_transport import MediaCore, FAIL_CLOSED_PROXY, all_traffic_enabled
+from src.shared.tor_transport import MediaCore
 from src.shared.provider_parsing import parse_length, parse_publish_date
 from src.shared.public_media import check_public_host, require_public_media
 from base_api.modules.static_functions import normalize_quality, choose_quality_from_list, \
     normalize_quality_value
-from curl_cffi.const import CurlOpt
+from src.shared.media_routing import configure_media_route, media_preferences, session_identity
+from src.shared.route_guard import RouteGuard
 
 # Native provider types consumed by the GUI preparation and download adapters.
 AllowedVideoType: TypeAlias = (
@@ -105,21 +106,6 @@ AllowedVideoType_Legacy: TypeAlias = (
 AnyVideoClass: TypeAlias = AllowedVideoType | AllowedVideoType_Legacy
 
 _NOT_AVAILABLE_RE = re.compile(r"^\s*(not\s+available|n/?a|none|null)?\s*$", re.IGNORECASE)
-DOH_BOOTSTRAP_RESOLVES: list[bytes] = [
-    b"dns.mullvad.net:443:194.242.2.2,194.242.2.3,194.242.2.4",
-    b"dns.quad9.net:443:9.9.9.9,149.112.112.112",
-    b"cloudflare-dns.com:443:1.1.1.1,1.0.0.1",
-    b"dns.google:443:8.8.8.8,8.8.4.4",
-]
-
-_orig_basecore_init_session = BaseCore.initialize_session
-
-def _bootstrap_basecore_init_session(self) -> None:
-    _orig_basecore_init_session(self)
-    if getattr(self, "session", None) is not None and hasattr(CurlOpt, "RESOLVE"):
-        self.session.curl_options[CurlOpt.RESOLVE] = list(DOH_BOOTSTRAP_RESOLVES)
-
-BaseCore.initialize_session = _bootstrap_basecore_init_session
 logger = configure_app_logging(logger_name="Porn Fetch - [Clients]", level=logging.DEBUG, log_file="PornFetch.log")
 _retired_sessions: list[Any] = []
 _session_cleanup_tasks: set[asyncio.Task[None]] = set()
@@ -288,7 +274,24 @@ def replace_account_client(key, client):
     return previous
 
 
-def refresh_clients() -> None:
+_applied_route = None
+_applied_identity = None
+
+
+def route_changed():
+    return _applied_route != (app_settings.service_transport, media_preferences(app_settings))
+
+
+def refresh_clients(*, new_identity=False, invalidate=False) -> bool:
+    global _applied_route, _applied_identity
+    identity = session_identity(app_settings)
+    new_identity = new_identity or (_applied_identity is not None and _applied_identity != identity)
+    if new_identity or invalidate or route_changed():
+        app_settings.route_guard.revoke()
+        app_settings.route_guard = RouteGuard()
+    config.route_guard = app_settings.route_guard
+    _applied_identity = identity
+    _applied_route = (app_settings.service_transport, media_preferences(app_settings))
     # Apply Settings
     debug_mode = app_settings.debug_mode
 
@@ -304,25 +307,27 @@ def refresh_clients() -> None:
     config.request_delay = app_settings.network_delay
     config.timeout = app_settings.timeout
     config.max_bandwidth_mb = app_settings.speed_limit
-    tor_all = all_traffic_enabled(app_settings)
     config.service_transport = app_settings.service_transport
-    active_sni_proxy = None if tor_all else getattr(app_settings, "active_sni_proxy_url", None)
-    config.proxy = FAIL_CLOSED_PROXY if tor_all else (active_sni_proxy or app_settings.proxy or None)
-    # Both SNI proxy implementations are TCP-only. Never allow HTTP/3/QUIC to
-    # silently bypass the local proxy when obfuscation is enabled.
-    config.http_version = "v2" if tor_all or active_sni_proxy else app_settings.http_version
-    config.dns_over_https = app_settings.dns_server if app_settings.dns_over_https and not tor_all else None
-    config.fallback_dns = app_settings.fallback_dns if app_settings.dns_over_https and not tor_all else None
+    config.require_protected_connection = app_settings.require_protected_connection
+    config.network_choice_pending = app_settings.network_choice_pending
+    config.proxy = app_settings.proxy or None
+    config.proxy_ca_file = app_settings.proxy_ca_file
+    config.http_version = app_settings.http_version
+    config.encrypted_client_hello = app_settings.encrypted_ch
+    config.require_ech = app_settings.require_ech
+    config.pq_mode = app_settings.pq_mode
+    use_doh = app_settings.dns_over_https or config.require_ech or config.pq_mode == "strict"
+    config.dns_over_https = app_settings.dns_server if use_doh else None
+    config.fallback_dns = app_settings.fallback_dns if use_doh else None
     config.impersonation = app_settings.impersonation
     config.custom_ja3 = app_settings.custom_ja3 if app_settings.custom_ja3 else None
-    config.verify_ssl = True if tor_all else app_settings.proxy_ssl_verification
-    config.trust_env = False if tor_all else app_settings.trust_environment
+    config.verify_ssl = app_settings.proxy_ssl_verification
+    config.trust_env = app_settings.trust_environment
     config.max_workers_download = app_settings.download_workers
     config.videos_concurrency = app_settings.videos_concurrency
     config.pages_concurrency = app_settings.pages_concurrency
-    # With the local proxy enabled curl connects to loopback. The proxy manager
-    # applies the selected interface/source address to its Internet-facing socket.
-    config.interface = None if tor_all or active_sni_proxy else (app_settings.interface or None)
+    config.interface = app_settings.interface or None
+    configure_media_route(config)
     locale_headers, locale_cookies = generate_locale_headers_and_cookies()
     config.locale = locale_headers["Accept-Language"]
     config.cookies = locale_cookies.copy()
@@ -357,6 +362,7 @@ def refresh_clients() -> None:
 
     core_yj.enable_logging(level=level, log_file=log_file_path("BaseCore_YJ.log") if debug_mode else None)
 
+    protect_logs(logging.getLogger("base_api.base"))
     cores_to_update = {
         core, core_ep, core_ph, core_xv, core_xh, core_xn, core_sp,
         core_yp, core_bg, core_pt, core_xf, core_rt, core_th, core_tu,
@@ -376,6 +382,9 @@ def refresh_clients() -> None:
     for c in cores_to_update:
         old_session = c.session
         c.session = None
+        c._source_preferences = None
+        if new_identity:
+            c.reset_identity()
         if c.account_only:
             c.configuration = copy(config)
             c.configuration.cookies = locale_cookies.copy()
@@ -383,13 +392,14 @@ def refresh_clients() -> None:
         c.default_headers.update(locale_headers)
         c.initialize_session()
 
-        if old_session is not None and c.session is not None:
+        if old_session is not None:
+            _retired_sessions.append(old_session)
+        if not new_identity and old_session is not None and c.session is not None:
             try:
                 c.session.cookies.update(old_session.cookies)
                 c.session.headers.update(old_session.headers)
             except Exception as e:
                 logger.warning(f"Couldn't copy cookies/headers during session refresh: {e}")
-            _retired_sessions.append(old_session)
 
         # Language preferences must win over values copied from the old session.
         if c.session is not None:
@@ -397,15 +407,10 @@ def refresh_clients() -> None:
             for cookie_name in locale_cookies:
                 c.session.cookies.delete(cookie_name)
             c.session.cookies.update(locale_cookies)
-            if hasattr(CurlOpt, "ECH"):
-                c.session.curl_options[CurlOpt.ECH] = (
-                    b"true" if app_settings.encrypted_ch and not tor_all else b"false"
-                )
-            if hasattr(CurlOpt, "RESOLVE"):
-                c.session.curl_options[CurlOpt.RESOLVE] = list(DOH_BOOTSTRAP_RESOLVES)
 
     logger.debug("Applied in-place clients!")
     schedule_retired_session_cleanup()
+    return new_identity
 
 
 async def close_retired_sessions() -> None:

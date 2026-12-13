@@ -208,8 +208,9 @@ the normal application. `PATH` selects executables, not license files. Keep real
 activation/device-binding validation in the existing explicitly enabled license
 tests; these feature tests do not establish license-service readiness.
 
-Settings effects that need Tor or Strict SNI require their explicit flags and a
-suitable environment. Leaving them off does not count as a pass. For GUI
+Run the Tor settings checks with `--tor` and a staged Tor client. A skipped
+check gives no evidence about routing. The [network privacy tests](../src/tests/manual/NETWORK_PRIVACY.md)
+cover real downloads, proxy failures and packet captures. For GUI
 language testing, use the [translation preview](TRANSLATING.md#review-in-the-app).
 Provider content language is a separate setting.
 

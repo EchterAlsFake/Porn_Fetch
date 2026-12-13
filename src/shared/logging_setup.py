@@ -22,6 +22,22 @@ def log_file_path(filename: str) -> str:
     return str(path)
 
 
+class RedactingFormatter(logging.Formatter):
+    def __init__(self, original):
+        super().__init__()
+        self.original = original or logging.Formatter()
+
+    def format(self, record):
+        from .error_reporting import redact_log_text
+        return redact_log_text(self.original.format(record))
+
+
+def protect_logs(logger):
+    for handler in logger.handlers:
+        if not isinstance(handler.formatter, RedactingFormatter):
+            handler.setFormatter(RedactingFormatter(handler.formatter))
+
+
 class ConsoleHandler(logging.StreamHandler):
     def handleError(self, record: logging.LogRecord) -> None:
         error = sys.exc_info()[1]
@@ -53,4 +69,6 @@ def configure_app_logging(logger_name: str | None = None, log_file: str | None =
                     target.removeHandler(handler)
                     target.addHandler(replacement)
                     existing = replacement
+    for target in (logger, logging.getLogger()):
+        protect_logs(target)
     return logger

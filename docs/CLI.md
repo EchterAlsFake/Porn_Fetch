@@ -9,6 +9,27 @@ The compact header shows the version and current license status. Breadcrumbs sho
 the active feature. Returning from a tool restores the selected Home action;
 settings categories and administrative menus also remember the selected item.
 
+## Post-quantum key exchange
+
+Choose **Settings → Network → Post-quantum key exchange**. The saved
+`pq_mode` defaults to `prefer`. Use `auto` for library defaults or `strict`
+to require verified TLS 1.3 with X25519MLKEM768. New profiles use Applied
+Privacy for DNS over HTTPS with no fallback. To switch providers, choose
+**Settings → Network → DNS over HTTPS provider**. Changing the key exchange
+mode preserves your saved resolver.
+
+Use `--pq-mode strict` for one batch download, self-update or diagnostic
+run without changing your profile. For example, the following command
+checks the configured update feed without installing anything.
+
+```sh
+python Porn_Fetch_CLI.py self-update --check --pq-mode strict
+```
+
+Strict can block a video even if its website works. It also blocks proxy
+connections and onion services. See the [network privacy guide](NETWORK_PRIVACY.md#post-quantum-key-exchange)
+for DNS, Tor and compatibility details.
+
 ## Keyboard navigation
 
 - Up/Down or Tab/Shift+Tab moves through menus, skipping unavailable actions.

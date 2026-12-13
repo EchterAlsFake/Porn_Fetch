@@ -8,6 +8,8 @@ import QtQuick.Controls.Material
 Pane {
     font.pointSize: androidLayoutMode ? Math.max(12, appSettings.font_size) : appSettings.font_size
     id: window
+    readonly property bool mediaTor: appSettings.service_transport === "tor_all"
+    readonly property bool remoteDns: mediaTor || /^(https?|socks4a|socks5h):\/\//i.test(appSettings.proxy)
     property alias section: stackLayout.currentIndex
     readonly property bool materialStyle: appSettings.core_style === "Material"
     readonly property bool compact: width < 830 || appSettings.font_size > 15
@@ -1011,22 +1013,45 @@ Pane {
                         Label {
                             Layout.fillWidth: true
                             wrapMode: Text.Wrap
-                            text: qsTr("Basic excludes video URLs and file paths. Full includes tracebacks and can reveal URLs, paths and your identity. Both send timing samples for 1% of successful lookups.")
+                            text: qsTr("Full adds filtered tracebacks. Both levels exclude video URLs and exception messages and send timing samples for 1% of successful lookups.")
                         }
                     }
                     SettingsGroup {
                         heading: qsTr("Connection protection")
+                        PostQuantumSettings { Layout.fillWidth: true }
                         Preference {
                             helpText: AppStrings.encryptedCHHelp
                             AppCheckBox {
                                 objectName: "encryptedCHCheckBox"
                                 Accessible.name: qsTr("Encrypted Client Hello")
                                 Accessible.description: AppStrings.encryptedCHHelp
-                                text: qsTr("Encrypted Client Hello")
+                                text: qsTr("Try Encrypted Client Hello (ECH)")
                                 Layout.fillWidth: true
-                                checked: appSettings.encrypted_ch
+                                opacity: enabled ? 1 : 0.62
+                                enabled: !window.remoteDns && !appSettings.require_ech
+                                checked: !window.remoteDns && (appSettings.require_ech || appSettings.encrypted_ch)
                                 onToggled: appSettings.encrypted_ch = checked
                             }
+                        }
+                        Preference {
+                            helpText: AppStrings.requireEchHelp
+                            AppCheckBox {
+                                objectName: "requireEchCheckBox"
+                                Accessible.name: text
+                                Accessible.description: AppStrings.requireEchHelp
+                                text: qsTr("Require ECH for media")
+                                Layout.fillWidth: true
+                                opacity: enabled ? 1 : 0.62
+                                enabled: !window.mediaTor
+                                checked: appSettings.require_ech && !window.mediaTor
+                                onToggled: appSettings.require_ech = checked
+                            }
+                        }
+                        Label {
+                            Layout.fillWidth: true
+                            wrapMode: Text.Wrap
+                            text: AppStrings.echStatus(window.mediaTor, appSettings.require_ech, appSettings.proxy,
+                                                       appSettings.encrypted_ch, appSettings.dns_over_https || appSettings.pq_mode === "strict")
                         }
                         Preference {
                             helpText: AppStrings.dnsOverHTTPSHelp
@@ -1036,113 +1061,13 @@ Pane {
                                 Accessible.description: AppStrings.dnsOverHTTPSHelp
                                 text: qsTr("DNS over HTTPS")
                                 Layout.fillWidth: true
-                                checked: appSettings.dns_over_https
+                                opacity: enabled ? 1 : 0.62
+                                enabled: !window.mediaTor && !appSettings.require_ech && appSettings.pq_mode !== "strict"
+                                checked: !window.mediaTor && (appSettings.require_ech || appSettings.pq_mode === "strict" || appSettings.dns_over_https)
                                 onToggled: appSettings.dns_over_https = checked
                             }
                         }
-                        Preference {
-                            label: qsTr("Primary DNS server")
-                            helpText: AppStrings.dnsPrimaryHelp
-                            AppTextField {
-                                id: "dnsPrimaryInput"
-                                objectName: "dnsPrimaryInput"
-                                Accessible.name: qsTr("Primary DNS over HTTPS Server")
-                                Accessible.description: AppStrings.dnsPrimaryHelp
-                                placeholderText: qsTr("Enter Primary DNS (Must support DNS over HTTPS)")
-                                Layout.fillWidth: true
-                                text: appSettings.dns_server
-                                validator: RegularExpressionValidator {
-                                    regularExpression: /^(https?:\/\/\S+|(\d{1,3}\.){3}\d{1,3}(:\d+)?|[a-zA-Z0-9.\-_]+|\[[0-9a-fA-F:]+\](:\d+)?)$/
-                                }
-                                color: acceptableInput ? (window.materialStyle ? Material.foreground : palette.text) : "#ef4444"
-                                onEditingFinished: {
-                                    if (acceptableInput)
-                                        appSettings.dns_server = text
-                                    else
-                                        text = appSettings.dns_server
-                                }
-                            }
-                        }
-                        Preference {
-                            label: qsTr("Fallback DNS server")
-                            helpText: AppStrings.fallbackDNSHelp
-                            AppTextField {
-                                id: "dnsFallbackInput"
-                                objectName: "dnsFallbackInput"
-                                Accessible.name: qsTr("Fallback DNS over HTTPS Server")
-                                Accessible.description: AppStrings.fallbackDNSHelp
-                                placeholderText: qsTr("Enter Fallback DNS (Must support DNS over HTTPS)")
-                                Layout.fillWidth: true
-                                text: appSettings.fallback_dns
-                                validator: RegularExpressionValidator {
-                                    regularExpression: /^(https?:\/\/\S+|(\d{1,3}\.){3}\d{1,3}(:\d+)?|[a-zA-Z0-9.\-_]+|\[[0-9a-fA-F:]+\](:\d+)?)$/
-                                }
-                                color: acceptableInput ? (window.materialStyle ? Material.foreground : palette.text) : "#ef4444"
-                                onEditingFinished: {
-                                    if (acceptableInput)
-                                        appSettings.fallback_dns = text
-                                    else
-                                        text = appSettings.fallback_dns
-                                }
-                            }
-                        }
-                        Preference {
-                            helpText: AppStrings.sniObfuscationHelp
-                            AppCheckBox {
-                                objectName: "sniObfuscationCheckBox"
-                                Accessible.name: qsTr("SNI Obfuscation")
-                                Accessible.description: AppStrings.sniObfuscationHelp
-                                text: qsTr("SNI Obfuscation (restart required)")
-                                Layout.fillWidth: true
-                                checked: appSettings.sni_obfuscation
-                                onToggled: appSettings.sni_obfuscation = checked
-                            }
-                        }
-                        GridLayout {
-                            Layout.fillWidth: true
-                            columns: 1
-                            columnSpacing: 15
-                            rowSpacing: 15
-
-                            ButtonGroup {
-                                id: sniModeGroup
-                            }
-
-                            RadioButton {
-                                objectName: "sniLiteRadio"
-                                Accessible.name: qsTr("Lite SNI Obfuscation")
-                                text: qsTr("Lite SNI Obfuscation")
-                                Layout.fillWidth: false
-                                enabled: appSettings.sni_obfuscation
-                                ButtonGroup.group: sniModeGroup
-                                checked: appSettings.sni_obfuscation_lite
-                                onClicked: appSettings.set_sni_obfuscation_mode("lite")
-                            }
-                            RadioButton {
-                                objectName: "sniStrictRadio"
-                                Accessible.name: qsTr("Strict SNI Obfuscation")
-                                text: qsTr("Strict SNI Obfuscation (Requires Admin / root rights)")
-                                Layout.fillWidth: false
-                                visible: !window.androidLayoutMode
-                                enabled: appSettings.sni_obfuscation
-                                ButtonGroup.group: sniModeGroup
-                                checked: appSettings.sni_obfuscation_strict
-                                onClicked: appSettings.set_sni_obfuscation_mode("strict")
-                            }
-                            AppComboBox {
-                                id: strictProfileCombo
-                                objectName: "strictProfileCombo"
-                                Accessible.name: qsTr("Strict SNI Obfuscation Profile")
-                                Layout.fillWidth: true
-                                visible: !window.androidLayoutMode && appSettings.sni_obfuscation && appSettings.sni_obfuscation_strict
-                                enabled: appSettings.sni_obfuscation && appSettings.sni_obfuscation_strict
-                                model: ["Strict Fragmentation", "Strict Reverse", "Strict Desync"]
-                                currentIndex: Math.max(0, model.indexOf(appSettings.sni_obfuscation_strict_profile))
-                                onActivated: {
-                                    appSettings.sni_obfuscation_strict_profile = currentText
-                                }
-                            }
-                        }
+                        DnsProviders { Layout.fillWidth: true; remoteDns: window.remoteDns }
                     }
                     SettingsGroup {
                         heading: qsTr("Routing")
@@ -1173,6 +1098,7 @@ Pane {
                                 onToggled: appSettings.trust_environment  = checked
                             }
                         }
+                        NetworkCheck { Layout.fillWidth: true }
                     }
                     SettingsGroup {
                         heading: qsTr("Advanced connection settings")

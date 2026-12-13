@@ -47,9 +47,9 @@
 - Downloading Playlists
 - Downloading whole model / channel accounts
 - Login to your accounts and fetch your liked videos, own playlists and more
-- Native Tor Integration to bypass censorship
-- Custom SNI Proxy to hide destination websites
-- Encrypted DNS by default 
+- Built-in Tor for updates and licensing or all app traffic
+- Encrypted DNS and best-effort Encrypted Client Hello (ECH) for new profiles
+- [Network privacy options](docs/NETWORK_PRIVACY.md) including required ECH, HTTPS proxies and an optional connection check
 - Statistics tracking with an integrated local database
 - Multithreaded downloading
 - Automatic resuming
@@ -58,7 +58,7 @@
 - CLI for experienced users
 - Material UI Interface with theming options
 - Accessibility e.g., high contrast, screen reader support
-- Proxy support for all proxy types and authentication
+- HTTP, HTTPS, SOCKS4, SOCKS4a, SOCKS5 and SOCKS5h proxies with authentication
 - Extremely configurable for experienced users
 - In-App speed limit
 - Bind Porn Fetch to a custom network interface e.g., a VPN
@@ -69,12 +69,22 @@
 - Source-available application, made with ❤️ in 🇩🇪
 - Actively maintained (yes, also for the next 5 years)
 
-# Privacy and Anonymity
-- You can route Porn Fetch's entire server traffic including error reports, licensing, updating through Tor
-- I actually care about your privacy, which is the reason why I said no to: Cloudflare, Easy VPS routing, Cloud Hosting
-- Porn Fetch's entire infrastructure lives in my home and is fully independent of Big Tech
+# Network privacy
 
-Optional diagnostics go to my self-hosted GlitchTip. Basic and Full reporting both sample 1% of successful video metadata lookups for duration, app version and platform. Timing samples omit the provider and video URL. Basic errors omit exception messages, tracebacks, paths and video URLs. Full reports may contain those details, including tokens in URLs or messages. Previous opt-ins require a fresh choice. The server is configured to retain error events and transactions for 90 days. [Inspect the payload and transport](src/shared/error_reporting.py).
+I host Porn Fetch's own services at home. External media sites, DNS resolvers
+and your chosen proxy can still receive information about your requests. New
+GUI profiles use Mullvad DNS with Quad9 as a fallback for media. New CLI
+profiles use Cloudflare DNS. You can change the resolver in Settings.
+
+An app proxy covers external requests including downloads, licensing,
+updates and optional reports. Tor takes priority for the traffic you assign
+to it. Enable **Require a protected connection** to pause transfers when
+the selected route fails. For private HTTPS proxies you can import a proxy
+CA and keep website certificate checks on. The optional connection check contacts Cloudflare or the Tor Project
+only when you run it. See [network privacy](docs/NETWORK_PRIVACY.md) for what
+your network can see, which requests use each route and how to verify it.
+
+Optional diagnostics go to my self-hosted GlitchTip. Basic and Full reporting both sample 1% of successful video metadata lookups for duration, app version and platform. Timing samples omit the provider and video URL. Both levels omit raw exception messages, local directories and video URLs. Full adds filtered tracebacks with module names, functions and line numbers. Previous opt-ins require a fresh choice. The server is configured to retain error events and transactions for 90 days. [Inspect the payload and transport](src/shared/error_reporting.py).
 
 ## 📦 Installation & Building from Source
 

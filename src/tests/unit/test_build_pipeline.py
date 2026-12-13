@@ -86,15 +86,10 @@ class WindowsBuildDependencyTests(unittest.TestCase):
                 self.assertEqual((project / "Porn Fetch.dist/Porn Fetch.exe").read_bytes(), b"application")
                 self.assertEqual((project / "Porn Fetch.dist/Qt6Core.dll").read_bytes(), b"dependency")
 
-    def test_pydivert_is_installed_only_for_supported_windows_architecture(self):
+    def test_gui_does_not_install_packet_interception_drivers(self):
         project = tomllib.loads((PROJECT_ROOT / "pyproject.toml").read_text())
-        dependency = next(Requirement(value) for value in project["project"]["optional-dependencies"]["gui"]
-                          if value.startswith("pydivert"))
-        for system, machine, expected in (("win32", "ARM64", False), ("win32", "AMD64", True),
-                                          ("win32", "x86_64", True), ("linux", "aarch64", True)):
-            with self.subTest(system=system, machine=machine):
-                self.assertEqual(dependency.marker.evaluate({"sys_platform": system, "platform_machine": machine}),
-                                 expected)
+        packages = project["project"]["optional-dependencies"]["gui"]
+        self.assertNotIn("pydivert", {Requirement(value).name.lower() for value in packages})
 
     def test_windows_ffmpeg_uses_explicit_msys2_tools_instead_of_wsl(self):
         with tempfile.TemporaryDirectory() as temporary:

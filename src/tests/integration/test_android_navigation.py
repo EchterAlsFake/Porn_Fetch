@@ -37,6 +37,8 @@ QtObject {
  property color outline: "gray"; property color disabledInk: "gray"
 }''')
         stubs = {
+            "NetworkMigration": """property var settings; property bool pending: false; visible: false
+                signal saved(); signal quitRequested(); function open() {}""",
             "ServiceTorFailureDialog": "property bool presentationBlocked: false",
             "ActivityEdge": '''property var outline; property bool active: false
                 property color accentColor; property bool animationAllowed: false''',

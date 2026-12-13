@@ -605,6 +605,8 @@ class AndroidConfig:
             for name in ("cryptography", "curl_cffi", "libcurl_impersonate"):
                 self.assertEqual((destination / name / "__init__.py").read_bytes(),
                                  (project / "p4a-recipes" / name / "__init__.py").read_bytes())
+            self.assertEqual((destination / "curl_cffi/strict-doh.patch").read_bytes(),
+                             (project / "p4a-recipes/curl_cffi/strict-doh.patch").read_bytes())
 
     def test_clean_build_extracts_and_registers_qt_activity_jars(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -862,6 +864,7 @@ mode = onefile
             with patch("scripts.build_android.patch_pyside_wheel_if_needed"), \
                  patch("scripts.build_android.extract_qt_jars"), \
                  patch("scripts.build_android_pocketbase.build"), \
+                 patch("scripts.build_android.prepare_android_tor") as tor, \
                  patch("scripts.build_android.prepare_android_settings"), \
                  patch("scripts.build_android.update_buildozer_spec"), \
                  patch("scripts.build_android.update_pysidedeploy_spec"), \
@@ -870,6 +873,7 @@ mode = onefile
                 result = build_single_arch("aarch64", root / "pyside.whl", root / "shiboken.whl",
                                            root, root / "venv", root / "sdk", root / "ndk",
                                            build_mode="release", output_dir=root / "output")
+            tor.assert_called_once_with(root, root / "venv", root / "ndk", "aarch64")
             self.assertIsNotNone(result)
             self.assertEqual(result.suffix, ".apk")
             self.assertEqual(result.read_bytes(), b"new")
@@ -907,6 +911,7 @@ mode = onefile
             with patch("scripts.build_android.patch_pyside_wheel_if_needed"), \
                  patch("scripts.build_android.extract_qt_jars"), \
                  patch("scripts.build_android_pocketbase.build"), \
+                 patch("scripts.build_android.prepare_android_tor"), \
                  patch("scripts.build_android.prepare_android_settings"), \
                  patch("scripts.build_android.update_buildozer_spec"), \
                  patch("scripts.build_android.update_pysidedeploy_spec"), \

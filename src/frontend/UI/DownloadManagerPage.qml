@@ -58,7 +58,7 @@ Pane {
                 required property string selectedQuality
                 required property int progress
                 required property string status
-                readonly property string stateText: ({queued: qsTr("Queued"), downloading: qsTr("Downloading"),
+                readonly property string stateText: ({queued: qsTr("Queued"), waiting: qsTr("Waiting for connection"), downloading: qsTr("Downloading"),
                     remuxing: qsTr("Remuxing"), finishing: qsTr("Finishing"),
                     stopping: qsTr("Stopping"), cancelled: qsTr("Stopped"), failed: qsTr("Failed"),
                     skipped: qsTr("Skipped existing file"), completed: qsTr("Completed")})[status] || status

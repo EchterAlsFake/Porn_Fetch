@@ -40,7 +40,7 @@ ApplicationWindow {
     property bool startupContinued: false
     property bool firstSession: false
     property bool showingWebsites: false
-    readonly property bool onboardingActive: setupWizard.active
+    readonly property bool onboardingActive: setupWizard.active || migration.pending || migration.visible
 
     ServiceTorFailureDialog { presentationBlocked: window.onboardingActive }
 
@@ -99,7 +99,7 @@ ApplicationWindow {
     function continueStartup() {
         if (startupContinued)
             return
-        if (appSettings.smoke_test || !appSettings.setup_completed) return
+        if (appSettings.smoke_test || migration.pending || !appSettings.setup_completed) return
         startupContinued = true
         backend.start_configured_services()
         if (appSettings.update_checks)
@@ -107,8 +107,16 @@ ApplicationWindow {
     }
 
     Component.onCompleted: Qt.callLater(function() {
-        if (!setupWizard.begin()) window.continueStartup()
+        if (migration.pending) migration.open()
+        else if (!setupWizard.begin()) window.continueStartup()
     })
+
+    NetworkMigration {
+        id: migration
+        settings: appSettings
+        onSaved: if (!setupWizard.begin()) window.continueStartup()
+        onQuitRequested: backend.initiate_shutdown()
+    }
 
     FirstRunSetup {
         id: setupWizard

@@ -694,6 +694,17 @@ def verify_apk_runtime(apk: Path, abi: str, project_root: Path) -> None:
     checker["check_apk"](apk, abi)
 
 
+def prepare_android_tor(project_root: Path, venv_dir: Path, ndk_path: Path, arch: str) -> None:
+    # The assembly hook consumes a single libTor.so. Refresh it for each ABI,
+    # including local multi-architecture builds and builds with a warm cache.
+    build_output.run(
+        [str(venv_dir / "bin/python"), "packaging/fetch_tor.py", "--platform", "android",
+         "--arch", arch, "--work-dir", str(project_root / "build/tor")],
+        label=f"Prepare Android Tor for {arch}", cwd=project_root,
+        env=dict(os.environ, ANDROID_NDK_ROOT=str(ndk_path), ANDROID_NDK_HOME=str(ndk_path)),
+    )
+
+
 def build_single_arch(
     canon_arch: str,
     wheel_pyside: Path,
@@ -756,6 +767,7 @@ def build_single_arch(
     prepare_android_settings(project_root, venv_dir)
     from scripts.build_android_pocketbase import build as build_pocketbase
     build_pocketbase(project_root, canon_arch, ndk_path)
+    prepare_android_tor(project_root, venv_dir, ndk_path, canon_arch)
     extract_qt_jars(wheel_pyside, project_root)
     update_buildozer_spec(buildozer_spec, buildozer_arch, sdk_path, ndk_path, project_root)
     update_pysidedeploy_spec(pysidedeploy_spec, wheel_pyside, wheel_shiboken, sdk_path, ndk_path, project_root, mode=build_mode)

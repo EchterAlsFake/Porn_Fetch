@@ -8,6 +8,7 @@ import re
 import socket
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from pathlib import Path
@@ -26,6 +27,14 @@ TOR_BINARY_MISSING_MESSAGE = (
 
 class TorUnavailable(ConnectionError):
     """Tor could not become ready; callers must not retry outside Tor."""
+
+
+def checked_proxy(proxy: str) -> str:
+    """Only the runtime's loopback listener may receive Tor requests."""
+    match = isinstance(proxy, str) and re.fullmatch(r"socks5h://127\.0\.0\.1:([1-9]\d{0,4})", proxy, re.ASCII)
+    if not match or int(match[1]) > 65535:
+        raise TorUnavailable("Invalid local Tor proxy endpoint")
+    return proxy
 
 
 class TorBinaryMissing(TorUnavailable):
@@ -53,6 +62,9 @@ def bundled_binary() -> Path:
     roots = [Path(__file__).with_name("tor"), Path(sys.executable).parent / "src/shared/tor"]
     if getattr(sys, "_MEIPASS", None):
         roots.insert(0, Path(sys._MEIPASS) / "src/shared/tor")
+    elif not getattr(sys, "frozen", False) and sys.prefix != sys.base_prefix:
+        # Source checkouts can build Android and desktop targets side by side.
+        roots.insert(0, Path(sys.prefix) / "share/porn-fetch/tor")
     return next((root / name for root in roots if (root / name).is_file()), roots[0] / name)
 
 
@@ -66,8 +78,9 @@ class TorRuntime:
         self.proxy = None
         self.state = "stopped"
         self.percent = 0
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()
         self._stopped = threading.Event()
+        self._control_dir = None
 
     def _report(self, state, percent=0):
         self.state, self.percent = state, percent
@@ -80,7 +93,7 @@ class TorRuntime:
     def _control(self, directory):
         line = (directory / "control-port").read_text().strip()
         match = re.fullmatch(r"PORT=127\.0\.0\.1:(\d+)", line)
-        if not match:
+        if not match or not 1 <= int(match[1]) <= 65535:
             raise TorUnavailable("Invalid local Tor control endpoint")
         cookie = (directory / "control_auth_cookie").read_bytes()
         if len(cookie) != 32:
@@ -98,11 +111,16 @@ class TorRuntime:
         return data.decode("ascii", errors="replace")
 
     def ensure_ready(self):
+        from .media_routing import has_ip_route
+
+        # A queued worker must not restart Tor after the user switched it off.
+        stopped = self._stopped
         with self._lock:
+            if stopped.is_set():
+                raise TorUnavailable("Tor startup was cancelled")
             if self.process is not None and self.process.poll() is None and self.proxy:
                 return self.proxy
-            self.stop()
-            self._stopped.clear()
+            self._terminate()
             binary = Path(self.binary or bundled_binary())
             if not binary.is_file():
                 self._report("missing")
@@ -112,48 +130,70 @@ class TorRuntime:
             directory.mkdir(parents=True, exist_ok=True, mode=0o700)
             if os.name != "nt":
                 directory.chmod(0o700)
-            (directory / "control-port").unlink(missing_ok=True)
-            (directory / "torrc").write_text("# Managed by Porn Fetch.\n", encoding="ascii")
             self._report("connecting")
             try:
+                # Never consume a stale listener or remove another instance's control files.
+                self._control_dir = tempfile.TemporaryDirectory(dir=directory, prefix="control-")
+                control = Path(self._control_dir.name)
+                (control / "torrc").write_text("# Managed by Porn Fetch.\n", encoding="ascii")
                 environment = os.environ.copy()
-                if sys.platform.startswith("linux") or hasattr(sys, "getandroidapilevel"):
+                if hasattr(sys, "getandroidapilevel") or "ANDROID_ARGUMENT" in os.environ:
                     environment["LD_LIBRARY_PATH"] = str(binary.parent)
+                elif sys.platform.startswith("linux"):
+                    # glibc expands this *after* splitting the search path.
+                    # A colon in an installation path must not add another directory.
+                    environment["LD_LIBRARY_PATH"] = "$ORIGIN"
                 elif sys.platform == "darwin":
                     environment["DYLD_LIBRARY_PATH"] = str(binary.parent)
+                # Tor defaults to preferring IPv4 for its first connection.
+                # This setting concerns access to the guard, never exit-side DNS.
+                network = []
+                if not has_ip_route(socket.AF_INET) and has_ip_route(socket.AF_INET6):
+                    network = ["--ClientUseIPv4", "0", "--ClientUseIPv6", "1"]
                 self.process = subprocess.Popen(
-                    [str(binary), "-f", str(directory / "torrc"), "--DataDirectory", str(directory), "--SocksPort", "127.0.0.1:auto",
-                     "--ControlPort", "127.0.0.1:auto", "--ControlPortWriteToFile", str(directory / "control-port"),
+                    [str(binary), "-f", str(control / "torrc"), "--DataDirectory", str(directory), "--SocksPort", "127.0.0.1:auto",
+                     "--ControlPort", "127.0.0.1:auto", "--ControlPortWriteToFile", str(control / "control-port"),
+                     "--CookieAuthFile", str(control / "control_auth_cookie"),
                      "--CookieAuthentication", "1", "--ClientOnly", "1", "--AvoidDiskWrites", "1",
-                     "--SafeLogging", "1", "--Log", "err stderr"],
+                     "--SafeSocks", "1", "--SafeLogging", "1", "--Log", "err stderr",
+                     "--__OwningControllerProcess", str(os.getpid()), *network],
                     cwd=str(binary.parent), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
                     env=environment,
                 )
                 deadline = time.monotonic() + self.bootstrap_timeout
-                while not self._stopped.is_set() and time.monotonic() < deadline:
+                while not stopped.is_set() and time.monotonic() < deadline:
                     if self.process is None or self.process.poll() is not None:
                         raise TorUnavailable("Tor stopped before connecting")
                     try:
-                        reply = self._control(directory)
+                        reply = self._control(control)
                         percentage = re.search(r"\bPROGRESS=(\d+)", reply)
                         self._report("connecting", int(percentage[1]) if percentage else 0)
                         endpoint = re.search(r'net/listeners/socks="127\.0\.0\.1:(\d+)"', reply)
-                        if self.percent == 100 and endpoint:
+                        if self.percent == 100 and endpoint and 0 < int(endpoint[1]) <= 65535:
+                            if stopped.is_set() or self.process is None or self.process.poll() is not None:
+                                break
                             self.proxy = f"socks5h://127.0.0.1:{endpoint[1]}"
                             self._report("ready", 100)
                             return self.proxy
                     except (OSError, TorUnavailable):
                         pass
-                    self._stopped.wait(0.25)
+                    stopped.wait(0.25)
                 raise TorUnavailable("Tor did not connect; no direct connection was attempted")
             except BaseException:
-                self.stop()
-                self._report("error")
+                self._terminate()
+                if not stopped.is_set():
+                    self._report("error")
                 raise
 
     def stop(self):
         self._stopped.set()
+        with self._lock:
+            self._terminate()
+            self._stopped = threading.Event()
+            self._report("stopped")
+
+    def _terminate(self):
         process, self.process = self.process, None
         self.proxy = None
         if process is not None and process.poll() is None:
@@ -163,7 +203,9 @@ class TorRuntime:
             except subprocess.TimeoutExpired:
                 process.kill()
                 process.wait(timeout=2)
-        self._report("stopped")
+        if self._control_dir is not None:
+            self._control_dir.cleanup()
+            self._control_dir = None
 
 
 runtime = TorRuntime()

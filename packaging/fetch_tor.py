@@ -38,11 +38,11 @@ def download(url, digest, destination):
     return destination
 
 
-def build_linux_arm64(config, destination, work):
-    source = config["linux_arm64_source"]
+def build_linux_static(config, destination, work):
+    source = config["tor_source"]
     archive = download(source["url"], source["sha256"], work / "tor-source.tar.gz")
-    tree = work / "source"
-    tree.mkdir(exist_ok=True)
+    tree = work / "source" / source["sha256"]
+    tree.mkdir(exist_ok=True, parents=True)
     with tarfile.open(archive) as bundle:
         bundle.extractall(tree, filter="data")
     build = next(tree.glob("tor-*"))
@@ -73,18 +73,72 @@ def build_linux_arm64(config, destination, work):
         shutil.copy2(path, destination / "notices" / (package + ".txt"))
 
 
+def build_android_x86(config, destination, work):
+    """Tor Browser 16 no longer publishes a 32-bit Android x86 expert bundle."""
+    ndk = os.environ.get("ANDROID_NDK_ROOT") or os.environ.get("ANDROID_NDK_HOME")
+    if not ndk:
+        raise ValueError("Set ANDROID_NDK_ROOT to the Android NDK for the Android x86 Tor build")
+    toolchain = Path(ndk).resolve() / "toolchains/llvm/prebuilt/linux-x86_64/bin"
+    if not (toolchain / "i686-linux-android28-clang").is_file():
+        raise FileNotFoundError("Android x86 Tor requires the Linux x86_64 NDK toolchain")
+    env = dict(os.environ, ANDROID_NDK_ROOT=str(Path(ndk).resolve()),
+               PATH=str(toolchain) + os.pathsep + os.environ["PATH"])
+    sources = {**config["android_x86_sources"], "tor": config["tor_source"]}
+    jobs = f"-j{min(os.cpu_count() or 2, 4)}"
+    with tempfile.TemporaryDirectory(dir=work) as temporary:
+        root = Path(temporary).resolve()
+        prefix = root / "deps"
+        trees = {}
+        for name, source in sources.items():
+            archive = download(source["url"], source["sha256"], work / source["url"].rsplit("/", 1)[1])
+            with tarfile.open(archive) as bundle:
+                bundle.extractall(root, filter="data")
+            trees[name] = next(root.glob(name + "-*"))
+
+        def run(name, *args):
+            build_output.run(list(args), cwd=trees[name], env=env, label=f"Android x86 {name} {args[0]}")
+
+        run("openssl", "./Configure", "android-x86", "-D__ANDROID_API__=28", "no-shared", "no-tests",
+            "no-apps", "no-module", f"--prefix={prefix}", "--libdir=lib")
+        run("openssl", "make", jobs, "build_libs")
+        run("openssl", "make", "install_dev")
+        env.update(CC="i686-linux-android28-clang", CXX="i686-linux-android28-clang++", AR="llvm-ar",
+                   RANLIB="llvm-ranlib", STRIP="llvm-strip", PKG_CONFIG_LIBDIR=str(prefix / "lib/pkgconfig"),
+                   CFLAGS="-O2 -fPIC", CPPFLAGS=f"-I{prefix}/include",
+                   LDFLAGS=f"-L{prefix}/lib -Wl,-z,max-page-size=16384")
+        run("libevent", "./configure", "--host=i686-linux-android", "--disable-shared", "--enable-static",
+            "--disable-openssl", "--disable-samples", "--disable-libevent-regress", f"--prefix={prefix}")
+        run("libevent", "make", jobs)
+        run("libevent", "make", "install")
+        run("tor", "./configure", "--host=i686-linux-android", "--disable-asciidoc", "--disable-manpage",
+            "--disable-html-manual", "--disable-unittests", "--disable-system-torrc", "--disable-lzma",
+            "--disable-zstd", "--disable-tool-name-check", "--disable-systemd", "--disable-seccomp",
+            f"--with-openssl-dir={prefix}", f"--with-libevent-dir={prefix}")
+        run("tor", "make", jobs, "src/app/tor")
+        run("tor", "llvm-strip", "src/app/tor")
+        notices = destination / "notices"
+        notices.mkdir(parents=True, exist_ok=True)
+        for name, tree in trees.items():
+            license_path = tree / ("LICENSE.txt" if name == "openssl" else "LICENSE")
+            shutil.copy2(license_path, notices / (name + "-LICENSE.txt"))
+        shutil.copy2(trees["tor"] / "src/app/tor", destination / "libTor.so")
+
+
 def fetch(platform, architecture, destination, work):
     config = json.loads(SOURCES.read_text())
     work.mkdir(parents=True, exist_ok=True)
-    if platform == "linux" and architecture in {"arm64", "aarch64"}:
-        build_linux_arm64(config, destination, work)
+    arch = ARCH.get(architecture, architecture)
+    if platform == "android" and arch == "i686":
+        build_android_x86(config, destination, work)
+    elif platform == "linux" and arch == "i686":
+        # Tor Browser 16 removed 32-bit x86 Linux and Android bundles.
+        compiler = subprocess.check_output(["gcc", "-dumpmachine"], text=True).strip()
+        if compiler.split("-")[0] not in {"i386", "i486", "i586", "i686"}:
+            raise ValueError("Linux i686 needs a native 32-bit x86 build environment")
+        build_linux_static(config, destination, work)
     else:
-        arch = ARCH.get(architecture, architecture)
-        if platform == "windows" and architecture == "arm64":
+        if platform == "windows" and arch == "aarch64":
             arch = "i686"  # Supported on Windows 10/11 ARM through x86 emulation.
-        if platform == "android":
-            arch = {"armv7a": "armv7", "i686": "x86", "arm64-v8a": "aarch64",
-                    "armeabi-v7a": "armv7"}.get(architecture, architecture)
         name = f"tor-expert-bundle-{platform}-{arch}-{config['bundle_version']}.tar.gz"
         if name not in config["assets"]:
             raise ValueError(f"No pinned Tor bundle for {platform}/{architecture}")
@@ -96,12 +150,14 @@ def fetch(platform, architecture, destination, work):
             shutil.copytree(root / "tor", destination, dirs_exist_ok=True,
                             ignore=shutil.ignore_patterns("pluggable_transports"))
             shutil.copytree(root / "docs", destination / "notices", dirs_exist_ok=True)
+    extra = config["android_x86_sources"].values() if platform == "android" and arch == "i686" else ()
     notices = destination / "notices"
     notices.mkdir(exist_ok=True)
     (notices / "SOURCE.md").write_text(
         "Tor runtime sources and reproducible build information\n\n"
-        + config["linux_arm64_source"]["url"] + "\n"
+        + config["tor_source"]["url"] + "\n"
         + config["base_url"] + "\n"
+        + "".join(item["url"] + "\n" for item in extra)
         + "https://gitlab.torproject.org/tpo/applications/tor-browser-build\n"
         + "Bundled components retain their included licenses.\n",
         encoding="utf-8",

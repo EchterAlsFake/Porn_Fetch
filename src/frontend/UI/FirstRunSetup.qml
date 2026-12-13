@@ -387,14 +387,14 @@ Dialog {
                         id: reportsFull
                         objectName: "setupReportsFull"
                         Layout.fillWidth: true
-                        text: qsTr("Full · Can include URLs and file paths. Reports can identify you. Includes timing samples for 1% of successful lookups.")
+                        text: qsTr("Full · Adds filtered tracebacks. Reports can identify you. Includes timing samples for 1% of successful lookups.")
                         ButtonGroup.group: reportOptions
                         checked: root.reportingChoice === 2
                         onClicked: root.reportingChoice = 2
                     }
                     Label {
                         Layout.fillWidth: true
-                        text: qsTr("Full includes Python tracebacks, messages and query strings. Timing samples include duration, app version and platform and exclude URLs and provider names.")
+                        text: qsTr("Tracebacks include file names, functions and line numbers. Reports exclude video URLs and exception messages. Timing samples exclude provider names.")
                         color: Theme.muted
                         wrapMode: Text.Wrap
                     }

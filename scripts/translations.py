@@ -23,6 +23,7 @@ SOURCES = (
     ROOT / "src/licensing/service.py",
     ROOT / "src/shared/account_capabilities.py",
     ROOT / "src/shared/error_reporting.py",
+    ROOT / "src/shared/network_check.py",
 )
 TOKENS = re.compile(
     r"https?://[a-zA-Z0-9._~:/?#@!$&*+,;=%+-]+(?<![.,;:!?])"

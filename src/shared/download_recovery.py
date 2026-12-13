@@ -23,10 +23,24 @@ def public_checkpoint_marker(checkpoint: Path) -> Path:
     return checkpoint.with_name(f"{checkpoint.name}.public")
 
 
-def prepare_public_checkpoint(output: Path, checkpoint: Path, segments: Path, url: str, quality: str) -> None:
+def new_checkpoint_session(directory: Path) -> None:
+    """Retire signed media links on explicit sign-out without deleting partial files."""
+    from src.shared.library_export import _atomic_write
+
+    directory.mkdir(parents=True, exist_ok=True)
+    _atomic_write(directory / ".session", uuid4().hex.encode("ascii"))
+
+
+def prepare_public_checkpoint(output: Path, checkpoint: Path, segments: Path, url: str, quality: str,
+                              scope: str = "") -> None:
     """Keep resumes tied to a guest download of this item and quality."""
     marker = public_checkpoint_marker(checkpoint)
-    fingerprint = hashlib.sha256(json.dumps([str(output.resolve()), url, quality]).encode()).hexdigest()
+    revision = checkpoint.parent / ".session"
+    try:
+        generation = revision.read_text(encoding="ascii")
+    except FileNotFoundError:
+        generation = ""
+    fingerprint = hashlib.sha256(json.dumps([str(output.resolve()), url, quality, scope, generation]).encode()).hexdigest()
     if marker.is_file() and marker.read_text(encoding="ascii", errors="replace") == fingerprint:
         return
 

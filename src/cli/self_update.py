@@ -187,11 +187,14 @@ def apply_from_helper(stage_arg: str, executable_arg: str) -> int:
     return _apply_update(stage, executable)
 
 
-def run_self_update(*, check_only: bool, assume_yes: bool, on_staged: Callable[[], None] | None = None, channel: str | None = None) -> int:
+def run_self_update(*, check_only: bool, assume_yes: bool, on_staged: Callable[[], None] | None = None,
+                    channel: str | None = None, pq_mode: str | None = None) -> int:
     try:
         from src.cli.settings import SettingsStore
         from src.shared.service_transport import ServiceFetcher
         settings = SettingsStore().load()
+        if pq_mode is not None:
+            settings = settings.overridden(pq_mode=pq_mode)
         build = json.loads(BUILD_FILE.read_text(encoding="utf-8"))
         current = build["version"]
         name = build.get("target") or target_name()

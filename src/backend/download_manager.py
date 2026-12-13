@@ -49,7 +49,7 @@ class SessionDownloadModel(QAbstractListModel):
             if row is None:
                 # Prepared links and restored paused rows are not session downloads
                 # until the user starts them. Retries keep their original entry.
-                if item["status"] not in {"queued", "downloading"}:
+                if item["status"] not in {"queued", "waiting", "downloading"}:
                     continue
                 row = len(self._items)
                 self.beginInsertRows(QModelIndex(), row, row)

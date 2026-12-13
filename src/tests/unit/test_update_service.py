@@ -313,29 +313,14 @@ class AsyncUpdateServiceTests(unittest.IsolatedAsyncioTestCase):
             install.assert_called_once()
             self.assertIs(install.call_args.args[-2], updater._android_cancel)
 
-    async def test_check_via_maintenancetool_with_updates(self):
-        xml_output = (
-            b"<updates>\n"
-            b'  <update name="Porn Fetch Core Application" version="3.10.0" size="12345678"/>\n'
-            b"</updates>\n"
-        )
-        with tempfile.NamedTemporaryFile(suffix=".exe" if sys.platform == "win32" else "", delete=False) as tmp:
-            tmp_path = Path(tmp.name)
-        try:
-            if sys.platform != "win32":
-                tmp_path.chmod(0o755)
-            with patch("src.backend.update_service.find_maintenance_tool", return_value=tmp_path), \
-                 patch("src.backend.update_service.service_core", SimpleNamespace(tor_enabled=False)):
-                mock_proc = AsyncMock()
-                mock_proc.communicate.return_value = (xml_output, b"")
-                with patch("asyncio.create_subprocess_exec", return_value=mock_proc):
-                    result = await CheckUpdates.check_via_maintenancetool()
-                    self.assertIsNotNone(result)
-                    self.assertEqual(result["version"], "3.10.0")
-                    self.assertEqual(result["name"], "Porn Fetch Core Application")
-                    self.assertEqual(result["source"], "maintenancetool")
-        finally:
-            tmp_path.unlink(missing_ok=True)
+    async def test_legacy_update_check_uses_app_route_even_when_tor_is_off(self):
+        with patch("src.backend.update_service.service_core", SimpleNamespace(tor_enabled=False)), \
+                patch.object(CheckUpdates, "check_signed_repository", return_value={"version": "3.10.0"}) as check, \
+                patch("asyncio.create_subprocess_exec") as launch:
+            result = await CheckUpdates.check_via_maintenancetool()
+        self.assertEqual(result["version"], "3.10.0")
+        check.assert_awaited_once()
+        launch.assert_not_called()
 
     async def test_auto_updater_runs_cleanup_and_spawns(self):
         with tempfile.NamedTemporaryFile(suffix=".exe" if sys.platform == "win32" else "", delete=False) as tmp:

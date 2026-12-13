@@ -8,6 +8,15 @@ import zipfile
 from pathlib import Path
 
 
+def check_tor_abi(header: bytes, abi: str) -> None:
+    # ELF class and e_machine. The library name alone cannot identify a
+    # leftover binary from the previous architecture in a multi-ABI build.
+    expected = {"arm64-v8a": (2, 183), "armeabi-v7a": (1, 40), "x86": (1, 3), "x86_64": (2, 62)}
+    if (len(header) < 20 or header[:4] != b"\x7fELF" or header[5] != 1
+            or (header[4], int.from_bytes(header[18:20], "little")) != expected[abi]):
+        raise ValueError(f"libTor.so does not match the Android {abi} ABI")
+
+
 def check_python_bundle(archive: zipfile.ZipFile, abi: str) -> None:
     name = f"lib/{abi}/libpybundle.so"
     if name not in archive.namelist():
@@ -53,6 +62,8 @@ def check_apk(apk: Path, abi: str) -> None:
         if "assets/pocketbase-legal/modules.json" not in archive.namelist():
             raise ValueError("Missing embedded PocketBase dependency notices")
         check_python_bundle(archive, abi)
+        with archive.open(f"lib/{abi}/libTor.so") as tor:
+            check_tor_abi(tor.read(20), abi)
     print(f"Verified {len(libraries)} extractable native libraries for {abi}")
 
 

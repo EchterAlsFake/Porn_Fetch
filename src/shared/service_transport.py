@@ -1,4 +1,4 @@
-"""Explicit routing for app-owned services, independent of media networking."""
+"""App services use the chosen network connection or their dedicated Tor onion route."""
 from __future__ import annotations
 
 import asyncio
@@ -10,10 +10,12 @@ from urllib.parse import urlsplit
 from base_api import BaseCore
 from base_api.modules.config import RuntimeConfig
 from curl_cffi import requests
-from curl_cffi.const import CurlOpt
 from tuf.ngclient.fetcher import FetcherInterface
 
-from .tor_runtime import TOR_BINARY_MISSING_MESSAGE, TorBinaryMissing, TorUnavailable, runtime
+from .network_policy import Connection, require_network_choice
+from .post_quantum import PostQuantumError, mode_for
+from .route_guard import guard_for
+from .tor_runtime import TOR_BINARY_MISSING_MESSAGE, TorBinaryMissing, TorUnavailable, checked_proxy, runtime
 
 ONION_ORIGIN = "http://pornfetchc5ct7s7uiervf4ziymmus5gy33gyqc6vkdtqyr5pbxrxmid.onion"
 SERVICE_ORIGINS = {"https://api.pornfetch.to": "", "https://pornfetch.to": "", "https://licenses.pornfetch.to": "/licensing"}
@@ -77,8 +79,11 @@ class ServicePolicy:
         return TorServiceFailure(message)
 
     def ready(self):
+        require_network_choice(self.settings)
+        if mode_for(self.settings) == "strict":
+            raise PostQuantumError("Strict mode blocks the Tor onion service, which does not use hybrid TLS.")
         try:
-            return self.manager.ensure_ready()
+            return checked_proxy(self.manager.ensure_ready())
         except TorBinaryMissing as error:
             raise self.failed("missing") from error
         except (TorUnavailable, OSError) as error:
@@ -94,7 +99,18 @@ class ServicePolicy:
     def tor_enabled(self):
         return (self._qt_mode if self._qt_mode is not None else service_mode(self.settings)) == "tor"
 
+    def check_route(self, expected, proxy):
+        if self.tor_enabled != expected or bool(proxy) != expected:
+            raise TorUnavailable("Service routing changed. Retry the request.")
+
+    def connection(self, via_tor, tor_proxy):
+        self.check_route(via_tor, tor_proxy)
+        if via_tor:
+            return Connection(proxy=tor_proxy, guard=guard_for(self.settings), pq_mode=mode_for(self.settings))
+        return Connection.from_settings(self.settings)
+
     def route(self, url):
+        require_network_choice(self.settings)
         parsed = urlsplit(url)
         origin = f"{parsed.scheme}://{parsed.netloc}"
         if parsed.username or parsed.password or parsed.fragment:
@@ -121,6 +137,7 @@ class ServicePolicy:
 class ServiceCore(BaseCore):
     def __init__(self, settings=None, *, policy=None):
         self.policy = policy or ServicePolicy(settings)
+        self._connection = None
         config = RuntimeConfig()
         config.verify_ssl = True
         config.trust_env = False
@@ -130,10 +147,26 @@ class ServiceCore(BaseCore):
         config.dns_over_https = None
         super().__init__(configuration=config)
 
+    async def _prepare_connection(self, via_tor, proxy):
+        connection = self.policy.connection(via_tor, proxy)
+        if self._connection is not None and self._connection != connection:
+            # Drop DNS caches, reusable sockets and proxy authentication from
+            # the previous route before sending anything with new preferences.
+            await self.close()
+            # A second settings change may have happened while closing.
+            connection = self.policy.connection(via_tor, proxy)
+        self._connection = connection
+        self.initialize_session()
+        return connection
+
     def initialize_session(self):
         super().initialize_session()
-        if self.session is not None:
-            self.session.curl_options[CurlOpt.NOPROXY] = b""
+        if self.session is not None and self._connection is not None:
+            options = self._connection.session_options()
+            self.session.curl_options.update(options["curl_options"])
+            self.session.trust_env = self._connection.trust_env
+            self.session.interface = self._connection.interface
+            self.session.proxy_auth = self._connection.auth
 
     @property
     def tor_enabled(self):
@@ -145,15 +178,17 @@ class ServiceCore(BaseCore):
 
     async def request(self, url, *, method="GET", headers=None, json_data=None,
                       timeout=(30, 120), allow_redirects=False, retry_non_idempotent=False):
+        via_tor = self.tor_enabled
         routed, proxy = await asyncio.to_thread(self.policy.route, url)
-        self.initialize_session()
+        connection = await self._prepare_connection(via_tor, proxy)
         assert self.session is not None
-        # Explicit request options prevent session/environment proxy inheritance.
         # HTTP onion requests must not send h2c upgrades to an HTTPS gateway.
         try:
-            response = await self.session.request(method=method, url=routed, headers=headers, json=json_data,
-                                                 timeout=timeout, allow_redirects=False, verify=True,
-                                                 proxy=proxy or "", http_version="v1" if proxy else "v2")
+            with connection.resolve(routed, self.session) as resolver:
+                response = await self.session.request(method=method, url=routed, headers=headers, json=json_data,
+                                                      timeout=timeout, allow_redirects=False, verify=True,
+                                                      proxy=connection.request_proxy, http_version="v1" if proxy else "v2",
+                                                      **resolver)
         except NETWORK_ERRORS as error:
             if proxy:
                 raise self.policy.failed("connection") from error
@@ -167,35 +202,37 @@ class ServiceCore(BaseCore):
         return response.content
 
     async def download_verified(self, url, target, path, *, on_progress=None):
+        via_tor = self.tor_enabled
         for attempt in range(3):
             try:
                 return await self._download_verified(url, target, path, on_progress=on_progress,
-                                                     notify_failure=attempt == 2)
+                                                     via_tor=via_tor, notify_failure=attempt == 2)
             except NETWORK_ERRORS:
                 if attempt == 2:
                     raise
                 await asyncio.sleep(attempt + 1)
 
-    async def _download_verified(self, url, target, path, *, on_progress, notify_failure):
+    async def _download_verified(self, url, target, path, *, on_progress, via_tor, notify_failure):
         routed, proxy = await asyncio.to_thread(self.policy.route, url)
-        self.initialize_session()
+        connection = await self._prepare_connection(via_tor, proxy)
         assert self.session is not None
         total = 0
         try:
-            async with self.session.stream("GET", routed, proxy=proxy or "", allow_redirects=False,
-                                           verify=True, timeout=(15, 30), http_version="v1",
-                                           headers={"Accept-Encoding": "identity"}) as response:
-                self.policy.response_received(response.status_code, via_tor=bool(proxy))
-                if response.status_code != 200:
-                    raise ValueError(f"Update download failed (HTTP {response.status_code})")
-                with path.open("wb") as destination:
-                    async for chunk in response.aiter_content(chunk_size=65536):
-                        total += len(chunk)
-                        if total > target.length:
-                            raise ValueError("Update download exceeds signed length")
-                        destination.write(chunk)
-                        if on_progress:
-                            on_progress(total)
+            with connection.resolve(routed, self.session) as resolver:
+                async with self.session.stream("GET", routed, proxy=connection.request_proxy, allow_redirects=False,
+                                               verify=True, timeout=(15, 30), http_version="v1",
+                                               headers={"Accept-Encoding": "identity"}, **resolver) as response:
+                    self.policy.response_received(response.status_code, via_tor=bool(proxy))
+                    if response.status_code != 200:
+                        raise ValueError(f"Update download failed (HTTP {response.status_code})")
+                    with path.open("wb") as destination:
+                        async for chunk in response.aiter_content(chunk_size=65536):
+                            total += len(chunk)
+                            if total > target.length:
+                                raise ValueError("Update download exceeds signed length")
+                            destination.write(chunk)
+                            if on_progress:
+                                on_progress(total)
             with path.open("rb") as source:
                 target.verify_length_and_hashes(source)
         except NETWORK_ERRORS as error:
@@ -218,17 +255,20 @@ class ServiceFetcher(FetcherInterface):
         from tuf.api.exceptions import DownloadHTTPError
 
         received = 0
+        via_tor = self.policy.tor_enabled
         for attempt in range(3):
             routed, proxy = self.policy.route(url)
+            connection = self.policy.connection(via_tor, proxy)
             headers = {"Accept-Encoding": "identity"}
             if received:
                 headers["Range"] = f"bytes={received}-"
             try:
                 # HTTP/1.1 avoids HTTP/2 stream resets seen on release downloads.
                 # Each retry retains the selected route and TUF verifies the final bytes.
-                with requests.Session(trust_env=False, verify=True, curl_options={CurlOpt.NOPROXY: b""}) as session:
-                    with session.stream("GET", routed, proxy=proxy or "", allow_redirects=False,
-                                        timeout=(15, 30), http_version="v1", headers=headers) as response:
+                with (requests.Session(verify=True, **connection.session_options()) as session,
+                      connection.resolve(routed, session) as resolver):
+                    with session.stream("GET", routed, proxy=connection.request_proxy, allow_redirects=False,
+                                        timeout=(15, 30), http_version="v1", headers=headers, **resolver) as response:
                         self.policy.response_received(response.status_code, via_tor=bool(proxy))
                         if response.status_code != (206 if received else 200):
                             raise DownloadHTTPError("Update download failed", response.status_code)
@@ -237,6 +277,8 @@ class ServiceFetcher(FetcherInterface):
                             if not match or int(match[1]) != received or not received <= int(match[2]) < int(match[3]):
                                 raise DownloadHTTPError("Invalid resumed update response", response.status_code)
                         for chunk in response.iter_content(chunk_size=65536):
+                            if connection.guard:
+                                connection.guard.check()
                             received += len(chunk)
                             if self.on_chunk:
                                 self.on_chunk(len(chunk))

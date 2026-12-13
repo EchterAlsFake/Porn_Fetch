@@ -161,6 +161,52 @@ class DownloadTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(result.missing_segments, (2, 3))
             self.assertIn((4, 10, "segments"), hls_progress)
 
+    async def test_protected_downloads_resume_after_network_interruption(self):
+        from types import SimpleNamespace
+        from unittest.mock import AsyncMock
+
+        from curl_cffi import CurlError
+
+        from src.shared.route_guard import ProtectedTransfer, interrupted
+
+        async def fail_once(*args, **kwargs):
+            if fail_once.failed:
+                return True
+            fail_once.failed = True
+            failure = CurlError("network disconnected", 7)
+            interrupted(failure)
+            raise failure
+
+        with tempfile.TemporaryDirectory() as directory, patch.object(
+            ProtectedTransfer, "retry", new=AsyncMock(return_value=True)
+        ) as retry, patch("src.cli.downloads.data_dir", return_value=Path(directory)):
+            settings = CliSettings(output_path=directory, write_metadata=False, require_protected_connection=True,
+                                   proxy="https://127.0.0.1:38443")
+            for module in ("eporner_api.api", "pornhub_api.api"):
+                fail_once.failed = False
+                video = type("Fixture", (), {"__module__": module})()
+                video.download = fail_once
+                outcome = await download_video(video, Path(directory) / (module + ".mp4"), 720, settings,
+                                               has_premium=False, available_qualities=[720])
+                self.assertEqual(outcome.status, "completed")
+            fail_once.failed = False
+
+            async def fetch_bytes(url):
+                await fail_once()
+                return b"fixture"
+
+            album = SimpleNamespace(core=SimpleNamespace(configuration=settings, fetch_bytes=fetch_bytes),
+                                    title="Example", get_all_images=AsyncMock(return_value=["https://img.test/1.jpg"]))
+            result = await download_gallery(album, directory)
+            self.assertEqual(result.status, "completed")
+            self.assertEqual((result.path / "0001.jpg").read_bytes(), b"fixture")
+            self.assertEqual(retry.await_count, 3)
+            album.core.fetch_bytes = AsyncMock(side_effect=CurlError("bad certificate", 60))
+            album.title = "Certificate error"
+            with self.assertRaises(CurlError):
+                await download_gallery(album, directory)
+            self.assertEqual(retry.await_count, 3)
+
     async def test_gallery_names_and_progress(self):
         class Core:
             async def fetch_bytes(self, url):

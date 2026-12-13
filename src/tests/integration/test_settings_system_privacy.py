@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from src.shared.dns_providers import DOH_PROVIDERS
 from src.tests.integration.settings_support import SettingsGUITestBase
 
 
@@ -180,6 +181,60 @@ class TestPrivacyTabGUI(SettingsGUITestBase):
         self.assertTrue(self.settings_manager.encrypted_ch)
         self.assert_file_value("Privacy/encrypted_ch", True)
 
+    def test_require_ech_temporarily_overrides_optional_settings(self) -> None:
+        self.settings_manager.encrypted_ch = False
+        self.settings_manager.dns_over_https = False
+        self.simulate_checkbox("requireEchCheckBox", True)
+        self.assert_file_value("Privacy/require_ech", True)
+        for name in ("encryptedCHCheckBox", "dnsOverHTTPSCheckBox"):
+            self.assertTrue(self.find_control(name).property("checked"))
+            self.assertFalse(self.find_control(name).property("enabled"))
+        self.settings_manager.service_transport = "tor_all"
+        self.assertFalse(self.find_control("requireEchCheckBox").property("enabled"))
+        self.assertTrue(self.settings_manager.require_ech)
+        self.settings_manager.service_transport = "direct"
+        self.simulate_checkbox("requireEchCheckBox", False)
+        self.assert_file_value("Privacy/require_ech", False)
+        self.assertFalse(self.settings_manager.encrypted_ch)
+        self.assertFalse(self.settings_manager.dns_over_https)
+
+    def test_key_exchange_and_resolver_presets(self) -> None:
+        primary = self.find_control("dnsProviderCombo")
+        fallback = self.find_control("dnsFallbackCombo")
+        self.assertEqual(primary.property("currentText"), "Applied Privacy")
+        self.assertEqual(fallback.property("currentText"), "Off")
+        custom = primary.property("count") - 1
+        adguard = list(DOH_PROVIDERS).index("AdGuard (unfiltered)")
+        self.settings_manager.dns_over_https = False
+        self.settings_manager.dns_server = "https://resolver.invalid/custom#127.0.0.1"
+        self.assertEqual(primary.property("currentIndex"), custom)
+        self.simulate_combobox("pqModeCombo", 2)
+        self.assert_file_value("Privacy/pq_mode", "strict")
+        toggle = self.find_control("dnsOverHTTPSCheckBox")
+        self.assertTrue(toggle.property("checked"))
+        self.assertFalse(toggle.property("enabled"))
+        self.assertEqual(self.settings_manager.dns_server, "https://resolver.invalid/custom#127.0.0.1")
+        self.simulate_combobox("dnsProviderCombo", adguard)
+        resolver = "https://unfiltered.adguard-dns.com/dns-query"
+        self.assert_file_value("Privacy/dns_server", resolver)
+        self.assertEqual(self.find_control("dnsPrimaryInput").property("text"), resolver)
+        self.simulate_combobox("dnsFallbackCombo", 0)
+        self.assert_file_value("Privacy/fallback_dns", "https://doh.applied-privacy.net/query")
+        self.simulate_combobox("dnsFallbackCombo", fallback.property("count") - 1)
+        self.assertEqual(self.settings_manager.fallback_dns, "")
+        self.simulate_combobox("dnsProviderCombo", custom)
+        self.simulate_textfield("dnsPrimaryInput", "https://example.invalid/dns#127.0.0.1")
+        self.assertEqual(self.settings_manager.dns_server, "https://example.invalid/dns#127.0.0.1")
+        self.simulate_combobox("dnsProviderCombo", 0)
+        self.assert_file_value("Privacy/dns_server", "https://doh.applied-privacy.net/query")
+        self.simulate_combobox("dnsProviderCombo", adguard)
+        for index, value in ((0, "auto"), (1, "prefer")):
+            self.simulate_combobox("pqModeCombo", index)
+            self.assert_file_value("Privacy/pq_mode", value)
+            self.assertFalse(toggle.property("checked"))
+            self.assertTrue(toggle.property("enabled"))
+            self.assertEqual(self.settings_manager.dns_server, resolver)
+
     def test_dns_over_https_checkbox(self) -> None:
         self.simulate_checkbox("dnsOverHTTPSCheckBox", False)
         self.assertFalse(self.settings_manager.dns_over_https)
@@ -239,42 +294,6 @@ class TestPrivacyTabGUI(SettingsGUITestBase):
         self.simulate_textfield("dnsFallbackInput", test_dns)
         self.assertEqual(self.settings_manager.fallback_dns, test_dns)
         self.assert_file_value("Privacy/fallback_dns", test_dns)
-
-    def test_sni_obfuscation_checkbox_and_modes(self) -> None:
-        # Enable SNI obfuscation
-        self.simulate_checkbox("sniObfuscationCheckBox", True)
-        self.assertTrue(self.settings_manager.sni_obfuscation)
-        self.assertTrue(self.settings_manager.sni_obfuscation_lite)
-        self.assert_file_value("Privacy/sni_obfuscation", True)
-        self.assert_file_value("Privacy/sni_obfuscation_lite", True)
-
-        # Switch to Strict mode via RadioButton
-        self.simulate_radio("sniStrictRadio")
-        self.assertTrue(self.settings_manager.sni_obfuscation_strict)
-        self.assertFalse(self.settings_manager.sni_obfuscation_lite)
-        self.assert_file_value("Privacy/sni_obfuscation_strict", True)
-        self.assert_file_value("Privacy/sni_obfuscation_lite", False)
-
-        # Switch back to Lite mode via RadioButton
-        self.simulate_radio("sniLiteRadio")
-        self.assertTrue(self.settings_manager.sni_obfuscation_lite)
-        self.assertFalse(self.settings_manager.sni_obfuscation_strict)
-        self.assert_file_value("Privacy/sni_obfuscation_lite", True)
-        self.assert_file_value("Privacy/sni_obfuscation_strict", False)
-
-    def test_strict_profile_combobox(self) -> None:
-        self.settings_manager.sni_obfuscation = True
-        self.settings_manager.set_sni_obfuscation_mode("strict")
-
-        # Index 1: "Strict Reverse"
-        self.simulate_combobox("strictProfileCombo", 1)
-        self.assertEqual(self.settings_manager.sni_obfuscation_strict_profile, "Strict Reverse")
-        self.assert_file_value("Privacy/sni_obfuscation_strict_profile", "Strict Reverse")
-
-        # Index 2: "Strict Desync"
-        self.simulate_combobox("strictProfileCombo", 2)
-        self.assertEqual(self.settings_manager.sni_obfuscation_strict_profile, "Strict Desync")
-        self.assert_file_value("Privacy/sni_obfuscation_strict_profile", "Strict Desync")
 
     def test_proxy_window_configuration(self) -> None:
         # Applying proxy through ProxyWindow accepted signal

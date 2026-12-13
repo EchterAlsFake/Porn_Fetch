@@ -25,7 +25,7 @@ class LiveStatusTests(unittest.IsolatedAsyncioTestCase):
         self.backend = BackendStub()
         self.backend._account_states = {}
         self.config = SimpleNamespace(service_transport="direct", proxy=None)
-        self.status = LiveStatus(self.backend, self.config, None)
+        self.status = LiveStatus(self.backend, self.config)
 
     async def test_requests_are_scoped_and_do_not_leak_account_data(self):
         started = asyncio.Event()
@@ -72,18 +72,17 @@ class LiveStatusTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(self.status.snapshot["speed"], 2048)
             self.assertEqual(self.status.snapshot["speed"], 0)
 
-    def test_applied_media_route_and_local_proxy_failure(self):
-        proxy = "http://example.invalid"
-        sni = SimpleNamespace(active_url=None, is_running=False, settings=SimpleNamespace(proxy=""))
-        self.assertEqual(media_route(self.config, sni), "default")
+    def test_applied_media_route_and_conflicting_preferences(self):
+        self.assertEqual(media_route(self.config), "default")
+        self.config.require_protected_connection = True
+        self.assertEqual(media_route(self.config), "unavailable")
+        self.config.require_protected_connection = False
         self.config.service_transport = "tor"
-        self.config.proxy = proxy
-        self.assertEqual(media_route(self.config, sni), "proxy")
-        sni.active_url = proxy
-        self.assertEqual(media_route(self.config, sni), "unavailable")
-        sni.is_running = True
-        self.assertEqual(media_route(self.config, sni), "sni")
-        sni.settings.proxy = "http://upstream.invalid"
-        self.assertEqual(media_route(self.config, sni), "combined")
+        self.config.proxy = "https://example.invalid"
+        self.assertEqual(media_route(self.config), "proxy")
+        self.config.require_ech = True
+        self.assertEqual(media_route(self.config), "unavailable")
+        self.config.proxy = None
+        self.assertEqual(media_route(self.config), "ech_required")
         self.config.service_transport = "tor_all"
-        self.assertEqual(media_route(self.config, sni), "tor")
+        self.assertEqual(media_route(self.config), "tor")

@@ -7,6 +7,7 @@ from pathlib import Path
 
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 os.environ["PORN_FETCH_TEST_ENV"] = "1"
+os.environ["QML_DISABLE_DISK_CACHE"] = "1"
 
 from PySide6.QtCore import Property, QObject, QSettings, QUrl, Signal, Slot
 from PySide6.QtGui import QGuiApplication

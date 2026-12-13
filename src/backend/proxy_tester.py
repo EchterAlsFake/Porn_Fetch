@@ -6,9 +6,8 @@ import re
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
-from curl_cffi.const import CurlInfo
+from curl_cffi.const import CurlInfo, CurlOpt
 from curl_cffi.requests import AsyncSession
-
 
 PROXY_TEST_URL = "https://speed.cloudflare.com/__down?bytes=262144"
 SUPPORTED_PROXY_SCHEMES = frozenset(
@@ -78,9 +77,11 @@ async def test_proxy(
     proxy_url: str,
     timeout: float,
     verify_ssl: bool = True,
+    ca_file: str | None = None,
 ) -> ProxyTestResult:
     """Make an HTTPS request through ``proxy_url`` and collect basic stats."""
-    from src.shared.tor_transport import all_traffic_enabled
+    from src.shared.network_policy import Connection
+    from src.shared.tor_transport import active_settings, all_traffic_enabled
     if all_traffic_enabled():
         raise ValueError("Turn off All app traffic Tor routing before testing a custom proxy.")
     proxy_url = validate_proxy_url(proxy_url)
@@ -91,14 +92,24 @@ async def test_proxy(
         CurlInfo.PROXY_SSL_VERIFYRESULT,
     ]
 
+    connection = Connection.from_settings(active_settings(), proxy=proxy_url)
+    options = connection.session_options()
+    options["proxy_auth"] = None  # Never send saved credentials to a test proxy.
+    if ca_file is not None:
+        from src.shared.network_policy import trusted_ca_options
+        options["curl_options"][CurlOpt.PROXY_CAINFO] = ca_file or trusted_ca_options()[CurlOpt.PROXY_CAINFO]
+    if not verify_ssl and proxy_url.lower().startswith("https://"):
+        options["curl_options"][CurlOpt.PROXY_SSL_VERIFYPEER] = 0
+        options["curl_options"][CurlOpt.PROXY_SSL_VERIFYHOST] = 0
     async with AsyncSession(
-        proxy=proxy_url,
+        **options,
         timeout=timeout,
         verify=verify_ssl,
-        trust_env=False,
+        http_version="v2",
         curl_infos=info_fields,
     ) as session:
-        response = await session.get(PROXY_TEST_URL)
+        with connection.resolve(PROXY_TEST_URL, session) as resolver:
+            response = await session.get(PROXY_TEST_URL, allow_redirects=False, **resolver)
         response.raise_for_status()
 
     total_seconds = max(response.elapsed.total_seconds(), 0.001)

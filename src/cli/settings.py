@@ -10,12 +10,22 @@ from dataclasses import asdict, dataclass, fields, replace
 from pathlib import Path
 from typing import Any
 
+from src.shared.dns_providers import DEFAULT_DOH_ENDPOINT, DOH_PROVIDERS
 from src.shared.error_reporting import ERROR_REPORT_CONSENT_VERSION
 from src.shared.paths import config_dir
+from src.shared.proxy_consent import proxy_scope
 from src.shared.update_channels import validate_channel
 from src.shared.version import BUILD_CHANNEL
 
 SETTINGS_VERSION = 2
+
+# Sparse JSON profiles and legacy INI files predate the encrypted defaults.
+_LEGACY_DEFAULTS: dict[str, Any] = {
+    "update_channel": "stable",
+    "dns_over_https": False,
+    "encrypted_client_hello": False,
+    "doh_endpoint": DOH_PROVIDERS["Cloudflare"],
+}
 
 
 @dataclass(slots=True)
@@ -60,16 +70,20 @@ class CliSettings:
     proxy: str = ""
     service_transport: str = "direct"
     proxy_auth: str = ""
+    proxy_ca_file: str = ""
     interface: str = ""
     http_version: str = "v2"
     ip_preference: str = "auto"
-    dns_over_https: bool = False
-    doh_endpoint: str = "https://cloudflare-dns.com/dns-query"
+    dns_over_https: bool = True
+    doh_endpoint: str = DEFAULT_DOH_ENDPOINT
     impersonation: str = "chrome"
     custom_ja3: str = ""
     verify_ssl: bool = True
+    require_protected_connection: bool = False
     trust_environment: bool = False
-    encrypted_client_hello: bool = False
+    encrypted_client_hello: bool = True
+    require_ech: bool = False
+    pq_mode: str = "prefer"
     # Logging / appearance
     log_level: str = "INFO"
     debug: bool = False
@@ -84,7 +98,15 @@ class CliSettings:
     legacy_database_path: str = "./downloads.db"
 
     def validate(self) -> None:
+        from src.shared.post_quantum import PQ_MODES
+
         validate_channel(self.update_channel)
+        if self.pq_mode not in PQ_MODES:
+            raise ValueError("pq_mode must be auto, prefer or strict")
+        for option in ("trust_environment", "require_protected_connection", "verify_ssl",
+                       "dns_over_https", "encrypted_client_hello", "require_ech"):
+            if not isinstance(getattr(self, option), bool):
+                raise ValueError(f"{option} must be a boolean")
         from src.shared.download_options import title_template
         title_template(self.path_template)
         if self.metadata_export not in {"off", "jellyfin"} or self.metadata_layout not in {"alongside", "scene-folder"}:
@@ -125,6 +147,11 @@ class CliSettings:
     def overridden(self, **values: Any) -> "CliSettings":
         valid = {key: value for key, value in values.items() if value is not None}
         result = replace(self, **valid)
+        if (result.proxy, result.proxy_auth) != (self.proxy, self.proxy_auth):
+            result.verify_ssl = True
+            result.proxy_ca_file = ""
+        if self.proxy_ca_file != result.proxy_ca_file:
+            result.verify_ssl = True
         result.validate()
         return result
 
@@ -135,6 +162,7 @@ class CliSettings:
         self.validate()
         runtime = RuntimeConfig()
         runtime.service_transport = self.service_transport
+        runtime.pq_mode = self.pq_mode
         runtime.response_cache_size_bytes = self.response_cache_mb * 1024 * 1024
         runtime.response_cache_ttl = self.response_cache_ttl
         runtime.segment_cache_size_bytes = self.segment_cache_mb * 1024 * 1024
@@ -149,13 +177,15 @@ class CliSettings:
         runtime.max_bandwidth_mb = self.bandwidth_limit_mb or None
         runtime.proxy = self.proxy.strip() or None
         runtime.proxy_auth = self.proxy_auth.strip() or None
+        runtime.proxy_ca_file = self.proxy_ca_file
         runtime.interface = self.interface.strip() or None
         runtime.http_version = self.http_version
         runtime.ip_resolve = {"auto": None, "ipv4": 1, "ipv6": 2}[self.ip_preference]
-        runtime.dns_over_https = self.doh_endpoint.strip() if self.dns_over_https else None
+        runtime.dns_over_https = self.doh_endpoint.strip() if self.dns_over_https or self.require_ech or self.pq_mode == "strict" else None
         runtime.impersonation = self.impersonation.strip() or "chrome"
         runtime.custom_ja3 = self.custom_ja3.strip() or None
-        runtime.verify_ssl = self.verify_ssl
+        runtime.require_protected_connection = self.require_protected_connection
+        runtime.verify_ssl = self.verify_ssl or not runtime.proxy
         runtime.trust_env = self.trust_environment
         runtime.max_workers_download = self.download_workers
         runtime.pages_concurrency = self.pages_concurrency
@@ -163,8 +193,13 @@ class CliSettings:
         headers, cookies = locale_headers_and_cookies(self.locale)
         runtime.locale = headers["Accept-Language"]
         runtime.cookies = cookies
-        # BaseCore versions that support ECH consume this optional setting.
+        from src.shared.media_routing import configure_media_route
+        from src.shared.route_guard import RouteGuard
+
+        runtime.route_guard = RouteGuard()
         runtime.encrypted_client_hello = self.encrypted_client_hello
+        runtime.require_ech = self.require_ech
+        configure_media_route(runtime)
         runtime.strict_language = self.strict_language
         runtime.profile_video_mode = self.profile_video_mode
         return runtime
@@ -194,10 +229,11 @@ class SettingsStore:
     def load(self, legacy_paths: list[Path] | None = None) -> CliSettings:
         if self.path.exists():
             raw = json.loads(self.path.read_text(encoding="utf-8"))
-            values = raw.get("settings", raw)
-            values = {"update_channel": "stable", **values}
+            values = {**_LEGACY_DEFAULTS, **raw.get("settings", raw)}
             known = {field.name for field in fields(CliSettings)}
             settings = CliSettings(**{k: v for k, v in values.items() if k in known})
+            if not settings.proxy or raw.get("tls_consent") != proxy_scope(settings.proxy, settings.proxy_auth):
+                settings.verify_ssl = True
             if ("error_reporting_full_traceback" not in values and settings.error_reporting
                     and settings.error_reporting_consent_version == ERROR_REPORT_CONSENT_VERSION):
                 settings = replace(settings, error_reporting_full_traceback=True)
@@ -208,11 +244,9 @@ class SettingsStore:
             settings.validate()
             return settings
 
-        settings = CliSettings()
         candidates = legacy_paths if legacy_paths is not None else _legacy_candidates()
         legacy = next((path for path in candidates if path.is_file()), None)
-        if legacy:
-            settings = _migrate_ini(legacy, replace(settings, update_channel="stable"))
+        settings = _migrate_ini(legacy, CliSettings(**_LEGACY_DEFAULTS)) if legacy else CliSettings()
         self.save(settings)
         return settings
 
@@ -220,7 +254,8 @@ class SettingsStore:
         settings.validate()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         payload = json.dumps(
-            {"version": SETTINGS_VERSION, "settings": asdict(settings)},
+            {"version": SETTINGS_VERSION, "settings": asdict(settings),
+             "tls_consent": "" if settings.verify_ssl else proxy_scope(settings.proxy, settings.proxy_auth)},
             indent=2, ensure_ascii=False,
         ) + "\n"
         descriptor, temporary = tempfile.mkstemp(
@@ -275,7 +310,7 @@ async def prompt_error_reporting_consent(
         choices=[
             questionary.Choice("Off: do not send reports", value=0),
             questionary.Choice("Basic: no video URLs, exception messages or tracebacks", value=1),
-            questionary.Choice("Full: include Python tracebacks and video URLs", value=2),
+            questionary.Choice("Full • Include filtered tracebacks without video URLs or messages", value=2),
         ],
     ).ask_async()
     if choice is None:
@@ -309,6 +344,10 @@ def _migrate_ini(path: Path, defaults: CliSettings) -> CliSettings:
     parser.read(path, encoding="utf-8")
     values: dict[str, Any] = {}
     mappings = {
+        ("Privacy", "dns_over_https"): ("dns_over_https", parser.getboolean),
+        ("Privacy", "encrypted_ch"): ("encrypted_client_hello", parser.getboolean),
+        ("Privacy", "pq_mode"): ("pq_mode", str),
+        ("Privacy", "dns_server"): ("doh_endpoint", str),
         ("Video", "output_path"): ("output_path", str),
         ("Video", "result_limit"): ("result_limit", int),
         ("Video", "write_metadata"): ("write_metadata", parser.getboolean),

@@ -545,9 +545,9 @@ Pane {
                     required property bool selected
                     required property string status
 
-                    readonly property string stateText: ({pending: qsTr("Ready"), queued: qsTr("Queued"), downloading: qsTr("Downloading"),
+                    readonly property string stateText: ({pending: qsTr("Ready"), queued: qsTr("Queued"), waiting: qsTr("Waiting for connection"), downloading: qsTr("Downloading"),
                         remuxing: qsTr("Remuxing"), finishing: qsTr("Finishing"), stopping: qsTr("Stopping"), cancelled: qsTr("Stopped"), failed: qsTr("Failed"), completed: qsTr("Completed")})[status] || status
-                    readonly property bool downloadActive: status === "queued"
+                    readonly property bool downloadActive: status === "queued" || status === "waiting"
                                                            || status === "downloading"
                                                            || status === "remuxing"
                                                            || status === "finishing"

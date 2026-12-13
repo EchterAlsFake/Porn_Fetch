@@ -11,9 +11,16 @@ from PyInstaller.utils.hooks import collect_data_files
 
 project_root = os.path.abspath(os.path.join(SPECPATH, ".."))
 tor_root = Path(project_root) / "src/shared/tor"
-tor_binaries = [(str(path), "src/shared/tor") for path in tor_root.iterdir() if path.is_file() and path.name != "provenance.json"] if tor_root.is_dir() else []
+# Android and desktop builds can share a checkout. A directory containing
+# only the Android native library is not a desktop Tor runtime.
+tor_program = "tor.exe" if sys.platform == "win32" else "tor"
+if not (tor_root / tor_program).is_file():
+    tor_root = Path(sys.prefix) / "share/porn-fetch/tor"
+has_tor = (tor_root / tor_program).is_file()
+tor_binaries = [(str(path), "src/shared/tor") for path in tor_root.iterdir()
+                if path.is_file() and path.name not in {"provenance.json", "libTor.so"}] if has_tor else []
 tor_data = [(str(tor_root / "notices"), "src/shared/tor/notices"),
-            (str(tor_root / "provenance.json"), "src/shared/tor")] if tor_root.is_dir() else []
+            (str(tor_root / "provenance.json"), "src/shared/tor")] if has_tor else []
 
 # Provider clients are loaded by import_module; everything else uses Python imports.
 sys.path.insert(0, project_root)
@@ -54,7 +61,7 @@ analysis = Analysis(
     hiddenimports=hiddenimports,
     hookspath=[],
     runtime_hooks=[],
-    excludes=["PySide6", "pydivert", "src.database.bridge", "src.backend", "src.frontend"],
+    excludes=["PySide6", "src.database.bridge", "src.backend", "src.frontend"],
     noarchive=False,
 )
 # Copy and sign every native dependency (including Tor) before onefile packing.

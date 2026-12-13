@@ -12,7 +12,7 @@ from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
 
 from src.backend.config import SettingsManager
-from src.backend.ui_languages import catalog_for_locale
+from src.backend.ui_languages import RELEASE_LOCALES, catalog_for_locale
 from src.backend.ui_translation import UiTranslation
 from src.frontend.UI import resources  # noqa: F401
 
@@ -89,6 +89,18 @@ Item {
                     self.assertEqual(root.property("label"), action)
                     picker = root.findChild(QObject, "guiLanguageComboBox")
                     self.assertEqual(picker.property("currentText"), label)
+
+    def test_network_migration_and_check_have_translations_in_shipped_catalogs(self):
+        for locale in RELEASE_LOCALES:
+            path = f":/translations/{locale}.qm"
+            if not QFile.exists(path):
+                continue  # Incomplete languages can be excluded from a release.
+            with self.subTest(locale=locale):
+                catalog = QTranslator()
+                self.assertTrue(catalog.load(path))
+                self.assertTrue(catalog.translate("NetworkMigration", "Choose your connection"))
+                self.assertTrue(catalog.translate("NetworkCheck", "Check connection"))
+                self.assertTrue(catalog.translate("NetworkCheck", "The test request used a proxy."))
 
     def test_language_change_is_applied_on_restart_with_english_fallback(self):
         language_path = ":/translations/de_DE.qm"

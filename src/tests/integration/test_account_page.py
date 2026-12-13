@@ -400,6 +400,10 @@ class AccountAccessControlTests(unittest.IsolatedAsyncioTestCase):
 
 class AccountBackendRecoveryTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
+        from src.backend import clients
+
+        # Close provider sessions while their owning event loop is still alive.
+        self.addAsyncCleanup(clients.close_all_clients)
         self.backend = make_account_backend()
         old_disabled = self.backend.logger.disabled
         self.backend.logger.disabled = True
@@ -461,6 +465,7 @@ class AccountBackendRecoveryTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_saved_account_opens_first_and_temporary_login_keeps_it_locked(self):
         from types import SimpleNamespace
+
         from src.backend import clients
 
         backend = self.backend

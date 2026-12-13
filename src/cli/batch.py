@@ -13,6 +13,8 @@ from src.shared.access import download_parallelism, public_collection_items
 from src.shared.error_reporting import ERROR_REPORT_CONSENT_VERSION, report_exception
 from src.shared.legal import legal_document
 from src.shared.media import select_allowed_quality
+from src.shared.post_quantum import PQ_MODES
+from src.shared.tor_transport import configure as configure_tor_transport
 
 from .concurrency import bounded_map
 from .downloads import DownloadController, PausedStore, download_gallery, download_video
@@ -67,6 +69,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--url", action="append", default=[], help="video or album URL (repeatable)")
     parser.add_argument("--model", "--profile", dest="model", action="append", default=[], help="profile URL (repeatable)")
     parser.add_argument("--playlist", "--collection", dest="playlist", action="append", default=[], help="collection URL (repeatable)")
+    parser.add_argument("--pq-mode", choices=PQ_MODES,
+                        help="post-quantum key exchange for this invocation only (use Settings for interactive mode)")
     parser.add_argument("--quality", help="quality override for this invocation")
     parser.add_argument("--output", help="output directory override for this invocation")
     parser.add_argument("--metadata-export", choices=["off", "jellyfin"], help="Premium media library export")
@@ -103,6 +107,11 @@ def has_action(args: argparse.Namespace) -> bool:
 
 
 def main(argv: list[str] | None = None) -> int:
+    import logging
+
+    from src.shared.logging_setup import protect_logs
+    logging.basicConfig(level=logging.WARNING)
+    protect_logs(logging.getLogger())
     raw_args = sys.argv[1:] if argv is None else argv
     if raw_args[:1] == ["--apply-update"]:
         if len(raw_args) != 3:
@@ -117,9 +126,11 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--dry-run and --replace-metadata require --export-metadata-for")
     if (args.export_metadata_for or args.retry_jellyfin) and (args.url or args.model or args.playlist or args.resume):
         parser.error("Run metadata-only operations separately from downloads")
+    if args.interactive and args.pq_mode:
+        parser.error("Choose post-quantum key exchange in interactive Settings, or use --pq-mode with a batch action")
     if args.command == "self-update":
         from .self_update import run_self_update
-        return run_self_update(check_only=args.check, assume_yes=args.yes, channel=args.channel)
+        return run_self_update(check_only=args.check, assume_yes=args.yes, channel=args.channel, pq_mode=args.pq_mode)
     if args.check or args.yes or args.channel:
         parser.error("--check, --yes and --channel require self-update")
     if args.info:
@@ -135,6 +146,7 @@ def main(argv: list[str] | None = None) -> int:
         from .selftest import run_cli_self_test
         return asyncio.run(run_cli_self_test(
             filter_pattern=getattr(args, "filter", None),
+            pq_mode=args.pq_mode,
             include_downloads=getattr(args, "test_downloads", False),
         ))
     if getattr(args, "stats", False):
@@ -152,7 +164,8 @@ def main(argv: list[str] | None = None) -> int:
 async def run_stats(args: argparse.Namespace) -> int:
     """Display PocketBase download statistics and exit."""
     store = SettingsStore()
-    persisted = store.load()
+    persisted = store.load().overridden(pq_mode=getattr(args, "pq_mode", None))
+    configure_tor_transport(persisted)
     overrides: dict[str, Any] = {}
     if getattr(args, "pocketbase_data", None):
         overrides["pocketbase_data_path"] = args.pocketbase_data
@@ -222,6 +235,10 @@ def offline_self_test() -> int:
 async def run_batch(args: argparse.Namespace) -> int:
     store = SettingsStore()
     persisted = store.load()
+    pq_mode = getattr(args, "pq_mode", None)
+    # The installer runs before the pool opens. Apply the invocation override
+    # here too, without saving it with consent or the installed binary path.
+    configure_tor_transport(persisted.overridden(pq_mode=pq_mode))
     explicit_reporting_choice = getattr(args, "error_reporting", None)
     traceback_choice = getattr(args, "error_reporting_full_traceback", None)
     if explicit_reporting_choice is not None or traceback_choice is not None:
@@ -268,6 +285,7 @@ async def run_batch(args: argparse.Namespace) -> int:
 
     overrides: dict[str, Any] = {
         "quality": args.quality,
+        "pq_mode": pq_mode,
         "output_path": args.output,
     }
     for name in ("metadata_export", "metadata_layout", "metadata_genres", "metadata_studio_fallback",
@@ -287,10 +305,9 @@ async def run_batch(args: argparse.Namespace) -> int:
     for url in args.remove_model_from_database:
         models.remove(url)
 
-    from src.shared.tor_transport import configure as configure_tor_transport
     configure_tor_transport(settings)
     pool = ClientPool(settings.to_runtime_config(), reporting_enabled=lambda: settings.error_reporting)
-    license_service = create_license_service(settings.to_runtime_config())
+    license_service = create_license_service(settings)
     failures = 0
     try:
         license_status = await license_service.check(force=True)

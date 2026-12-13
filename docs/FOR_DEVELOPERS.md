@@ -87,7 +87,9 @@ into a dark Material theme. Content-language selectors share
 `ContentLanguageComboBox.qml`; bundle its flag SVGs and their MIT notice instead
 of depending on platform emoji fonts.
 
-Both layouts use `FirstRunSetup.qml` before the main interface. It shows the full
+Profiles with the retired SNI setting enabled must save a connection in
+`NetworkMigration.qml` before startup can continue. Both layouts then use
+`FirstRunSetup.qml` before the main interface. It shows the full
 bundled license, requires an unchecked acceptance box, presents the premium offer,
 asks for Off/Basic/Full reporting, then shows the Ukraine message. Android also
 requires an accessible output folder through the system picker. Cancelling the
@@ -153,20 +155,49 @@ Portable and source copies have no installer-managed removal action.
 
 ## Networking and Tor
 
+See [network privacy](NETWORK_PRIVACY.md) for the route selection rules, platform limits and verification procedure.
+
 Service routing offers Off, Updates + licensing, and All app traffic. Tor starts
 when needed. A Tor failure must fail the request without falling back to a direct
 connection. All app traffic includes provider pages and downloads, but not an
 external browser or other applications. Loopback PocketBase requests stay local.
-It uses remote SOCKS hostname resolution and takes precedence over saved media
-proxy, SNI and interface settings. Leaving that mode restores the saved settings.
+It uses remote SOCKS hostname resolution and takes precedence over saved
+proxy, ECH and interface settings. Leaving that mode restores the saved settings.
+
+`src/shared/network_policy.py` applies the configured proxy, environment trust,
+interface and resolver to external clients. Keep requests inside the
+`Connection.resolve()` context, including raw streams and retries. The loopback
+adapter in `encrypted_dns.py` needs a curl build with c-ares. Threaded builds
+use native DoH with a pinned address and reject unsafe combinations before
+the first request. Check each release's actual curl features. Run
+`python -m unittest src.tests.integration.test_network_routes` after transport
+changes. See the [packet capture procedure](../src/tests/manual/NETWORK_PRIVACY.md)
+for checks outside the process.
 
 `src/shared/service_transport.py` routes app services. `tor_transport.py` routes
 providers and media. `tor_runtime.py` owns the Tor process, local ports and private
-data directory. TLS verification remains enabled. Source runs can set
-`PORNFETCH_TOR_BINARY` to an installed Tor executable; the app still starts its own
-process. Packaged runtimes come from the verified sources in
+data directory. Tor and account requests always keep TLS verification for
+HTTPS. The public media exception is scoped to one explicit proxy. Leave
+the warning and monotonic deadline in the backend, even when adding a new
+settings control. Source runs can set `PORNFETCH_TOR_BINARY` to an installed
+Tor executable. The app still starts its own process. Packaged runtimes come from the verified sources in
 `packaging/tor_sources.json`. Updating this requires checking the signed upstream
 manifest and hashes. Bridge/pluggable-transport configuration is not included.
+
+To stage Tor in a Linux x64 source environment without touching the Android
+staging directory, run the following from the project root.
+
+```sh
+.venv/bin/python packaging/fetch_tor.py --platform linux --arch x64 \
+  --work-dir build/tor --dest .venv/share/porn-fetch/tor
+```
+
+The environment-local copy takes precedence over build staging for source
+runs. When the shared directory contains only an Android library, PyInstaller
+can use that environment-local desktop copy too. Run the packaged CLI with
+`--test-mode --filter offline` to check that Tor is present. For source runs
+an explicit `PORNFETCH_TOR_BINARY` takes precedence over both. Re-run
+the command when recreating the environment or updating the pinned release.
 
 ## Dependencies and versions
 

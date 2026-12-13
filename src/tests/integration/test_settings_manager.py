@@ -133,8 +133,6 @@ class TestSettingsManagerComprehensive(unittest.TestCase):
         self.manager.enableTorServerRoutingChanged.connect(lambda v: signals_emitted.append("enable_tor_server_routing"))
         self.manager.dnsServerChanged.connect(lambda v: signals_emitted.append("dns_server"))
         self.manager.fallbackDNSChanged.connect(lambda v: signals_emitted.append("fallback_dns"))
-        self.manager.sniObfuscationChanged.connect(lambda v: signals_emitted.append("sni_obfuscation"))
-        self.manager.sniObfuscationStrictProfileChanged.connect(lambda v: signals_emitted.append("sni_obfuscation_strict_profile"))
         self.manager.proxyChanged.connect(lambda v: signals_emitted.append("proxy"))
         self.manager.proxySSLVerificationChanged.connect(lambda v: signals_emitted.append("proxy_ssl_verification"))
         self.manager.languageChanged.connect(lambda v: signals_emitted.append("language"))
@@ -187,10 +185,7 @@ class TestSettingsManagerComprehensive(unittest.TestCase):
         self.manager.enable_tor_server_routing = self.manager.enable_tor_server_routing
         self.manager.dns_server = self.manager.dns_server
         self.manager.fallback_dns = self.manager.fallback_dns
-        self.manager.sni_obfuscation = self.manager.sni_obfuscation
-        self.manager.sni_obfuscation_strict_profile = self.manager.sni_obfuscation_strict_profile
         self.manager.proxy = self.manager.proxy
-        self.manager.proxy_ssl_verification = self.manager.proxy_ssl_verification
         self.manager.language = self.manager.language
         self.manager.font_size = self.manager.font_size
         self.manager.core_style = self.manager.core_style
@@ -198,31 +193,6 @@ class TestSettingsManagerComprehensive(unittest.TestCase):
         self.manager.accent_color = self.manager.accent_color
 
         self.assertEqual(signals_emitted, [], f"No signals should be emitted on identical assignments: {signals_emitted}")
-
-    def test_sni_modes_and_error_handling(self) -> None:
-        # Invalid mode raises ValueError
-        with self.assertRaises(ValueError):
-            self.manager.set_sni_obfuscation_mode("invalid_mode")
-
-        # Switching to lite when already lite is a no-op
-        self.manager.set_sni_obfuscation_mode("lite")
-        self.manager.set_sni_obfuscation_mode("lite")
-
-        # Setting sni_obfuscation_lite directly
-        self.manager.sni_obfuscation_lite = True
-        self.assertTrue(self.manager.sni_obfuscation_lite)
-        self.assertFalse(self.manager.sni_obfuscation_strict)
-
-        self.manager.sni_obfuscation_lite = False
-        self.assertFalse(self.manager.sni_obfuscation_lite)
-
-        # Setting sni_obfuscation_strict directly
-        self.manager.sni_obfuscation_strict = True
-        self.assertTrue(self.manager.sni_obfuscation_strict)
-        self.assertFalse(self.manager.sni_obfuscation_lite)
-
-        self.manager.sni_obfuscation_strict = False
-        self.assertFalse(self.manager.sni_obfuscation_strict)
 
     def test_error_reporting_consent_and_logging(self) -> None:
         self.assertFalse(self.manager.error_reporting_decided)
@@ -294,25 +264,11 @@ class TestSettingsManagerComprehensive(unittest.TestCase):
         # No-op re-assignment
         self.manager.proxy = "http://direct.proxy:8080"
 
-        self.manager.proxy_ssl_verification = False
-        self.assertFalse(self.manager.proxy_ssl_verification)
-        # No-op re-assignment
-        self.manager.proxy_ssl_verification = False
-
-    def test_sni_normalization_branches(self) -> None:
-        # Branch 1: both lite and strict are True -> lite should be forced to False
-        self.qsettings.setValue("Privacy/sni_obfuscation_lite", True)
-        self.qsettings.setValue("Privacy/sni_obfuscation_strict", True)
-        self.manager._normalize_sni_obfuscation_mode()
-        self.assertFalse(self.manager.get_bool("Privacy/sni_obfuscation_lite", False))
-        self.assertTrue(self.manager.get_bool("Privacy/sni_obfuscation_strict", False))
-
-        # Branch 2: sni_obfuscation enabled but neither lite nor strict is set -> lite should be set to True
-        self.qsettings.setValue("Privacy/sni_obfuscation", True)
-        self.qsettings.setValue("Privacy/sni_obfuscation_lite", False)
-        self.qsettings.setValue("Privacy/sni_obfuscation_strict", False)
-        self.manager._normalize_sni_obfuscation_mode()
-        self.assertTrue(self.manager.get_bool("Privacy/sni_obfuscation_lite", False))
+        # No writable QML property can skip the backend consent gate.
+        prop = self.manager.metaObject().property(self.manager.metaObject().indexOfProperty("proxy_ssl_verification"))
+        self.assertFalse(prop.isWritable())
+        self.assertFalse(self.manager.setProperty("proxy_ssl_verification", False))
+        self.assertTrue(self.manager.proxy_ssl_verification)
 
     def test_default_settings_manager_refresh(self) -> None:
         temp_ini = Path(self.temp_dir.name) / "default_test.ini"

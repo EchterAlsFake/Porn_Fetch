@@ -50,7 +50,8 @@ if __name__ == "__main__" and "--smoke-test" in sys.argv:
 if __name__ == "__main__" and "--fresh" in sys.argv:
     _fresh_linux_profile()
 
-from src.backend.application import Backend, ProcessVideos, main
+# Select the profile above before Qt or any network client reads its settings.
+from src.backend.application import Backend, ProcessVideos, main  # noqa: E402
 
 __all__ = ["Backend", "ProcessVideos", "main"]
 

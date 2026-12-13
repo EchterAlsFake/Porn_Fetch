@@ -285,6 +285,13 @@ def make_test_backend(*, premium=False):
 
     backend = Backend.__new__(Backend)
     QObject.__init__(backend)
+    from src.shared.proxy_consent import ProxyConsent
+    backend._proxy_consent = ProxyConsent()
+    backend._proxy_candidate = None
+    backend._proxy_test_task = None
+    backend._route_restarts = set()
+    backend._privacy_task = None
+    backend._privacy_result = ""
     backend._license_bridge = DiagnosticLicense(isPremium=premium)
     backend._init_queue_state()
     backend._input_errors = {}

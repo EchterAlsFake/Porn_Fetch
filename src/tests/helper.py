@@ -97,14 +97,10 @@ SUITES = {
         "Complete account GUI checks (real Brave cookies, desktop/mobile ListViews)",
         [sys.executable, "-m", "src.tests.smoke.account_gui", "--browser", "brave"],
     ),
-    "sni": (
-        "SNI proxy smoke request",
-        [sys.executable, "src/tests/smoke/sni_proxy_smoke.py", "https://example.com/"],
-    ),
 }
 
 ONLINE = {"youjizz", "bellesa", "providers", "gui_profiles", "downloads", "download_lifecycle", "download_gui", "download_queue", "settings_gui",
-          "statistics_gui", "download_advanced", "application_recovery", "collections_gui", "account_cookies", "account_gui", "sni"}
+          "statistics_gui", "download_advanced", "application_recovery", "collections_gui", "account_cookies", "account_gui"}
 
 MEDIA = {"youjizz", "bellesa", "downloads", "download_lifecycle", "download_gui", "download_queue", "settings_gui",
          "statistics_gui", "download_advanced", "application_recovery", "collections_gui"}

@@ -8,6 +8,7 @@ from pythonforandroid.recipe import PyProjectRecipe
 
 class CurlCffiRecipe(PyProjectRecipe):
     version = "0.17.0"
+    patches = ["strict-doh.patch"]
     url = "https://files.pythonhosted.org/packages/source/c/curl_cffi/curl_cffi-{version}.tar.gz"
     sha256sum = "31ee8500d06d6502ce1ec0b7ded1c5aa8e8f3401bbe37ccd78d6153d859d8f3c"
     depends = ["python3", "cffi", "libcurl_impersonate", "certifi"]

@@ -4,31 +4,34 @@ from contextlib import contextmanager
 
 from PySide6.QtCore import Property, QObject, QTimer, Signal
 
-from src.shared.tor_transport import FAIL_CLOSED_PROXY
+from src.shared.errors import SNILeak
+from src.shared.network_policy import Connection, FAIL_CLOSED_PROXY
 from src.shared.transfer_activity import Activity, observe
 
 
-def media_route(config, sni):
+def media_route(config):
     """Report the applied route. A configured proxy isn't a connectivity check."""
     if config.service_transport == "tor_all":
         return "tor"
-    if sni and sni.active_url and config.proxy == sni.active_url:
-        if not sni.is_running:
-            return "unavailable"
-        return "combined" if sni.settings.proxy else "sni"
-    if config.proxy == FAIL_CLOSED_PROXY:
+    if config.proxy == FAIL_CLOSED_PROXY or (config.proxy and getattr(config, "require_ech", False)):
         return "unavailable"
+    if getattr(config, "require_protected_connection", False) or getattr(config, "pq_mode", "") == "strict":
+        try:
+            Connection.from_settings(config)
+        except SNILeak:
+            return "unavailable"
+    if getattr(config, "require_ech", False):
+        return "ech_required"
     return "proxy" if config.proxy else "default"
 
 
 class LiveStatus(QObject):
     changed = Signal()
 
-    def __init__(self, backend, config, sni):
+    def __init__(self, backend, config):
         super().__init__(backend)
         self._backend = backend
         self._config = config
-        self._sni = sni
         self._transfers = Activity()
         self._downloads = 0
         self._speed = 0
@@ -98,13 +101,13 @@ class LiveStatus(QObject):
             "finished": activity.finished if activity else 0,
             "connected": sum(state.get("phase") == "connected" for state in self._backend._account_states.values()),
             "speed": self._speed,
-            "media": media_route(self._config, self._sni),
+            "media": media_route(self._config),
         }
         if snapshot != self._snapshot:
             self._snapshot = snapshot
             self.changed.emit()
         interval = 200 if self._logins else 1000
-        if not self._logins and not self._downloads and not (self._sni and self._sni.active_url):
+        if not self._logins and not self._downloads:
             self._timer.stop()
         elif not self._timer.isActive() or self._timer.interval() != interval:
             self._timer.start(interval)

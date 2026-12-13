@@ -125,13 +125,10 @@ class PocketBaseInstallerTests(unittest.TestCase):
                 zf.writestr(bin_name, b"dummy pocketbase content")
             zip_bytes = zip_buffer.getvalue()
 
-            # Mock urlopen to return our zip bytes
-            mock_response = MagicMock()
-            mock_response.read.side_effect = [zip_bytes, b""]
-            mock_response.headers.get.return_value = str(len(zip_bytes))
-            mock_response.__enter__.return_value = mock_response
-
-            with patch("urllib.request.urlopen", return_value=mock_response):
+            with patch("curl_cffi.requests.Session") as session:
+                response = session.return_value.__enter__.return_value.stream.return_value.__enter__.return_value
+                response.headers = {"Content-Length": str(len(zip_bytes))}
+                response.iter_content.return_value = iter([zip_bytes])
                 with patch("src.database.installer.verify_pocketbase_binary", return_value="v0.40.4"):
                     installed = download_and_extract_pocketbase(
                         target_dir=dest_dir,

@@ -136,6 +136,10 @@ from base_api.modules.errors import DownloadCancelled
 from src.shared.logging_setup import configure_app_logging
 from src.shared.remux import RemuxProgress
 from src.shared.transfer_activity import Activity, observe
+from src.shared.media_routing import checkpoint_scope
+from src.shared.network_policy import Connection
+from src.shared.route_guard import ProtectedTransfer
+from src.shared.errors import SNILeak
 from importlib.metadata import metadata, packages_distributions, version
 
 update_splash(QCoreApplication.translate("SplashScreen", "Importing (Qt)"))
@@ -172,7 +176,6 @@ from youjizz_api import HistoryUnavailable
 from pornhub_api.modules.errors import LoginFailed as phLoginFailed
 from xhamster_api.modules.errors import LoginFailed as xhLoginFailed
 from src.backend.update_service import AutoUpdater, CheckUpdates, find_maintenance_tool, launch_maintenance_tool
-from src.backend.sni_proxy_manager import SNIProxyManager
 from src.shared.tor_transport import configure as configure_tor_transport
 from src.shared.tor_runtime import TorUnavailable
 from src.shared.service_transport import TorServiceFailure
@@ -200,7 +203,6 @@ FORCE_DISABLE_AV = not has_ffmpeg()
 
 stop_flag = asyncio.Event()
 configure_tor_transport(app_settings)
-sni_proxy_manager = None if is_mobile else SNIProxyManager(app_settings)
 log_level = app_settings.log_level_map.get(app_settings.log_level)
 
 
@@ -252,6 +254,7 @@ class Backend(QObject):
     proxyTestFailed = Signal(str, str)
     proxySslError = Signal(str, str)
     proxyApplied = Signal(bool)
+    privacyCheckChanged = Signal()
     shutdown_complete = Signal()
     libraryExportChanged = Signal()
     libraryPreviewReady = Signal(str)
@@ -272,7 +275,12 @@ class Backend(QObject):
         self._init_queue_state()
         self._prepared_items = 0
         self._preparation_had_errors = False
+        from src.shared.proxy_consent import ProxyConsent
+        self._proxy_consent = ProxyConsent()
+        self._proxy_candidate = None
         self._proxy_test_task: asyncio.Task[object] | None = None
+        self._privacy_task = None
+        self._privacy_result = ""
         self._update_check_task: asyncio.Task[object] | None = None
         self._update_check_requested = False
         self._update_check_manual = False
@@ -284,6 +292,7 @@ class Backend(QObject):
         self._download_tasks: dict[str, asyncio.Task[object]] = {}
         self._download_stop_events: dict[str, asyncio.Event] = {}
         self._client_refresh_pending = False
+        self._route_restarts = set()
         self._download_semaphore = asyncio.Semaphore(1)
         self._free_download_semaphore = asyncio.Semaphore(1)
         self._license_bridge: LicenseBridge | None = None
@@ -318,14 +327,6 @@ class Backend(QObject):
         self.bind_runtime_settings()
         if not mobile_layout or is_android:
             self.bind_download_recovery()
-        if sni_proxy_manager and sni_proxy_manager.last_error:
-            QTimer.singleShot(
-                0,
-                lambda: ui_popup(
-                    "SNI obfuscation failed to start and networking has been blocked.\n\n"
-                    + str(sni_proxy_manager.last_error), severity="error", key="network-startup"
-                ),
-            )
 
     def has_premium_access(self) -> bool:
         return bool(getattr(self, "_license_bridge", None) and self._license_bridge.isPremium)
@@ -558,6 +559,8 @@ class Backend(QObject):
         self._request_update_check()
 
     def _request_update_check(self) -> None:
+        if app_settings.network_choice_pending:
+            return
         self._update_check_requested = True
         try:
             asyncio.get_running_loop()
@@ -574,7 +577,8 @@ class Backend(QObject):
     @Slot()
     def start_configured_services(self) -> None:
         """First-use setup must finish before licensing, history or update requests."""
-        if self._services_started or self._is_shutting_down or not app_settings.setup_completed:
+        if (self._services_started or self._is_shutting_down or not app_settings.setup_completed
+                or app_settings.network_choice_pending):
             return
         try:
             asyncio.get_running_loop()
@@ -806,9 +810,7 @@ class Backend(QObject):
     @staticmethod
     def _restart_settings():
         return (app_settings.track_videos, app_settings.pocketbase_data_path, app_settings.core_style, app_settings.language,
-                app_settings.enable_tor, app_settings.enable_tor_server_routing,
-                app_settings.sni_obfuscation, app_settings.sni_obfuscation_lite,
-                app_settings.sni_obfuscation_strict, app_settings.sni_obfuscation_strict_profile)
+                app_settings.enable_tor, app_settings.enable_tor_server_routing)
 
     @Slot()
     def setting_requires_restart(self) -> None:
@@ -944,6 +946,10 @@ class Backend(QObject):
     def load_clients(self, _locale: str | None = None) -> None:
         if self._is_shutting_down:
             return
+        self.cancelPrivacyCheck()
+        if clients.route_changed():
+            self._change_route()
+            return
         if any(not task.done() for task in self._background_tasks):
             self._client_refresh_pending = True
             self.logger.info("Deferring client refresh until active tasks finish")
@@ -954,10 +960,70 @@ class Backend(QObject):
         self.logger.setLevel(app_settings.log_level_map.get(app_settings.log_level, "INFO"))
         self.accountStateChanged.emit()
 
+    @Slot()
+    def startPrivateSession(self):
+        from src.shared.download_recovery import new_checkpoint_session
+        new_checkpoint_session(Path(TEMP_DIRECTORY_STATES))
+        self._change_route(new_identity=True)
+        self.notifications.publish(self.tr("Website cookies cleared. Saved logins are locked."), key="private-session")
+
+    def _change_route(self, *, new_identity=False):
+        if self._is_shutting_down:
+            return
+        self.cancelPrivacyCheck()
+        self._client_refresh_pending = False
+        leaving_strict = getattr(clients.config, "pq_mode", "") == "strict" and app_settings.pq_mode != "strict"
+        previous_lock = getattr(clients.config, "require_protected_connection", False)
+        for job, stop in tuple(self._download_stop_events.items()):
+            if self._downloads_model.get_status(job) in {"remuxing", "finishing", "completed"}:
+                continue
+            # A second edit can arrive while a restart is pending. Never let
+            # that restart run on a downgraded route or undo a manual stop.
+            if leaving_strict or (not app_settings.require_protected_connection and
+                    (previous_lock or not (app_settings.proxy or app_settings.service_transport == "tor_all"
+                                           or app_settings.interface))):
+                self._route_restarts.discard(job)
+            elif not stop.is_set():
+                self._route_restarts.add(job)
+            stop.route_change = True
+            stop.set()
+        changed = clients.refresh_clients(new_identity=new_identity, invalidate=True)
+        if changed:
+            for key in ACCOUNT_PROVIDERS:
+                if key in self._account_tasks or self._connection(key)["phase"] not in {"locked", "disconnected"}:
+                    self._drop_account_client(key)
+            for job in self._downloads_model.job_ids():
+                if job not in self._download_tasks:
+                    self._downloads_model.get_video(job).source_video = None
+        self.accountStateChanged.emit()
+
+    def connectionChanged(self, *_):
+        # Reconnect through the selected route. Never probe a third-party host.
+        if app_settings.require_protected_connection:
+            self._change_route()
+
     def bind_runtime_settings(self) -> None:
         """Use the same runtime wiring for normal startup and diagnostics."""
         app_settings.reloadClients.connect(self.load_clients)
         app_settings.parallelDownloadsChanged.connect(self.update_parallel_downloads)
+        from PySide6.QtNetwork import QNetworkInformation
+        if QNetworkInformation.loadDefaultBackend():
+            info = QNetworkInformation.instance()
+            info.transportMediumChanged.connect(self.connectionChanged)
+            info.reachabilityChanged.connect(self.connectionChanged)
+        # Some systems resume without reporting a transport change.
+        import time
+        self._last_tick = time.time()
+        self._wake_timer = QTimer(self, interval=5000)
+        self._wake_timer.timeout.connect(self._check_wake)
+        self._wake_timer.start()
+
+    def _check_wake(self):
+        import time
+        now = time.time()
+        if now - self._last_tick > 15:
+            self.connectionChanged()
+        self._last_tick = now
 
     def bind_database_bridge(self, bridge: DatabaseBridge) -> None:
         """Connect download history and activity to the desktop database consumer."""
@@ -1041,9 +1107,110 @@ class Backend(QObject):
         ):
             self.load_clients()
 
+    @Property(bool, notify=privacyCheckChanged)
+    def privacyCheckBusy(self):
+        return self._privacy_task is not None
+
+    @Property(str, notify=privacyCheckChanged)
+    def privacyCheckResult(self):
+        return self._privacy_result
+
+    @Slot()
+    def cancelPrivacyCheck(self):
+        task, self._privacy_task = self._privacy_task, None
+        if task is not None:
+            task.cancel()
+        if task is not None or self._privacy_result:
+            self._privacy_result = ""
+            self.privacyCheckChanged.emit()
+
+    @Slot()
+    def checkPrivacy(self):
+        if self._privacy_task or self._is_shutting_down or app_settings.network_choice_pending:
+            return
+        if self._client_refresh_pending:
+            self._privacy_result = self.tr("Finish active work to apply the new connection settings.")
+        else:
+            self._privacy_result = ""
+            self._privacy_task = self._spawn(self._check_privacy(), name="privacy-check")
+        self.privacyCheckChanged.emit()
+
+    async def _check_privacy(self):
+        from src.shared.network_check import check_network
+        try:
+            messages = await check_network(clients.config, app_settings)
+            if self._privacy_task is asyncio.current_task():
+                self._privacy_result = "\n".join(QCoreApplication.translate("NetworkCheck", line) for line in messages)
+        finally:
+            if self._privacy_task is asyncio.current_task():
+                self._privacy_task = None
+                self.privacyCheckChanged.emit()
+
+    @Slot(str, QUrl, result=bool)
+    def selectProxyCertificate(self, proxy, source):
+        """Keep only public certificates. Never copy a bundled private key."""
+        from cryptography import x509
+        from cryptography.hazmat.primitives import serialization
+        from src.shared.library_export import _atomic_write
+        import hashlib
+        self.cancelProxyWarning()
+        if not proxy.lower().startswith("https://"):
+            return False
+        if source.isEmpty():
+            self._proxy_candidate = (proxy, "")
+            return True
+        file = QFile(source.toLocalFile() if source.isLocalFile() else source.toString())
+        if not file.open(QIODevice.ReadOnly):
+            return False
+        try:
+            data = bytes(file.read(256 * 1024 + 1))
+            if len(data) > 256 * 1024:
+                return False
+            certs = x509.load_pem_x509_certificates(data)
+            pem = b"".join(cert.public_bytes(serialization.Encoding.PEM) for cert in certs)
+            folder = shared_data_dir() / "proxy-certificates"
+            folder.mkdir(parents=True, exist_ok=True)
+            path = folder / (hashlib.sha256(pem).hexdigest() + ".pem")
+            _atomic_write(path, pem)
+            self._proxy_candidate = (proxy, str(path))
+            return True
+        except (ValueError, OSError):
+            return False
+        finally:
+            file.close()
+
+    @Slot()
+    def closeProxyEditor(self):
+        self.cancelProxyWarning()
+        self._proxy_candidate = None
+        if self._proxy_test_task is not None:
+            self._proxy_test_task.cancel()
+
+    def _proxy_ca(self, proxy_url):
+        if self._proxy_candidate and self._proxy_candidate[0] == proxy_url:
+            return self._proxy_candidate[1]
+        return None
+
+    @Slot(str)
+    def beginProxyWarning(self, proxy_url):
+        self._proxy_consent.begin(proxy_url)
+
+    @Slot(str, result=int)
+    def proxyWarningSeconds(self, proxy_url):
+        return self._proxy_consent.remaining(proxy_url)
+
+    @Slot()
+    def cancelProxyWarning(self):
+        self._proxy_consent.reset()
+
     @Slot(str, bool)
     def testProxy(self, proxy_url: str, verify_ssl: bool) -> None:
         """Test a proxy asynchronously without blocking the QML render thread."""
+        if verify_ssl:
+            self.cancelProxyWarning()
+        elif self._proxy_consent.remaining(proxy_url):
+            self.proxyTestFailed.emit(proxy_url, self.tr("Review the certificate warning and wait 30 seconds."))
+            return
         if self._proxy_test_task is not None and not self._proxy_test_task.done():
             self._proxy_test_task.cancel()
 
@@ -1058,7 +1225,7 @@ class Backend(QObject):
             result = await run_proxy_test(
                 proxy_url,
                 timeout=float(app_settings.timeout),
-                verify_ssl=verify_ssl,
+                verify_ssl=verify_ssl, ca_file=self._proxy_ca(proxy_url),
             )
         except asyncio.CancelledError:
             raise
@@ -1087,7 +1254,7 @@ class Backend(QObject):
             # Do not surface exception strings: curl errors can include a proxy
             # URL and therefore the user's password.
             self.logger.warning(
-                f"Proxy connectivity test failed with %s {error}",
+                "Proxy connectivity test failed with %s",
                 type(error).__name__,
             )
             self.proxyTestFailed.emit(
@@ -1095,6 +1262,8 @@ class Backend(QObject):
                 self.tr("Could not connect through this proxy. Check the address and credentials."),
             )
         else:
+            if not verify_ssl:
+                self._proxy_consent.tested(proxy_url)
             self.proxyTestSucceeded.emit(proxy_url, result.as_qml_map())
 
     @Slot(str, bool)
@@ -1104,12 +1273,17 @@ class Backend(QObject):
             try:
                 proxy_url = validate_proxy_url(proxy_url)
             except ValueError as error:
+                self.cancelProxyWarning()
                 self.proxyTestFailed.emit(proxy_url, str(error))
                 return
 
         # Disabling a proxy always restores the secure default.
         verify_ssl = bool(verify_ssl) if proxy_url else True
-        app_settings.apply_proxy_settings(proxy_url, verify_ssl)
+        if not verify_ssl and not self._proxy_consent.consume(proxy_url):
+            self.proxyTestFailed.emit(proxy_url, self.tr("Review the certificate warning and test this proxy again."))
+            return
+        self.cancelProxyWarning()
+        app_settings.apply_proxy_settings(proxy_url, verify_ssl, self._proxy_ca(proxy_url))
         app_settings.sync()
         self.proxyApplied.emit(bool(proxy_url))
 
@@ -1272,7 +1446,7 @@ class Backend(QObject):
             self._downloads_model.update_progress(job_id, 0)
 
         task = self._spawn(
-            self._download_video(job_id, video, stop_event, cleanup_on_stop, resuming=is_resume),
+            self._run_transfer(job_id, video, stop_event, cleanup_on_stop, is_resume),
             name=f"video-download-{job_id}",
         )
         self._download_tasks[job_id] = task
@@ -1303,6 +1477,7 @@ class Backend(QObject):
     @Slot(str)
     def stop_download(self, job_id: str) -> None:
         job_id = str(job_id)
+        self._route_restarts.discard(job_id)
         stop_event = self._download_stop_events.get(job_id)
         if stop_event is None:
             return
@@ -1315,6 +1490,44 @@ class Backend(QObject):
             task = self._download_tasks.get(job_id)
             if task is not None and not task.done():
                 task.cancel()
+
+    async def _run_transfer(self, job, video, stop, cleanup, resuming):
+        protection = ProtectedTransfer(stop)
+        try:
+            while not self._is_shutting_down:
+                stop.protection = protection
+                blocked = False
+                if app_settings.require_protected_connection and app_settings.service_transport != "tor_all":
+                    try:
+                        Connection.from_settings(app_settings)
+                    except SNILeak:
+                        blocked = True
+                if not blocked:
+                    with protection.attempt():
+                        await self._download_video(job, video, stop, cleanup, resuming=resuming)
+                    if self._downloads_model.get_status(job) is None:
+                        return
+                if job not in self._route_restarts:
+                    if not blocked and self._downloads_model.get_status(job) != "waiting":
+                        return
+                    self._downloads_model.set_status(job, "waiting")
+                    self.download_manager.update_status(job, "waiting")
+                    if await protection.retry():
+                        resuming = not blocked or resuming
+                        continue
+                if job not in self._route_restarts:
+                    break
+                self._route_restarts.discard(job)
+                stop = DownloadStopEvent()
+                self._download_stop_events[job] = stop
+                protection = ProtectedTransfer(stop)
+                # Re-resolve public metadata and signed URLs on the new route.
+                resuming = True
+                self._downloads_model.set_status(job, "queued")
+            self._downloads_model.set_status(job, "cancelled")
+            self.download_manager.update_status(job, "cancelled")
+        finally:
+            self._route_restarts.discard(job)
 
     async def _download_video(
         self,
@@ -1482,7 +1695,7 @@ class Backend(QObject):
                 segment_dir = Path(TEMP_DIRECTORY_SEGMENTS) / job_id
                 segment_state_path = Path(TEMP_DIRECTORY_STATES) / job_id
                 await asyncio.to_thread(prepare_public_checkpoint, output_path, segment_state_path, segment_dir,
-                                        video.url, str(quality))
+                                        video.url, str(quality), checkpoint_scope(app_settings))
                 raw_video_types = (
                     clients.ep_Video, clients.pt_Video, clients.pt_Image, clients.xf_Video,
                     clients.ef_Video, clients.tf_Video, clients.pd_Video, clients.rg_Video,
@@ -1640,6 +1853,16 @@ class Backend(QObject):
             self.download_manager.update_status(job_id, "cancelled")
             raise
         except Exception as error:
+            if stop_event.is_set():
+                video.status = "cancelled"
+                self._downloads_model.set_status(job_id, "cancelled")
+                self.download_manager.update_status(job_id, "cancelled")
+                return
+            protection = getattr(stop_event, "protection", None)
+            if (protection and protection.offline and app_settings.require_protected_connection
+                    and self._downloads_model.get_status(job_id) not in {"remuxing", "finishing"}):
+                self._downloads_model.set_status(job_id, "waiting")
+                return
             video.status = "failed"
             self._downloads_model.set_status(job_id, "failed")
             self.download_manager.update_status(job_id, "failed")
@@ -1666,18 +1889,19 @@ class Backend(QObject):
                 include_traceback=app_settings.error_reporting_full_traceback,
                 version=__version__,
             )
-            details = "".join(traceback.format_exception(error))
-            details += f"\nVideo URL: {getattr(video, 'url', '')}\nError ID: {report_id}"
+            from src.shared.error_reporting import redact_log_text
+            details = redact_log_text("".join(traceback.format_exception(error)))
+            details += f"\nVideo URL: {redact_log_text(getattr(video, 'url', ''))}\nError ID: {report_id}"
             self._downloads_model.set_error(job_id, report_id, details)
             message = (self.tr("Saving to your output folder failed. Choose the folder again in Settings, then retry. The original file remains in app storage.")
-                       if isinstance(error, OutputFolderError) else f"{type(error).__name__}: {error}")
+                       if isinstance(error, OutputFolderError) else redact_log_text(f"{type(error).__name__}: {error}"))
             from src.shared.pornhub_download import PornHubSourcesUnavailable
             if isinstance(error, PornHubSourcesUnavailable):
                 message = self.tr("PornHub did not provide a working HLS or MP4 download after 8 page refreshes. This is an issue with PornHub's video servers, not Porn Fetch. There is no fix available in Porn Fetch for this server-side failure. Please try again later.")
             self.notifications.download_failed(report_id, message)
         finally:
             active = False
-            if download_started and cleanup_on_stop and stop_event.is_set():
+            if download_started and cleanup_on_stop and stop_event.is_set() and not getattr(stop_event, "route_change", False):
                 # The provider has stopped and closed its writers before these
                 # files are removed. Include the RAW checkpoint introduced by
                 # resumable multipart downloads and the HLS assembly/state files.
@@ -2289,7 +2513,11 @@ class Backend(QObject):
             self._drop_account_client(key)
 
     def lock_saved_accounts_on_suspend(self, state):
+        if state == Qt.ApplicationState.ApplicationActive and getattr(self, "_network_suspended", False):
+            self._network_suspended = False
+            self.connectionChanged()
         if state == Qt.ApplicationState.ApplicationSuspended:
+            self._network_suspended = True
             for key, method in self._saved_methods.items():
                 if method:
                     self.lock_account_session(key)
@@ -2464,11 +2692,6 @@ class Backend(QObject):
             await close_component("Tor", lambda: asyncio.to_thread(runtime.stop))
             if self._license_bridge is not None:
                 await close_component("license service", self._license_bridge.close)
-            if sni_proxy_manager:
-                try:
-                    sni_proxy_manager.stop()
-                except Exception:
-                    self.logger.exception("Could not stop the SNI proxy")
             if self._pending_pocketbase_move is not None:
                 await close_component(
                     "pending database move",
@@ -2522,9 +2745,8 @@ def main() -> None:
         test_mode = True
 
     sys.unraisablehook = custom_unraisable_hook
-    local_url = sni_proxy_manager.start() if sni_proxy_manager and not args.smoke_test else None
-    if local_url:
-        print(f"SNI proxy route: {local_url}")
+    if test_mode and app_settings.network_choice_pending:
+        parser.error("Choose a connection in Porn Fetch before running online tests.")
 
     global app, engine, splash
     assert app is not None and engine is not None  # Created together in the GUI process.
@@ -2613,7 +2835,7 @@ def main() -> None:
     engine.rootContext().setContextProperty("torStatus", tor_status)
     if not is_mobile and not args.android:
         from src.backend.live_status import LiveStatus
-        backend_instance.live_status = LiveStatus(backend_instance, clients.config, sni_proxy_manager)
+        backend_instance.live_status = LiveStatus(backend_instance, clients.config)
         engine.rootContext().setContextProperty("liveStatus", backend_instance.live_status)
     engine.rootContext().setContextProperty("androidLayout", is_mobile or args.android)
     from src.backend.android_display import AndroidDisplay

@@ -1,6 +1,7 @@
 """Lifecycle and shared state for one interactive CLI session."""
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import Any
 
@@ -8,6 +9,7 @@ from rich.console import Console
 
 from src.licensing.service import LicenseService, create_license_service, rejection_notice
 from src.shared.error_reporting import report_exception
+from src.shared.tor_runtime import runtime
 from src.shared.tor_transport import configure as configure_tor_transport
 
 from ..accounts import AccountService
@@ -40,7 +42,7 @@ class WizardContext:
         self.model_store = model_store or ModelStore()
         config = self.settings.to_runtime_config()
         self.pool = pool or ClientPool(config, reporting_enabled=lambda: self.settings.error_reporting)
-        self.license_service = license_service or create_license_service(config)
+        self.license_service = license_service or create_license_service(self.settings)
         self.account_service = AccountService(self.pool)
 
     async def check_license(self, force: bool = False) -> Any:
@@ -69,15 +71,20 @@ class WizardContext:
         """Rebuild client pool and license service when settings change."""
         await close_cli_tracker()
         old_pool = self.pool
+        from src.shared.route_guard import guard_for
+        if guard := guard_for(old_pool.runtime_config):
+            guard.revoke()
         configure_tor_transport(self.settings)
         old_lic = self.license_service
         config = self.settings.to_runtime_config()
         self.pool = ClientPool(config, reporting_enabled=lambda: self.settings.error_reporting)
-        self.license_service = create_license_service(config)
-        await self.check_license()
+        self.license_service = create_license_service(self.settings)
         self.account_service = AccountService(self.pool)
         await old_lic.close()
         await old_pool.close()
+        if old_pool.runtime_config.service_transport in ("tor", "tor_all") and self.settings.service_transport == "direct":
+            await asyncio.to_thread(runtime.stop)
+        await self.check_license()
 
     async def close(self) -> None:
         try:
@@ -92,3 +99,5 @@ class WizardContext:
             await close_cli_tracker()
         except Exception:
             logger.exception("Could not close the CLI download tracker")
+        if self.settings.service_transport in ("tor", "tor_all"):
+            await asyncio.to_thread(runtime.stop)

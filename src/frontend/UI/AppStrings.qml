@@ -112,7 +112,7 @@ QtObject {
         qsTr("Show a system notification when a download finishes or fails while Porn Fetch is inactive. Notifications use generic text rather than video titles.\n\nThis is off by default. Your device must allow notifications. It does not keep downloads running after the operating system stops the app. Messages also remain in Recent activity.")
 
     readonly property string trustEnvironmentHelp:
-        qsTr("Allow networking settings from environment variables to affect Porn Fetch, for example a proxy configured outside the app. Environment variables are settings passed to an app when it starts.\n\nLeave this off unless you use such a setup. Those settings may change how requests are routed.")
+        qsTr("When enabled, Porn Fetch can use proxy and certificate settings from the environment. NO_PROXY can send matching requests directly.\n\nLeave this off unless you trust those settings. An app proxy or Tor takes priority. Required ECH ignores environment proxies for media. DNS over HTTPS uses its own verified connection.")
 
     readonly property string debugModeHelp:
         qsTr("Write detailed diagnostic logs to help investigate a problem. These can include website requests and the steps Porn Fetch takes while loading or downloading.\n\nLeave this off for normal use. It can slow the app and create large log files. Logs may contain sensitive URLs or other information; review them before sharing.")
@@ -121,10 +121,10 @@ QtObject {
         qsTr("Choose how much detail normal logs contain.\n\nDEBUG: the most detail, useful for troubleshooting.\nINFO: general activity and important events.\nWARNING: possible problems.\nERROR: failed operations.\nCRITICAL: the most serious errors only.\n\nChoosing a quieter level hides log messages; it does not fix or prevent errors.")
 
     readonly property string interfaceHelp:
-        qsTr("Choose the network connection used for website requests. Leave this empty to let your operating system choose.\n\nOn Linux, enter an interface name such as wlan0 or eth0. On Windows, enter the local IP address of the adapter, not its name. macOS support has not been verified.\n\nThis is an advanced setting. An incorrect value can stop connections. Proxies can change how it is applied, and All app traffic through Tor overrides it.")
+        qsTr("Bind outgoing app requests and encrypted DNS to a specific network interface. Leave this empty to use the system route. Requests stop if the interface is unavailable or encrypted DNS cannot use it.\n\nOn Linux, use the device name or local IP address. On Windows, use the adapter’s local IP address. Tor uses its own connection. This setting does not bind system DNS when encrypted DNS is off.")
 
     readonly property string httpVersionHelp:
-        qsTr("Choose the HTTP version used to communicate with websites. HTTP is the protocol for sending web requests.\n\nv1: HTTP/1.1.\nv2: HTTP/2, the default.\nv3: HTTP/3, which needs support from the website and network.\n\nKeep v2 unless you are troubleshooting. SNI obfuscation and All app traffic through Tor use HTTP/2 over TCP, even if you select v3.")
+        qsTr("Choose the HTTP version used to communicate with websites. HTTP is the protocol for sending web requests.\n\nv1: HTTP/1.1.\nv2: HTTP/2, the default.\nv3: HTTP/3, which needs support from the website and network.\n\nKeep v2 unless you are troubleshooting. An explicit proxy, required ECH or all app traffic through Tor uses TCP even when you select v3.")
 
     readonly property string impersonationHelp:
         qsTr("Choose the browser connection profile Porn Fetch uses for website requests, for example chrome. This makes the connection resemble one from that browser. It does not open or install a browser.\n\nKeep the default unless you are troubleshooting a website connection. Changing the profile does not guarantee access to a blocked site.")
@@ -136,28 +136,44 @@ QtObject {
         qsTr("Hide sensitive titles, author names and other private details in the interface. Some pages are also hidden.\n\nThis helps when someone can see your screen. It does not make your network connection anonymous or hide saved files from other people using your device.")
 
     readonly property string encryptedCHHelp:
-        qsTr("Try to encrypt the website name sent at the start of an HTTPS connection. This feature is called Encrypted Client Hello (ECH).\n\nIt needs support from the website and the network setup. Leave it off if enabling it causes connection errors. It does not hide the destination IP address or make your traffic anonymous.")
+        qsTr("Encrypted Client Hello (ECH) can hide the website name at the start of an HTTPS connection. With this option alone, the app may send the name in clear text if ECH is unavailable. Use DNS over HTTPS to obtain ECH configurations.\n\nThe destination IP and a public name can still be visible.")
+
+    readonly property string requireEchHelp:
+        qsTr("Require Encrypted Client Hello (ECH) and verified HTTPS for provider requests and downloads. This also turns on DNS over HTTPS. A site, redirect or video server without ECH support can stop a download.\n\nRemove any custom proxy before using this option. Tor for all app traffic takes priority and resolves names through Tor.")
+
+    function echStatus(tor, required, proxy, optional, doh) {
+        if (tor)
+            return qsTr("Tor handles website names and downloads. Your ECH and DNS preferences are saved for other routes.")
+        if (required && proxy)
+            return qsTr("Media requests are blocked. Remove the custom proxy or turn off required ECH.")
+        if (required)
+            return qsTr("DNS over HTTPS is on. Downloads stop if a site or video server cannot use ECH.")
+        if (/^(https?|socks4a|socks5h):\/\//i.test(proxy))
+            return qsTr("Your proxy resolves website names. DNS settings still apply to the proxy’s own address.")
+        if (!optional)
+            return qsTr("ECH is off. Your network may see the names of the websites you visit.")
+        if (!doh)
+            return qsTr("Turn on DNS over HTTPS to look up ECH support.")
+        return qsTr("If ECH is unavailable, the website name may be visible to your network.")
+    }
 
     readonly property string dnsOverHTTPSHelp:
-        qsTr("DNS looks up a website's IP address from its name. DNS over HTTPS encrypts those lookup requests between Porn Fetch and the DNS service you choose.\n\nThe DNS service can still see the names you look up. Other parts of the connection can also reveal the website, so this alone does not make browsing anonymous.\n\nUse a DNS-over-HTTPS service you trust. All app traffic through Tor uses Tor's name lookup instead.")
+        qsTr("DNS over HTTPS encrypts name lookups between Porn Fetch and your DNS provider. The DNS provider sees the names you request. The network can still see the resolver and may see website names in TLS.\n\nTor handles its own lookups. A proxy may need a lookup for its own address. On Android, encrypted lookups stop if an interface or environment proxy could interfere. A SOCKS proxy must use SOCKS4a or SOCKS5h.")
 
     readonly property string dnsPrimaryHelp:
-        qsTr("Enter the HTTPS address of the DNS service to use, for example https://dns.mullvad.net/dns-query.\n\nUse the provider's DNS-over-HTTPS address, not its homepage or a plain IP address. This setting is used when DNS over HTTPS is enabled.")
+        qsTr("Use an HTTPS resolver. New profiles use Applied Privacy with no fallback. Choose a provider you trust with your lookups.\n\nFor another provider, enter its HTTPS URL with a numeric address or append its IP after # as in https://resolver.example/dns-query#192.0.2.1. Without a trusted starting address, lookups stop.")
 
     readonly property string fallbackDNSHelp:
-        qsTr("Enter a second DNS-over-HTTPS service to try if the first service fails. Use its full HTTPS lookup address.\n\nChoose a service you trust, because it can receive your website-name lookups too.")
-
-    readonly property string sniObfuscationHelp:
-        qsTr("Restart Porn Fetch after changing SNI obfuscation, its mode or its profile.\n\nSNI is the website name normally sent at the start of an HTTPS connection. Porn Fetch can split this part of the connection into smaller pieces, which may help on some restricted networks.\n\nLite mode\nSplits the data into separate writes. It needs no administrator rights. Your operating system or network may combine those pieces again.\n\nStrict mode\nSplits actual outgoing TCP packets. It needs root on Linux or Run as Administrator on Windows. Strict mode supports Windows x64 and Linux x64/ARM64; Linux also needs a compatible kernel and libbpf. It is unavailable on macOS and Windows ARM64.\n\nStrict profiles\nFragmentation: send the pieces in order.\nReverse: send the later piece first; the server puts them back in order.\nDesync: first send a fake greeting intended to confuse some inspection systems, then send the real pieces in reverse order.\n\nImportant limits\nThis changes only Porn Fetch's connections. It uses HTTP/2 over TCP, not HTTP/3. If you have another proxy configured, the local SNI proxy connects through it.\n\nSplitting is not encryption. An observer can put the pieces back together and read the website name. DNS lookups and destination IP addresses may also reveal it. This is not a VPN and does not guarantee anonymity or access.\n\nFor Linux source runs that need Strict mode, use sudo -E .venv/bin/python main.py to retain your environment. Depending on your sudo setup, a plain sudo launch may use root's separate settings.")
+        qsTr("Choose a second trusted HTTPS resolver for media requests. If the primary resolver is unreachable, the fallback can see the names you look up. The same address rules apply to both resolvers.")
 
     readonly property string torIntegrationHelp:
         qsTr("Tor sends requests through several relays before they reach the destination. Porn Fetch starts its bundled Tor client when needed.\n\nOff: use your normal connection.\nUpdates + licensing: send only update and license requests through the Porn Fetch onion service. Website requests and video downloads keep their normal route.\nAll app traffic: also send website requests and video downloads through Tor.\n\nIf Tor cannot connect, requests assigned to Tor fail rather than switching to a direct connection. All app traffic overrides the custom proxy, network interface, DNS-over-HTTPS and HTTP/3 settings for Internet requests. Local app services stay on your device.\n\nLinks opened in your browser use that browser's connection settings. Tor does not guarantee anonymity or safety.")
 
     readonly property string torAllTrafficNotice:
-        qsTr("Only use Tor for video downloads when you need it to reach websites on a restricted network. Large downloads use substantial bandwidth and slow the Tor network for other people.\n\nThis setting routes Porn Fetch's Internet requests through Tor. It does not route other apps or links opened in your browser, and it does not guarantee anonymity or safety.")
+        qsTr("Providers, downloads, updates and licensing will use Tor. Your network may recognize or block Tor, and an exit relay can see destinations. Browser links and other apps keep their usual connections.\n\nLarge downloads use shared bandwidth and can slow the network for others. Use this option only when you need it. If Tor is unavailable, requests stop.")
 
     readonly property string proxySetupHelp:
-        qsTr("A proxy forwards requests to websites for you. It affects Porn Fetch, not every app on your device.\n\nEnter the address and port from your proxy provider. Add a username and password only if the provider requires them, then test the connection.\n\nUse a provider you trust. A proxy can see connection information and does not automatically make you anonymous. All app traffic through Tor overrides this setting.")
+        qsTr("The proxy carries external requests including downloads, updates and licensing, except when Tor handles them. An HTTPS proxy encrypts the link to the proxy. Plain HTTP and SOCKS can expose website names and credentials.\n\nChoose a provider you trust. It can see destinations. Keep certificate verification on. A named proxy may require a separate DNS lookup. Local services stay on your device.")
 
     readonly property string guiLanguageHelp:
         qsTr("Choose the language for menus, buttons and dialogs. Restart Porn Fetch to apply the change. The content language requests translated titles from supported websites.")

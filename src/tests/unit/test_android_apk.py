@@ -22,6 +22,11 @@ def python_bundle(*packages):
 
 
 class AndroidApkTests(unittest.TestCase):
+    def test_tor_from_a_different_architecture_is_rejected(self):
+        x86 = b"\x7fELF\x01\x01" + bytes(12) + b"\x03\x00"
+        with self.assertRaisesRegex(ValueError, "libTor.so.*x86_64"):
+            checker.check_tor_abi(x86, "x86_64")
+
     def test_native_preloads_are_present_and_extractable(self):
         for abi in ("arm64-v8a", "armeabi-v7a", "x86", "x86_64"):
             with self.subTest(abi=abi), tempfile.TemporaryDirectory() as directory:
@@ -31,7 +36,11 @@ class AndroidApkTests(unittest.TestCase):
                                  "libpython3.15.so", "libTor.so", "libpornfetch_pocketbase.so", f"libQt6Svg_{abi}.so",
                                  f"libplugins_imageformats_qsvg_{abi}.so",
                                  f"libplugins_iconengines_qsvgicon_{abi}.so"):
-                        archive.writestr(f"lib/{abi}/{name}", b"native library")
+                        data = b"native library"
+                        if name == "libTor.so":
+                            machine = {"arm64-v8a": 183, "armeabi-v7a": 40, "x86": 3, "x86_64": 62}[abi]
+                            data = b"\x7fELF" + bytes([2 if "64" in abi else 1, 1]) + bytes(12) + machine.to_bytes(2, "little")
+                        archive.writestr(f"lib/{abi}/{name}", data)
                     archive.writestr("assets/pocketbase-legal/modules.json", b"[]")
                     archive.writestr(f"lib/{abi}/libpybundle.so", python_bundle("jwt"))
                 checker.check_apk(apk, abi)
