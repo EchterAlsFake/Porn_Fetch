@@ -1075,11 +1075,15 @@ async def auxiliary_controls(gui):
         parser.read(gui.path)
         require(gui.settings.error_reporting_decided, "Reset lost the saved reporting decision")
         allowed = {"error_reporting_decided", "error_reporting_consent_version", "network_logging", "error_reporting_full_traceback"}
-        require(all(section == "Misc" and set(parser[section]) <= allowed for section in parser.sections()),
+        require(set(parser.sections()) == {"Misc", "Privacy"} and set(parser["Misc"]) <= allowed,
                 "Reset left ordinary preferences on disk")
+        require(dict(parser["Privacy"]) == {"dns_server": DEFAULT_DOH_ENDPOINT, "fallback_dns": ""},
+                "Reset did not restore the default DNS provider with fallback off")
         gui.backend.load_clients()
         require(gui.clients.config.timeout == 10 and gui.settings.result_limit == 50,
                 "Reset values did not apply when clients were reconstructed")
+        require(gui.clients.config.dns_over_https == DEFAULT_DOH_ENDPOINT and gui.clients.config.fallback_dns == "",
+                "Reconstructed clients did not use the default encrypted DNS settings")
     require(len(notices) == 2, "Maintenance actions did not issue their real user notifications")
     return {"folder_dialogs": True, "temporary_file_cleanup": True, "reset_and_runtime_reconstruction": True,
             "installer_uninstaller": "Not invoked: these are installation actions, not saved settings"}

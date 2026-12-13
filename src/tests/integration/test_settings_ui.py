@@ -8,6 +8,7 @@ from PySide6.QtCore import QSettings
 from PySide6.QtTest import QSignalSpy
 
 from src.backend.config import SettingsManager
+from src.shared.dns_providers import DEFAULT_DOH_ENDPOINT
 from src.tests.integration.settings_support import SettingsGUITestBase
 
 
@@ -86,6 +87,8 @@ class TestResetSettingsGUI(SettingsGUITestBase):
         self.simulate_spinbox("fontSizeSpinBox", 22)
         self.simulate_spinbox("resultLimitSpinBox", 999)
         self.simulate_textfield("httpVersionInput", "v3")
+        self.settings_manager.dns_server = "https://primary.invalid/query#192.0.2.1"
+        self.settings_manager.fallback_dns = "https://secondary.invalid/query#192.0.2.2"
 
         self.assert_file_value("UI/font_size", 22)
         self.assert_file_value("Video/result_limit", 999)
@@ -96,7 +99,10 @@ class TestResetSettingsGUI(SettingsGUITestBase):
 
         # Check that settings manager and file reverted to defaults
         fresh = self.read_fresh_settings()
-        self.assertEqual(fresh.allKeys(), [])
+        self.assertEqual({key: fresh.value(key) for key in fresh.allKeys()}, {
+            "Privacy/dns_server": DEFAULT_DOH_ENDPOINT,
+            "Privacy/fallback_dns": "",
+        })
         self.assertEqual(self.settings_manager.font_size, 12)
         self.assertEqual(self.settings_manager.result_limit, 50)
         self.assertEqual(self.settings_manager.http_version, "v2")
