@@ -35,7 +35,8 @@ class CollectionInventoryTests(unittest.TestCase):
         self.assertEqual({row["provider"] for row in cases if row["kind"] == "playlist"}, set(COLLECTION_SEGMENTS))
         self.assertEqual(len({row["id"] for row in cases}), len(cases))
         self.assertEqual([row["id"] for row in cases if row["status"] == "MANUAL"], ["spankbang.model"])
-        self.assertEqual([row["id"] for row in cases if row["status"] == "UNVERIFIED"], ["thumbzilla.playlist"])
+        self.assertEqual({row["id"] for row in cases if row["status"] == "UNVERIFIED"},
+                         {"beeg.model", "thumbzilla.playlist", "porntrex.playlist"})
         self.assertTrue(all(row["url"] for row in cases if row["status"] == "AUTOMATED"))
 
     def test_fixture_overrides_validate_provider_and_content_kind(self):
@@ -50,7 +51,9 @@ class CollectionInventoryTests(unittest.TestCase):
     def test_manual_and_missing_only_runs_need_no_qt_network_or_media_tools(self):
         root = Path(__file__).resolve().parents[3]
         for arguments, state in ((["--provider", "spankbang"], "MANUAL"),
-                                 (["--provider", "thumbzilla", "--kind", "playlist"], "UNVERIFIED")):
+                                 (["--provider", "beeg", "--kind", "model"], "UNVERIFIED"),
+                                 (["--provider", "thumbzilla", "--kind", "playlist"], "UNVERIFIED"),
+                                 (["--provider", "porntrex", "--kind", "playlist"], "UNVERIFIED")):
             with self.subTest(state=state), tempfile.TemporaryDirectory() as directory:
                 report = Path(directory) / "result.json"
                 result = subprocess.run([sys.executable, "-m", "src.tests.smoke.collections_gui", *arguments,
