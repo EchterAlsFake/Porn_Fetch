@@ -15,7 +15,8 @@ from tempfile import TemporaryDirectory
 from PySide6.QtCore import Property, QObject, QSettings, QStandardPaths, QUrl, Signal, Slot
 from PySide6.QtGui import QGuiApplication
 
-from src.shared.dns_providers import DEFAULT_DOH_ENDPOINT, DOH_PROVIDERS
+from src.backend.profile_defaults import initialize_profile, set_default_dns
+from src.shared.dns_providers import DOH_PROVIDERS
 from src.shared.error_reporting import ERROR_REPORT_CONSENT_VERSION
 from src.shared.media import quality_requires_premium
 from src.shared.proxy_consent import proxy_scope
@@ -132,15 +133,7 @@ class SettingsManager(QObject):
         self.route_guard = RouteGuard()
         self._custom_settings = settings
         self._settings = settings if settings is not None else QSettings(__org_name__, __app_name__)
-        if not self._settings.contains("Misc/update_channel"):
-            from src.shared.version import BUILD_CHANNEL
-            # Existing settings migrate to Stable; a fresh Beta install follows its build.
-            fresh = not self._settings.allKeys()
-            self._settings.setValue("Misc/update_channel", BUILD_CHANNEL if fresh else "stable")
-            if fresh:
-                # Preserve even implicit Mullvad/Quad9 defaults for returning users.
-                self._set_default_dns()
-            self._settings.sync()
+        initialize_profile(self._settings)
         self._read_legacy_route()
         self._premium_quality_available = True
         self.log_level_map: dict[int, str] = {
@@ -210,10 +203,6 @@ class SettingsManager(QObject):
         self.quality = 0  # Best available, including 4K when offered.
         self.sync()
 
-    def _set_default_dns(self) -> None:
-        self._settings.setValue("Privacy/dns_server", DEFAULT_DOH_ENDPOINT)
-        self._settings.setValue("Privacy/fallback_dns", "")
-
     def reset(self):
         preserved = {key: self._settings.value(key) for key in self._settings.allKeys()
                      if key.startswith("Onboarding/") or key in {
@@ -222,7 +211,7 @@ class SettingsManager(QObject):
         if self.network_choice_pending:
             preserved["Privacy/sni_obfuscation"] = True
         self._settings.clear()
-        self._set_default_dns()
+        set_default_dns(self._settings)
         for key, value in preserved.items():
             self._settings.setValue(key, value)
         self._settings.sync()

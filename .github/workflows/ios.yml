@@ -73,7 +73,7 @@ jobs:
           restore-keys: ios-native-v2-
 
       - name: Test staging and bundle validation
-        run: python -m unittest src.tests.unit.test_prepare_ios_ci src.tests.unit.test_ios_app src.tests.unit.test_ios_dependencies
+        run: python -m unittest src.tests.unit.test_prepare_ios_ci src.tests.unit.test_ios_app src.tests.unit.test_ios_dependencies src.tests.unit.test_profile_defaults
 
       - name: Resolve current iOS dependencies, build extensions and generate the app
         env:
