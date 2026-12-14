@@ -999,6 +999,12 @@ class Backend(QObject):
 
     def connectionChanged(self, *_):
         # Reconnect through the selected route. Never probe a third-party host.
+        if is_ios and app_settings.service_transport in {"tor", "tor_all"}:
+            from src.shared.tor_runtime import runtime
+            runtime.network_changed()
+            if app_settings.service_transport == "tor_all":
+                self._change_route()
+                return
         if app_settings.require_protected_connection:
             self._change_route()
 

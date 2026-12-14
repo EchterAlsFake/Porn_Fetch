@@ -1,0 +1,21 @@
+{
+  "tor_version": "0.4.9.18",
+  "archive": {
+    "url": "https://github.com/iCepa/Tor.framework/releases/download/409.18.1/tor-nolzma.xcframework.zip",
+    "sha256": "366fcc5b32979c160811b3580b30b209b39c434d259606d07d23c2a49949696a"
+  },
+  "notices": {
+    "iCepa.txt": {
+      "url": "https://raw.githubusercontent.com/iCepa/Tor.framework/409.18.1/LICENSE",
+      "sha256": "d1f65715c637ab4040863a1b0e467d4165ef761b15b4cfd5b59c34abef5cc91d"
+    },
+    "libevent.txt": {
+      "url": "https://raw.githubusercontent.com/libevent/libevent/release-2.1.13-stable/LICENSE",
+      "sha256": "ff02effc9b331edcdac387d198691bfa3e575e7d244ad10cb826aa51ef085670"
+    },
+    "openssl.txt": {
+      "url": "https://raw.githubusercontent.com/openssl/openssl/openssl-4.1.1/LICENSE.txt",
+      "sha256": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a"
+    }
+  }
+}

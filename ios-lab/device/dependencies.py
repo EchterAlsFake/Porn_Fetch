@@ -97,7 +97,10 @@ def prepare(work, check_only, wheel):
     print(f"Checked provider imports against {len(versions)} freshly resolved iOS dependencies")
     if kit:
         vendor = work / "vendor"
+        from build_tor import build_tor
+
         build_media(work, kit, vendor)
+        build_tor(work, kit, vendor, REPO)
         stage.verify_native(kit, vendor)
         stage.finish(work, DEVICE, versions, pyside=wheel.name.split("-")[1])
 

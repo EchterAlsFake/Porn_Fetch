@@ -24,6 +24,19 @@ class IOSAppTests(unittest.TestCase):
             metadata.parent.mkdir()
             metadata.write_text("Name: PyJWT\nVersion: 2.15.1\n")
             (app / "Info.plist").write_bytes(plistlib.dumps({"CFBundleExecutable": "PornFetch_bin"}))
+            with self.assertRaisesRegex(ValueError, "iOS Tor framework"):
+                check_app(app)
+            tor = app / "Frameworks/_ios_tor.framework/_ios_tor"
+            tor.parent.mkdir(parents=True)
+            tor.write_bytes(b"_PyInit__ios_tor")
+            marker = app / "packages/_ios_tor.cpython-315-iphoneos.fwork"
+            marker.write_text("Frameworks/_ios_tor.framework/_ios_tor")
+            with self.assertRaisesRegex(ValueError, "Missing iOS Tor notice"):
+                check_app(app)
+            legal = app / "packages/tor-legal"
+            legal.mkdir()
+            for name in ("tor.txt", "iCepa.txt", "libevent.txt", "openssl.txt", "sources.json"):
+                (legal / name).write_text(name)
             check_app(app)
             ipa = root / "app.ipa"
             with zipfile.ZipFile(ipa, "w") as archive:

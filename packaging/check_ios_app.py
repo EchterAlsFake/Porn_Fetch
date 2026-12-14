@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ios-lab"))
 from toolchain import verify  # noqa: E402
 
 
-def check_jwt(files, read):
+def check_required(files, read):
     required = {f"packages/jwt/{name}.py" for name in ("__init__", "api_jwt", "api_jws", "algorithms")}
     missing = {name for name in required if name not in files or not read(name)}
     if missing:
@@ -16,9 +16,19 @@ def check_jwt(files, read):
                and read(name) for name in files):
         raise ValueError("Missing iOS PyJWT distribution metadata. Bundle the complete wheel")
 
+    marker = "packages/_ios_tor.cpython-315-iphoneos.fwork"
+    binary = "Frameworks/_ios_tor.framework/_ios_tor"
+    if (marker not in files or read(marker).decode().strip() != binary
+            or binary not in files or b"_PyInit__ios_tor" not in read(binary)):
+        raise ValueError("Missing or unusable embedded iOS Tor framework")
+    for notice in ("tor.txt", "iCepa.txt", "libevent.txt", "openssl.txt", "sources.json"):
+        path = f"packages/tor-legal/{notice}"
+        if path not in files or not read(path):
+            raise ValueError(f"Missing iOS Tor notice: {notice}")
+
 
 def check_app(path, manifest=None):
-    verify.check_app(path, manifest, check_jwt)
+    verify.check_app(path, manifest, check_required)
 
 
 if __name__ == "__main__":

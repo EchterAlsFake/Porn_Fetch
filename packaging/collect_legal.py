@@ -40,6 +40,9 @@ def collect_legal(output: Path, *, offline: bool = False, ffmpeg_legal: list[Pat
     if (tor / "notices").is_dir():
         shutil.copytree(tor / "notices", output / "tor", dirs_exist_ok=True)
         shutil.copy2(tor / "provenance.json", output / "tor/provenance.json")
+    for root in distribution_paths or ():
+        if (root / "tor-legal").is_dir():
+            shutil.copytree(root / "tor-legal", output / "tor", dirs_exist_ok=True)
     sources = ffmpeg_legal if ffmpeg_legal is not None else [PROJECT_ROOT / "third_party/ffmpeg-legal"]
     for index, source in enumerate(sources):
         if ffmpeg_legal is not None and not source.is_dir():

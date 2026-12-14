@@ -309,6 +309,34 @@ class MediaPolicyTests(unittest.IsolatedAsyncioTestCase):
 
 
 class TorLifecycleTests(unittest.TestCase):
+    def test_network_change_never_reuses_old_listener_or_reaps_its_replacement(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            binary = root / "tor"
+            binary.touch()
+            tor = TorRuntime(binary=binary, directory=root)
+            first, second = MagicMock(), MagicMock()
+            first.poll.return_value = second.poll.return_value = None
+            replies = [f'PROGRESS=100 net/listeners/socks="127.0.0.1:{port}"' for port in (9050, 9051)]
+            with patch("src.shared.tor_runtime.subprocess.Popen", side_effect=[first, second]), \
+                    patch("src.shared.media_routing.has_ip_route", return_value=True), \
+                    patch.object(tor, "_control", side_effect=replies):
+                try:
+                    self.assertEqual(tor.ensure_ready(), "socks5h://127.0.0.1:9050")
+                    with patch("src.shared.tor_runtime.threading.Thread") as worker:
+                        tor.network_changed()
+                        worker.return_value.start.assert_called_once()
+                    # The new request gets the lock before the deferred cleanup.
+                    self.assertEqual(tor.ensure_ready(), "socks5h://127.0.0.1:9051")
+                    first.terminate.assert_called_once()
+                    delayed = worker.call_args.kwargs
+                    delayed["target"](*delayed["args"])
+                    self.assertEqual(tor.ensure_ready(), "socks5h://127.0.0.1:9051")
+                    second.terminate.assert_not_called()
+                finally:
+                    tor.stop()
+            second.terminate.assert_called_once()
+
     def test_partial_update_retry_cannot_change_from_tor_to_direct(self):
         settings = SimpleNamespace(service_transport="tor_all")
         manager = MagicMock()

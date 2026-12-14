@@ -89,6 +89,7 @@ class TorRuntime:
         self.percent = 0
         self._lock = threading.RLock()
         self._stopped = threading.Event()
+        self._process_generation = None
         self._control_dir = None
 
     def _report(self, state, percent=0):
@@ -127,7 +128,8 @@ class TorRuntime:
         with self._lock:
             if stopped.is_set():
                 raise TorUnavailable("Tor startup was cancelled")
-            if self.process is not None and self.process.poll() is None and self.proxy:
+            if (self._process_generation is stopped and self.process is not None
+                    and self.process.poll() is None and self.proxy):
                 return self.proxy
             self._terminate()
             binary = Path(self.binary or bundled_binary())
@@ -136,6 +138,7 @@ class TorRuntime:
                 raise TorBinaryMissing()
             private = Path(os.environ["ANDROID_PRIVATE"]) if "ANDROID_PRIVATE" in os.environ else shared_data_dir()
             directory = Path(self.directory or private / "tor-client")
+            self._process_generation = stopped
             self._report("connecting")
             try:
                 directory.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -191,11 +194,29 @@ class TorRuntime:
                 raise TorUnavailable("Tor did not connect; no direct connection was attempted")
             except BaseException as error:
                 self._terminate()
-                if not stopped.is_set():
+                if stopped.is_set():
+                    self._report("stopped")
+                else:
                     self._report("error")
                 if isinstance(error, OSError) and not isinstance(error, TorUnavailable):
                     raise TorLaunchError(TOR_LAUNCH_MESSAGE) from error
                 raise
+
+    def network_changed(self):
+        """Invalidate the old SOCKS listener immediately, without blocking the GUI."""
+        previous = self._stopped
+        previous.set()
+        self._stopped = threading.Event()
+        if self._process_generation is previous:
+            threading.Thread(target=self._retire, args=(previous,), name="pf-tor-retire", daemon=True).start()
+
+    def _retire(self, previous):
+        # A request on the new network can win the lock and start a replacement
+        # before this worker runs. Never terminate that replacement.
+        with self._lock:
+            if self._process_generation is previous:
+                self._terminate()
+                self._report("stopped")
 
     def stop(self):
         self._stopped.set()
@@ -206,6 +227,7 @@ class TorRuntime:
 
     def _terminate(self):
         process, self.process = self.process, None
+        self._process_generation = None
         self.proxy = None
         if process is not None and process.poll() is None:
             process.terminate()
@@ -219,5 +241,106 @@ class TorRuntime:
             self._control_dir = None
 
 
-runtime = TorRuntime()
+class IOSTorRuntime(TorRuntime):
+    """Keep a single C Tor worker. DisableNetwork retires circuits and listeners."""
+
+    _channel = None
+
+    def _open(self):
+        try:
+            import _ios_tor
+        except ImportError as error:
+            self._report("missing")
+            raise TorBinaryMissing() from error
+
+        # Documents is exported to Files. Keep persistent guard state private.
+        folder = Path(self.directory or Path.home() / "Library/Application Support/PornFetch/tor-client")
+        folder.mkdir(parents=True, mode=0o700, exist_ok=True)
+        folder.chmod(0o700)
+        (folder / "torrc").write_text("# Managed by Porn Fetch.\n", encoding="ascii")
+        try:
+            fd = _ios_tor.start(str(folder))
+        except RuntimeError as error:
+            raise TorLaunchError("Embedded Tor is unavailable. Reopen Porn Fetch to reconnect.") from error
+        # The socket pair is authenticated by construction. Closing this end
+        # terminates Tor. No cookie, TCP control port or subprocess is needed.
+        with socket.socket(fileno=fd) as sock:
+            sock.settimeout(5)
+            self._channel = sock.makefile("rwb")
+
+    def _command(self, request):
+        channel = self._channel
+        try:
+            channel.write(request + b"\r\n")
+            channel.flush()
+            lines = []
+            for _ in range(12):
+                line = channel.readline(4096)
+                if line == b"250 OK\r\n":
+                    return b"".join(lines)
+                if not line.startswith(b"250-") or not line.endswith(b"\r\n"):
+                    break
+                lines.append(line)
+            raise TorUnavailable("Unexpected response from embedded Tor")
+        except OSError:
+            self._channel = None
+            channel.close()
+            raise
+
+    def _terminate(self):
+        self.proxy = None
+        self._process_generation = None
+        if self._channel is not None:
+            try:
+                self._command(b"SETCONF DisableNetwork=1 SocksPort=0")
+            except OSError:
+                # A failed command has already closed the owning socket.
+                pass
+
+    def ensure_ready(self):
+        from .media_routing import has_ip_route
+
+        stopped = self._stopped
+        with self._lock:
+            if stopped.is_set():
+                raise TorUnavailable("Tor startup was cancelled")
+            try:
+                if self._process_generation is not stopped:
+                    self._terminate()
+                    self._report("connecting")
+                    if self._channel is None:
+                        self._open()
+                    if stopped.is_set():
+                        raise TorUnavailable("Tor startup was cancelled")
+                    ipv6_only = not has_ip_route(socket.AF_INET) and has_ip_route(socket.AF_INET6)
+                    network = b"ClientUseIPv4=0 ClientUseIPv6=1" if ipv6_only else b"ClientUseIPv4=1 ClientUseIPv6=1"
+                    self._process_generation = stopped
+                    self._command(b"SETCONF DisableNetwork=0 SocksPort=127.0.0.1:auto " + network)
+
+                deadline = time.monotonic() + self.bootstrap_timeout
+                while not stopped.is_set() and time.monotonic() < deadline:
+                    status = self._command(b"GETINFO status/bootstrap-phase net/listeners/socks status/circuit-established")
+                    progress = re.search(rb"\bPROGRESS=(\d+)\b", status)
+                    percent = int(progress[1]) if progress else 0
+                    endpoint = re.search(rb'250-net/listeners/socks="127\.0\.0\.1:(\d+)"\r\n', status)
+                    if stopped.is_set():
+                        break
+                    if percent == 100 and endpoint and b"250-status/circuit-established=1\r\n" in status:
+                        self.proxy = checked_proxy(f"socks5h://127.0.0.1:{int(endpoint[1])}")
+                        if self.state != "ready":
+                            self._report("ready", 100)
+                        return self.proxy
+                    self._report("connecting", percent)
+                    stopped.wait(0.25)
+                raise TorUnavailable("Tor did not connect. No direct connection was attempted.")
+            except BaseException as error:
+                self._terminate()
+                if not isinstance(error, TorBinaryMissing):
+                    self._report("stopped" if stopped.is_set() else "error")
+                if isinstance(error, OSError) and not isinstance(error, TorUnavailable):
+                    raise TorUnavailable("Embedded Tor disconnected. Reopen Porn Fetch to reconnect.") from error
+                raise
+
+
+runtime = IOSTorRuntime() if sys.platform == "ios" else TorRuntime()
 atexit.register(runtime.stop)
