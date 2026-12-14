@@ -1,8 +1,11 @@
 # Terminal interface
 
 Start `python Porn_Fetch_CLI.py` or `porn-fetch-cli` without arguments to open
-Home. `--interactive` also opens the menus. All existing batch commands, flags,
-settings JSON keys and configuration paths continue to work.
+Home. `--interactive` also opens the menus. The CLI reads preferences from `settings.json`. It no longer imports
+`config.ini` from the launch folder or executable directory. Those files stay
+untouched. If you only have an INI file, review your network and output
+settings before downloading. Older flat JSON preferences are saved in the
+current format on first load.
 
 Home groups downloads, scraping, queues and saved jobs above administrative tools.
 The compact header shows the version and current license status. Breadcrumbs show
@@ -13,8 +16,8 @@ settings categories and administrative menus also remember the selected item.
 
 Choose **Settings → Network → Post-quantum key exchange**. The saved
 `pq_mode` defaults to `prefer`. Use `auto` for library defaults or `strict`
-to require verified TLS 1.3 with X25519MLKEM768. New profiles use Applied
-Privacy for DNS over HTTPS with no fallback. To switch providers, choose
+to require verified TLS 1.3 with X25519MLKEM768. Missing settings default to DNS over
+HTTPS with Applied Privacy, no fallback, and best-effort ECH. To switch providers, choose
 **Settings → Network → DNS over HTTPS provider**. Changing the key exchange
 mode preserves your saved resolver.
 

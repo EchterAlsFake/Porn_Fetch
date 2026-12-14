@@ -129,8 +129,7 @@ class TestSettingsManagerComprehensive(unittest.TestCase):
         self.manager.anonymousModeChanged.connect(lambda v: signals_emitted.append("anonymous_mode"))
         self.manager.encryptedCHChanged.connect(lambda v: signals_emitted.append("encrypted_ch"))
         self.manager.dnsOverHTTPSChanged.connect(lambda v: signals_emitted.append("dns_over_https"))
-        self.manager.enableTorChanged.connect(lambda v: signals_emitted.append("enable_tor"))
-        self.manager.enableTorServerRoutingChanged.connect(lambda v: signals_emitted.append("enable_tor_server_routing"))
+        self.manager.serviceTransportChanged.connect(lambda v: signals_emitted.append("service_transport"))
         self.manager.dnsServerChanged.connect(lambda v: signals_emitted.append("dns_server"))
         self.manager.fallbackDNSChanged.connect(lambda v: signals_emitted.append("fallback_dns"))
         self.manager.proxyChanged.connect(lambda v: signals_emitted.append("proxy"))
@@ -181,8 +180,7 @@ class TestSettingsManagerComprehensive(unittest.TestCase):
         self.manager.anonymous_mode = self.manager.anonymous_mode
         self.manager.encrypted_ch = self.manager.encrypted_ch
         self.manager.dns_over_https = self.manager.dns_over_https
-        self.manager.enable_tor = self.manager.enable_tor
-        self.manager.enable_tor_server_routing = self.manager.enable_tor_server_routing
+        self.manager.service_transport = self.manager.service_transport
         self.manager.dns_server = self.manager.dns_server
         self.manager.fallback_dns = self.manager.fallback_dns
         self.manager.proxy = self.manager.proxy

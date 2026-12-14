@@ -48,7 +48,7 @@
 - Downloading whole model / channel accounts
 - Login to your accounts and fetch your liked videos, own playlists and more
 - Built-in Tor for updates and licensing or all app traffic
-- Encrypted DNS and best-effort Encrypted Client Hello (ECH) for new profiles
+- Encrypted DNS and best-effort Encrypted Client Hello (ECH) by default
 - [Network privacy options](docs/NETWORK_PRIVACY.md) including required ECH, HTTPS proxies and an optional connection check
 - Statistics tracking with an integrated local database
 - Multithreaded downloading

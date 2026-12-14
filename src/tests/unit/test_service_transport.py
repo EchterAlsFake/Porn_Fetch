@@ -23,8 +23,8 @@ from src.shared.tor_runtime import TorBinaryMissing, TorRuntime, TorUnavailable
 
 
 class RoutingTests(unittest.TestCase):
-    def test_migration_and_routes(self):
-        self.assertEqual(service_mode(SimpleNamespace(enable_tor=True, enable_tor_server_routing=True)), "tor")
+    def test_service_routes(self):
+        self.assertEqual(service_mode(SimpleNamespace(service_transport="tor")), "tor")
         manager = MagicMock()
         manager.ensure_ready.return_value = "socks5h://127.0.0.1:12345"
         policy = ServicePolicy(SimpleNamespace(service_transport="tor"), manager=manager)
@@ -241,6 +241,20 @@ class LicenseRoutingTests(unittest.IsolatedAsyncioTestCase):
 
 
 class AsyncRoutingTests(unittest.IsolatedAsyncioTestCase):
+    @patch.dict("os.environ", {}, clear=True)
+    @patch("src.shared.network_policy.uses_cares", return_value=False)
+    async def test_service_dns_fallback_is_bounded_and_never_replays_redirects(self, _):
+        settings = SimpleNamespace(service_transport="direct", dns_over_https=True,
+                                   dns_server="https://127.0.0.1:8001/dns-query",
+                                   fallback_dns="https://127.0.0.1:8002/dns-query")
+        with patch.object(AsyncSession, "request", side_effect=CurlError("DNS", 6)) as send:
+            async with ServiceCore(settings) as client:
+                with self.assertRaises(CurlError):
+                    await client.request("https://api.pornfetch.to/repo/release.json", allow_redirects=True)
+            self.assertEqual([call.kwargs["doh_url"] for call in send.await_args_list],
+                             [settings.dns_server, settings.fallback_dns])
+            self.assertFalse(any(call.kwargs["allow_redirects"] for call in send.await_args_list))
+
     async def test_connect_failure_notifies_only_for_service_tor_route(self):
         for mode in ("tor", "direct"):
             with self.subTest(mode=mode):

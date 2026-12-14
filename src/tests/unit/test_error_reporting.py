@@ -188,6 +188,17 @@ class ErrorReportConsentTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(loaded.error_reporting)
         self.assertFalse(loaded.error_reporting_decided)
 
+    async def test_missing_detail_preference_does_not_expand_report_scope(self):
+        with tempfile.TemporaryDirectory() as directory:
+            store = SettingsStore(Path(directory) / "settings.json")
+            store.path.write_text(json.dumps({"settings": {
+                "error_reporting": True, "error_reporting_decided": True,
+                "error_reporting_consent_version": ERROR_REPORT_CONSENT_VERSION,
+            }}))
+            loaded = store.load()
+            self.assertTrue(loaded.error_reporting)
+            self.assertFalse(loaded.error_reporting_full_traceback)
+
     async def test_existing_opt_out_stays_disabled_without_another_prompt(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             store = SettingsStore(Path(directory) / "settings.json")

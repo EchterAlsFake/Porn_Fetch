@@ -26,7 +26,7 @@ class ChannelPolicyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "channel"):
             validate_release({"version": "3.9.2", "channel": "beta"}, "stable")
 
-    def test_settings_migration_and_new_beta_install(self):
+    def test_missing_channel_uses_build_channel_and_saved_choices_win(self):
         from PySide6.QtCore import QSettings
 
         from src.backend.config import SettingsManager
@@ -39,9 +39,11 @@ class ChannelPolicyTests(unittest.TestCase):
             self.assertEqual(SettingsManager(store).update_channel, "stable")
             old = QSettings(str(Path(temporary) / "old.ini"), QSettings.IniFormat)
             old.setValue("Misc/update_checks", True)
-            self.assertEqual(SettingsManager(old).update_channel, "stable")
+            self.assertEqual(SettingsManager(old).update_channel, "beta")
             cli = Path(temporary) / "cli.json"
             cli.write_text(json.dumps({"settings": {"quality": "720"}}))
+            self.assertEqual(SettingsStore(cli).load().update_channel, "beta")
+            cli.write_text(json.dumps({"settings": {"update_channel": "stable"}}))
             self.assertEqual(SettingsStore(cli).load().update_channel, "stable")
 
     def test_cli_override_uses_independent_feeds_without_saving(self):

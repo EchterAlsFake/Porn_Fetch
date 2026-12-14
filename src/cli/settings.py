@@ -1,36 +1,26 @@
-"""Validated, atomic CLI settings and one-time legacy INI migration."""
+"""Validated, atomic CLI settings."""
 from __future__ import annotations
 
-import configparser
 import json
 import os
-import sys
 import tempfile
-from dataclasses import asdict, dataclass, fields, replace
+from dataclasses import asdict, dataclass, field, fields, replace
 from pathlib import Path
 from typing import Any
 
-from src.shared.dns_providers import DEFAULT_DOH_ENDPOINT, DOH_PROVIDERS
+from src.shared import version
+from src.shared.dns_providers import DEFAULT_DOH_ENDPOINT
 from src.shared.error_reporting import ERROR_REPORT_CONSENT_VERSION
 from src.shared.paths import config_dir
 from src.shared.proxy_consent import proxy_scope
 from src.shared.update_channels import validate_channel
-from src.shared.version import BUILD_CHANNEL
 
 SETTINGS_VERSION = 2
-
-# Sparse JSON profiles and legacy INI files predate the encrypted defaults.
-_LEGACY_DEFAULTS: dict[str, Any] = {
-    "update_channel": "stable",
-    "dns_over_https": False,
-    "encrypted_client_hello": False,
-    "doh_endpoint": DOH_PROVIDERS["Cloudflare"],
-}
 
 
 @dataclass(slots=True)
 class CliSettings:
-    update_channel: str = BUILD_CHANNEL
+    update_channel: str = field(default_factory=lambda: version.BUILD_CHANNEL)
     # Video
     quality: str = "best"
     profile_video_mode: str = "videos"
@@ -226,27 +216,31 @@ class SettingsStore:
     def __init__(self, path: str | Path | None = None) -> None:
         self.path = Path(path) if path else default_settings_path()
 
-    def load(self, legacy_paths: list[Path] | None = None) -> CliSettings:
+    def load(self) -> CliSettings:
         if self.path.exists():
             raw = json.loads(self.path.read_text(encoding="utf-8"))
-            values = {**_LEGACY_DEFAULTS, **raw.get("settings", raw)}
+            if not isinstance(raw, dict) or not isinstance(raw.get("settings", raw), dict):
+                raise ValueError("Invalid CLI settings file")
+            revision = raw.get("version", SETTINGS_VERSION)
+            if type(revision) is not int:
+                raise ValueError("Invalid CLI settings version")
+            if revision > SETTINGS_VERSION:
+                raise ValueError("This settings file requires a newer version of Porn Fetch")
+            values = raw.get("settings", raw)
             known = {field.name for field in fields(CliSettings)}
             settings = CliSettings(**{k: v for k, v in values.items() if k in known})
             if not settings.proxy or raw.get("tls_consent") != proxy_scope(settings.proxy, settings.proxy_auth):
                 settings.verify_ssl = True
-            if ("error_reporting_full_traceback" not in values and settings.error_reporting
-                    and settings.error_reporting_consent_version == ERROR_REPORT_CONSENT_VERSION):
-                settings = replace(settings, error_reporting_full_traceback=True)
             if settings.error_reporting and settings.error_reporting_consent_version != ERROR_REPORT_CONSENT_VERSION:
                 settings = replace(settings, error_reporting=False, error_reporting_decided=False)
             if not settings.error_reporting_decided:
                 settings = replace(settings, error_reporting=False)
             settings.validate()
+            if "settings" not in raw or raw.get("version") != SETTINGS_VERSION:
+                self.save(settings)
             return settings
 
-        candidates = legacy_paths if legacy_paths is not None else _legacy_candidates()
-        legacy = next((path for path in candidates if path.is_file()), None)
-        settings = _migrate_ini(legacy, CliSettings(**_LEGACY_DEFAULTS)) if legacy else CliSettings()
+        settings = CliSettings()
         self.save(settings)
         return settings
 
@@ -331,56 +325,3 @@ async def prompt_error_reporting_consent(
         else "[dim]Error reporting remains disabled.[/]"
     )
     return updated
-
-
-def _legacy_candidates() -> list[Path]:
-    executable = Path(sys.executable).resolve().parent / "config.ini"
-    current = Path.cwd() / "config.ini"
-    return list(dict.fromkeys((executable, current)))
-
-
-def _migrate_ini(path: Path, defaults: CliSettings) -> CliSettings:
-    parser = configparser.ConfigParser()
-    parser.read(path, encoding="utf-8")
-    values: dict[str, Any] = {}
-    mappings = {
-        ("Privacy", "dns_over_https"): ("dns_over_https", parser.getboolean),
-        ("Privacy", "encrypted_ch"): ("encrypted_client_hello", parser.getboolean),
-        ("Privacy", "pq_mode"): ("pq_mode", str),
-        ("Privacy", "dns_server"): ("doh_endpoint", str),
-        ("Video", "output_path"): ("output_path", str),
-        ("Video", "result_limit"): ("result_limit", int),
-        ("Video", "write_metadata"): ("write_metadata", parser.getboolean),
-        ("Video", "skip_existing_files"): ("skip_existing", parser.getboolean),
-        ("Video", "track_videos"): ("track_videos", parser.getboolean),
-        ("Video", "pocketbase_data_path"): ("pocketbase_data_path", str),
-        ("Video", "database_path"): ("legacy_database_path", str),
-        ("Performance", "network_delay"): ("request_delay", int),
-        ("Performance", "download_workers"): ("download_workers", int),
-        ("Performance", "timeout"): ("timeout", int),
-        ("Performance", "retries"): ("request_attempts", int),
-        ("Performance", "pages_concurrency"): ("pages_concurrency", int),
-        ("Performance", "videos_concurrency"): ("videos_concurrency", int),
-        ("Performance", "speed_limit"): ("bandwidth_limit_mb", float),
-    }
-    qualities = {
-        "0": "best", "1": "half", "2": "worst", "3": "2160", "4": "1440",
-        "5": "1080", "6": "720", "7": "540", "8": "480", "9": "360",
-        "10": "240", "11": "144",
-    }
-    if parser.has_option("Video", "quality"):
-        raw = parser.get("Video", "quality")
-        values["quality"] = qualities.get(raw, raw)
-    for (section, option), (target, converter) in mappings.items():
-        if not parser.has_option(section, option):
-            continue
-        try:
-            if getattr(converter, "__self__", None) is parser:
-                values[target] = converter(section, option)
-            else:
-                values[target] = converter(parser.get(section, option))
-        except (TypeError, ValueError):
-            continue
-    migrated = replace(defaults, **values)
-    migrated.validate()
-    return migrated

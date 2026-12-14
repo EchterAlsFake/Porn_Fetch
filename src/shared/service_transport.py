@@ -5,15 +5,18 @@ import asyncio
 import re
 import time
 from collections.abc import Callable
+from contextlib import nullcontext
+from dataclasses import replace
 from urllib.parse import urlsplit
 
 from base_api import BaseCore
 from base_api.modules.config import RuntimeConfig
-from curl_cffi import requests
+from curl_cffi import CurlError, requests
+from curl_cffi.const import CurlECode
 from tuf.ngclient.fetcher import FetcherInterface
 
 from .errors import SNILeak
-from .network_policy import Connection, require_network_choice
+from .network_policy import Connection, remote_dns, require_network_choice
 from .post_quantum import PostQuantumError, mode_for
 from .route_guard import guard_for
 from .tor_runtime import (
@@ -68,7 +71,7 @@ def service_mode(settings=None):
         return "tor"
     if value in {"direct", "tor"}:
         return value
-    return "tor" if getattr(settings, "enable_tor", False) and getattr(settings, "enable_tor_server_routing", False) else "direct"
+    return "direct"
 
 
 class ServicePolicy:
@@ -129,6 +132,17 @@ class ServicePolicy:
         if via_tor:
             return Connection(proxy=tor_proxy, guard=guard_for(self.settings), pq_mode=mode_for(self.settings))
         return Connection.from_settings(self.settings)
+
+    def backup_connection(self, connection, fallback, error):
+        # Only a local DNS failure before transmission permits replaying a POST.
+        if (not isinstance(error, CurlError) or error.code != CurlECode.COULDNT_RESOLVE_HOST
+                or not connection.resolver or not fallback or fallback == connection.resolver
+                or remote_dns(connection.proxy)):
+            return None
+        if (self.connection(False, None) != connection
+                or getattr(self.settings, "fallback_dns", None) != fallback):
+            raise SNILeak("The connection changed. Retry with a fresh session.") from error
+        return replace(connection, resolver=fallback)
 
     def route(self, url):
         require_network_choice(self.settings)
@@ -201,6 +215,24 @@ class ServiceCore(BaseCore):
         with connection.resolve(url, session) as resolver:
             return await session.request(url=url, **options, **resolver)
 
+    def _backup_session(self, connection):
+        # Keep negative DNS caches and native DoH bootstrap addresses isolated.
+        return requests.AsyncSession(**connection.session_options(), headers=self.default_headers,
+                                     impersonate=self.configuration.impersonation)
+
+    async def _send_with_fallback(self, connection, session, url, **options):
+        fallback = getattr(self.policy.settings, "fallback_dns", None)
+        try:
+            return await self._send(connection, session, url, **options)
+        except CurlError as error:
+            if options["allow_redirects"]:
+                raise
+            backup = self.policy.backup_connection(connection, fallback, error)
+            if backup is None:
+                raise
+        async with self._backup_session(backup) as other:
+            return await self._send(backup, other, url, **options)
+
     async def request(self, url, *, method="GET", headers=None, json_data=None,
                       timeout=None, allow_redirects=False, retry_non_idempotent=False):
         via_tor = self.tor_enabled
@@ -211,9 +243,11 @@ class ServiceCore(BaseCore):
         assert self.session is not None
         # HTTP onion requests must not send h2c upgrades to an HTTPS gateway.
         try:
-            response = await self._send(connection, self.session, routed, method=method, headers=headers,
-                                        json=json_data, timeout=timeout, allow_redirects=False, verify=True,
-                                        proxy=connection.request_proxy, http_version="v1" if proxy else "v2")
+            response = await self._send_with_fallback(
+                connection, self.session, routed, method=method, headers=headers, json=json_data, timeout=timeout,
+                allow_redirects=False, verify=True, proxy=connection.request_proxy,
+                http_version="v1" if proxy else "v2",
+            )
         except NETWORK_ERRORS as error:
             if proxy:
                 raise self.policy.failed("connection") from error
@@ -229,28 +263,40 @@ class ServiceCore(BaseCore):
     async def download_verified(self, url, target, path, *, on_progress=None):
         via_tor = self.tor_enabled
         original = None
+        fallback = getattr(self.policy.settings, "fallback_dns", None)
+        backup = None
         for attempt in range(3):
             routed, proxy = await asyncio.to_thread(self.policy.route, url)
             connection = await self._prepare_connection(via_tor, proxy)
             _check_download_route(original, connection)
             original = connection
+            if backup and getattr(self.policy.settings, "fallback_dns", None) != fallback:
+                raise SNILeak("The update connection changed. Restart the download.")
             try:
-                return await self._download_verified(routed, target, path, on_progress=on_progress, connection=connection,
-                                                     via_tor=via_tor, notify_failure=attempt == 2)
+                context = self._backup_session(backup) if backup else nullcontext(self.session)
+                async with context as session:
+                    return await self._download_verified(routed, target, path, session=session, on_progress=on_progress,
+                                                         connection=backup or connection, via_tor=via_tor,
+                                                         notify_failure=attempt == 2)
             except NETWORK_ERRORS as error:
                 if attempt == 2 or isinstance(error, requests.exceptions.SSLError):
                     raise
+                if backup is None:
+                    backup = self.policy.backup_connection(connection, fallback, error)
+                    if backup:
+                        continue
                 await asyncio.sleep(attempt + 1)
 
-    async def _download_verified(self, routed, target, path, *, on_progress, connection, via_tor, notify_failure):
-        assert self.session is not None
+    async def _download_verified(self, routed, target, path, *, session, on_progress, connection, via_tor, notify_failure):
+        assert session is not None
         total = 0
         try:
-            with connection.resolve(routed, self.session) as resolver:
-                async with self.session.stream("GET", routed, proxy=connection.request_proxy, allow_redirects=False,
-                                               verify=True, timeout=(ONION_CONNECT_TIMEOUT if via_tor else 15, 30),
-                                               http_version="v1",
-                                               headers={"Accept-Encoding": "identity"}, **resolver) as response:
+            with connection.resolve(routed, session) as resolver:
+                async with session.stream(
+                    "GET", routed, proxy=connection.request_proxy, allow_redirects=False, verify=True,
+                    timeout=(ONION_CONNECT_TIMEOUT if via_tor else 15, 30), http_version="v1",
+                    headers={"Accept-Encoding": "identity"}, **resolver,
+                ) as response:
                     self.policy.response_received(response.status_code, via_tor=via_tor)
                     if response.status_code != 200:
                         raise ValueError(f"Update download failed (HTTP {response.status_code})")
@@ -286,11 +332,16 @@ class ServiceFetcher(FetcherInterface):
         received = 0
         via_tor = self.policy.tor_enabled
         original = None
+        fallback = getattr(self.policy.settings, "fallback_dns", None)
+        backup = None
         for attempt in range(3):
             routed, proxy = self.policy.route(url)
             connection = self.policy.connection(via_tor, proxy)
             _check_download_route(original, connection)
             original = connection
+            if backup and getattr(self.policy.settings, "fallback_dns", None) != fallback:
+                raise SNILeak("The update connection changed. Restart the download.")
+            connection = backup or connection
             headers = {"Accept-Encoding": "identity"}
             if received:
                 headers["Range"] = f"bytes={received}-"
@@ -319,6 +370,10 @@ class ServiceFetcher(FetcherInterface):
                 return
             except NETWORK_ERRORS as error:
                 if attempt < 2 and not isinstance(error, requests.exceptions.SSLError):
+                    if backup is None:
+                        backup = self.policy.backup_connection(connection, fallback, error)
+                        if backup:
+                            continue
                     time.sleep(attempt + 1)
                     continue
                 if proxy:

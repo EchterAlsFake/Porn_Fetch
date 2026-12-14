@@ -49,7 +49,7 @@ class KeyExchangeTests(unittest.TestCase):
     def test_cli_migration_and_strict_runtime_overrides_preserve_preferences(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "settings.json"
-            path.write_text('{"doh_endpoint":"https://resolver.invalid/dns#127.0.0.1"}')
+            path.write_text('{"dns_over_https":false,"doh_endpoint":"https://resolver.invalid/dns#127.0.0.1"}')
             store = SettingsStore(path)
             old = store.load()
             self.assertEqual(old.pq_mode, "prefer")

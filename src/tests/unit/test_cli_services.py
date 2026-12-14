@@ -73,19 +73,28 @@ class ClientPoolTests(unittest.IsolatedAsyncioTestCase):
 
 
 class PersistenceTests(unittest.TestCase):
-    def test_settings_migration_and_atomic_save(self):
+    def test_ignores_working_directory_ini_and_saves_atomically(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             legacy = root / "config.ini"
             legacy.write_text("[Video]\nquality=6\noutput_path=/tmp/out\nresult_limit=7\n[Performance]\ntimeout=25\nspeed_limit=0\n", encoding="utf-8")
             store = SettingsStore(root / "settings.json")
-            settings = store.load([legacy])
-            self.assertEqual(settings.quality, "720")
-            self.assertEqual(settings.result_limit, 7)
-            self.assertEqual(settings.timeout, 25)
+            from contextlib import chdir
+            with chdir(root):
+                settings = store.load()
+            self.assertEqual(settings, CliSettings())
             store.save(settings.overridden(quality="720"))
             self.assertEqual(store.load().quality, "720")
             self.assertTrue(legacy.exists())
+
+    def test_unknown_settings_versions_are_left_untouched(self):
+        with tempfile.TemporaryDirectory() as directory:
+            store = SettingsStore(Path(directory) / "settings.json")
+            for content in ('{"version":999,"settings":{}}', '{"version":"invalid"}', '{"settings":[]}'):
+                store.path.write_text(content)
+                with self.assertRaises(ValueError):
+                    store.load()
+                self.assertEqual(store.path.read_text(), content)
 
     def test_runtime_config_translation(self):
         settings = CliSettings(

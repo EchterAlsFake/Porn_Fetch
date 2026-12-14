@@ -26,15 +26,23 @@ async def source():
 
 
 class GuiPremiumFeatures(unittest.IsolatedAsyncioTestCase):
+    def test_premium_unlock_keeps_saved_quality(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = str(Path(directory) / "settings.ini")
+            for quality in (6, 5, 8):
+                settings = SettingsManager(QSettings(path, QSettings.IniFormat))
+                settings.quality = quality
+                settings.apply_premium_quality_default()
+                self.assertEqual(settings.quality, quality)
+
     def test_first_premium_access_selects_best_once_and_preserves_later_choices(self):
         with tempfile.TemporaryDirectory() as directory:
             path = str(Path(directory) / "settings.ini")
             settings = SettingsManager(QSettings(path, QSettings.IniFormat))
-            settings.quality = 6
             backend = SimpleNamespace(has_premium_access=lambda: False)
             with patch("src.backend.application.app_settings", settings):
                 Backend._apply_premium_quality_default(backend)
-                self.assertEqual(settings.quality, 6)
+                self.assertEqual(settings.quality, 5)
                 backend.has_premium_access = lambda: True
                 Backend._apply_premium_quality_default(backend)
                 self.assertEqual(settings.mappings_quality[settings.quality], "best")

@@ -99,10 +99,9 @@ class TestResetSettingsGUI(SettingsGUITestBase):
 
         # Check that settings manager and file reverted to defaults
         fresh = self.read_fresh_settings()
-        self.assertEqual({key: fresh.value(key) for key in fresh.allKeys()}, {
-            "Privacy/dns_server": DEFAULT_DOH_ENDPOINT,
-            "Privacy/fallback_dns": "",
-        })
+        self.assertEqual(fresh.allKeys(), [])
+        self.assertEqual(self.settings_manager.dns_server, DEFAULT_DOH_ENDPOINT)
+        self.assertEqual(self.settings_manager.fallback_dns, "")
         self.assertEqual(self.settings_manager.font_size, 12)
         self.assertEqual(self.settings_manager.result_limit, 50)
         self.assertEqual(self.settings_manager.http_version, "v2")
@@ -151,7 +150,7 @@ class TestRestartNotificationUX(unittest.TestCase):
             self.assertTrue(backend.notifications.restartRequired)
             self.assertEqual(announcements.count(), 1)
 
-            mgr.enable_tor = True
+            mgr.language = 2
             mgr.pocketbase_data_path = "/new/pb/dir"
             mgr.core_style = "Fusion"
             self.assertTrue(backend.notifications.restartRequired)

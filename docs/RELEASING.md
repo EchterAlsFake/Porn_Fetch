@@ -69,8 +69,8 @@ The workflow accepts numeric versions only, not `4.0.0-beta.1`. Publishing Beta
 the same version cannot be promoted or rebuilt with different bytes.
 
 `both` covers desktop GUI/CLI plus Android and iOS. Verify the downloaded artifacts'
-version and Beta identity, run the manual checklist, and explicitly select Beta
-in an existing installation: existing preferences intentionally remain Stable.
+version and Beta identity, run the manual checklist, and select Beta if the
+profile has a saved Stable preference.
 An artifact-only run does not publish feeds or test update delivery.
 
 For an update test, first install an older candidate, publish a newer Beta with
@@ -113,7 +113,7 @@ Requested experimental CLI builds must pass before any CLI/GitHub publication.
 Stable subscribers check only Stable. Beta subscribers check both signed feeds
 and receive the newer eligible release, including a newer Stable release. Both
 frontends save their preference independently of the installed build's channel.
-Existing settings migrate to Stable; fresh installations follow `BUILD_CHANNEL`.
+A missing preference follows `BUILD_CHANNEL` regardless of profile age.
 Switching to Stable never downgrades a newer Beta installation. Component
 management also refuses repositories older than the installed application.
 

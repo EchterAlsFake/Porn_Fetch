@@ -15,7 +15,7 @@ class SettingCase:
 
 
 def case(control, prop, section, kind, values, runtime="", group="", tab=0):
-    key = {"parallel_downloads": "semaphore", "enable_logging": "network_logging"}.get(prop, prop)
+    key = {"language": "language_locale", "parallel_downloads": "semaphore", "enable_logging": "network_logging"}.get(prop, prop)
     return SettingCase(control, prop, f"{section}/{key}", kind, values, runtime, group or prop, tab)
 
 

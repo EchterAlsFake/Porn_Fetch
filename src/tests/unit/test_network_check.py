@@ -120,10 +120,10 @@ class CheckTests(unittest.IsolatedAsyncioTestCase):
 
 
 class DefaultsTests(unittest.TestCase):
-    def test_only_new_cli_profiles_get_encrypted_defaults(self):
+    def test_cli_encrypted_defaults_are_independent_of_profile_age(self):
         with tempfile.TemporaryDirectory() as folder:
             store = SettingsStore(Path(folder) / "settings.json")
-            fresh = store.load(legacy_paths=[])
+            fresh = store.load()
             self.assertTrue(fresh.dns_over_https and fresh.encrypted_client_hello)
             self.assertEqual(fresh.doh_endpoint, "https://doh.applied-privacy.net/query")
             self.assertEqual(fresh.to_runtime_config().dns_over_https, fresh.doh_endpoint)
@@ -134,16 +134,10 @@ class DefaultsTests(unittest.TestCase):
             self.assertEqual(store.load().doh_endpoint, fresh.doh_endpoint)
             store.path.write_text("{}", encoding="utf-8")
             old = store.load()
-            self.assertFalse(old.dns_over_https or old.encrypted_client_hello)
-            self.assertEqual(old.doh_endpoint, "https://cloudflare-dns.com/dns-query")
-            legacy = Path(folder) / "config.ini"
-            for value in ("", "dns_over_https=true\nencrypted_ch=false\ndns_server=https://dns.invalid/query"):
-                store.path.unlink()
-                legacy.write_text("[Privacy]\n" + value, encoding="utf-8")
-                migrated = store.load([legacy])
-                self.assertEqual(migrated.dns_over_https, bool(value))
-                self.assertFalse(migrated.encrypted_client_hello)
-                if value:
-                    self.assertEqual(migrated.doh_endpoint, "https://dns.invalid/query")
-                else:
-                    self.assertEqual(migrated.doh_endpoint, "https://cloudflare-dns.com/dns-query")
+            self.assertEqual(old, CliSettings())
+            store.path.write_text('{"dns_over_https": false, "encrypted_client_hello": false, "quality": "720"}')
+            explicit = store.load()
+            self.assertFalse(explicit.dns_over_https or explicit.encrypted_client_hello)
+            self.assertEqual(explicit.quality, "720")
+            self.assertEqual(store.load(), explicit)
+            self.assertIn('"settings"', store.path.read_text())

@@ -76,11 +76,9 @@ colors and a small scale change,
 including highlighted buttons. Reduced motion and high contrast disable the scale
 animation; keyboard focus remains visible.
 
-The first time Premium becomes available in the GUI, the global quality preference
-switches to **Best available** (including 4K when offered). An onboarding marker
-persists this one-time change across restarts and preference resets. Subsequent
-license refreshes and unlocks preserve quality choices the user makes afterward.
-This preference change does not alter the licensing protocol or entitlement rules.
+When Premium becomes available, the GUI selects **Best available** (including
+4K when offered) if you have no saved quality preference. If you already chose
+a quality, your choice stays in place across unlocks and license refreshes.
 
 ## Quick startup checks and manual full verification
 

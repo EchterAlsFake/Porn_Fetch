@@ -185,7 +185,10 @@ ApplicationWindow {
         section, key = setting.key.split("/", 1)
         raw = parser[section][key]
         expected = str(value).lower() if isinstance(value, bool) else str(value)
-        if isinstance(value, (int, float)) and not isinstance(value, bool):
+        if setting.kind == "language":
+            from src.backend.ui_languages import LANGUAGES
+            require(raw == LANGUAGES[value][0], "Disk value differs for language")
+        elif isinstance(value, (int, float)) and not isinstance(value, bool):
             require(float(raw) == float(value), f"Disk value differs for {setting.prop}")
         else:
             # QSettings quotes strings containing commas/semicolons.

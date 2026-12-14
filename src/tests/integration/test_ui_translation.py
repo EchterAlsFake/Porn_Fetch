@@ -36,11 +36,14 @@ class TranslationTests(unittest.TestCase):
 
     def test_legacy_preferences_migrate_and_locale_survives_restart(self):
         self.store.setValue("UI/language", 2)
+        self.settings.refresh()
         self.assertEqual(self.settings.language, 2)
+        self.assertFalse(self.store.contains("UI/language"))
         self.assertEqual(self.store.value("UI/language_locale"), "de_DE")
         self.settings.language = 5
         self.assertEqual(SettingsManager(self.store).language, 5)
         self.assertEqual(self.store.value("UI/language_locale"), "it")
+        self.assertFalse(self.store.contains("UI/language"))
 
     def test_region_matching(self):
         self.assertEqual(catalog_for_locale("de_AT"), "de_DE")

@@ -976,7 +976,9 @@ You can now sign in on 11 more websites.
 - Some unfinished downloads from older versions may start over. If Porn Fetch can't verify the saved progress, it keeps the old partial files with `.unverified-` in their names.
 - Removed the Lite and Strict SNI obfuscation modes. If you had one enabled, Porn Fetch will ask how you want to connect before it makes any requests. You can keep your usual connection, use Tor, set up an HTTPS proxy or require ECH for media.
 - [Jellyfin] If your server is on another computer, use an HTTPS address for library notifications. This includes servers on your home network. HTTP still works on localhost.
-- If you previously enabled error reporting, you'll need to opt in again. You can keep using Porn Fetch with reporting turned off.
+- If you enabled error reporting before the latest disclosure, you'll need to opt in again. Detailed reports stay off unless you selected them.
+- [CLI] The CLI reads preferences from `settings.json` and leaves old `config.ini` files alone. If you only have an INI file, check your settings before downloading.
+- If you've never saved an update channel, Porn Fetch follows the channel of the build you installed. A saved Stable or Beta choice takes priority.
 
 ### Accounts and Creators
 
@@ -1010,7 +1012,7 @@ You can now sign in on 11 more websites.
 - [Desktop] Videos you hadn't started before closing Porn Fetch now come back as **Ready**. Restoring the queue doesn't start any downloads.
 - [Desktop] The status bar shows your combined download speed, connection and sign-in progress. You can now see when Porn Fetch is waiting for a connection or joining downloaded parts into one file.
 - [Desktop] Use **Show in folder** after a download finishes or an existing file is skipped.
-- Fixed a license check permanently changing your preferred quality to 720p. Your choice is used again when Premium becomes available.
+- Fixed a license check permanently changing your preferred quality to 720p. Activating Premium keeps your choice and selects **Best available** only if you haven't picked a quality.
 
 ### Interface
 
@@ -1026,7 +1028,8 @@ You can now sign in on 11 more websites.
 
 - Added **Require a protected connection**. You can tell Porn Fetch to use a specific network interface, proxy or Tor for all traffic. If that connection drops, downloads can wait and retry. You can stop them while they wait.
 - Added **Check connection** so you can test your settings without starting a download. **Start a signed-out session** clears active website sessions and locks accounts you've saved.
-- New profiles use Applied Privacy for encrypted DNS with no backup server and try to encrypt the website name with ECH on direct media connections. Existing DNS settings are kept. License checks can now use your backup DNS server too.
+- Missing settings now use the same defaults on every installation. This includes Applied Privacy for encrypted DNS, no backup server and best-effort ECH for direct media connections. Your saved choices stay in place.
+- Update and license checks can use your backup DNS server if the primary lookup fails.
 - You can import a certificate for an HTTPS proxy. If you previously turned off certificate checks, Porn Fetch turns them back on and asks you to review the risks before making an exception for a proxy.
 - Switching between a direct connection, a proxy and Tor for all traffic signs you out of websites. You can unlock your saved accounts again on the new connection.
 - Added **Automatic**, **Prefer** and **Strict** for post-quantum key exchange. **Prefer** is the default. **Strict** can stop a download if even one of the servers it needs doesn't support it.

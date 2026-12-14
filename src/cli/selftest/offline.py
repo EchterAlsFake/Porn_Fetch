@@ -77,7 +77,7 @@ async def run_offline_tests() -> list[TestResult]:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             settings_store = SettingsStore(root / "settings.json")
-            settings = settings_store.load(legacy_paths=[]).overridden(quality="720")
+            settings = settings_store.load().overridden(quality="720")
             settings_store.save(settings)
             assert settings_store.load().quality == "720"
 

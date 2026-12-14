@@ -826,8 +826,7 @@ class Backend(QObject):
 
     @staticmethod
     def _restart_settings():
-        return (app_settings.track_videos, app_settings.pocketbase_data_path, app_settings.core_style, app_settings.language,
-                app_settings.enable_tor, app_settings.enable_tor_server_routing)
+        return (app_settings.track_videos, app_settings.pocketbase_data_path, app_settings.core_style, app_settings.language)
 
     @Slot()
     def setting_requires_restart(self) -> None:

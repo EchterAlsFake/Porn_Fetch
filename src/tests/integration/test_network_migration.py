@@ -42,12 +42,12 @@ class NetworkChoiceTests(unittest.TestCase):
         self.assertEqual(reset.dns_server, "https://doh.applied-privacy.net/query")
         self.assertEqual(reset.fallback_dns, "")
 
-    def test_pq_mode_migration_keeps_implicit_and_explicit_dns_choices(self):
+    def test_missing_dns_uses_current_defaults_and_explicit_choices_survive(self):
         self.storage.setValue("Privacy/dns_over_https", False)
         old = self.reopen()
         self.assertEqual(old.pq_mode, "prefer")
-        self.assertEqual(old.dns_server, "https://dns.mullvad.net/dns-query")
-        self.assertEqual(old.fallback_dns, "https://dns.quad9.net/dns-query")
+        self.assertEqual(old.dns_server, "https://doh.applied-privacy.net/query")
+        self.assertEqual(old.fallback_dns, "")
         old.dns_server = "https://resolver.invalid/custom#192.0.2.1"
         old.fallback_dns = ""
         for mode in ("strict", "auto", "prefer"):
@@ -61,6 +61,24 @@ class NetworkChoiceTests(unittest.TestCase):
             old.pq_mode = "unknown"
         self.storage.setValue("Privacy/pq_mode", "typo")
         self.assertEqual(self.reopen().pq_mode, "strict")
+
+    def test_independent_explicit_dns_choices_and_missing_report_detail(self):
+        from src.shared.error_reporting import ERROR_REPORT_CONSENT_VERSION
+        self.storage.setValue("Misc/update_channel", "stable")
+        self.storage.setValue("Misc/network_logging", True)
+        self.storage.setValue("Misc/error_reporting_decided", True)
+        self.storage.setValue("Misc/error_reporting_consent_version", ERROR_REPORT_CONSENT_VERSION)
+        self.storage.setValue("Privacy/fallback_dns", "https://dns.quad9.net/dns-query")
+        settings = self.reopen()
+        self.assertTrue(settings.enable_logging)
+        self.assertFalse(settings.error_reporting_full_traceback)
+        self.assertEqual(settings.dns_server, "https://doh.applied-privacy.net/query")
+        self.assertEqual(settings.fallback_dns, "https://dns.quad9.net/dns-query")
+        self.storage.remove("Privacy/fallback_dns")
+        self.storage.setValue("Privacy/dns_server", "https://dns.mullvad.net/dns-query")
+        settings = self.reopen()
+        self.assertEqual(settings.dns_server, "https://dns.mullvad.net/dns-query")
+        self.assertEqual(settings.fallback_dns, "")
 
     def test_default_and_inactive_profiles_are_not_interrupted(self):
         fresh = self.reopen()

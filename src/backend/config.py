@@ -15,8 +15,8 @@ from tempfile import TemporaryDirectory
 from PySide6.QtCore import Property, QObject, QSettings, QStandardPaths, QUrl, Signal, Slot
 from PySide6.QtGui import QGuiApplication
 
-from src.backend.profile_defaults import initialize_profile, set_default_dns
-from src.shared.dns_providers import DOH_PROVIDERS
+from src.backend.profile_defaults import initialize_profile
+from src.shared.dns_providers import DEFAULT_DOH_ENDPOINT, DOH_PROVIDERS
 from src.shared.error_reporting import ERROR_REPORT_CONSENT_VERSION
 from src.shared.media import quality_requires_premium
 from src.shared.proxy_consent import proxy_scope
@@ -117,8 +117,6 @@ class SettingsManager(QObject):
     requireEchChanged = Signal(bool)
     pqModeChanged = Signal(str)
     dnsOverHTTPSChanged = Signal(bool)
-    enableTorChanged = Signal(bool)
-    enableTorServerRoutingChanged = Signal(bool)
     dnsServerChanged = Signal(str)
     fallbackDNSChanged = Signal(str)
     proxyChanged = Signal(str)
@@ -133,8 +131,7 @@ class SettingsManager(QObject):
         self.route_guard = RouteGuard()
         self._custom_settings = settings
         self._settings = settings if settings is not None else QSettings(__org_name__, __app_name__)
-        initialize_profile(self._settings)
-        self._read_legacy_route()
+        self._load_profile()
         self._premium_quality_available = True
         self.log_level_map: dict[int, str] = {
             0: "DEBUG",
@@ -164,14 +161,14 @@ class SettingsManager(QObject):
     def set_settings_storage(self, settings: QSettings) -> None:
         self._custom_settings = settings
         self._settings = settings
-        self._read_legacy_route()
+        self._load_profile()
 
     def refresh(self):
         if self._custom_settings is not None:
             self._settings = self._custom_settings
         else:
             self._settings = QSettings(__org_name__, __app_name__)
-        self._read_legacy_route()
+        self._load_profile()
 
     @Slot(result="QVariantMap")
     def video_selection(self):
@@ -195,13 +192,10 @@ class SettingsManager(QObject):
         self._settings.sync()
 
     def apply_premium_quality_default(self):
-        """Choose the highest offered quality once when Premium first unlocks."""
-        key = "Onboarding/premium_quality_initialized"
-        if self.get_bool(key):
-            return
-        self._settings.setValue(key, True)
-        self.quality = 0  # Best available, including 4K when offered.
-        self.sync()
+        """Select Best on Premium only when there is no saved preference."""
+        if not self._settings.contains("Video/quality"):
+            self.quality = 0
+            self.sync()
 
     def reset(self):
         preserved = {key: self._settings.value(key) for key in self._settings.allKeys()
@@ -209,9 +203,8 @@ class SettingsManager(QObject):
                          "Misc/error_reporting_decided", "Misc/error_reporting_consent_version",
                          "Misc/network_logging", "Misc/error_reporting_full_traceback", "Video/android_output_folder"}}
         if self.network_choice_pending:
-            preserved["Privacy/sni_obfuscation"] = True
+            preserved["Privacy/network_choice_pending"] = True
         self._settings.clear()
-        set_default_dns(self._settings)
         for key, value in preserved.items():
             self._settings.setValue(key, value)
         self._settings.sync()
@@ -248,26 +241,15 @@ class SettingsManager(QObject):
             return default
         return str(val)
 
-    _legacy_route_keys = (
-        "Privacy/sni_obfuscation", "Privacy/sni_obfuscation_lite",
-        "Privacy/sni_obfuscation_strict", "Privacy/sni_obfuscation_strict_profile",
-    )
-
-    def _read_legacy_route(self):
+    def _load_profile(self):
+        initialize_profile(self._settings)
+        self._network_choice_pending = self.get_bool("Privacy/network_choice_pending")
         if not self.get_bool("Privacy/proxy_ssl_verification", True) and (
             not self.proxy or self.get_str("Privacy/tls_consent") != proxy_scope(self.proxy)
         ):
             # Older versions had no informed consent. Keep the route, restore TLS.
             self._settings.setValue("Privacy/proxy_ssl_verification", True)
             self._settings.remove("Privacy/tls_consent")
-        # Only the main switch activated fragmentation. Older profiles often
-        # retained a mode selection even when the feature had been turned off.
-        switch = self._settings.value(self._legacy_route_keys[0], False)
-        self._network_choice_pending = str(switch).strip().lower() in {"true", "1", "yes", "on"}
-        if not self._network_choice_pending:
-            for key in self._legacy_route_keys:
-                if self._settings.contains(key):
-                    self._settings.remove(key)
 
     @Property(bool, notify=networkChoiceChanged)
     def network_choice_pending(self):
@@ -302,14 +284,13 @@ class SettingsManager(QObject):
             if choice == "https":
                 self.apply_proxy_settings(proxy_url, True)
 
-        # The old switch stays set until the replacement is safely on disk.
+        # Keep traffic blocked until the replacement route is on disk.
         self.sync()
         if self._settings.status() == QSettings.Status.NoError:
-            for key in self._legacy_route_keys:
-                self._settings.remove(key)
+            self._settings.remove("Privacy/network_choice_pending")
             self.sync()
         if self._settings.status() != QSettings.Status.NoError:
-            self._settings.setValue(self._legacy_route_keys[0], True)
+            self._settings.setValue("Privacy/network_choice_pending", True)
             return self.tr("Could not save your connection. Check that the settings folder is writable.")
         self._network_choice_pending = False
         self.networkChoiceChanged.emit()
@@ -354,7 +335,7 @@ class SettingsManager(QObject):
 
     @quality.setter
     def quality(self, val: int) -> None:
-        if val == self.get_int("Video/quality", 5):
+        if self._settings.contains("Video/quality") and val == self.get_int("Video/quality", 5):
             return
         previous = self.quality
         self._settings.setValue("Video/quality", val)
@@ -845,7 +826,8 @@ class SettingsManager(QObject):
 
     @Property(str, notify=updateChannelChanged)
     def update_channel(self) -> str:
-        value = self.get_str("Misc/update_channel", "stable")
+        from src.shared.version import BUILD_CHANNEL
+        value = self.get_str("Misc/update_channel", BUILD_CHANNEL)
         return value if value in {"stable", "beta"} else "stable"
 
     @update_channel.setter
@@ -907,9 +889,7 @@ class SettingsManager(QObject):
 
     @Property(bool, notify=errorReportingTracebackChanged)
     def error_reporting_full_traceback(self) -> bool:
-        # Preserve the detailed scope of an existing, explicitly consented opt-in.
-        previous_detailed = self.error_reporting_decided and self.get_bool("Misc/network_logging", False)
-        return self.get_bool("Misc/error_reporting_full_traceback", previous_detailed)
+        return self.get_bool("Misc/error_reporting_full_traceback", False)
 
     @error_reporting_full_traceback.setter
     def error_reporting_full_traceback(self, enabled: bool) -> None:
@@ -1078,17 +1058,10 @@ class SettingsManager(QObject):
             self.dnsOverHTTPSChanged.emit(val)
             self.reloadClients.emit(val)
 
-    @Property(bool, notify=enableTorChanged)
-    def enable_tor(self) -> bool:
-        return self.get_bool("Privacy/enable_tor", False)
-
     @Property(str, notify=serviceTransportChanged)
     def service_transport(self):
-        value = self._settings.value("Privacy/service_transport", "")
-        if value not in {"direct", "tor", "tor_all"}:
-            value = "tor" if self.enable_tor and self.enable_tor_server_routing else "direct"
-            self._settings.setValue("Privacy/service_transport", value)
-        return value
+        value = self.get_str("Privacy/service_transport", "direct")
+        return value if value in {"direct", "tor", "tor_all"} else "direct"
 
     @service_transport.setter
     def service_transport(self, value):
@@ -1108,31 +1081,13 @@ class SettingsManager(QObject):
                 except RuntimeError:
                     runtime.stop()
 
-    @enable_tor.setter
-    def enable_tor(self, val):
-        if val != self.enable_tor:
-            self._settings.setValue("Privacy/enable_tor", val)
-            self.enableTorChanged.emit(val)
-            self.restartRequired.emit()
-
-    @Property(bool, notify=enableTorServerRoutingChanged)
-    def enable_tor_server_routing(self):
-        return self.get_bool("Privacy/enable_tor_server_routing", True)
-
-    @enable_tor_server_routing.setter
-    def enable_tor_server_routing(self, val):
-        if val != self.enable_tor_server_routing:
-            self._settings.setValue("Privacy/enable_tor_server_routing", val)
-            self.enableTorServerRoutingChanged.emit(val)
-            self.restartRequired.emit()
-
     @Property("QVariantList", constant=True)
     def dns_providers(self):
         return [{"name": name, "url": url} for name, url in DOH_PROVIDERS.items()]
 
     @Property(str, notify=dnsServerChanged)
     def dns_server(self) -> str:
-        return self.get_str("Privacy/dns_server", DOH_PROVIDERS["Mullvad"])
+        return self.get_str("Privacy/dns_server", DEFAULT_DOH_ENDPOINT)
 
     @dns_server.setter
     def dns_server(self, val):
@@ -1143,7 +1098,7 @@ class SettingsManager(QObject):
 
     @Property(str, notify=fallbackDNSChanged)
     def fallback_dns(self) -> str:
-        return self.get_str("Privacy/fallback_dns", DOH_PROVIDERS["Quad9"])
+        return self.get_str("Privacy/fallback_dns", "")
 
     @fallback_dns.setter
     def fallback_dns(self, val):
@@ -1226,15 +1181,8 @@ class SettingsManager(QObject):
     @Property(int, notify=languageChanged)
     def language(self) -> int:
         from src.backend.ui_languages import LANGUAGES
-        code = self._settings.value("UI/language_locale", None)
-        if code is not None:
-            return next((i for i, item in enumerate(LANGUAGES) if item[0] == code), 0)
-        if not self._settings.contains("UI/language"):
-            return 0
-        index = self.get_int("UI/language", 0)
-        index = index if 0 <= index < len(LANGUAGES) else 0
-        self._settings.setValue("UI/language_locale", LANGUAGES[index][0])
-        return index
+        code = self.get_str("UI/language_locale", "system")
+        return next((i for i, item in enumerate(LANGUAGES) if item[0] == code), 0)
 
     @language.setter
     def language(self, val):
@@ -1243,7 +1191,6 @@ class SettingsManager(QObject):
             return
         if val != self.language:
             self._settings.setValue("UI/language_locale", LANGUAGES[val][0])
-            self._settings.setValue("UI/language", val)
             self.languageChanged.emit(val)
             self.restartRequired.emit()
 

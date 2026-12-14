@@ -3067,10 +3067,10 @@ Quita el proxy personalizado antes de usarlo. Tor para todo el tráfico tiene pr
     </message>
     <message>
         <location line="+7"/>
-        <source>Use an HTTPS resolver. New profiles use Applied Privacy with no fallback. Choose a provider you trust with your lookups.
+        <source>Use an HTTPS resolver. The default is Applied Privacy with no fallback. Choose a provider you trust with your lookups.
 
 For another provider, enter its HTTPS URL with a numeric address or append its IP after # as in https://resolver.example/dns-query#192.0.2.1. Without a trusted starting address, lookups stop.</source>
-        <translation>Usa un servidor DNS por HTTPS. Los perfiles nuevos usan Applied Privacy sin servidor alternativo. Elige un proveedor en el que confíes para tus consultas.
+        <translation>Usa un servidor DNS por HTTPS. Por defecto se usa Applied Privacy sin servidor alternativo. Elige un proveedor en el que confíes para tus consultas.
 
 Para otro proveedor, introduce la URL HTTPS con una dirección numérica o añade su IP después de # como en https://resolver.example/dns-query#192.0.2.1. Sin una dirección inicial de confianza, se detienen las consultas.</translation>
     </message>
@@ -3572,7 +3572,7 @@ Se sustituyen los caracteres que no se pueden usar de forma segura en un nombre 
         <translation>No se pudo abrir la carpeta de registros</translation>
     </message>
     <message>
-        <location line="+83"/>
+        <location line="+82"/>
         <source>Finish or stop active work before restarting.</source>
         <translation>Termina o detén las tareas antes de reiniciar.</translation>
     </message>
@@ -9148,7 +9148,7 @@ Deteniendo las descargas y guardando el estado de la aplicación.</translation>
 <context>
     <name>SettingsManager</name>
     <message>
-        <location filename="../../../backend/config.py" line="+282"/>
+        <location filename="../../../backend/config.py" line="+264"/>
         <source>Select a connection to continue.</source>
         <translation>Elige una conexión para continuar.</translation>
     </message>
@@ -9168,7 +9168,7 @@ Deteniendo las descargas y guardando el estado de la aplicación.</translation>
         <translation>Exigir ECH es incompatible con tu proxy guardado. Elige Tor o un proxy HTTPS.</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+18"/>
         <source>Could not save your connection. Check that the settings folder is writable.</source>
         <translation>No se pudo guardar tu conexión. Comprueba los permisos de escritura de la carpeta de configuración.</translation>
     </message>
@@ -10166,7 +10166,7 @@ Deteniendo las descargas y guardando el estado de la aplicación.</translation>
 <context>
     <name>SplashScreen</name>
     <message>
-        <location filename="../../../backend/application.py" line="-2219"/>
+        <location filename="../../../backend/application.py" line="-2218"/>
         <source>Importing (General).</source>
         <translation>Cargando componentes generales…</translation>
     </message>
@@ -10186,7 +10186,7 @@ Deteniendo las descargas y guardando el estado de la aplicación.</translation>
         <translation>Cargando la interfaz…</translation>
     </message>
     <message>
-        <location line="+2759"/>
+        <location line="+2758"/>
         <source>Loading Window...</source>
         <translation>Cargando ventana...</translation>
     </message>

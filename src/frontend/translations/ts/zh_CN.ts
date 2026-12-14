@@ -2920,10 +2920,10 @@ Remove any custom proxy before using this option. Tor for all app traffic takes 
     </message>
     <message>
         <location line="+7"/>
-        <source>Use an HTTPS resolver. New profiles use Applied Privacy with no fallback. Choose a provider you trust with your lookups.
+        <source>Use an HTTPS resolver. The default is Applied Privacy with no fallback. Choose a provider you trust with your lookups.
 
 For another provider, enter its HTTPS URL with a numeric address or append its IP after # as in https://resolver.example/dns-query#192.0.2.1. Without a trusted starting address, lookups stop.</source>
-        <translation>请使用 HTTPS 解析器。新配置默认使用 Applied Privacy，不设备用服务器。请选择你信任的 DNS 服务商。
+        <translation>请使用 HTTPS 解析器。默认使用 Applied Privacy，不设备用服务器。请选择你信任的 DNS 服务商。
 
 如果使用其他服务商，请输入带数字地址的 HTTPS 网址，或在 # 后附加 IP 地址（如 https://resolver.example/dns-query#192.0.2.1）。没有可信的初始地址时，将停止解析。</translation>
     </message>
@@ -3463,7 +3463,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
 <context>
     <name>Backend</name>
     <message>
-        <location filename="../../../backend/application.py" line="+1343"/>
+        <location filename="../../../backend/application.py" line="+1342"/>
         <source>Warning: The SSL connection or certificate verification failed. Continuing without verification can expose your traffic and credentials to interception.</source>
         <translation>警告：SSL 连接或证书验证失败。跳过验证继续连接，可能使你的流量和登录凭据被截获。</translation>
     </message>
@@ -3483,7 +3483,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
         <translation>此视频没有当前许可范围内的可用画质。</translation>
     </message>
     <message>
-        <location line="-1222"/>
+        <location line="-1221"/>
         <location line="+310"/>
         <location line="+9"/>
         <location line="+35"/>
@@ -3550,7 +3550,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
         <translation type="vanished">临时下载文件已被删除。</translation>
     </message>
     <message>
-        <location line="+183"/>
+        <location line="+182"/>
         <source>Cleanup complete</source>
         <translation>清理完成</translation>
     </message>
@@ -3571,7 +3571,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
         <translation>这个副本没有Qt Maintenance Tool。 使用官方安装器管理安装。 对于便携式或源代码副本，在不再需要时删除其应用程序文件夹。</translation>
     </message>
     <message>
-        <location line="-344"/>
+        <location line="-343"/>
         <source>No newer update is available on the selected channel. Stable subscribers receive only newer Stable releases.</source>
         <translation>选中的频道上没有可用的更新。 稳定用户只收到较新的稳定版本。</translation>
     </message>
@@ -3625,7 +3625,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
         <translation>无法打开日志文件夹</translation>
     </message>
     <message>
-        <location line="+83"/>
+        <location line="+82"/>
         <source>Finish or stop active work before restarting.</source>
         <translation>重启前请完成或停止当前任务。</translation>
     </message>
@@ -9146,7 +9146,7 @@ Stopping downloads and saving application state.</source>
 <context>
     <name>SettingsManager</name>
     <message>
-        <location filename="../../../backend/config.py" line="+282"/>
+        <location filename="../../../backend/config.py" line="+264"/>
         <source>Select a connection to continue.</source>
         <translation>请选择连接方式以继续。</translation>
     </message>
@@ -9166,7 +9166,7 @@ Stopping downloads and saving application state.</source>
         <translation>强制使用 ECH 与已保存的代理冲突。请选择 Tor 或 HTTPS 代理。</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+18"/>
         <source>Could not save your connection. Check that the settings folder is writable.</source>
         <translation>无法保存连接设置。请检查设置文件夹是否可写。</translation>
     </message>
@@ -10174,7 +10174,7 @@ Stopping downloads and saving application state.</source>
         <translation>正在初始化...</translation>
     </message>
     <message>
-        <location filename="../../../backend/application.py" line="-2101"/>
+        <location filename="../../../backend/application.py" line="-2100"/>
         <source>Importing (General).</source>
         <translation>正在加载通用组件……</translation>
     </message>
@@ -10194,7 +10194,7 @@ Stopping downloads and saving application state.</source>
         <translation>正在加载界面……</translation>
     </message>
     <message>
-        <location line="+2759"/>
+        <location line="+2758"/>
         <source>Loading Window...</source>
         <translation>正在加载窗口……</translation>
     </message>

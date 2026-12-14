@@ -556,6 +556,27 @@ class NetworkRoutes(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(self.questions)
         self.assertEqual(self.targets, [b"/fallback"])
 
+    async def test_update_metadata_and_downloads_use_configured_backup_doh(self):
+        origin = f"{self.domain}:{self.port}"
+        primary = "https://127.0.0.1:9/dns-query"
+        settings = SimpleNamespace(service_transport="direct", dns_over_https=True, dns_server=primary,
+                                   fallback_dns=self.local + "/dns-query")
+        for cares in (True, False) if uses_cares() else (False,):
+            with self.subTest(cares=cares), patch("src.shared.network_policy.uses_cares", return_value=cares):
+                self.targets.clear()
+                self.questions.clear()
+                async with ServiceCore(settings) as client:
+                    response = await client.request(origin + "/release.json")
+                    self.assertEqual(response.content, BODY)
+                    await client.download_verified(origin + "/update", TargetFile.from_data("update", BODY),
+                                                   self.folder / "update")
+                    self.assertEqual((self.folder / "update").read_bytes(), BODY)
+                data = await asyncio.to_thread(lambda: b"".join(ServiceFetcher(settings)._fetch(origin + "/tuf")))
+                self.assertEqual(data, BODY)
+                self.assertEqual(self.targets, [b"/release.json", b"/update", b"/tuf"])
+                self.assertTrue(self.questions)
+                self.assertEqual(settings.dns_server, primary)
+
     async def test_license_post_uses_backup_doh_before_sending_once(self):
         primary = "https://127.0.0.1:9/dns-query"
         settings = SimpleNamespace(service_transport="direct", dns_over_https=True, dns_server=primary,

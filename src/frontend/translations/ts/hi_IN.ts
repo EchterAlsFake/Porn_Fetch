@@ -3067,10 +3067,10 @@ Remove any custom proxy before using this option. Tor for all app traffic takes 
     </message>
     <message>
         <location line="+7"/>
-        <source>Use an HTTPS resolver. New profiles use Applied Privacy with no fallback. Choose a provider you trust with your lookups.
+        <source>Use an HTTPS resolver. The default is Applied Privacy with no fallback. Choose a provider you trust with your lookups.
 
 For another provider, enter its HTTPS URL with a numeric address or append its IP after # as in https://resolver.example/dns-query#192.0.2.1. Without a trusted starting address, lookups stop.</source>
-        <translation>HTTPS रिज़ॉल्वर का इस्तेमाल करें। नई प्रोफ़ाइल में Applied Privacy का इस्तेमाल होता है। कोई वैकल्पिक सर्वर नहीं होता। अपनी DNS क्वेरी के लिए किसी भरोसेमंद प्रदाता को चुनें।
+        <translation>HTTPS रिज़ॉल्वर का इस्तेमाल करें। डिफ़ॉल्ट रूप से Applied Privacy का इस्तेमाल होता है। कोई वैकल्पिक सर्वर नहीं होता। अपनी DNS क्वेरी के लिए किसी भरोसेमंद प्रदाता को चुनें।
 
 किसी और प्रदाता के लिए संख्यात्मक पते वाला HTTPS URL दर्ज करें या # के बाद उसका IP जोड़ें, जैसे https://resolver.example/dns-query#192.0.2.1। भरोसेमंद शुरुआती पता न मिलने पर खोज रुक जाएगी।</translation>
     </message>
@@ -3572,7 +3572,7 @@ ${title}_$video_id
         <translation>लॉग फ़ोल्डर नहीं खुल सका</translation>
     </message>
     <message>
-        <location line="+83"/>
+        <location line="+82"/>
         <source>Finish or stop active work before restarting.</source>
         <translation>रीस्टार्ट से पहले काम पूरा करें या रोकें।</translation>
     </message>
@@ -9148,7 +9148,7 @@ Stopping downloads and saving application state.</source>
 <context>
     <name>SettingsManager</name>
     <message>
-        <location filename="../../../backend/config.py" line="+282"/>
+        <location filename="../../../backend/config.py" line="+264"/>
         <source>Select a connection to continue.</source>
         <translation>जारी रखने के लिए कनेक्शन चुनें।</translation>
     </message>
@@ -9168,7 +9168,7 @@ Stopping downloads and saving application state.</source>
         <translation>आपकी सेव की हुई प्रॉक्सी के साथ ECH अनिवार्य नहीं हो सकता। Tor या HTTPS प्रॉक्सी चुनें।</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+18"/>
         <source>Could not save your connection. Check that the settings folder is writable.</source>
         <translation>कनेक्शन सेव नहीं हुआ। जाँचें कि सेटिंग फ़ोल्डर में लिखने की अनुमति है या नहीं।</translation>
     </message>
@@ -10174,7 +10174,7 @@ Stopping downloads and saving application state.</source>
 <context>
     <name>SplashScreen</name>
     <message>
-        <location filename="../../../backend/application.py" line="-2219"/>
+        <location filename="../../../backend/application.py" line="-2218"/>
         <source>Importing (General).</source>
         <translation>आयात (सामान्य)।</translation>
     </message>
@@ -10194,7 +10194,7 @@ Stopping downloads and saving application state.</source>
         <translation>आयात (फ्रंटेंड)।</translation>
     </message>
     <message>
-        <location line="+2759"/>
+        <location line="+2758"/>
         <source>Loading Window...</source>
         <translation>विंडो लोड किया जा रहा है...</translation>
     </message>

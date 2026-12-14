@@ -1,37 +1,40 @@
-"""First-run defaults for the GUI's QSettings store."""
-import sys
+"""Keep a single stored representation for each GUI preference."""
 
-from src.shared.dns_providers import DEFAULT_DOH_ENDPOINT
+from src.backend.ui_languages import LANGUAGES
 
-
-def set_default_dns(settings):
-    settings.setValue("Privacy/dns_server", DEFAULT_DOH_ENDPOINT)
-    settings.setValue("Privacy/fallback_dns", "")
-
-
-def _new_profile(settings):
-    if sys.platform not in {"darwin", "ios"} or not settings.fallbacksEnabled():
-        return not settings.allKeys()
-
-    # Qt includes global Apple preferences in allKeys(). Keep inherited
-    # privacy settings, then check only the app's own store for prior use.
-    if any(key.startswith("Privacy/") for key in settings.allKeys()):
-        return False
-    settings.setFallbacksEnabled(False)
-    try:
-        return not settings.allKeys()
-    finally:
-        settings.setFallbacksEnabled(True)
+_OBSOLETE_KEYS = (
+    "Onboarding/premium_quality_initialized", "UI/language", "Privacy/enable_tor", "Privacy/enable_tor_server_routing",
+    "Privacy/sni_obfuscation", "Privacy/sni_obfuscation_lite",
+    "Privacy/sni_obfuscation_strict", "Privacy/sni_obfuscation_strict_profile",
+)
 
 
 def initialize_profile(settings):
-    if settings.contains("Misc/update_channel"):
+    """Retain explicit choices once. Missing preferences use the current getters."""
+    obsolete = [key for key in _OBSOLETE_KEYS if settings.contains(key)]
+    if not obsolete:
         return
-    from src.shared.version import BUILD_CHANNEL
 
-    # Existing users keep their implicit DNS choices and start on Stable.
-    fresh = _new_profile(settings)
-    settings.setValue("Misc/update_channel", BUILD_CHANNEL if fresh else "stable")
-    if fresh:
-        set_default_dns(settings)
+    if "UI/language" in obsolete and not settings.contains("UI/language_locale"):
+        try:
+            index = int(settings.value("UI/language"))
+        except (ValueError, TypeError):
+            index = 0
+        if 0 <= index < len(LANGUAGES):
+            settings.setValue("UI/language_locale", LANGUAGES[index][0])
+
+    if "Privacy/enable_tor" in obsolete and not settings.contains("Privacy/service_transport"):
+        enabled = settings.value("Privacy/enable_tor", False, type=bool)
+        services = settings.value("Privacy/enable_tor_server_routing", True, type=bool)
+        settings.setValue("Privacy/service_transport", "tor" if enabled and services else "direct")
+
+    # Retiring fragmentation must never silently let a protected profile go direct.
+    switch = settings.value("Privacy/sni_obfuscation", False)
+    if str(switch).strip().lower() in {"true", "1", "yes", "on"}:
+        settings.setValue("Privacy/network_choice_pending", True)
+
     settings.sync()
+    if settings.status() == settings.Status.NoError:
+        for key in obsolete:
+            settings.remove(key)
+        settings.sync()

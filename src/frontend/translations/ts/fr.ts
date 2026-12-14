@@ -2556,10 +2556,10 @@ Supprimez d’abord tout proxy personnalisé. Tor pour tout le trafic est priori
     </message>
     <message>
         <location line="+7"/>
-        <source>Use an HTTPS resolver. New profiles use Applied Privacy with no fallback. Choose a provider you trust with your lookups.
+        <source>Use an HTTPS resolver. The default is Applied Privacy with no fallback. Choose a provider you trust with your lookups.
 
 For another provider, enter its HTTPS URL with a numeric address or append its IP after # as in https://resolver.example/dns-query#192.0.2.1. Without a trusted starting address, lookups stop.</source>
-        <translation>Utilisez un résolveur HTTPS. Les nouveaux profils utilisent Applied Privacy sans serveur de secours. Choisissez un fournisseur à qui vous faites confiance pour vos requêtes.
+        <translation>Utilisez un résolveur HTTPS. Par défaut, Applied Privacy est utilisé sans serveur de secours. Choisissez un fournisseur à qui vous faites confiance pour vos requêtes.
 
 Pour un autre fournisseur, saisissez son URL HTTPS avec une adresse numérique ou ajoutez son IP après # comme dans https://resolver.example/dns-query#192.0.2.1. Sans adresse initiale fiable, la résolution s’arrête.</translation>
     </message>
@@ -3099,7 +3099,7 @@ Par exemple, 0,5 ajoute jusqu’à une demi-seconde. Réglez sur 0 pour supprime
 <context>
     <name>Backend</name>
     <message>
-        <location filename="../../../backend/application.py" line="+1343"/>
+        <location filename="../../../backend/application.py" line="+1342"/>
         <source>Warning: The SSL connection or certificate verification failed. Continuing without verification can expose your traffic and credentials to interception.</source>
         <translation>Attention : échec de la connexion SSL ou de la vérification du certificat. Sans vérification, votre trafic et vos identifiants risquent d’être interceptés.</translation>
     </message>
@@ -3119,7 +3119,7 @@ Par exemple, 0,5 ajoute jusqu’à une demi-seconde. Réglez sur 0 pour supprime
         <translation>Aucune qualité autorisée disponible pour cette vidéo.</translation>
     </message>
     <message>
-        <location line="-1222"/>
+        <location line="-1221"/>
         <location line="+310"/>
         <location line="+9"/>
         <location line="+35"/>
@@ -3186,7 +3186,7 @@ Par exemple, 0,5 ajoute jusqu’à une demi-seconde. Réglez sur 0 pour supprime
         <translation type="vanished">Les fichiers de téléchargement temporaires ont été supprimés.</translation>
     </message>
     <message>
-        <location line="+183"/>
+        <location line="+182"/>
         <source>Cleanup complete</source>
         <translation>Nettoyage terminé</translation>
     </message>
@@ -3207,7 +3207,7 @@ Par exemple, 0,5 ajoute jusqu’à une demi-seconde. Réglez sur 0 pour supprime
         <translation>Cette copie ne contient pas Qt Maintenance Tool. Gérez l’installation avec un programme d’installation officiel. Pour une copie portable ou issue des sources, supprimez le dossier de l’application quand vous n’en avez plus besoin.</translation>
     </message>
     <message>
-        <location line="-344"/>
+        <location line="-343"/>
         <source>No newer update is available on the selected channel. Stable subscribers receive only newer Stable releases.</source>
         <translation>Aucune version plus récente sur le canal choisi. Le canal Stable ne propose que les nouvelles versions stables.</translation>
     </message>
@@ -3261,7 +3261,7 @@ Par exemple, 0,5 ajoute jusqu’à une demi-seconde. Réglez sur 0 pour supprime
         <translation>Impossible d’ouvrir le dossier des journaux</translation>
     </message>
     <message>
-        <location line="+83"/>
+        <location line="+82"/>
         <source>Finish or stop active work before restarting.</source>
         <translation>Terminez ou arrêtez les tâches avant de redémarrer.</translation>
     </message>
@@ -8639,7 +8639,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
 <context>
     <name>SettingsManager</name>
     <message>
-        <location filename="../../../backend/config.py" line="+282"/>
+        <location filename="../../../backend/config.py" line="+264"/>
         <source>Select a connection to continue.</source>
         <translation>Choisissez une connexion pour continuer.</translation>
     </message>
@@ -8659,7 +8659,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>L’obligation d’utiliser ECH est incompatible avec votre proxy enregistré. Choisissez Tor ou un proxy HTTPS.</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+18"/>
         <source>Could not save your connection. Check that the settings folder is writable.</source>
         <translation>Impossible d’enregistrer votre connexion. Vérifiez que vous pouvez écrire dans le dossier des paramètres.</translation>
     </message>
@@ -9563,7 +9563,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Initialisation…</translation>
     </message>
     <message>
-        <location filename="../../../backend/application.py" line="-2101"/>
+        <location filename="../../../backend/application.py" line="-2100"/>
         <source>Importing (General).</source>
         <translation>Importation des modules généraux.</translation>
     </message>
@@ -9583,7 +9583,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Importation de l’interface.</translation>
     </message>
     <message>
-        <location line="+2759"/>
+        <location line="+2758"/>
         <source>Loading Window...</source>
         <translation>Chargement de la fenêtre…</translation>
     </message>

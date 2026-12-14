@@ -2556,10 +2556,10 @@ Verwijder eerst je eigen proxy. Tor voor alle verkeer gaat voor en zoekt zelf na
     </message>
     <message>
         <location line="+7"/>
-        <source>Use an HTTPS resolver. New profiles use Applied Privacy with no fallback. Choose a provider you trust with your lookups.
+        <source>Use an HTTPS resolver. The default is Applied Privacy with no fallback. Choose a provider you trust with your lookups.
 
 For another provider, enter its HTTPS URL with a numeric address or append its IP after # as in https://resolver.example/dns-query#192.0.2.1. Without a trusted starting address, lookups stop.</source>
-        <translation>Gebruik een HTTPS-resolver. Nieuwe profielen gebruiken Applied Privacy zonder reserveserver. Kies een provider die je vertrouwt met je DNS-aanvragen.
+        <translation>Gebruik een HTTPS-resolver. Standaard wordt Applied Privacy zonder reserveserver gebruikt. Kies een provider die je vertrouwt met je DNS-aanvragen.
 
 Gebruik voor een andere provider een HTTPS-URL met een numeriek adres of voeg het IP-adres toe na # zoals in https://resolver.example/dns-query#192.0.2.1. Zonder vertrouwd startadres stopt het opzoeken.</translation>
     </message>
@@ -3099,7 +3099,7 @@ Met 0,5 kan er tot een halve seconde bijkomen. Kies 0 voor geen willekeurige wac
 <context>
     <name>Backend</name>
     <message>
-        <location filename="../../../backend/application.py" line="+1343"/>
+        <location filename="../../../backend/application.py" line="+1342"/>
         <source>Warning: The SSL connection or certificate verification failed. Continuing without verification can expose your traffic and credentials to interception.</source>
         <translation>Waarschuwing: de SSL-verbinding of certificaatcontrole is mislukt. Zonder controle kunnen verkeer en inloggegevens worden onderschept.</translation>
     </message>
@@ -3119,7 +3119,7 @@ Met 0,5 kan er tot een halve seconde bijkomen. Kies 0 voor geen willekeurige wac
         <translation>Er is geen toegestane kwaliteit beschikbaar voor deze video.</translation>
     </message>
     <message>
-        <location line="-1222"/>
+        <location line="-1221"/>
         <location line="+310"/>
         <location line="+9"/>
         <location line="+35"/>
@@ -3186,7 +3186,7 @@ Met 0,5 kan er tot een halve seconde bijkomen. Kies 0 voor geen willekeurige wac
         <translation type="vanished">Tijdelijke downloadbestanden zijn verwijderd.</translation>
     </message>
     <message>
-        <location line="+183"/>
+        <location line="+182"/>
         <source>Cleanup complete</source>
         <translation>Opschonen voltooid</translation>
     </message>
@@ -3207,7 +3207,7 @@ Met 0,5 kan er tot een halve seconde bijkomen. Kies 0 voor geen willekeurige wac
         <translation>Deze kopie bevat geen Qt Maintenance Tool. Beheer een installatie met het officiële installatieprogramma. Verwijder bij een portable versie of broncodekopie de appmap als je deze niet meer nodig hebt.</translation>
     </message>
     <message>
-        <location line="-344"/>
+        <location line="-343"/>
         <source>No newer update is available on the selected channel. Stable subscribers receive only newer Stable releases.</source>
         <translation>Geen nieuwere versie op het gekozen kanaal. Via Stable ontvang je alleen nieuwere stabiele versies.</translation>
     </message>
@@ -3261,7 +3261,7 @@ Met 0,5 kan er tot een halve seconde bijkomen. Kies 0 voor geen willekeurige wac
         <translation>Kan de logmap niet openen</translation>
     </message>
     <message>
-        <location line="+83"/>
+        <location line="+82"/>
         <source>Finish or stop active work before restarting.</source>
         <translation>Voltooi of stop lopende taken voor de herstart.</translation>
     </message>
@@ -8639,7 +8639,7 @@ Downloads worden gestopt en de appstatus wordt opgeslagen.</translation>
 <context>
     <name>SettingsManager</name>
     <message>
-        <location filename="../../../backend/config.py" line="+282"/>
+        <location filename="../../../backend/config.py" line="+264"/>
         <source>Select a connection to continue.</source>
         <translation>Kies een verbinding om door te gaan.</translation>
     </message>
@@ -8659,7 +8659,7 @@ Downloads worden gestopt en de appstatus wordt opgeslagen.</translation>
         <translation>Verplichte ECH is niet compatibel met je opgeslagen proxy. Kies Tor of een HTTPS-proxy.</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+18"/>
         <source>Could not save your connection. Check that the settings folder is writable.</source>
         <translation>Kan je verbinding niet opslaan. Controleer of je naar de instellingenmap mag schrijven.</translation>
     </message>
@@ -9563,7 +9563,7 @@ Downloads worden gestopt en de appstatus wordt opgeslagen.</translation>
         <translation>Initialiseren…</translation>
     </message>
     <message>
-        <location filename="../../../backend/application.py" line="-2101"/>
+        <location filename="../../../backend/application.py" line="-2100"/>
         <source>Importing (General).</source>
         <translation>Algemene modules laden.</translation>
     </message>
@@ -9583,7 +9583,7 @@ Downloads worden gestopt en de appstatus wordt opgeslagen.</translation>
         <translation>Gebruikersinterface laden.</translation>
     </message>
     <message>
-        <location line="+2759"/>
+        <location line="+2758"/>
         <source>Loading Window...</source>
         <translation>Venster laden…</translation>
     </message>

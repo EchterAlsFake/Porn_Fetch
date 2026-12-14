@@ -38,7 +38,7 @@ protects external browser links. The app cannot hide a login, cookies, payment
 identity or information voluntarily submitted to a site.
 
 Open **Settings → Privacy & network** on desktop or Android. In the CLI, open
-**Settings → Network**. New profiles use DNS over HTTPS and try ECH for direct
+**Settings → Network**. By default, Porn Fetch uses DNS over HTTPS and tries ECH for direct
 media requests. A server that lacks ECH can still receive a cleartext name.
 Set `service_transport` to `tor_all` for all traffic or `tor` for app services.
 Use `require_ech` to block unsupported media requests. This option starts off.
@@ -228,13 +228,17 @@ local process with packet capture privileges can read the loopback messages.
 With Strict and required ECH both off, disabling encrypted DNS allows
 system DNS where local resolution is needed.
 
-New GUI and CLI profiles use [Applied Privacy](https://applied-privacy.net/services/dns/)
-at `https://doh.applied-privacy.net/query` with no fallback. If that resolver
-is unavailable, lookups stop. Existing profiles keep their DNS settings,
-including the former implicit GUI defaults of Mullvad and Quad9. To switch,
-enable **DNS over HTTPS** in **Settings → Privacy & network**, choose
-**Applied Privacy** for **Primary DNS server** and set **Fallback DNS server**
-to **Off**. In the CLI, use **Settings → Network → DNS over HTTPS provider**.
+The GUI and CLI use [Applied Privacy](https://applied-privacy.net/services/dns/)
+at `https://doh.applied-privacy.net/query` by default, with no fallback.
+Missing settings use the same defaults on every installation. If your old
+profile relied on Mullvad and Quad9 without storing either address, you now
+use Applied Privacy alone. Each saved address and on/off choice is respected.
+
+In **Settings → Privacy & network**, choose **Primary DNS server** and
+optionally **Fallback DNS server**. Without a fallback, an unavailable
+resolver stops the lookup. Update and license checks can retry a local DNS
+failure through the configured backup. In the CLI, choose
+**Settings → Network → DNS over HTTPS provider**.
 
 In December 2026 tests, Applied Privacy, Cloudflare, Google and unfiltered
 AdGuard accepted hybrid key exchange. Mullvad and Quad9

@@ -2796,10 +2796,10 @@ Tor übernimmt seine eigenen Abfragen. Für die Adresse eines Proxys kann eine e
     </message>
     <message>
         <location line="+3"/>
-        <source>Use an HTTPS resolver. New profiles use Applied Privacy with no fallback. Choose a provider you trust with your lookups.
+        <source>Use an HTTPS resolver. The default is Applied Privacy with no fallback. Choose a provider you trust with your lookups.
 
 For another provider, enter its HTTPS URL with a numeric address or append its IP after # as in https://resolver.example/dns-query#192.0.2.1. Without a trusted starting address, lookups stop.</source>
-        <translation>Verwende einen HTTPS-Resolver. Neue Profile nutzen Applied Privacy ohne Ersatzserver. Wähle einen Anbieter, dem du deine DNS-Anfragen anvertraust.
+        <translation>Verwende einen HTTPS-Resolver. Standardmäßig wird Applied Privacy ohne Ersatzserver verwendet. Wähle einen Anbieter, dem du deine DNS-Anfragen anvertraust.
 
 Gib bei anderen Anbietern eine HTTPS-URL mit numerischer Adresse ein oder hänge die IP-Adresse nach einem # an, wie in https://resolver.example/dns-query#192.0.2.1. Ohne vertrauenswürdige Startadresse werden keine Namen aufgelöst.</translation>
     </message>
@@ -3499,7 +3499,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
 <context>
     <name>Backend</name>
     <message>
-        <location filename="../../../backend/application.py" line="+2283"/>
+        <location filename="../../../backend/application.py" line="+2282"/>
         <location line="+32"/>
         <location line="+26"/>
         <source>Lookup failed</source>
@@ -3521,12 +3521,12 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
         <translation>Warte vor dem Neustart, bis laufende Aufgaben abgeschlossen sind, oder stoppe sie.</translation>
     </message>
     <message>
-        <location line="-169"/>
+        <location line="-168"/>
         <source>Turn off Hide sensitive details on screen to view the Python traceback and video URL.</source>
         <translation>Deaktiviere „Vertrauliche Angaben ausblenden“, um die Python-Fehlerspur und die Video-URL zu sehen.</translation>
     </message>
     <message>
-        <location line="+664"/>
+        <location line="+663"/>
         <source>Warning: The SSL connection or certificate verification failed. Continuing without verification can expose your traffic and credentials to interception.</source>
         <translation>Warnung: Die SSL-Verbindung oder die Zertifikatsprüfung ist fehlgeschlagen. Wenn du ohne Prüfung fortfährst, können Datenverkehr und Zugangsdaten abgefangen werden.</translation>
     </message>
@@ -3546,7 +3546,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
         <translation>Für dieses Video ist keine zulässige Qualität verfügbar.</translation>
     </message>
     <message>
-        <location line="-1222"/>
+        <location line="-1221"/>
         <location line="+310"/>
         <location line="+9"/>
         <location line="+35"/>
@@ -3608,7 +3608,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
         <translation type="vanished">Temporäre Downloaddateien wurden gelöscht.</translation>
     </message>
     <message>
-        <location line="+183"/>
+        <location line="+182"/>
         <source>Cleanup complete</source>
         <translation>Bereinigung abgeschlossen</translation>
     </message>
@@ -3629,7 +3629,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
         <translation>Diese Version enthält kein Qt-Wartungswerkzeug. Verwende zum Verwalten einer Installation ein offizielles Installationsprogramm. Wenn du eine portable Version oder den Quellcode nicht mehr benötigst, kannst du den zugehörigen App-Ordner entfernen.</translation>
     </message>
     <message>
-        <location line="-344"/>
+        <location line="-343"/>
         <source>No newer update is available on the selected channel. Stable subscribers receive only newer Stable releases.</source>
         <translation>Auf dem gewählten Kanal ist kein neueres Update verfügbar. Wer den stabilen Kanal nutzt, erhält nur neuere stabile Versionen.</translation>
     </message>
@@ -3683,7 +3683,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
         <translation>Der Protokollordner konnte nicht geöffnet werden</translation>
     </message>
     <message>
-        <location line="+106"/>
+        <location line="+105"/>
         <source>The selected PocketBase data directory already exists. It will be used after restart, but the current data will not be moved into it.</source>
         <translation>Der gewählte PocketBase-Datenordner ist bereits vorhanden. Er wird nach dem Neustart verwendet. Die bisherigen Daten werden nicht dorthin verschoben.</translation>
     </message>
@@ -9236,7 +9236,7 @@ Downloads werden angehalten und der App-Zustand wird gespeichert.</translation>
 <context>
     <name>SettingsManager</name>
     <message>
-        <location filename="../../../backend/config.py" line="+282"/>
+        <location filename="../../../backend/config.py" line="+264"/>
         <source>Select a connection to continue.</source>
         <translation>Wähle eine Verbindung, um fortzufahren.</translation>
     </message>
@@ -9256,7 +9256,7 @@ Downloads werden angehalten und der App-Zustand wird gespeichert.</translation>
         <translation>Die ECH-Pflicht ist mit deinem gespeicherten Proxy unvereinbar. Wähle Tor oder einen HTTPS-Proxy.</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+18"/>
         <source>Could not save your connection. Check that the settings folder is writable.</source>
         <translation>Die Verbindung konnte nicht gespeichert werden. Prüfe die Schreibrechte für den Einstellungsordner.</translation>
     </message>
@@ -10276,7 +10276,7 @@ Downloads werden angehalten und der App-Zustand wird gespeichert.</translation>
         <translation>Wird gestartet…</translation>
     </message>
     <message>
-        <location filename="../../../backend/application.py" line="-2101"/>
+        <location filename="../../../backend/application.py" line="-2100"/>
         <source>Importing (General).</source>
         <translation>Grundmodule werden geladen…</translation>
     </message>
@@ -10296,7 +10296,7 @@ Downloads werden angehalten und der App-Zustand wird gespeichert.</translation>
         <translation>Benutzeroberfläche wird geladen…</translation>
     </message>
     <message>
-        <location line="+2759"/>
+        <location line="+2758"/>
         <source>Loading Window...</source>
         <translation>Fenster wird geladen…</translation>
     </message>
