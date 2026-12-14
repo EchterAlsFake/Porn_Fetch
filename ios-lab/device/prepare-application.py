@@ -111,7 +111,23 @@ if notification_source.is_file():
     if len(candidates) != 1:
         raise SystemExit("Cannot locate the generated iOS entry point for notifications")
     entry = candidates[0]
-    entry.write_text(entry.read_text() + '\n#include "' + str(notification_source) + '"\n')
+    # Qt jumps back to UIKit while Python is inside exec(). UIKit can drain
+    # the launch pool before main returns, making PySide's final pop invalid.
+    # Limit the generated pool to initialization and let Qt own the run loop.
+    original = """    @autoreleasepool {
+        initPython(argc, argv);
+        runPythonApp();
+        return 0;
+    }"""
+    startup = """    @autoreleasepool {
+        initPython(argc, argv);
+    }
+    runPythonApp();
+    return 0;"""
+    source = entry.read_text()
+    if source.count(original) != 1:
+        raise SystemExit("Check the generated iOS main function for a pool spanning Qt's event loop")
+    entry.write_text(source.replace(original, startup) + '\n#include "' + str(notification_source) + '"\n')
     vault_source = app / "src/backend/native/ios_vault.mm"
     if vault_source.is_file():
         entry.write_text(entry.read_text() + '\n#include "' + str(vault_source) + '"\n')

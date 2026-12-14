@@ -54,7 +54,15 @@ class IOSPreparationTests(unittest.TestCase):
                                        'resources = { isa = PBXResourcesBuildPhase; files = (); };\n'
                                        '/* Copy Python Packages */ = { shellScript = "original"; };\n'
                                        'main.cpp; lastKnownFileType = sourcecode.cpp.cpp; buildSettings = {};')
-                    (project.parent.parent / "main.cpp").write_text("int main() { return 0; }\n")
+                    (project.parent.parent / "main.cpp").write_text("""int main(int argc, char *argv[])
+{
+    @autoreleasepool {
+        initPython(argc, argv);
+        runPythonApp();
+        return 0;
+    }
+}
+""")
                     (project.parent.parent / "Info.plist").write_bytes(plistlib.dumps({
                         "CFBundleShortVersionString": "1.0", "CFBundleVersion": "1"}))
 
@@ -90,6 +98,9 @@ class IOSPreparationTests(unittest.TestCase):
             self.assertIn("packaging/check_ios_app.py", project.read_text())
             entry = project.parent.parent / "main.mm"
             self.assertTrue(entry.is_file())
+            self.assertIn("@autoreleasepool {\n        initPython(argc, argv);\n    }\n    runPythonApp();",
+                          entry.read_text())
+            self.assertEqual(entry.read_text().count("runPythonApp();"), 1)
             self.assertIn("ios_notifications.mm", entry.read_text())
             self.assertIn("ios_vault.mm", entry.read_text())
             self.assertIn('"-Wl,-u,_pf_vault_key"', project.read_text())
