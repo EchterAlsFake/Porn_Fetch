@@ -274,6 +274,8 @@ class IOSTorRuntime(TorRuntime):
 
     def _command(self, request):
         channel = self._channel
+        if channel is None:
+            raise TorUnavailable("Embedded Tor disconnected. Reopen Porn Fetch to reconnect.")
         try:
             channel.write(request + b"\r\n")
             channel.flush()

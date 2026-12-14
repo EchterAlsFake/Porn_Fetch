@@ -88,6 +88,17 @@ class EmbeddedTorTests(unittest.TestCase):
                 self.assertIsNone(self.tor.proxy)
                 self.assertEqual(self.tor.state, "error")
 
+    def test_missing_control_channel_invalidates_cached_listener(self):
+        self.server.sendall(OK + status())
+        self.assertEqual(self.tor.ensure_ready(), "socks5h://127.0.0.1:9181")
+        self.tor._channel.close()
+        self.tor._channel = None
+        with self.assertRaises(TorUnavailable):
+            self.tor.ensure_ready()
+        self.assertIsNone(self.tor.proxy)
+        self.assertEqual(self.tor.state, "error")
+        self.native.start.assert_called_once()
+
     def test_invalid_reply_closes_owning_control_socket(self):
         self.server.sendall(OK + b"552 unknown key\r\n")
         with self.assertRaises(TorUnavailable):
