@@ -13,8 +13,9 @@ import os
 import re
 import socket
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from functools import cache
 from urllib.parse import urlsplit
 
@@ -110,7 +111,26 @@ def threaded_doh(session, endpoint, interface, proxy, trust_env, pq_mode="prefer
     return {"doh_url": url}
 
 
-def _exchange(query, endpoint, interface, guard=None, pq_mode="prefer"):
+def _session(host, port, address, interface, pq_mode):
+    # CONNECT_TO uses a numeric socket address while preserving the original
+    # HTTP host and certificate name. RESOLVE alone still triggers type 65.
+    options = {CurlOpt.PROXY: b"", CurlOpt.NOPROXY: b"", CurlOpt.ECH: b"false"}
+    # A filename in verify would be re-encoded by curl_cffi on Windows.
+    options[CurlOpt.CAINFO] = curl_ca_path(certifi.where())
+    options.update(tls_options(pq_mode))
+    if host != address:
+        target = f"[{address}]" if ":" in address else address
+        mapping = f"{host}:{port}:{target}:{port}".encode("ascii")
+        entries = lib.curl_slist_append(ffi.NULL, mapping)
+        if entries == ffi.NULL:
+            raise MemoryError
+        options[CurlOpt.CONNECT_TO] = ffi.gc(entries, lib.curl_slist_free_all)
+    return requests.Session(trust_env=False, verify=True, interface=interface,
+                            curl_options=options, http_version="v2", discard_cookies=True,
+                            use_thread_local_curl=False)
+
+
+def _exchange(query, endpoint, interface, guard=None, pq_mode="prefer", *, sessions=None):
     url, host, port, addresses = endpoint
     if pq_mode == "strict":
         require_backend()
@@ -119,23 +139,14 @@ def _exchange(query, endpoint, interface, guard=None, pq_mode="prefer"):
         # routes. Do not start another resolver connection on the old path.
         if guard:
             guard.check()
-        # CONNECT_TO uses a numeric socket address while preserving the original
-        # HTTP host and certificate name. RESOLVE alone still triggers type 65.
-        options = {CurlOpt.PROXY: b"", CurlOpt.NOPROXY: b"", CurlOpt.ECH: b"false"}
-        options[CurlOpt.CAINFO] = curl_ca_path(certifi.where())
-        options.update(tls_options(pq_mode))
-        if host != address:
-            target = f"[{address}]" if ":" in address else address
-            mapping = f"{host}:{port}:{target}:{port}".encode("ascii")
-            entries = lib.curl_slist_append(ffi.NULL, mapping)
-            if entries == ffi.NULL:
-                raise MemoryError
-            options[CurlOpt.CONNECT_TO] = ffi.gc(entries, lib.curl_slist_free_all)
         try:
-            # CAINFO above is applied last. A second filename in verify would
-            # be re-encoded by curl_cffi before the native option takes effect.
-            with requests.Session(trust_env=False, verify=True, interface=interface,
-                                  curl_options=options, http_version="v2") as client:
+            if sessions is None:
+                connection = _session(host, port, address, interface, pq_mode)
+            else:
+                if address not in sessions:
+                    sessions[address] = _session(host, port, address, interface, pq_mode)
+                connection = nullcontext(sessions[address])
+            with connection as client:
                 response = client.post(url, content=query, timeout=(2, 4), allow_redirects=False,
                                        headers={"Accept": _TYPE, "Content-Type": _TYPE})
                 answer = response.content
@@ -163,6 +174,11 @@ class _Resolver:
         self.proxy_only = proxy_only
         self.queried = {self.host}
         self.users = 0
+        # c-ares asks for A, AAAA and HTTPS together. Share the verified
+        # connection only inside this resolver's route, host and TLS policy.
+        self._upstream_lock = threading.Lock()
+        self._sessions = {}
+        self._retry_after = 0.0
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.sock.bind(("127.0.0.1", 0))
         self.sock.settimeout(0.25)
@@ -221,17 +237,27 @@ class _Resolver:
                 if _active.get(self.key) is self:
                     del _active[self.key]
             self.sock.close()
+            with self._upstream_lock:
+                for client in self._sessions.values():
+                    client.close()
+                self._sessions.clear()
 
     def reply(self, query, peer):
         try:
-            if not self.users:
-                return
-            try:
-                answer = _exchange(query, self.endpoint, self.interface, self.guard, self.pq_mode)
-            except Exception:
-                # A DNS SERVFAIL makes the caller stop or try its configured
-                # encrypted fallback. Never pass the query to getaddrinfo.
+            # A curl handle can move between workers but must have only one
+            # owner at a time. Never hold the global listener lock over I/O.
+            with self._upstream_lock:
+                if not self.users or self.sock.fileno() < 0:
+                    return
+                # Stop immediate SERVFAIL retries multiplying a failed TLS
+                # handshake. The configured fallback has its own resolver.
                 answer = query[:2] + b"\x81\x82" + query[4:]
+                if time.monotonic() >= self._retry_after:
+                    try:
+                        answer = _exchange(query, self.endpoint, self.interface, self.guard,
+                                           self.pq_mode, sessions=self._sessions)
+                    except Exception:
+                        self._retry_after = time.monotonic() + 0.25
             self.sock.sendto(answer, peer)
         except OSError:
             pass  # The transfer ended or was cancelled.

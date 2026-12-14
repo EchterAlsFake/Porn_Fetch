@@ -5,13 +5,14 @@ import unittest
 from pathlib import Path
 from unittest.mock import AsyncMock, Mock, patch
 
-from curl_cffi import CurlOpt, CurlSslVersion
+from curl_cffi import CurlError, CurlOpt, CurlSslVersion
 from curl_cffi.requests import AsyncSession
 
 from src.cli.settings import CliSettings, SettingsStore
 from src.shared import post_quantum as pq
 from src.shared.dns_providers import DOH_PROVIDERS
 from src.shared.encrypted_dns import resolver_endpoint
+from src.shared.errors import SNILeak
 from src.shared.media_routing import checkpoint_scope, session_identity
 from src.shared.network_policy import Connection
 from src.shared.service_transport import ServicePolicy
@@ -91,6 +92,27 @@ class KeyExchangeTests(unittest.TestCase):
         self.assertEqual(host, "unfiltered.adguard-dns.com")
         self.assertIn("94.140.14.140", addresses)
         self.assertIn("2a10:50c0::2:ff", addresses)
+
+
+class MediaHandshakeTests(unittest.IsolatedAsyncioTestCase):
+    async def test_generic_tls_error_does_not_blame_hybrid_when_ech_is_also_required(self):
+        for mode, ech, code, error_type, message in (
+            ("strict", True, 35, SNILeak, "both ECH and post-quantum TLS"),
+            ("strict", True, 101, SNILeak, "Required ECH"),
+            ("strict", False, 6, pq.PostQuantumError, "Retry or check that the resolver is reachable"),
+            ("strict", True, 59, pq.PostQuantumError, "post-quantum"),
+            ("strict", False, 35, pq.PostQuantumError, "post-quantum"),
+            ("prefer", True, 35, SNILeak, "Required ECH"),
+        ):
+            settings = CliSettings(pq_mode=mode, require_ech=ech)
+            with self.subTest(mode=mode, ech=ech, code=code), patch.object(AsyncSession, "request") as send:
+                send.side_effect = CurlError("TLS failure", code=code)
+                async with MediaCore(settings.to_runtime_config()) as core:
+                    with self.assertRaisesRegex(error_type, message) as caught:
+                        await core.session.get("https://origin.invalid/")
+                self.assertIs(type(caught.exception), error_type)
+                self.assertIs(caught.exception.__cause__, send.side_effect)
+                send.assert_awaited_once()
 
 
 class TorPolicyTests(unittest.IsolatedAsyncioTestCase):

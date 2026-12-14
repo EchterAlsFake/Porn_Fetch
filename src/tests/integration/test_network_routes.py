@@ -5,6 +5,7 @@ import asyncio
 import datetime
 import ipaddress
 import os
+import socket
 import ssl
 import tempfile
 import unittest
@@ -26,10 +27,11 @@ from src.cli.settings import CliSettings, SettingsStore
 from src.database.installer import _download_response
 from src.licensing.transport import LicensingCore
 from src.shared import error_reporting, network_check, tor_transport
-from src.shared.encrypted_dns import uses_cares
+from src.shared.encrypted_dns import encrypted_dns, uses_cares
 from src.shared.errors import SNILeak
 from src.shared.jellyfin import notify_jellyfin
 from src.shared.post_quantum import PostQuantumError
+from src.shared.route_guard import RouteGuard
 from src.shared.service_transport import ServiceCore, ServiceFetcher
 from src.shared.tor_transport import MediaCore
 
@@ -434,6 +436,63 @@ class NetworkRoutes(unittest.IsolatedAsyncioTestCase):
                 with self.assertRaises(PostQuantumError):
                     await service.request(self.local + "/proxy")
         self.assertFalse(self.questions or self.connections or self.targets)
+
+    async def test_dns_record_types_share_tls_but_never_cookies_or_a_revoked_route(self):
+        sessions = []
+        cookies = []
+        closed = asyncio.Event()
+        connections = set()
+
+        async def doh(reader, writer):
+            connections.add(writer)
+            requests = []
+            sessions.append(requests)
+            try:
+                while True:
+                    header = await reader.readuntil(b"\r\n\r\n")
+                    if b"\r\ncookie:" in header.lower():
+                        cookies.append(header)
+                    size = next(int(line.split(b":", 1)[1]) for line in header.splitlines()
+                                if line.lower().startswith(b"content-length:"))
+                    query = await reader.readexactly(size)
+                    requests.append(query[:2])
+                    reply = query[:2] + b"\x81\x80" + query[4:]
+                    writer.write(b"HTTP/1.1 200 OK\r\nContent-Type: application/dns-message\r\n"
+                                 b"Set-Cookie: tracking=1; Path=/\r\nContent-Length: "
+                                 + str(len(reply)).encode() + b"\r\n\r\n" + reply)
+                    await writer.drain()
+            except (asyncio.IncompleteReadError, ConnectionResetError):
+                pass
+            finally:
+                writer.close()
+                connections.remove(writer)
+                if len(sessions) == 2 and not connections:
+                    closed.set()
+
+        tls, _ = local_tls(self.folder)
+        url = f"https://127.0.0.1:{await self.listen(doh, tls)}/dns-query"
+
+        def lookup(address, types):
+            host, port = address.split(":")
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as client:
+                client.settimeout(3)
+                for kind in types:
+                    query = bytes([0, kind]) + b"\x01\0\0\x01" + bytes(6) + b"\x06origin\x07invalid\0"
+                    client.sendto(query + bytes([0, kind, 0, 1]), (host, int(port)))
+                return {client.recv(512)[:4] for _ in types}
+
+        guard = RouteGuard()
+        with encrypted_dns(url, None, "origin.invalid", guard=guard) as first:
+            types = (1, 28, 65)
+            replies = await asyncio.to_thread(lookup, first, types)
+            self.assertEqual(replies, {bytes([0, k, 129, 128]) for k in types})
+            guard.revoke()
+            self.assertEqual(await asyncio.to_thread(lookup, first, (1,)), {b"\0\x01\x81\x82"})
+            with encrypted_dns(url, None, "origin.invalid", guard=RouteGuard()) as fresh:
+                self.assertEqual(await asyncio.to_thread(lookup, fresh, (1,)), {b"\0\x01\x81\x80"})
+        await asyncio.wait_for(closed.wait(), 3)
+        self.assertEqual([len(s) for s in sessions], [3, 1])
+        self.assertFalse(cookies)
 
     async def test_real_doh_for_providers_services_and_proxy_host(self):
         os.environ["CURL_CA_BUNDLE"] = "/invalid.pem"

@@ -230,6 +230,11 @@ class MediaCore(BaseCore):
                 with route.resolve(url, session) as resolver:
                     response = await measured_request(request, *args, **kwargs, **resolver)
             except CurlError as error:
+                # With hard ECH, Android curl can return a generic TLS error
+                # before it sends a ClientHello. It cannot identify which
+                # requirement failed when both protections are mandatory.
+                if required and not via_tor and pq_mode == "strict" and error.code in (1, 4, 35):
+                    raise SNILeak("Could not establish a connection with both ECH and post-quantum TLS.") from error
                 if pq_mode == "strict" and error.code in (1, 4, 35, 59):
                     raise PostQuantumError("Could not establish verified TLS 1.3 with post-quantum key exchange.") from error
                 if via_tor:
@@ -240,7 +245,10 @@ class MediaCore(BaseCore):
                 if (error.code != 6 or remote_dns(selected_proxy) or not self.configuration.dns_over_https or not fallback
                         or fallback == self.configuration.dns_over_https or all_traffic_enabled(self.routing_settings)):
                     if pq_mode == "strict" and error.code == 6:
-                        raise PostQuantumError("DNS resolution failed. Choose a DNS provider that supports hybrid TLS.") from error
+                        raise PostQuantumError(
+                            "DNS resolution failed in Strict mode. Retry or check that the resolver is reachable "
+                            "and supports hybrid TLS."
+                        ) from error
                     raise
                 self.logger.info("Primary DNS over HTTPS failed; trying the configured fallback")
                 response = await self._fallback_dns_request(session, args, kwargs)

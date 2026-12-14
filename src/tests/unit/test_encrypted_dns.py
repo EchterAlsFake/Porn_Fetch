@@ -10,6 +10,27 @@ from src.shared.encrypted_dns import _exchange, _Resolver, resolver_endpoint
 
 
 class ResolverTests(unittest.TestCase):
+    def test_failed_connection_suppresses_immediate_retries_then_recovers(self):
+        query = b"\x00\x01\x01\x00\x00\x01" + bytes(6) + b"\x06origin\x07invalid\0\0\1\0\1"
+        peer = ("127.0.0.1", 51000)
+        failure = query[:2] + b"\x81\x82" + query[4:]
+        success = query[:2] + b"\x81\x80" + query[4:]
+        with (patch("src.shared.encrypted_dns.socket.socket") as make_socket,
+              patch("src.shared.encrypted_dns._slots"),
+              patch("src.shared.encrypted_dns.time") as clock,
+              patch("src.shared.encrypted_dns._exchange", side_effect=[OSError(), success]) as exchange):
+            sock = make_socket.return_value
+            sock.getsockname.return_value = peer
+            resolver = _Resolver(None, None, "origin.invalid", False, None, "prefer")
+            resolver.users = 1
+            sock.fileno.return_value = 1
+            for now in (1.0, 1.01, 1.1, 1.3):
+                clock.monotonic.return_value = now
+                resolver.reply(query, peer)
+            self.assertEqual(exchange.call_count, 2)
+            self.assertEqual([call.args[0] for call in sock.sendto.call_args_list],
+                             [failure, failure, failure, success])
+
     def test_doh_passes_the_ca_path_only_through_the_native_option(self):
         query = b"\x00\x01\x01\x00\x00\x01" + bytes(6)
         answer = query[:2] + b"\x81\x80" + query[4:]
