@@ -7,6 +7,26 @@ lets you disable startup checks or update dialogs and check manually. When a
 new IPA is available, **Open downloads** opens the iOS download page. Install
 the new IPA with your sideloading tool.
 
+## Network privacy on iPhone and iPad
+
+The device build supports DNS over HTTPS, ECH, proxy routing, hybrid TLS and
+[app-level Tor routing](NETWORK_PRIVACY.md). Choose **All app traffic** in
+the Tor settings to include websites and downloads. The services-only mode
+leaves media on its own route. Keep Porn Fetch in the foreground during
+transfers. iOS can suspend the app and interrupt its connections.
+
+The app starts one embedded Tor client on demand. A private socket controls
+the client. Turning Tor off closes its loopback SOCKS listener and circuits
+and disables its networking. Turning it back on reuses the worker. After a
+control connection failure, reopen the app to start a new worker. Requests
+assigned to Tor fail if the client cannot connect.
+
+Tor keeps guard state under Library/Application Support in the app container,
+outside the shared Documents folder and excluded from backups. This routing
+covers Porn Fetch alone. Local networks can still identify Tor use. Strict
+post-quantum mode blocks the app's non-TLS onion service and requires hybrid
+TLS for HTTPS destinations reached through Tor.
+
 ## Release builds
 
 Choose `ios`, `gui` or `both` in **Cross-Platform Build Pipeline**. The reusable
@@ -51,6 +71,14 @@ Both the Xcode bundle phase and IPA check compare the dependency inventory
 against the staged files, including native framework links. The diagnostics
 artifact contains the resolution and `dependencies.json`. Inspect these for
 version differences if a release behaves differently from a local installation.
+
+The device build links the ARM64 slice of
+[iCepa Tor.framework](https://github.com/iCepa/Tor.framework) into the
+signed `_ios_tor` Python extension. When updating Tor, check the release
+and license hashes in [the iOS manifest](../ios-lab/device/tor/sources.json)
+against the project [Tor version](../packaging/tor_sources.json). Run the
+[device checks](../src/tests/manual/NETWORK_PRIVACY.md#ios) on the oldest
+supported iOS version after updating the library.
 
 ### Updating the toolchain
 

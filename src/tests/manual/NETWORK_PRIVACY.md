@@ -162,6 +162,39 @@ origin should receive no HTTP request. Repeat with Prefer to validate the
 test endpoints. Check the actual DNS query count on the resolver because
 a successful origin handshake alone cannot prove how DNS was protected.
 
+### iOS
+
+Use the [device IPA](../../../docs/iOS.md) on a paired test phone. Keep the
+app in the foreground. Capture Wi-Fi traffic over USB with the device's
+packet capture service. Use device timestamps to match packets to requests.
+Include the app's flows and DNS questions for the test names even when the
+OS attributes them to another process. Use test server logs for loopback
+connections that the device capture omits.
+
+1. Run the DNS control before and after the protected tests. If the first
+   lookup fails while a Local Network prompt is open, record that failure
+   separately and repeat the control after responding. Verify that the
+   capture shows the expected DNS question and clear SNI.
+2. With encrypted DNS on, start a fresh media client and repeat the download
+   in Prefer and Strict. On a working keep-alive resolver, A, AAAA and HTTPS
+   queries for one host should share a TLS connection. Check the resolver
+   and origin handshakes independently. Confirm the download digest.
+3. Check required ECH against both a supporting site and an unsupported
+   site. The latter must fail without exposing the target name. Repeat the
+   interface tests with Wi-Fi, loopback and a missing interface.
+4. Test media and service requests through a controlled proxy. Verify its
+   logs and stop it to check for direct retries.
+5. Select Tor for all traffic with unused proxy, interface and DNS settings.
+   Confirm the exit with the Tor Project, verify the downloaded clip by hash
+   and fetch public update metadata over the onion route. Repeat in Strict.
+   The non-TLS onion request must fail and the HTTPS test origin must report
+   hybrid key exchange. Inspect the external interface for target hostnames,
+   local DNS, direct connections and unexpected resolver traffic.
+6. Interrupt startup, toggle Tor off and on and simulate a network change.
+   Check that the old listener stops accepting connections, the next request
+   uses Tor and a failed bootstrap never permits a direct retry. Repeat a
+   transfer across an actual network change when a test device supports it.
+
 ### Reading the evidence
 
 Keep the application result and capture together. A valid control must show

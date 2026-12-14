@@ -34,6 +34,34 @@ class ServiceTorNotificationTests(unittest.TestCase):
         service_transport.failure_listener = self.previous_listener
         runtime.progress = self.previous_progress
 
+    def test_ios_network_change_and_wake_reconnect_only_selected_routes(self):
+        from src.backend import application
+        from src.backend.account_diagnostics import make_account_backend
+
+        backend = make_account_backend()
+        self.addCleanup(backend._test_vault_directory.cleanup)
+        self.settings.require_protected_connection = False
+        with patch.object(application, "is_ios", True), \
+                patch.object(application, "app_settings", self.settings), \
+                patch.object(backend, "_change_route") as refresh, \
+                patch.object(runtime, "network_changed") as reconnect, \
+                patch.object(runtime, "stop"):
+            backend.connectionChanged()
+            reconnect.assert_called_once()
+            refresh.assert_not_called()  # Services only.
+            self.settings.service_transport = "tor_all"
+            reconnect.reset_mock()
+            backend._last_tick = 0
+            backend._check_wake()
+            reconnect.assert_called_once()
+            refresh.assert_called_once()
+            reconnect.reset_mock()
+            refresh.reset_mock()
+            self.settings.service_transport = "direct"
+            backend.connectionChanged()
+            reconnect.assert_not_called()
+            refresh.assert_not_called()
+
     def close_engine(self, engine):
         for window in engine.rootObjects():
             window.close()

@@ -77,9 +77,11 @@ Strict uses HTTP/1.1 or HTTP/2, ignores custom JA3 and always verifies
 certificates. Changing into or out of Strict clears website sessions.
 Switching out of Strict stops automatic restart of active downloads.
 
-- Custom proxies and active environment proxies are blocked in Strict.
-  Porn Fetch cannot enforce this key exchange on the proxy connection.
-  It does not retry those routes directly.
+- An HTTPS proxy uses a separate TLS connection. In Prefer, the link to
+  the proxy can use classical key exchange even when the destination uses
+  hybrid TLS. Porn Fetch cannot enforce hybrid key exchange on the proxy
+  connection. Strict blocks custom proxies and active environment proxies
+  without retrying directly.
 - Tor for all traffic still handles hostnames remotely. Strict requires
   hybrid TLS to HTTPS destinations inside Tor. It cannot change encryption
   between Tor relays. The built-in onion service uses no TLS, so Strict
@@ -198,7 +200,7 @@ local process with packet capture privileges can read the loopback messages.
 With Strict and required ECH both off, disabling encrypted DNS allows
 system DNS where local resolution is needed.
 
-New desktop, Android and CLI profiles use [Applied Privacy](https://applied-privacy.net/services/dns/)
+New GUI and CLI profiles use [Applied Privacy](https://applied-privacy.net/services/dns/)
 at `https://doh.applied-privacy.net/query` with no fallback. If that resolver
 is unavailable, lookups stop. Existing profiles keep their DNS settings,
 including the former implicit GUI defaults of Mullvad and Quad9. To switch,
@@ -298,8 +300,8 @@ behave differently. To test what a local observer sees, follow the
 
 ## Platform scope
 
-The same media client and route checks run on Linux, Windows, macOS and
-Android. They operate inside the app without administrator access, packet
+The same media client and route checks run on Linux, Windows, macOS,
+Android and iOS. They operate inside the app without administrator access, packet
 drivers or changes to the system trust store.
 
 | Platform | Deployment and limits |
@@ -308,6 +310,7 @@ drivers or changes to the system trust store.
 | Windows | The app starts the bundled Tor client. Local security policy can prevent it from running. |
 | macOS | The app uses its packaged client. It does not configure a system [Network Extension](https://developer.apple.com/documentation/NetworkExtension/NEPacketTunnelProvider). |
 | Android | [Native Tor](ANDROID.md) runs from the app’s library directory. Android can suspend background work. Other apps use their own routes. |
+| iOS | The [device IPA](iOS.md) uses curl with c-ares for encrypted DNS. An embedded Tor client handles requests assigned to Tor. Keep the app in the foreground during transfers. |
 
 ECH depends on the TLS backend, resolver and server on every platform.
 These are architectural capabilities. Test a release on each native target

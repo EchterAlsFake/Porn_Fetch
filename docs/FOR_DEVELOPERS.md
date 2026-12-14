@@ -175,14 +175,20 @@ changes. See the [packet capture procedure](../src/tests/manual/NETWORK_PRIVACY.
 for checks outside the process.
 
 `src/shared/service_transport.py` routes app services. `tor_transport.py` routes
-providers and media. `tor_runtime.py` owns the Tor process, local ports and private
-data directory. Tor and account requests always keep TLS verification for
-HTTPS. The public media exception is scoped to one explicit proxy. Leave
-the warning and monotonic deadline in the backend, even when adding a new
-settings control. Source runs can set `PORNFETCH_TOR_BINARY` to an installed
-Tor executable. The app still starts its own process. Packaged runtimes come from the verified sources in
-`packaging/tor_sources.json`. Updating this requires checking the signed upstream
-manifest and hashes. Bridge/pluggable-transport configuration is not included.
+providers and media. `tor_runtime.py` owns the client and its private data
+directory. Desktop and Android builds start a separate process. The
+[iOS device build](iOS.md#network-privacy-on-iphone-and-ipad) embeds C Tor
+and controls it through a private socket pair.
+
+Tor and account requests always keep TLS verification for HTTPS. The public
+media exception is scoped to one explicit proxy. Leave the warning and
+monotonic deadline in the backend, even when adding a new settings control.
+
+Desktop source runs can set `PORNFETCH_TOR_BINARY` to an installed Tor
+executable. Check the upstream signature and hashes when updating
+`packaging/tor_sources.json`. The iOS library has separate checksums in
+`ios-lab/device/tor/sources.json` and must match the pinned Tor version.
+The app doesn't configure bridges or pluggable transports.
 
 To stage Tor in a Linux x64 source environment without touching the Android
 staging directory, run the following from the project root.
