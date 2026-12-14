@@ -263,6 +263,10 @@ waits for Enter on an interactive failure. Use `-NoPause` for unattended runs.
 The uv installer runs in a child PowerShell process so its failure cannot close
 the terminal running the README's `irm ... | iex` command.
 
+On desktop, go to **Settings → System & data → Diagnostics → Open log folder**
+or press **Ctrl+K** and search for **logs**. The main log is `PornFetch.log`.
+Review the files for private details before sharing them.
+
 On Windows and macOS, application and provider debug logs are stored in the shared
 user data folder's `logs` directory. Normally this is
 `%LOCALAPPDATA%\EchterAlsFake\Porn Fetch\logs` on Windows and

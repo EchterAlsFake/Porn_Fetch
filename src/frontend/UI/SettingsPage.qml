@@ -11,6 +11,7 @@ Pane {
     readonly property bool mediaTor: appSettings.service_transport === "tor_all"
     readonly property bool remoteDns: mediaTor || /^(https?|socks4a|socks5h):\/\//i.test(appSettings.proxy)
     property alias section: stackLayout.currentIndex
+    property alias logFolderButton: openLogFolder
     readonly property bool licenseDialogVisible: licenseDialog.visible
     readonly property bool materialStyle: appSettings.core_style === "Material"
     readonly property bool compact: width < 830 || appSettings.font_size > 15
@@ -956,6 +957,21 @@ Pane {
                     }
                     SettingsGroup {
                         heading: qsTr("Diagnostics")
+                        AppButton {
+                            id: openLogFolder
+                            objectName: "openLogFolderButton"
+                            text: qsTr("Open log folder")
+                            Accessible.name: text
+                            Accessible.description: logFolderHint.text
+                            onClicked: backend.open_log_folder()
+                        }
+                        Label {
+                            id: logFolderHint
+                            Layout.fillWidth: true
+                            wrapMode: Text.Wrap
+                            color: Theme.muted
+                            text: qsTr("Check PornFetch.log and any debug logs for private details before sharing.")
+                        }
                         Preference {
                             helpText: AppStrings.debugModeHelp
                             AppCheckBox {

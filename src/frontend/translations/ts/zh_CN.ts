@@ -3431,7 +3431,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
 <context>
     <name>Backend</name>
     <message>
-        <location filename="../../../backend/application.py" line="+1275"/>
+        <location filename="../../../backend/application.py" line="+1290"/>
         <source>Warning: The SSL connection or certificate verification failed. Continuing without verification can expose your traffic and credentials to interception.</source>
         <translation>警告：SSL 连接或证书验证失败。跳过验证继续连接，可能使你的流量和登录凭据被截获。</translation>
     </message>
@@ -3451,7 +3451,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
         <translation>此视频没有当前许可范围内的可用画质。</translation>
     </message>
     <message>
-        <location line="-1154"/>
+        <location line="-1168"/>
         <location line="+310"/>
         <location line="+9"/>
         <location line="+35"/>
@@ -3506,7 +3506,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
         <translation>下载文件夹</translation>
     </message>
     <message>
-        <location line="+130"/>
+        <location line="+144"/>
         <source>Clear files during downloads?</source>
         <translation>是否在下载过程中删除临时文件？</translation>
     </message>
@@ -3542,7 +3542,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
         <translation>这个副本没有Qt Maintenance Tool。 使用官方安装器管理安装。 对于便携式或源代码副本，在不再需要时删除其应用程序文件夹。</translation>
     </message>
     <message>
-        <location line="-279"/>
+        <location line="-293"/>
         <source>No newer update is available on the selected channel. Stable subscribers receive only newer Stable releases.</source>
         <translation>选中的频道上没有可用的更新。 稳定用户只收到较新的稳定版本。</translation>
     </message>
@@ -3586,7 +3586,17 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
         <translation>下载完成的文件位于共享文件夹 Downloads/Porn Fetch。可在文件管理器或媒体播放器中打开。</translation>
     </message>
     <message>
-        <location line="+88"/>
+        <location line="+18"/>
+        <source>Search for PornFetch.log in your file manager.</source>
+        <translation>在文件管理器中搜索 PornFetch.log。</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Could not open the log folder</source>
+        <translation>无法打开日志文件夹</translation>
+    </message>
+    <message>
+        <location line="+83"/>
         <source>Finish or stop active work before restarting.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5456,12 +5466,12 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
 <context>
     <name>DesktopActions</name>
     <message>
-        <location filename="../../UI/DesktopActions.qml" line="+137"/>
+        <location filename="../../UI/DesktopActions.qml" line="+143"/>
         <source>Downloads</source>
         <translation>下载</translation>
     </message>
     <message>
-        <location line="-118"/>
+        <location line="-124"/>
         <source>Account</source>
         <translation>账户</translation>
     </message>
@@ -5540,7 +5550,12 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>打开下载文件夹</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+5"/>
+        <source>logs files diagnostics</source>
+        <translation>logs 日志 文件 诊断</translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>Back</source>
         <translation>返回</translation>
     </message>
@@ -5625,7 +5640,8 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>支持的网站</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="-57"/>
+        <location line="+60"/>
         <source>Settings</source>
         <translation>设置</translation>
     </message>
@@ -9092,7 +9108,7 @@ Stopping downloads and saving application state.</source>
 <context>
     <name>SettingsPage</name>
     <message>
-        <location filename="../../UI/SettingsPage.qml" line="+113"/>
+        <location filename="../../UI/SettingsPage.qml" line="+114"/>
         <location line="+345"/>
         <source>Choose video output folder</source>
         <translation>选择视频输出文件夹</translation>
@@ -9121,7 +9137,7 @@ Stopping downloads and saving application state.</source>
         <translation type="vanished">系统</translation>
     </message>
     <message>
-        <location line="+797"/>
+        <location line="+812"/>
         <source>Privacy</source>
         <translation>隐私</translation>
     </message>
@@ -9138,7 +9154,7 @@ Stopping downloads and saving application state.</source>
         <translation type="vanished">导入许可证文件</translation>
     </message>
     <message>
-        <location line="-47"/>
+        <location line="-62"/>
         <source>Reset settings</source>
         <translation>重置设置</translation>
     </message>
@@ -9444,7 +9460,7 @@ Stopping downloads and saving application state.</source>
         <translation>检查应用程序更新</translation>
     </message>
     <message>
-        <location line="+416"/>
+        <location line="+431"/>
         <source>Language</source>
         <translation>语言</translation>
     </message>
@@ -9475,7 +9491,7 @@ Stopping downloads and saving application state.</source>
         <translation type="vanished">处理延迟（秒）：</translation>
     </message>
     <message>
-        <location line="-428"/>
+        <location line="-443"/>
         <source>System notifications when the app is inactive</source>
         <translation>应用程序不活动时的系统通知</translation>
     </message>
@@ -9488,7 +9504,7 @@ Stopping downloads and saving application state.</source>
         <translation type="vanished">包含完整 Python 堆栈跟踪和视频网址</translation>
     </message>
     <message>
-        <location line="+195"/>
+        <location line="+210"/>
         <source>Trust Environment</source>
         <translation>采用环境变量中的网络设置</translation>
     </message>
@@ -9503,7 +9519,7 @@ Stopping downloads and saving application state.</source>
         <translation>启用调试模式</translation>
     </message>
     <message>
-        <location line="-917"/>
+        <location line="-932"/>
         <source>track tracking history local PocketBase</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9551,7 +9567,7 @@ Stopping downloads and saving application state.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+341"/>
+        <location line="+356"/>
         <source>Enable Debug Mode (Not recommended)</source>
         <translation>启用调试模式( 不推荐)</translation>
     </message>
@@ -9605,13 +9621,13 @@ Stopping downloads and saving application state.</source>
         <translation type="vanished">匿名模式</translation>
     </message>
     <message>
-        <location line="-1043"/>
-        <location line="+1179"/>
+        <location line="-1058"/>
+        <location line="+1194"/>
         <source>Manage license</source>
         <translation>管理许可证</translation>
     </message>
     <message>
-        <location line="-1134"/>
+        <location line="-1149"/>
         <source>Downloads</source>
         <translation>下载</translation>
     </message>
@@ -9760,7 +9776,17 @@ Stopping downloads and saving application state.</source>
         <translation>诊断</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+4"/>
+        <source>Open log folder</source>
+        <translation>打开日志文件夹</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Check PornFetch.log and any debug logs for private details before sharing.</source>
+        <translation>分享前，请检查 PornFetch.log 和其他调试日志中是否包含隐私信息。</translation>
+    </message>
+    <message>
+        <location line="+15"/>
         <source>Log level</source>
         <translation>日志级别</translation>
     </message>
@@ -10040,7 +10066,7 @@ Stopping downloads and saving application state.</source>
         <translation>紫色</translation>
     </message>
     <message>
-        <location line="-300"/>
+        <location line="-315"/>
         <source>Reset Porn Fetch to default settings</source>
         <translation>将 Porn Fetch 重置为默认设置</translation>
     </message>
@@ -10072,7 +10098,7 @@ Stopping downloads and saving application state.</source>
         <translation>正在初始化...</translation>
     </message>
     <message>
-        <location filename="../../../backend/application.py" line="-2032"/>
+        <location filename="../../../backend/application.py" line="-2046"/>
         <source>Importing (General).</source>
         <translation>正在加载通用组件……</translation>
     </message>
@@ -10092,7 +10118,7 @@ Stopping downloads and saving application state.</source>
         <translation>正在加载界面……</translation>
     </message>
     <message>
-        <location line="+2690"/>
+        <location line="+2704"/>
         <source>Loading Window...</source>
         <translation>正在加载窗口……</translation>
     </message>

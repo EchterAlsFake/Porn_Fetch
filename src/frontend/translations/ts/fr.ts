@@ -3067,7 +3067,7 @@ Par exemple, 0,5 ajoute jusqu’à une demi-seconde. Réglez sur 0 pour supprime
 <context>
     <name>Backend</name>
     <message>
-        <location filename="../../../backend/application.py" line="+1275"/>
+        <location filename="../../../backend/application.py" line="+1290"/>
         <source>Warning: The SSL connection or certificate verification failed. Continuing without verification can expose your traffic and credentials to interception.</source>
         <translation>Attention : échec de la connexion SSL ou de la vérification du certificat. Sans vérification, votre trafic et vos identifiants risquent d’être interceptés.</translation>
     </message>
@@ -3087,7 +3087,7 @@ Par exemple, 0,5 ajoute jusqu’à une demi-seconde. Réglez sur 0 pour supprime
         <translation>Aucune qualité autorisée disponible pour cette vidéo.</translation>
     </message>
     <message>
-        <location line="-1154"/>
+        <location line="-1168"/>
         <location line="+310"/>
         <location line="+9"/>
         <location line="+35"/>
@@ -3142,7 +3142,7 @@ Par exemple, 0,5 ajoute jusqu’à une demi-seconde. Réglez sur 0 pour supprime
         <translation>Dossier de sortie</translation>
     </message>
     <message>
-        <location line="+130"/>
+        <location line="+144"/>
         <source>Clear files during downloads?</source>
         <translation>Effacer des fichiers pendant les téléchargements ?</translation>
     </message>
@@ -3178,7 +3178,7 @@ Par exemple, 0,5 ajoute jusqu’à une demi-seconde. Réglez sur 0 pour supprime
         <translation>Cette copie ne contient pas Qt Maintenance Tool. Gérez l’installation avec un programme d’installation officiel. Pour une copie portable ou issue des sources, supprimez le dossier de l’application quand vous n’en avez plus besoin.</translation>
     </message>
     <message>
-        <location line="-279"/>
+        <location line="-293"/>
         <source>No newer update is available on the selected channel. Stable subscribers receive only newer Stable releases.</source>
         <translation>Aucune version plus récente sur le canal choisi. Le canal Stable ne propose que les nouvelles versions stables.</translation>
     </message>
@@ -3222,7 +3222,17 @@ Par exemple, 0,5 ajoute jusqu’à une demi-seconde. Réglez sur 0 pour supprime
         <translation>Les fichiers terminés se trouvent dans le dossier partagé Downloads/Porn Fetch. Ouvrez-les avec un gestionnaire de fichiers ou un lecteur multimédia.</translation>
     </message>
     <message>
-        <location line="+88"/>
+        <location line="+18"/>
+        <source>Search for PornFetch.log in your file manager.</source>
+        <translation>Recherchez PornFetch.log dans votre gestionnaire de fichiers.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Could not open the log folder</source>
+        <translation>Impossible d’ouvrir le dossier des journaux</translation>
+    </message>
+    <message>
+        <location line="+83"/>
         <source>Finish or stop active work before restarting.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5054,12 +5064,12 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
 <context>
     <name>DesktopActions</name>
     <message>
-        <location filename="../../UI/DesktopActions.qml" line="+137"/>
+        <location filename="../../UI/DesktopActions.qml" line="+143"/>
         <source>Downloads</source>
         <translation>Téléchargements</translation>
     </message>
     <message>
-        <location line="-118"/>
+        <location line="-124"/>
         <source>Account</source>
         <translation>Compte</translation>
     </message>
@@ -5138,7 +5148,12 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>Ouvrir le dossier de destination</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+5"/>
+        <source>logs files diagnostics</source>
+        <translation>logs journaux fichiers diagnostic</translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>Back</source>
         <translation>Retour</translation>
     </message>
@@ -5223,7 +5238,8 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>Sites pris en charge</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="-57"/>
+        <location line="+60"/>
         <source>Settings</source>
         <translation>Paramètres</translation>
     </message>
@@ -8585,7 +8601,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
 <context>
     <name>SettingsPage</name>
     <message>
-        <location filename="../../UI/SettingsPage.qml" line="+113"/>
+        <location filename="../../UI/SettingsPage.qml" line="+114"/>
         <location line="+345"/>
         <source>Choose video output folder</source>
         <translation>Choisir le dossier de destination des vidéos</translation>
@@ -8606,12 +8622,12 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Performances</translation>
     </message>
     <message>
-        <location line="+797"/>
+        <location line="+812"/>
         <source>Privacy</source>
         <translation>Confidentialité</translation>
     </message>
     <message>
-        <location line="-47"/>
+        <location line="-62"/>
         <source>Reset settings</source>
         <translation>Réinitialiser les paramètres</translation>
     </message>
@@ -8909,7 +8925,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Rechercher une mise à jour de l’application</translation>
     </message>
     <message>
-        <location line="+416"/>
+        <location line="+431"/>
         <source>Language</source>
         <translation>Langue</translation>
     </message>
@@ -8932,7 +8948,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Obtenir Premium à vie</translation>
     </message>
     <message>
-        <location line="-428"/>
+        <location line="-443"/>
         <source>System notifications when the app is inactive</source>
         <translation>Notifications système lorsque l’application est inactive</translation>
     </message>
@@ -8945,7 +8961,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation type="vanished">Inclure les traces Python complètes et les URL des vidéos</translation>
     </message>
     <message>
-        <location line="+195"/>
+        <location line="+210"/>
         <source>Trust Environment</source>
         <translation>Faire confiance à l’environnement</translation>
     </message>
@@ -9014,13 +9030,13 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation type="vanished">Mode anonyme</translation>
     </message>
     <message>
-        <location line="-1043"/>
-        <location line="+1179"/>
+        <location line="-1058"/>
+        <location line="+1194"/>
         <source>Manage license</source>
         <translation>Gérer la licence</translation>
     </message>
     <message>
-        <location line="-1134"/>
+        <location line="-1149"/>
         <source>Downloads</source>
         <translation>Téléchargements</translation>
     </message>
@@ -9169,7 +9185,17 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Diagnostic</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+4"/>
+        <source>Open log folder</source>
+        <translation>Ouvrir le dossier des journaux</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Check PornFetch.log and any debug logs for private details before sharing.</source>
+        <translation>Avant de partager PornFetch.log et les éventuels journaux de débogage, vérifiez s’ils contiennent des données privées.</translation>
+    </message>
+    <message>
+        <location line="+15"/>
         <source>Log level</source>
         <translation>Niveau de journalisation</translation>
     </message>
@@ -9433,7 +9459,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Violet</translation>
     </message>
     <message>
-        <location line="-300"/>
+        <location line="-315"/>
         <source>Reset Porn Fetch to default settings</source>
         <translation>Rétablir les paramètres par défaut de Porn Fetch</translation>
     </message>
@@ -9461,7 +9487,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Initialisation…</translation>
     </message>
     <message>
-        <location filename="../../../backend/application.py" line="-2032"/>
+        <location filename="../../../backend/application.py" line="-2046"/>
         <source>Importing (General).</source>
         <translation>Importation des modules généraux.</translation>
     </message>
@@ -9481,7 +9507,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Importation de l’interface.</translation>
     </message>
     <message>
-        <location line="+2690"/>
+        <location line="+2704"/>
         <source>Loading Window...</source>
         <translation>Chargement de la fenêtre…</translation>
     </message>

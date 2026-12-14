@@ -2706,7 +2706,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
 <context>
     <name>Backend</name>
     <message>
-        <location filename="../../../backend/application.py" line="+1275"/>
+        <location filename="../../../backend/application.py" line="+1290"/>
         <source>Warning: The SSL connection or certificate verification failed. Continuing without verification can expose your traffic and credentials to interception.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2726,7 +2726,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1154"/>
+        <location line="-1168"/>
         <location line="+310"/>
         <location line="+9"/>
         <location line="+35"/>
@@ -2781,7 +2781,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+130"/>
+        <location line="+144"/>
         <source>Clear files during downloads?</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2817,7 +2817,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-279"/>
+        <location line="-293"/>
         <source>No newer update is available on the selected channel. Stable subscribers receive only newer Stable releases.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2857,7 +2857,17 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+88"/>
+        <location line="+18"/>
+        <source>Search for PornFetch.log in your file manager.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Could not open the log folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+83"/>
         <source>Finish or stop active work before restarting.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4650,12 +4660,12 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
 <context>
     <name>DesktopActions</name>
     <message>
-        <location filename="../../UI/DesktopActions.qml" line="+137"/>
+        <location filename="../../UI/DesktopActions.qml" line="+143"/>
         <source>Downloads</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-118"/>
+        <location line="-124"/>
         <source>Account</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4730,7 +4740,12 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+5"/>
+        <source>logs files diagnostics</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>Back</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4815,7 +4830,8 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="-57"/>
+        <location line="+60"/>
         <source>Settings</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7887,7 +7903,7 @@ Stopping downloads and saving application state.</source>
 <context>
     <name>SettingsPage</name>
     <message>
-        <location filename="../../UI/SettingsPage.qml" line="+113"/>
+        <location filename="../../UI/SettingsPage.qml" line="+114"/>
         <location line="+345"/>
         <source>Choose video output folder</source>
         <translation type="unfinished"></translation>
@@ -7908,12 +7924,12 @@ Stopping downloads and saving application state.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+797"/>
+        <location line="+812"/>
         <source>Privacy</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-47"/>
+        <location line="-62"/>
         <source>Reset settings</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8183,7 +8199,7 @@ Stopping downloads and saving application state.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+416"/>
+        <location line="+431"/>
         <source>Language</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8198,12 +8214,12 @@ Stopping downloads and saving application state.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-428"/>
+        <location line="-443"/>
         <source>System notifications when the app is inactive</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+195"/>
+        <location line="+210"/>
         <source>Trust Environment</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8268,13 +8284,13 @@ Stopping downloads and saving application state.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1043"/>
-        <location line="+1179"/>
+        <location line="-1058"/>
+        <location line="+1194"/>
         <source>Manage license</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1134"/>
+        <location line="-1149"/>
         <source>Downloads</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8415,7 +8431,17 @@ Stopping downloads and saving application state.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+4"/>
+        <source>Open log folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Check PornFetch.log and any debug logs for private details before sharing.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+15"/>
         <source>Log level</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8635,7 +8661,7 @@ Stopping downloads and saving application state.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-300"/>
+        <location line="-315"/>
         <source>Reset Porn Fetch to default settings</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8663,7 +8689,7 @@ Stopping downloads and saving application state.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../backend/application.py" line="-2032"/>
+        <location filename="../../../backend/application.py" line="-2046"/>
         <source>Importing (General).</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8683,7 +8709,7 @@ Stopping downloads and saving application state.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2690"/>
+        <location line="+2704"/>
         <source>Loading Window...</source>
         <translation type="unfinished"></translation>
     </message>

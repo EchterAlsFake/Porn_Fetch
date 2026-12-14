@@ -20,7 +20,8 @@ Controls.Button {
     Binding {
         target: control.background ? control.background.layer : null
         property: "enabled"
-        when: Theme.highContrast && control.background
+        // Qt's software renderer loses the button surface with the Material shadow effect.
+        when: (Theme.highContrast || control.GraphicsInfo.api === GraphicsInfo.Software) && control.background
         value: false
         restoreMode: Binding.RestoreBindingOrValue
     }

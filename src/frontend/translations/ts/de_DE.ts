@@ -3489,7 +3489,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
 <context>
     <name>Backend</name>
     <message>
-        <location filename="../../../backend/application.py" line="+2212"/>
+        <location filename="../../../backend/application.py" line="+2227"/>
         <location line="+32"/>
         <location line="+26"/>
         <source>Lookup failed</source>
@@ -3511,12 +3511,12 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
         <translation>Warte vor dem Neustart, bis laufende Aufgaben abgeschlossen sind, oder stoppe sie.</translation>
     </message>
     <message>
-        <location line="-155"/>
+        <location line="-169"/>
         <source>Turn off Hide sensitive details on screen to view the Python traceback and video URL.</source>
         <translation>Deaktiviere „Vertrauliche Angaben ausblenden“, um die Python-Fehlerspur und die Video-URL zu sehen.</translation>
     </message>
     <message>
-        <location line="+599"/>
+        <location line="+613"/>
         <source>Warning: The SSL connection or certificate verification failed. Continuing without verification can expose your traffic and credentials to interception.</source>
         <translation>Warnung: Die SSL-Verbindung oder die Zertifikatsprüfung ist fehlgeschlagen. Wenn du ohne Prüfung fortfährst, können Datenverkehr und Zugangsdaten abgefangen werden.</translation>
     </message>
@@ -3536,7 +3536,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
         <translation>Für dieses Video ist keine zulässige Qualität verfügbar.</translation>
     </message>
     <message>
-        <location line="-1154"/>
+        <location line="-1168"/>
         <location line="+310"/>
         <location line="+9"/>
         <location line="+35"/>
@@ -3586,7 +3586,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
         <translation>Zielordner</translation>
     </message>
     <message>
-        <location line="+130"/>
+        <location line="+144"/>
         <source>Clear files during downloads?</source>
         <translation>Dateien während laufender Downloads löschen?</translation>
     </message>
@@ -3622,7 +3622,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
         <translation>Diese Version enthält kein Qt-Wartungswerkzeug. Verwende zum Verwalten einer Installation ein offizielles Installationsprogramm. Wenn du eine portable Version oder den Quellcode nicht mehr benötigst, kannst du den zugehörigen App-Ordner entfernen.</translation>
     </message>
     <message>
-        <location line="-279"/>
+        <location line="-293"/>
         <source>No newer update is available on the selected channel. Stable subscribers receive only newer Stable releases.</source>
         <translation>Auf dem gewählten Kanal ist kein neueres Update verfügbar. Wer den stabilen Kanal nutzt, erhält nur neuere stabile Versionen.</translation>
     </message>
@@ -3666,7 +3666,17 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
         <translation>Fertige Dateien liegen im gemeinsamen Ordner Downloads/Porn Fetch. Öffne sie im Dateimanager oder Mediaplayer.</translation>
     </message>
     <message>
-        <location line="+111"/>
+        <location line="+18"/>
+        <source>Search for PornFetch.log in your file manager.</source>
+        <translation>Suche in deinem Dateimanager nach PornFetch.log.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Could not open the log folder</source>
+        <translation>Der Protokollordner konnte nicht geöffnet werden</translation>
+    </message>
+    <message>
+        <location line="+106"/>
         <source>The selected PocketBase data directory already exists. It will be used after restart, but the current data will not be moved into it.</source>
         <translation>Der gewählte PocketBase-Datenordner ist bereits vorhanden. Er wird nach dem Neustart verwendet. Die bisherigen Daten werden nicht dorthin verschoben.</translation>
     </message>
@@ -5516,7 +5526,7 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
 <context>
     <name>DesktopActions</name>
     <message>
-        <location filename="../../UI/DesktopActions.qml" line="+138"/>
+        <location filename="../../UI/DesktopActions.qml" line="+144"/>
         <source>Download manager</source>
         <translation>Download-Manager</translation>
     </message>
@@ -5541,7 +5551,7 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>Konten</translation>
     </message>
     <message>
-        <location line="-85"/>
+        <location line="-91"/>
         <source>Load filters</source>
         <translation>Ladefilter</translation>
     </message>
@@ -5551,12 +5561,12 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>Warteliste</translation>
     </message>
     <message>
-        <location line="+119"/>
+        <location line="+125"/>
         <source>Downloads</source>
         <translation>Downloads</translation>
     </message>
     <message>
-        <location line="-118"/>
+        <location line="-124"/>
         <source>Account</source>
         <translation>Konto</translation>
     </message>
@@ -5625,7 +5635,12 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>Zielordner öffnen</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+5"/>
+        <source>logs files diagnostics</source>
+        <translation>Logs Protokolle Dateien Diagnose</translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>Back</source>
         <translation>Zurück</translation>
     </message>
@@ -5685,7 +5700,8 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>Unterstützte Websites</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="-57"/>
+        <location line="+60"/>
         <source>Settings</source>
         <translation>Einstellungen</translation>
     </message>
@@ -9204,7 +9220,7 @@ Downloads werden angehalten und der App-Zustand wird gespeichert.</translation>
 <context>
     <name>SettingsPage</name>
     <message>
-        <location filename="../../UI/SettingsPage.qml" line="+1326"/>
+        <location filename="../../UI/SettingsPage.qml" line="+1342"/>
         <source>Import license or paste a key. Refresh or manage this device.</source>
         <translation>Lizenz importieren oder Schlüssel einfügen. Lizenz aktualisieren oder Gerät verwalten.</translation>
     </message>
@@ -9255,7 +9271,7 @@ Downloads werden angehalten und der App-Zustand wird gespeichert.</translation>
         <translation>Vertrauliche Angaben ausblenden</translation>
     </message>
     <message>
-        <location line="-107"/>
+        <location line="-122"/>
         <source>Show a dialog for automatic update checks</source>
         <translation>Dialog bei automatischer Update-Suche anzeigen</translation>
     </message>
@@ -9343,7 +9359,7 @@ Downloads werden angehalten und der App-Zustand wird gespeichert.</translation>
         <translation type="vanished">System</translation>
     </message>
     <message>
-        <location line="+797"/>
+        <location line="+812"/>
         <source>Privacy</source>
         <translation>Datenschutz</translation>
     </message>
@@ -9360,7 +9376,7 @@ Downloads werden angehalten und der App-Zustand wird gespeichert.</translation>
         <translation type="vanished">Lizenzdatei importieren</translation>
     </message>
     <message>
-        <location line="-47"/>
+        <location line="-62"/>
         <source>Reset settings</source>
         <translation>Einstellungen zurücksetzen</translation>
     </message>
@@ -9674,7 +9690,7 @@ Downloads werden angehalten und der App-Zustand wird gespeichert.</translation>
         <translation>Nach App-Updates suchen</translation>
     </message>
     <message>
-        <location line="+416"/>
+        <location line="+431"/>
         <source>Language</source>
         <translation>Sprache</translation>
     </message>
@@ -9705,7 +9721,7 @@ Downloads werden angehalten und der App-Zustand wird gespeichert.</translation>
         <translation type="vanished">Pause bei der Verarbeitung (Sekunden):</translation>
     </message>
     <message>
-        <location line="-428"/>
+        <location line="-443"/>
         <source>System notifications when the app is inactive</source>
         <translation>Systembenachrichtigungen bei inaktiver App</translation>
     </message>
@@ -9718,7 +9734,7 @@ Downloads werden angehalten und der App-Zustand wird gespeichert.</translation>
         <translation type="vanished">Vollständige Python-Tracebacks und Video-URLs einschließen</translation>
     </message>
     <message>
-        <location line="+195"/>
+        <location line="+210"/>
         <source>Trust Environment</source>
         <translation>Umgebungsvariablen berücksichtigen</translation>
     </message>
@@ -9782,13 +9798,13 @@ Downloads werden angehalten und der App-Zustand wird gespeichert.</translation>
         <translation type="vanished">Anonymer Modus</translation>
     </message>
     <message>
-        <location line="-1043"/>
-        <location line="+1179"/>
+        <location line="-1058"/>
+        <location line="+1194"/>
         <source>Manage license</source>
         <translation>Lizenz verwalten</translation>
     </message>
     <message>
-        <location line="-1134"/>
+        <location line="-1149"/>
         <source>Downloads</source>
         <translation>Downloads</translation>
     </message>
@@ -9926,7 +9942,17 @@ Downloads werden angehalten und der App-Zustand wird gespeichert.</translation>
         <translation>Diagnose</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+4"/>
+        <source>Open log folder</source>
+        <translation>Protokollordner öffnen</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Check PornFetch.log and any debug logs for private details before sharing.</source>
+        <translation>Prüfe PornFetch.log und mögliche Debug-Protokolle auf private Angaben, bevor du sie weitergibst.</translation>
+    </message>
+    <message>
+        <location line="+15"/>
         <source>Log level</source>
         <translation>Protokollstufe</translation>
     </message>
@@ -10164,7 +10190,7 @@ Downloads werden angehalten und der App-Zustand wird gespeichert.</translation>
         <translation>Violett</translation>
     </message>
     <message>
-        <location line="-300"/>
+        <location line="-315"/>
         <source>Reset Porn Fetch to default settings</source>
         <translation>Porn Fetch auf Standardeinstellungen zurücksetzen</translation>
     </message>
@@ -10196,7 +10222,7 @@ Downloads werden angehalten und der App-Zustand wird gespeichert.</translation>
         <translation>Wird gestartet…</translation>
     </message>
     <message>
-        <location filename="../../../backend/application.py" line="-2032"/>
+        <location filename="../../../backend/application.py" line="-2046"/>
         <source>Importing (General).</source>
         <translation>Grundmodule werden geladen…</translation>
     </message>
@@ -10216,7 +10242,7 @@ Downloads werden angehalten und der App-Zustand wird gespeichert.</translation>
         <translation>Benutzeroberfläche wird geladen…</translation>
     </message>
     <message>
-        <location line="+2690"/>
+        <location line="+2704"/>
         <source>Loading Window...</source>
         <translation>Fenster wird geladen…</translation>
     </message>

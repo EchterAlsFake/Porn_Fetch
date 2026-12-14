@@ -13,7 +13,7 @@ class DesktopShortcutTests(unittest.TestCase):
     def test_keyboard_workflow_in_production_window(self):
         with tempfile.TemporaryDirectory() as directory:
             env = dict(os.environ, XDG_CONFIG_HOME=directory + "/config", XDG_DATA_HOME=directory + "/data",
-                       XDG_CACHE_HOME=directory + "/cache", PORN_FETCH_LOG_DIR=directory + "/logs",
+                       XDG_CACHE_HOME=directory + "/cache", PORN_FETCH_LOG_DIR=directory + "/logs #1",
                        QT_QPA_PLATFORM="offscreen", QT_QUICK_BACKEND="software", QML_DISABLE_DISK_CACHE="1")
             env.pop("PORN_FETCH_TEST_ENV", None)
             bootstrap = """import sys
@@ -128,6 +128,28 @@ def run_workflow(application):
         assert rows.property("activeFocus")
         palette("output folder")
         assert opened_folders == [True]
+        with patch("PySide6.QtGui.QDesktopServices.openUrl", return_value=True) as open_url:
+            palette("logs")
+            open_url.assert_called_once()
+            folder = open_url.call_args.args[0]
+            assert folder.isLocalFile()
+            path = Path(folder.toLocalFile())
+            assert path.samefile(os.environ["PORN_FETCH_LOG_DIR"])
+            assert (path / "PornFetch.log").is_file()
+
+            palette("system data")
+            button = obj("openLogFolderButton")
+            assert button.property("visible") and button.property("enabled")
+            button.forceActiveFocus()
+            open_url.return_value = False
+            press(key.Key_Space)
+            assert open_url.call_count == 2
+            notice = backend.notifications.latest
+            assert notice["key"] == "log-folder" and notice["severity"] == "warning"
+            assert "PornFetch.log" in notice["message"]
+            assert obj("directFeedbackDialog").property("visible")
+            press(key.Key_Escape)
+            QTest.qWait(320)
         for word in ("tracking", "history", "track", "theme", "dark"):
             palette(word)
             target = "darkModeSwitch" if word in ("theme", "dark") else "trackVideosCheckBox"

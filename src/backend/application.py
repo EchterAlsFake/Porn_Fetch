@@ -1,4 +1,5 @@
 from contextlib import AsyncExitStack, aclosing
+from logging import FileHandler
 import os
 import sys
 import shutil
@@ -747,6 +748,20 @@ class Backend(QObject):
         if not QDesktopServices.openUrl(folder):
             self.notifications.publish(self.tr("Open the configured output folder using your file manager."),
                                        self.tr("Output folder"), "info", key="output-folder")
+
+    @Slot()
+    def open_log_folder(self) -> None:
+        from PySide6.QtGui import QDesktopServices
+
+        # FileHandler keeps the absolute path used at startup, even for relative log files.
+        folder = next((Path(handler.baseFilename).parent for handler in self.logger.handlers
+                       if isinstance(handler, FileHandler)), None)
+        if folder and folder.is_dir() and QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder))):
+            return
+        self.notifications.publish(
+            self.tr("Search for PornFetch.log in your file manager."),
+            self.tr("Could not open the log folder"), "warning", key="log-folder", direct=True,
+        )
 
     @Slot()
     def retry_failed_downloads(self) -> None:

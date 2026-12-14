@@ -160,6 +160,7 @@ class TestSettingsAccessibility(SettingsGUITestBase):
             ("supressErrorsCheckBox", "Reduce repeated error announcements"),
             ("reportingModeCombo", "Error reporting"),
             ("trustEnvironmentCheckBox", "Trust Environment"),
+            ("openLogFolderButton", "Open log folder"),
             ("debugModeCheckBox", "Enable Debug Mode"),
             ("logLevelComboBox", "Log Level"),
             ("httpVersionInput", "HTTP Version"),

@@ -3431,7 +3431,7 @@ ${title}_$video_id
 <context>
     <name>Backend</name>
     <message>
-        <location filename="../../../backend/application.py" line="+312"/>
+        <location filename="../../../backend/application.py" line="+313"/>
         <location line="+310"/>
         <location line="+9"/>
         <location line="+35"/>
@@ -3528,6 +3528,16 @@ ${title}_$video_id
         <location line="-1"/>
         <source>Open the configured output folder using your file manager.</source>
         <translation>अपने फ़ाइल प्रबंधक का उपयोग करके कॉन्फ़िगर किए गए डाउनलोड फ़ोल्डर को खोलें।</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Search for PornFetch.log in your file manager.</source>
+        <translation>अपने फ़ाइल मैनेजर में PornFetch.log खोजें।</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Could not open the log folder</source>
+        <translation>लॉग फ़ोल्डर नहीं खुल सका</translation>
     </message>
     <message>
         <location line="+83"/>
@@ -5458,12 +5468,12 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
 <context>
     <name>DesktopActions</name>
     <message>
-        <location filename="../../UI/DesktopActions.qml" line="+137"/>
+        <location filename="../../UI/DesktopActions.qml" line="+143"/>
         <source>Downloads</source>
         <translation>डाउनलोड</translation>
     </message>
     <message>
-        <location line="-118"/>
+        <location line="-124"/>
         <source>Account</source>
         <translation>खाता</translation>
     </message>
@@ -5542,7 +5552,12 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>डाउनलोड फ़ोल्डर खोलें</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+5"/>
+        <source>logs files diagnostics</source>
+        <translation>logs लॉग फ़ाइलें निदान</translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>Back</source>
         <translation>वापस</translation>
     </message>
@@ -5627,7 +5642,8 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>समर्थित वेबसाइटें</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="-57"/>
+        <location line="+60"/>
         <source>Settings</source>
         <translation>सेटिंग्स</translation>
     </message>
@@ -9094,7 +9110,7 @@ Stopping downloads and saving application state.</source>
 <context>
     <name>SettingsPage</name>
     <message>
-        <location filename="../../UI/SettingsPage.qml" line="+113"/>
+        <location filename="../../UI/SettingsPage.qml" line="+114"/>
         <location line="+345"/>
         <source>Choose video output folder</source>
         <translation>वीडियो डाउनलोड फ़ोल्डर चुनें</translation>
@@ -9123,7 +9139,7 @@ Stopping downloads and saving application state.</source>
         <translation type="vanished">सिस्टम</translation>
     </message>
     <message>
-        <location line="+797"/>
+        <location line="+812"/>
         <source>Privacy</source>
         <translation>गोपनीयता</translation>
     </message>
@@ -9145,7 +9161,7 @@ Stopping downloads and saving application state.</source>
         <translation type="vanished">लाइसेंस फ़ाइल इंपोर्ट करें</translation>
     </message>
     <message>
-        <location line="-392"/>
+        <location line="-407"/>
         <source>Reset settings</source>
         <translation>सेटिंग्स रीसेट करें</translation>
     </message>
@@ -9467,7 +9483,7 @@ Stopping downloads and saving application state.</source>
         <translation type="vanished">पूरे Python ट्रेसबैक और वीडियो URL शामिल करें</translation>
     </message>
     <message>
-        <location line="+176"/>
+        <location line="+191"/>
         <source>Trust Environment</source>
         <translation>एनवायरनमेंट वेरिएबल की नेटवर्क सेटिंग्स इस्तेमाल करें</translation>
     </message>
@@ -9482,7 +9498,7 @@ Stopping downloads and saving application state.</source>
         <translation>डिबग मोड सक्रिय करें</translation>
     </message>
     <message>
-        <location line="-917"/>
+        <location line="-932"/>
         <source>track tracking history local PocketBase</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9530,7 +9546,17 @@ Stopping downloads and saving application state.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+341"/>
+        <location line="+338"/>
+        <source>Open log folder</source>
+        <translation>लॉग फ़ोल्डर खोलें</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Check PornFetch.log and any debug logs for private details before sharing.</source>
+        <translation>साझा करने से पहले देख लें कि PornFetch.log और डिबग लॉग में कोई निजी जानकारी तो नहीं है।</translation>
+    </message>
+    <message>
+        <location line="+8"/>
         <source>Enable Debug Mode (Not recommended)</source>
         <translation>डिबग मोड चालू करें (आम इस्तेमाल के लिए नहीं)</translation>
     </message>
@@ -9609,13 +9635,13 @@ Stopping downloads and saving application state.</source>
         <translation type="vanished">गुमनाम मोड</translation>
     </message>
     <message>
-        <location line="-1043"/>
-        <location line="+1179"/>
+        <location line="-1058"/>
+        <location line="+1194"/>
         <source>Manage license</source>
         <translation>लाइसेंस प्रबंधित करें</translation>
     </message>
     <message>
-        <location line="-1134"/>
+        <location line="-1149"/>
         <source>Downloads</source>
         <translation>डाउनलोड</translation>
     </message>
@@ -9764,7 +9790,7 @@ Stopping downloads and saving application state.</source>
         <translation>निदान</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+29"/>
         <source>Log level</source>
         <translation>लॉग स्तर</translation>
     </message>
@@ -10045,7 +10071,7 @@ Stopping downloads and saving application state.</source>
         <translation>बैंगनी</translation>
     </message>
     <message>
-        <location line="-300"/>
+        <location line="-315"/>
         <source>Reset Porn Fetch to default settings</source>
         <translation>Porn Fetch की डिफ़ॉल्ट सेटिंग्स वापस लाएँ</translation>
     </message>
@@ -10072,7 +10098,7 @@ Stopping downloads and saving application state.</source>
 <context>
     <name>SplashScreen</name>
     <message>
-        <location filename="../../../backend/application.py" line="-2150"/>
+        <location filename="../../../backend/application.py" line="-2164"/>
         <source>Importing (General).</source>
         <translation>आयात (सामान्य)।</translation>
     </message>
@@ -10092,7 +10118,7 @@ Stopping downloads and saving application state.</source>
         <translation>आयात (फ्रंटेंड)।</translation>
     </message>
     <message>
-        <location line="+2690"/>
+        <location line="+2704"/>
         <source>Loading Window...</source>
         <translation>विंडो लोड किया जा रहा है...</translation>
     </message>

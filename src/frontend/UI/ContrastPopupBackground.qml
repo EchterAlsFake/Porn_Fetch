@@ -7,7 +7,8 @@ Item {
     Binding {
         target: skin.popup && skin.popup.background ? skin.popup.background.layer : null
         property: "enabled"
-        when: Theme.highContrast && skin.popup && skin.popup.background
+        // Keep the dialog opaque when the software renderer cannot draw the shadow effect.
+        when: (Theme.highContrast || skin.GraphicsInfo.api === GraphicsInfo.Software) && skin.popup && skin.popup.background
         value: false
         restoreMode: Binding.RestoreBindingOrValue
     }

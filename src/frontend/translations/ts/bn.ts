@@ -3067,7 +3067,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
 <context>
     <name>Backend</name>
     <message>
-        <location filename="../../../backend/application.py" line="+1275"/>
+        <location filename="../../../backend/application.py" line="+1290"/>
         <source>Warning: The SSL connection or certificate verification failed. Continuing without verification can expose your traffic and credentials to interception.</source>
         <translation>সতর্কতা: SSL সংযোগ বা সার্টিফিকেট যাচাই ব্যর্থ হয়েছে। যাচাই ছাড়া এগোলে অন্য কেউ আপনার ট্রাফিক ও লগইন তথ্য ধরে ফেলতে পারে।</translation>
     </message>
@@ -3087,7 +3087,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
         <translation>এই ভিডিওর জন্য অনুমোদিত কোনো মান উপলভ্য নেই।</translation>
     </message>
     <message>
-        <location line="-1154"/>
+        <location line="-1168"/>
         <location line="+310"/>
         <location line="+9"/>
         <location line="+35"/>
@@ -3142,7 +3142,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
         <translation>আউটপুট ফোল্ডার</translation>
     </message>
     <message>
-        <location line="+130"/>
+        <location line="+144"/>
         <source>Clear files during downloads?</source>
         <translation>ডাউনলোড চলাকালীন ফাইল মুছবেন?</translation>
     </message>
@@ -3178,7 +3178,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
         <translation>এই কপিতে Qt Maintenance Tool নেই। ইনস্টলেশন পরিচালনার জন্য অফিসিয়াল ইনস্টলার ব্যবহার করুন। পোর্টেবল বা সোর্স কপি আর প্রয়োজন না হলে অ্যাপের ফোল্ডার সরিয়ে ফেলুন।</translation>
     </message>
     <message>
-        <location line="-279"/>
+        <location line="-293"/>
         <source>No newer update is available on the selected channel. Stable subscribers receive only newer Stable releases.</source>
         <translation>নির্বাচিত চ্যানেলে নতুন সংস্করণ নেই। Stable চ্যানেলে শুধু নতুন স্থিতিশীল সংস্করণ পাওয়া যায়।</translation>
     </message>
@@ -3222,7 +3222,17 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
         <translation>সম্পূর্ণ ফাইলগুলো শেয়ার করা Downloads/Porn Fetch ফোল্ডারে আছে। ফাইল ম্যানেজার বা মিডিয়া প্লেয়ারে খুলুন।</translation>
     </message>
     <message>
-        <location line="+88"/>
+        <location line="+18"/>
+        <source>Search for PornFetch.log in your file manager.</source>
+        <translation>ফাইল ম্যানেজারে PornFetch.log খুঁজুন।</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Could not open the log folder</source>
+        <translation>লগ ফোল্ডার খোলা যায়নি</translation>
+    </message>
+    <message>
+        <location line="+83"/>
         <source>Finish or stop active work before restarting.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5054,12 +5064,12 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
 <context>
     <name>DesktopActions</name>
     <message>
-        <location filename="../../UI/DesktopActions.qml" line="+137"/>
+        <location filename="../../UI/DesktopActions.qml" line="+143"/>
         <source>Downloads</source>
         <translation>ডাউনলোড</translation>
     </message>
     <message>
-        <location line="-118"/>
+        <location line="-124"/>
         <source>Account</source>
         <translation>অ্যাকাউন্ট</translation>
     </message>
@@ -5138,7 +5148,12 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>আউটপুট ফোল্ডার খুলুন</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+5"/>
+        <source>logs files diagnostics</source>
+        <translation>logs লগ ফাইল সমস্যা নির্ণয়</translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>Back</source>
         <translation>ফিরুন</translation>
     </message>
@@ -5223,7 +5238,8 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>সমর্থিত ওয়েবসাইট</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="-57"/>
+        <location line="+60"/>
         <source>Settings</source>
         <translation>সেটিংস</translation>
     </message>
@@ -8585,7 +8601,7 @@ Stopping downloads and saving application state.</source>
 <context>
     <name>SettingsPage</name>
     <message>
-        <location filename="../../UI/SettingsPage.qml" line="+113"/>
+        <location filename="../../UI/SettingsPage.qml" line="+114"/>
         <location line="+345"/>
         <source>Choose video output folder</source>
         <translation>ভিডিওর আউটপুট ফোল্ডার বেছে নিন</translation>
@@ -8606,12 +8622,12 @@ Stopping downloads and saving application state.</source>
         <translation>কর্মক্ষমতা</translation>
     </message>
     <message>
-        <location line="+797"/>
+        <location line="+812"/>
         <source>Privacy</source>
         <translation>গোপনীয়তা</translation>
     </message>
     <message>
-        <location line="-47"/>
+        <location line="-62"/>
         <source>Reset settings</source>
         <translation>সেটিংস রিসেট করুন</translation>
     </message>
@@ -8909,7 +8925,7 @@ Stopping downloads and saving application state.</source>
         <translation>অ্যাপের আপডেট খুঁজুন</translation>
     </message>
     <message>
-        <location line="+416"/>
+        <location line="+431"/>
         <source>Language</source>
         <translation>ভাষা</translation>
     </message>
@@ -8932,7 +8948,7 @@ Stopping downloads and saving application state.</source>
         <translation>আজীবন Premium নিন</translation>
     </message>
     <message>
-        <location line="-428"/>
+        <location line="-443"/>
         <source>System notifications when the app is inactive</source>
         <translation>অ্যাপ নিষ্ক্রিয় থাকলে সিস্টেম বিজ্ঞপ্তি</translation>
     </message>
@@ -8945,7 +8961,7 @@ Stopping downloads and saving application state.</source>
         <translation type="vanished">Python-এর পূর্ণ ট্রেসব্যাক ও ভিডিও URL অন্তর্ভুক্ত করুন</translation>
     </message>
     <message>
-        <location line="+195"/>
+        <location line="+210"/>
         <source>Trust Environment</source>
         <translation>পরিবেশের সেটিংসে আস্থা রাখুন</translation>
     </message>
@@ -9014,13 +9030,13 @@ Stopping downloads and saving application state.</source>
         <translation type="vanished">বেনামী মোড</translation>
     </message>
     <message>
-        <location line="-1043"/>
-        <location line="+1179"/>
+        <location line="-1058"/>
+        <location line="+1194"/>
         <source>Manage license</source>
         <translation>লাইসেন্স পরিচালনা করুন</translation>
     </message>
     <message>
-        <location line="-1134"/>
+        <location line="-1149"/>
         <source>Downloads</source>
         <translation>ডাউনলোড</translation>
     </message>
@@ -9169,7 +9185,17 @@ Stopping downloads and saving application state.</source>
         <translation>সমস্যা নির্ণয়</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+4"/>
+        <source>Open log folder</source>
+        <translation>লগ ফোল্ডার খুলুন</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Check PornFetch.log and any debug logs for private details before sharing.</source>
+        <translation>শেয়ার করার আগে PornFetch.log এবং ডিবাগ লগগুলোতে ব্যক্তিগত তথ্য আছে কি না দেখে নিন।</translation>
+    </message>
+    <message>
+        <location line="+15"/>
         <source>Log level</source>
         <translation>লগের স্তর</translation>
     </message>
@@ -9433,7 +9459,7 @@ Stopping downloads and saving application state.</source>
         <translation>বেগুনি</translation>
     </message>
     <message>
-        <location line="-300"/>
+        <location line="-315"/>
         <source>Reset Porn Fetch to default settings</source>
         <translation>Porn Fetch-এর ডিফল্ট সেটিংস ফিরিয়ে আনুন</translation>
     </message>
@@ -9461,7 +9487,7 @@ Stopping downloads and saving application state.</source>
         <translation>প্রস্তুত করা হচ্ছে…</translation>
     </message>
     <message>
-        <location filename="../../../backend/application.py" line="-2032"/>
+        <location filename="../../../backend/application.py" line="-2046"/>
         <source>Importing (General).</source>
         <translation>সাধারণ মডিউল আমদানি হচ্ছে।</translation>
     </message>
@@ -9481,7 +9507,7 @@ Stopping downloads and saving application state.</source>
         <translation>ইন্টারফেস আমদানি হচ্ছে।</translation>
     </message>
     <message>
-        <location line="+2690"/>
+        <location line="+2704"/>
         <source>Loading Window...</source>
         <translation>উইন্ডো লোড হচ্ছে…</translation>
     </message>

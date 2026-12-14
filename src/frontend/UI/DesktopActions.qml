@@ -85,6 +85,12 @@ Item {
             available: root.page === 0 && downloads.rowHasError; onRun: downloads.showCurrentError()
         },
         Command { group: root.downloadGroup; label: qsTr("Open output folder"); onRun: backend.open_output_folder() },
+        ButtonCommand {
+            button: settings.logFolderButton
+            group: qsTr("Settings")
+            available: button.enabled
+            readonly property string keywords: qsTr("logs files diagnostics")
+        },
         Command {
             label: qsTr("Back"); sequences: [StandardKey.Back]; available: pageHistory.canGoBack
             onRun: pageHistory.step(-1)
