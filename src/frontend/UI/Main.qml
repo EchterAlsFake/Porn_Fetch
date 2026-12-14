@@ -42,7 +42,12 @@ ApplicationWindow {
     property bool showingWebsites: false
     readonly property bool onboardingActive: setupWizard.active || migration.pending || migration.visible
 
-    ServiceTorFailureDialog { presentationBlocked: window.onboardingActive }
+    ServiceTorFailureDialog { id: torFailure; presentationBlocked: window.onboardingActive }
+    GuestLicenseCheck {
+        automatic: true
+        managingLicense: settingsPage.licenseDialogVisible
+        presentationBlocked: !window.active || window.onboardingActive || torFailure.visible || updateDialog.visible
+    }
 
     ActivityEdge {
         objectName: "activityEdge"

@@ -6,6 +6,11 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
+from curl_cffi import CurlError
+from curl_cffi.requests import AsyncSession
+
+from src.licensing.transport import LicensingCore
+from src.shared.errors import SNILeak
 from src.shared.service_transport import (
     ONION_ORIGIN,
     ServiceCore,
@@ -165,6 +170,74 @@ class RoutingTests(unittest.TestCase):
                 self.assertEqual(runtime.ensure_ready(), "socks5h://127.0.0.1:40001")
                 runtime.stop()
                 process.terminate.assert_called_once()
+
+
+class LicenseRoutingTests(unittest.IsolatedAsyncioTestCase):
+    url = "https://licenses.pornfetch.to/v1/accounts/demo/machines"
+    primary = "https://127.0.0.1:8001/dns-query"
+    backup = "https://127.0.0.1:8002/dns-query"
+
+    def setUp(self):
+        self.settings = SimpleNamespace(service_transport="direct", dns_over_https=True,
+                                        dns_server=self.primary, fallback_dns=self.backup)
+
+    @patch.dict("os.environ", {}, clear=True)
+    @patch("src.shared.network_policy.uses_cares", return_value=False)
+    async def test_only_resolver_changes_and_denial_is_returned(self, _):
+        denied = SimpleNamespace(status_code=403)
+        with patch.object(AsyncSession, "request", side_effect=[CurlError("DNS", 6), denied]) as send:
+            async with LicensingCore(self.settings) as client:
+                response = await client.request(self.url, method="POST", headers={"Authorization": "License demo"},
+                                                json_data={"demo": True}, timeout=(5, 20))
+            self.assertIs(response, denied)
+            first, second = [call.kwargs.copy() for call in send.await_args_list]
+            self.assertEqual(first.pop("doh_url"), self.primary)
+            self.assertEqual(second.pop("doh_url"), self.backup)
+            self.assertEqual(first, second)
+            self.assertTrue(second["verify"])
+            self.assertFalse(second["allow_redirects"])
+
+    @patch("src.shared.network_policy.uses_cares", return_value=True)
+    async def test_only_local_doh_resolution_errors_can_retry(self, _):
+        for code, changes in (
+            (7, {}), (28, {}), (60, {}), (6, {"fallback_dns": ""}), (6, {"fallback_dns": self.primary}),
+            (6, {"dns_over_https": False}), (6, {"proxy": "socks5h://proxy.invalid:9050"}),
+        ):
+            settings = SimpleNamespace(**(vars(self.settings) | changes))
+            with (self.subTest(code=code, changes=changes),
+                  patch.object(AsyncSession, "request", side_effect=CurlError("failed", code)) as send):
+                async with LicensingCore(settings) as client:
+                    with self.assertRaises(CurlError):
+                        await client.request(self.url, method="POST")
+                send.assert_awaited_once()
+
+    async def test_tor_dns_failure_never_uses_local_resolvers(self):
+        from curl_cffi.requests.exceptions import DNSError
+
+        self.settings.service_transport = "tor"
+        manager = MagicMock()
+        manager.ensure_ready.return_value = "socks5h://127.0.0.1:9050"
+        with (patch.object(AsyncSession, "request", side_effect=DNSError("DNS", 6)) as send,
+              patch("src.shared.service_transport.failure_listener")):
+            async with LicensingCore(policy=ServicePolicy(self.settings, manager=manager)) as client:
+                with self.assertRaises(TorServiceFailure):
+                    await client.request(self.url)
+            send.assert_awaited_once()
+            self.assertEqual(send.await_args.kwargs["proxy"], manager.ensure_ready.return_value)
+            self.assertNotIn("dns", send.await_args.kwargs)
+            self.assertNotIn("doh_url", send.await_args.kwargs)
+
+    @patch("src.shared.network_policy.uses_cares", return_value=True)
+    async def test_disabled_during_lookup_stops_fallback(self, _):
+        async def disable(**kwargs):
+            self.settings.fallback_dns = ""
+            raise CurlError("DNS", 6)
+
+        with patch.object(AsyncSession, "request", side_effect=disable) as send:
+            async with LicensingCore(self.settings) as client:
+                with self.assertRaises(SNILeak):
+                    await client.request(self.url, method="POST")
+            send.assert_awaited_once()
 
 
 class AsyncRoutingTests(unittest.IsolatedAsyncioTestCase):

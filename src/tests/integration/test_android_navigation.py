@@ -40,6 +40,8 @@ QtObject {
             "NetworkMigration": """property var settings; property bool pending: false; visible: false
                 signal saved(); signal quitRequested(); function open() {}""",
             "ServiceTorFailureDialog": "property bool presentationBlocked: false",
+            "GuestLicenseCheck": """property bool automatic: false; property bool presentationBlocked: false
+                property bool managingLicense: false""",
             "ActivityEdge": '''property var outline; property bool active: false
                 property color accentColor; property bool animationAllowed: false''',
             "FirstRunSetup": '''property var settings; property string licenseText

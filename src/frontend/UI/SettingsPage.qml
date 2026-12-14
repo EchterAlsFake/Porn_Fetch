@@ -11,6 +11,7 @@ Pane {
     readonly property bool mediaTor: appSettings.service_transport === "tor_all"
     readonly property bool remoteDns: mediaTor || /^(https?|socks4a|socks5h):\/\//i.test(appSettings.proxy)
     property alias section: stackLayout.currentIndex
+    readonly property bool licenseDialogVisible: licenseDialog.visible
     readonly property bool materialStyle: appSettings.core_style === "Material"
     readonly property bool compact: width < 830 || appSettings.font_size > 15
     signal restartRequested()
@@ -146,9 +147,15 @@ Pane {
         focus: true
         modal: true
         standardButtons: Dialog.Close
+        background: Rectangle {
+            radius: 20
+            color: Theme.surface
+            border.color: Theme.settingsDivider
+        }
         ContrastPopupBackground { popup: licenseDialog }
         contentItem: SmoothScrollView {
             clip: true
+            ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
             LicenseWidget { width: parent.width; height: implicitHeight }
         }
     }

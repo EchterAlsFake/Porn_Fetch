@@ -164,7 +164,7 @@ QtObject {
         qsTr("Use an HTTPS resolver. New profiles use Applied Privacy with no fallback. Choose a provider you trust with your lookups.\n\nFor another provider, enter its HTTPS URL with a numeric address or append its IP after # as in https://resolver.example/dns-query#192.0.2.1. Without a trusted starting address, lookups stop.")
 
     readonly property string fallbackDNSHelp:
-        qsTr("Choose a second trusted HTTPS resolver for media requests. If the primary resolver is unreachable, the fallback can see the names you look up. The same address rules apply to both resolvers.")
+        qsTr("Choose a second trusted HTTPS resolver for media and license requests. If the primary resolver is unreachable, the fallback can see the names you look up. The same address rules apply to both resolvers.")
 
     readonly property string torIntegrationHelp:
         qsTr("Tor sends requests through several relays before they reach the destination. Porn Fetch starts its bundled Tor client when needed.\n\nOff: use your normal connection.\nUpdates + licensing: send only update and license requests through the Porn Fetch onion service. Website requests and video downloads keep their normal route.\nAll app traffic: also send website requests and video downloads through Tor.\n\nIf Tor cannot connect, requests assigned to Tor fail rather than switching to a direct connection. All app traffic overrides the custom proxy, network interface, DNS-over-HTTPS and HTTP/3 settings for Internet requests. Local app services stay on your device.\n\nLinks opened in your browser use that browser's connection settings. Tor does not guarantee anonymity or safety.")

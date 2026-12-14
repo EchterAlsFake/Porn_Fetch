@@ -1381,8 +1381,8 @@
 <context>
     <name>AndroidMain</name>
     <message>
-        <location filename="../../UI/AndroidMain.qml" line="+12"/>
-        <location line="+281"/>
+        <location filename="../../UI/AndroidMain.qml" line="+11"/>
+        <location line="+289"/>
         <source>Porn Fetch</source>
         <translation>Porn Fetch</translation>
     </message>
@@ -1637,12 +1637,12 @@
     </message>
     <message>
         <location line="+191"/>
-        <location line="+485"/>
+        <location line="+486"/>
         <source>Import license file</source>
         <translation>লাইসেন্স ফাইল আমদানি করুন</translation>
     </message>
     <message>
-        <location line="-484"/>
+        <location line="-485"/>
         <source>All files (*)</source>
         <translation>সব ফাইল (*)</translation>
     </message>
@@ -2114,7 +2114,7 @@
         <translation>পুনরায় সক্রিয় করা প্রয়োজন</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+20"/>
         <source>Offline Permit Expires: %1</source>
         <translation>অফলাইন অনুমতির মেয়াদ শেষ: %1</translation>
     </message>
@@ -2154,7 +2154,7 @@
         <translation>ডিভাইস সীমা: ১০টি</translation>
     </message>
     <message>
-        <location line="-52"/>
+        <location line="-53"/>
         <source>System notifications when the app is inactive</source>
         <translation>অ্যাপ নিষ্ক্রিয় থাকলে সিস্টেম বিজ্ঞপ্তি</translation>
     </message>
@@ -2164,7 +2164,7 @@
         <translation>সিস্টেমের বিজ্ঞপ্তি সেটিংস খুলুন</translation>
     </message>
     <message>
-        <location line="+34"/>
+        <location line="+35"/>
         <source>Premium license expires: %1</source>
         <translation>Premium লাইসেন্সের মেয়াদ শেষ: %1</translation>
     </message>
@@ -2413,12 +2413,7 @@ Tor handles its own lookups. A proxy may need a lookup for its own address. On A
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+6"/>
-        <source>Choose a second trusted HTTPS resolver for media requests. If the primary resolver is unreachable, the fallback can see the names you look up. The same address rules apply to both resolvers.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+9"/>
+        <location line="+15"/>
         <source>The proxy carries external requests including downloads, updates and licensing, except when Tor handles them. An HTTPS proxy encrypts the link to the proxy. Plain HTTP and SOCKS can expose website names and credentials.
 
 Choose a provider you trust. It can see destinations. Keep certificate verification on. A named proxy may require a separate DNS lookup. Local services stay on your device.</source>
@@ -2539,7 +2534,12 @@ For another provider, enter its HTTPS URL with a numeric address or append its I
 অন্য সেবাদাতার জন্য সংখ্যাসূচক ঠিকানাসহ HTTPS URL লিখুন অথবা # এর পরে IP যোগ করুন, যেমন https://resolver.example/dns-query#192.0.2.1। বিশ্বস্ত প্রাথমিক ঠিকানা না থাকলে অনুসন্ধান বন্ধ হবে।</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+3"/>
+        <source>Choose a second trusted HTTPS resolver for media and license requests. If the primary resolver is unreachable, the fallback can see the names you look up. The same address rules apply to both resolvers.</source>
+        <translation>মিডিয়া ও লাইসেন্সের অনুরোধের জন্য দ্বিতীয় একটি বিশ্বস্ত HTTPS রিজলভার বেছে নিন। মূল রিজলভারের সঙ্গে সংযোগ না হলে বিকল্পটি আপনার খোঁজা নামগুলো দেখতে পাবে। দুটির জন্যই ঠিকানার নিয়ম এক।</translation>
+    </message>
+    <message>
+        <location line="+6"/>
         <source>Providers, downloads, updates and licensing will use Tor. Your network may recognize or block Tor, and an exit relay can see destinations. Browser links and other apps keep their usual connections.
 
 Large downloads use shared bandwidth and can slow the network for others. Use this option only when you need it. If Tor is unavailable, requests stop.</source>
@@ -3024,7 +3024,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
 <context>
     <name>AutoUpdater</name>
     <message>
-        <location filename="../../../backend/update_service.py" line="+249"/>
+        <location filename="../../../backend/update_service.py" line="+253"/>
         <source>Update cancelled.</source>
         <translation>আপডেট বাতিল হয়েছে।</translation>
     </message>
@@ -3067,7 +3067,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
 <context>
     <name>Backend</name>
     <message>
-        <location filename="../../../backend/application.py" line="+1243"/>
+        <location filename="../../../backend/application.py" line="+1275"/>
         <source>Warning: The SSL connection or certificate verification failed. Continuing without verification can expose your traffic and credentials to interception.</source>
         <translation>সতর্কতা: SSL সংযোগ বা সার্টিফিকেট যাচাই ব্যর্থ হয়েছে। যাচাই ছাড়া এগোলে অন্য কেউ আপনার ট্রাফিক ও লগইন তথ্য ধরে ফেলতে পারে।</translation>
     </message>
@@ -3087,7 +3087,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
         <translation>এই ভিডিওর জন্য অনুমোদিত কোনো মান উপলভ্য নেই।</translation>
     </message>
     <message>
-        <location line="-1122"/>
+        <location line="-1154"/>
         <location line="+310"/>
         <location line="+9"/>
         <location line="+35"/>
@@ -3272,7 +3272,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
         <translation>ওয়েবসাইটের কুকি মোছা হয়েছে। সংরক্ষিত লগইন লক করা আছে।</translation>
     </message>
     <message>
-        <location line="+85"/>
+        <location line="+117"/>
         <source>Parallel downloads require an active premium license. Free use allows one download at a time.</source>
         <translation>একসঙ্গে একাধিক ডাউনলোডের জন্য সক্রিয় Premium লাইসেন্স লাগে। বিনামূল্যে একবারে একটি ডাউনলোড করা যায়।</translation>
     </message>
@@ -6222,6 +6222,89 @@ HTTPS দিয়ে প্রতিবেদন আমার নিজস্�
     </message>
 </context>
 <context>
+    <name>GuestLicenseCheck</name>
+    <message>
+        <location filename="../../UI/GuestLicenseCheck.qml" line="+20"/>
+        <source>Premium works offline until %1.</source>
+        <translation>Premium %1 পর্যন্ত অফলাইনে কাজ করবে।</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Premium needs online verification.</source>
+        <translation>Premium-এর জন্য অনলাইনে যাচাই প্রয়োজন।</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>A guest check connects directly once without changing your settings.</source>
+        <translation>অতিথি হিসেবে যাচাই করার সময় আপনার সেটিংস না বদলে একবার সরাসরি সংযোগ করা হয়।</translation>
+    </message>
+    <message>
+        <location line="+57"/>
+        <source>Checking Premium directly…</source>
+        <translation>সরাসরি সংযোগে Premium যাচাই করা হচ্ছে…</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Premium verified. The guest session has ended.</source>
+        <translation>Premium যাচাই হয়েছে। অতিথি সেশন শেষ হয়েছে।</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>No new signed permit. Try again later.</source>
+        <translation>নতুন স্বাক্ষরিত অনুমতিপত্র পাওয়া যায়নি। পরে আবার চেষ্টা করুন।</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Try a guest check…</source>
+        <translation>অতিথি হিসেবে যাচাই করে দেখুন…</translation>
+    </message>
+    <message>
+        <location line="+66"/>
+        <source>Guest check</source>
+        <translation>অতিথি হিসেবে যাচাই</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Connect directly once?</source>
+        <translation>একবার সরাসরি সংযোগ করবেন?</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Can’t reach the license server</source>
+        <translation>লাইসেন্স সার্ভারে সংযোগ করা যাচ্ছে না</translation>
+    </message>
+    <message>
+        <location line="+32"/>
+        <source>Cancel</source>
+        <translation>বাতিল</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Close</source>
+        <translation>বন্ধ করুন</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Not now</source>
+        <translation>এখন নয়</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Read more</source>
+        <translation>আরও পড়ুন</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Verify once</source>
+        <translation>একবার যাচাই করুন</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Review details</source>
+        <translation>বিস্তারিত দেখুন</translation>
+    </message>
+</context>
+<context>
     <name>GuiLanguageSelector</name>
     <message>
         <location filename="../../UI/GuiLanguageSelector.qml" line="+13"/>
@@ -6782,7 +6865,7 @@ Porn Fetch-এ ব্যবহৃত লাইব্রেরি, আইকন �
 <context>
     <name>LicenseBridge</name>
     <message>
-        <location filename="../../../backend/license_bridge.py" line="+80"/>
+        <location filename="../../../backend/license_bridge.py" line="+81"/>
         <source>Lifetime / Never</source>
         <translation>আজীবন / কখনো নয়</translation>
     </message>
@@ -6912,7 +6995,20 @@ No subscription.</source>
 <context>
     <name>LicenseStatus</name>
     <message>
-        <location filename="../../../licensing/service.py" line="+17"/>
+        <location filename="../../../licensing/service.py" line="+16"/>
+        <source>This HTTPS check uses system DNS and bypasses all app network settings, including Tor, proxies and Strict mode.
+
+The license server and any backup used can see your IP address, license key and installation ID. This may activate your device.
+
+Only a signed permit renews Premium. Your settings stay unchanged.</source>
+        <translation>এই HTTPS যাচাইয়ে সিস্টেমের DNS ব্যবহার করা হবে এবং Tor, প্রক্সি ও কঠোর মোড সহ অ্যাপের সব নেটওয়ার্ক সেটিংস এড়িয়ে যাওয়া হবে।
+
+লাইসেন্স সার্ভার ও প্রয়োজনে ব্যবহৃত ব্যাকআপ সার্ভার আপনার IP ঠিকানা, লাইসেন্স কী এবং ইনস্টলেশন আইডি দেখতে পাবে। এতে আপনার ডিভাইস সক্রিয় হতে পারে।
+
+শুধু স্বাক্ষরিত অনুমতিপত্র দিয়েই Premium নবায়ন হয়। আপনার সেটিংস বদলাবে না।</translation>
+    </message>
+    <message>
+        <location line="+9"/>
         <source>No production license is installed.</source>
         <translation>কোনো প্রোডাকশন লাইসেন্স ইনস্টল করা নেই।</translation>
     </message>
@@ -7058,8 +7154,12 @@ No subscription.</source>
     </message>
     <message>
         <location line="+33"/>
+        <source>The backup at fallback.echteralsfake.me can only be reached without Tor. A guest check connects directly once.</source>
+        <translation>শুধু Tor ছাড়াই fallback.echteralsfake.me ব্যাকআপ সার্ভারে সংযোগ করা যায়। অতিথি যাচাই একবার সরাসরি সংযোগ করে।</translation>
+    </message>
+    <message>
         <source>The fallback licensing server can only be reached without Tor. To try it, turn Tor routing Off in Privacy settings, then refresh your license. This connects directly to echteralsfake.me.</source>
-        <translation>বিকল্প লাইসেন্স সার্ভারে কেবল Tor ছাড়া পৌঁছানো যায়। চেষ্টা করতে গোপনীয়তা সেটিংসে Tor রাউটিং বন্ধ করে লাইসেন্স রিফ্রেশ করুন। এতে সরাসরি echteralsfake.me-তে সংযোগ হবে।</translation>
+        <translation type="vanished">বিকল্প লাইসেন্স সার্ভারে কেবল Tor ছাড়া পৌঁছানো যায়। চেষ্টা করতে গোপনীয়তা সেটিংসে Tor রাউটিং বন্ধ করে লাইসেন্স রিফ্রেশ করুন। এতে সরাসরি echteralsfake.me-তে সংযোগ হবে।</translation>
     </message>
 </context>
 <context>
@@ -7085,12 +7185,12 @@ No subscription.</source>
         <translation>লাইসেন্স ফাইল (*.license *.lic *.json)</translation>
     </message>
     <message>
-        <location line="+102"/>
+        <location line="+104"/>
         <source>Free plan</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+48"/>
+        <location line="+51"/>
         <source>Paste signed license key or license JSON</source>
         <translation>স্বাক্ষরিত লাইসেন্স কী বা লাইসেন্সের JSON পেস্ট করুন</translation>
     </message>
@@ -7125,12 +7225,12 @@ No subscription.</source>
         <translation>Premium লাইসেন্সের মেয়াদ শেষ:</translation>
     </message>
     <message>
-        <location line="-200"/>
+        <location line="-205"/>
         <source>License import failed.</source>
         <translation>লাইসেন্স আমদানি করা যায়নি।</translation>
     </message>
     <message>
-        <location line="+116"/>
+        <location line="+118"/>
         <source>License Active</source>
         <translation>লাইসেন্স সক্রিয়</translation>
     </message>
@@ -7144,7 +7244,7 @@ No subscription.</source>
         <translation type="vanished">বৈধ লাইসেন্স নেই</translation>
     </message>
     <message>
-        <location line="+95"/>
+        <location line="+98"/>
         <source>Your Premium license never expires. Every future Porn Fetch update and feature I release is included.</source>
         <translation>আপনার Premium লাইসেন্সের মেয়াদ কখনো শেষ হবে না। ভবিষ্যতে আমি Porn Fetch-এর যে আপডেট ও বৈশিষ্ট্য প্রকাশ করব, সব অন্তর্ভুক্ত।</translation>
     </message>
@@ -7154,12 +7254,12 @@ No subscription.</source>
         <translation>পরবর্তী অনলাইন যাচাই:</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+28"/>
         <source>How do lifetime Premium &amp; installation limits work?</source>
         <translation>আজীবন Premium ও ইনস্টলেশনের সীমা কীভাবে কাজ করে?</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+24"/>
         <source>Refresh</source>
         <translation>রিফ্রেশ করুন</translation>
     </message>
@@ -7192,7 +7292,7 @@ No subscription.</source>
         <translation type="vanished">লাইসেন্স আমদানি করুন</translation>
     </message>
     <message>
-        <location line="-194"/>
+        <location line="-199"/>
         <source>Replace license…</source>
         <translation>লাইসেন্স প্রতিস্থাপন করুন…</translation>
     </message>
@@ -7202,7 +7302,7 @@ No subscription.</source>
         <translation>লাইসেন্স ইমপোর্ট করুন…</translation>
     </message>
     <message>
-        <location line="+250"/>
+        <location line="+255"/>
         <source>License &amp; Activation Guide</source>
         <translation>লাইসেন্স ও সক্রিয়করণ নির্দেশিকা</translation>
     </message>
@@ -7242,7 +7342,7 @@ No subscription.</source>
         <translation>বুঝেছি</translation>
     </message>
     <message>
-        <location line="-370"/>
+        <location line="-374"/>
         <source>Activate pasted license</source>
         <translation>পেস্ট করা লাইসেন্স সক্রিয় করুন</translation>
     </message>
@@ -7286,7 +7386,7 @@ No subscription.</source>
         <translation>ভিডিও ডাউনলোডার</translation>
     </message>
     <message>
-        <location line="+239"/>
+        <location line="+244"/>
         <source>Version:</source>
         <translation>সংস্করণ:</translation>
     </message>
@@ -7510,7 +7610,7 @@ No subscription.</source>
         <translation>সংযোগ পরীক্ষা করা হচ্ছে…</translation>
     </message>
     <message>
-        <location filename="../../../shared/network_check.py" line="+34"/>
+        <location filename="../../../shared/network_check.py" line="+35"/>
         <source>The Tor Project could not confirm a Tor exit.</source>
         <translation>Tor Project নিশ্চিত করতে পারেনি যে অনুরোধটি Tor এক্সিট নোড দিয়ে এসেছে।</translation>
     </message>
@@ -8457,7 +8557,7 @@ Stopping downloads and saving application state.</source>
 <context>
     <name>SettingsManager</name>
     <message>
-        <location filename="../../../backend/config.py" line="+288"/>
+        <location filename="../../../backend/config.py" line="+282"/>
         <source>Select a connection to continue.</source>
         <translation>এগিয়ে যেতে সংযোগ বেছে নিন।</translation>
     </message>
@@ -8485,13 +8585,13 @@ Stopping downloads and saving application state.</source>
 <context>
     <name>SettingsPage</name>
     <message>
-        <location filename="../../UI/SettingsPage.qml" line="+112"/>
-        <location line="+339"/>
+        <location filename="../../UI/SettingsPage.qml" line="+113"/>
+        <location line="+345"/>
         <source>Choose video output folder</source>
         <translation>ভিডিওর আউটপুট ফোল্ডার বেছে নিন</translation>
     </message>
     <message>
-        <location line="-324"/>
+        <location line="-330"/>
         <source>Choose a PocketBase data folder</source>
         <translation>PocketBase ডেটার ফোল্ডার বেছে নিন</translation>
     </message>
@@ -8501,7 +8601,7 @@ Stopping downloads and saving application state.</source>
         <translation>ফোল্ডারটি ব্যবহার করুন</translation>
     </message>
     <message>
-        <location line="+56"/>
+        <location line="+62"/>
         <source>Performance</source>
         <translation>কর্মক্ষমতা</translation>
     </message>
@@ -8672,7 +8772,7 @@ Stopping downloads and saving application state.</source>
         <translation>গতির সীমা</translation>
     </message>
     <message>
-        <location line="-577"/>
+        <location line="-583"/>
         <source>track tracking history local PocketBase</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8682,7 +8782,7 @@ Stopping downloads and saving application state.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+287"/>
+        <location line="+293"/>
         <source>Reset text size (%1)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8914,8 +9014,8 @@ Stopping downloads and saving application state.</source>
         <translation type="vanished">বেনামী মোড</translation>
     </message>
     <message>
-        <location line="-1037"/>
-        <location line="+1173"/>
+        <location line="-1043"/>
+        <location line="+1179"/>
         <source>Manage license</source>
         <translation>লাইসেন্স পরিচালনা করুন</translation>
     </message>
@@ -9361,7 +9461,7 @@ Stopping downloads and saving application state.</source>
         <translation>প্রস্তুত করা হচ্ছে…</translation>
     </message>
     <message>
-        <location filename="../../../backend/application.py" line="-2000"/>
+        <location filename="../../../backend/application.py" line="-2032"/>
         <source>Importing (General).</source>
         <translation>সাধারণ মডিউল আমদানি হচ্ছে।</translation>
     </message>
@@ -9381,7 +9481,7 @@ Stopping downloads and saving application state.</source>
         <translation>ইন্টারফেস আমদানি হচ্ছে।</translation>
     </message>
     <message>
-        <location line="+2658"/>
+        <location line="+2690"/>
         <source>Loading Window...</source>
         <translation>উইন্ডো লোড হচ্ছে…</translation>
     </message>

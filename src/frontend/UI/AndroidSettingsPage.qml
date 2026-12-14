@@ -665,6 +665,7 @@ Pane {
                 heading: bridge.isValid ? qsTr("Premium active")
                          : bridge.state === "reactivation_required" ? qsTr("Reactivation required") : qsTr("No active license")
                 description: bridge.reason
+                GuestLicenseCheck {}
                 Label {
                     Layout.fillWidth: true
                     visible: Boolean(bridge.isValid && bridge.licenseExpiresAt !== "")

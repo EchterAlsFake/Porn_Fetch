@@ -336,6 +336,21 @@ class WizardFlowTests(unittest.IsolatedAsyncioTestCase):
 
     @patch("src.cli.prompts.select")
     @patch("src.cli.prompts.confirm")
+    async def test_license_guest_check_requires_confirmation_each_time(self, confirm, select):
+        from src.licensing import LicenseStatus
+
+        self.fake_license.status = LicenseStatus("network_unavailable", False)
+        self.fake_license.check_as_guest = AsyncMock(return_value=None)
+        select.side_effect = [FakeQuestionaryPrompt(value) for value in ("guest", "guest", "back")]
+        confirm.side_effect = [FakeQuestionaryPrompt(False), FakeQuestionaryPrompt(True)]
+        await handle_license_management(self.ctx)
+        self.assertEqual(confirm.call_count, 2)
+        self.assertTrue(all(call.kwargs["default"] is False for call in confirm.call_args_list))
+        self.fake_license.check_as_guest.assert_awaited_once_with(consent=True)
+        self.assertIn("system DNS", self.console.file.getvalue())
+
+    @patch("src.cli.prompts.select")
+    @patch("src.cli.prompts.confirm")
     async def test_license_management_flow(self, mock_confirm, mock_select):
         self.console.width = 160
         mock_select.side_effect = [
@@ -447,6 +462,40 @@ class WizardFlowTests(unittest.IsolatedAsyncioTestCase):
                 choices = mock_select.call_args_list[0].kwargs["choices"]
                 self.assertTrue(any(choice.value == "update" and "Check for Updates" in choice.title
                                     for choice in choices))
+
+    @patch("src.cli.prompts.select")
+    @patch("src.cli.prompts.confirm")
+    async def test_wizard_offers_guest_check_once_and_requires_separate_consent(self, confirm, select):
+        from src.licensing import LicenseStatus
+
+        self.settings_store.save(self.settings.overridden(error_reporting_decided=True))
+        self.fake_license.status = LicenseStatus("offline_grace", True, failure="network_unavailable")
+        self.fake_license.check_as_guest = AsyncMock(return_value=None)
+        statuses = iter([
+            self.fake_license.status,  # Still offline. Suppress the repeated offer.
+            LicenseStatus("expired_grace", False, failure="network_unavailable"),
+            LicenseStatus("valid", True),
+            LicenseStatus("network_unavailable", False),
+        ])
+
+        async def change_status(_ctx):
+            self.fake_license.status = next(statuses)
+
+        select.side_effect = [FakeQuestionaryPrompt(v) for v in ("stats", "stats", "stats", "stats", "exit")]
+        # Dismiss the first offer, review then decline at expiry, consent on a new outage.
+        confirm.side_effect = [FakeQuestionaryPrompt(v) for v in (False, True, False, True, True)]
+        with (
+            patch("src.cli.wizard.SettingsStore", return_value=self.settings_store),
+            patch("src.cli.wizard.WizardContext", return_value=self.ctx),
+            patch("src.cli.wizard.terminal_console", return_value=self.console),
+            patch("src.cli.wizard.PausedStore.load", return_value=[]),
+            patch("src.cli.wizard.handle_statistics_dashboard", side_effect=change_status),
+        ):
+            self.assertEqual(await run_wizard(), 0)
+        self.assertEqual(confirm.call_count, 5)
+        self.assertTrue(all(call.kwargs["default"] is False for call in confirm.call_args_list))
+        self.fake_license.check_as_guest.assert_awaited_once_with(consent=True)
+        self.assertEqual(self.console.file.getvalue().count("system DNS"), 2)
 
     @patch("src.cli.prompts.select")
     async def test_run_wizard_immediate_exit(self, mock_select):

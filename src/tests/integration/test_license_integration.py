@@ -2,6 +2,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest.mock import AsyncMock
 
 from PySide6.QtCore import QCoreApplication, QFile
 
@@ -67,6 +68,22 @@ class LicenseIntegrationTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(self.bridge.isPremium)
         self.assertFalse(self.bridge.busy)
         self.assertEqual(self.client.check_forces, [True])
+
+    async def test_guest_requires_outage_consent_and_no_other_active_check(self) -> None:
+        self.client.check_as_guest = AsyncMock(return_value=LicenseStatus("valid", True, time.time() + 1800))
+        self.bridge.verifyAsGuest(True)
+        self.assertFalse(self.bridge.busy)
+        self.bridge._set_status(LicenseStatus("expired_grace", False, failure="network_unavailable"))
+        self.assertTrue(self.bridge.canCheckAsGuest)
+        self.bridge.verifyAsGuest(False)
+        self.client.check_as_guest.assert_not_called()
+        self.bridge.verifyAsGuest(True)
+        self.bridge.verifyAsGuest(True)
+        await self.bridge._task
+        self.client.check_as_guest.assert_awaited_once_with(consent=True)
+        self.assertTrue(self.bridge.isPremium)
+        self.assertEqual(self.bridge.guestCheckState, "verified")
+        self.assertFalse(self.bridge.canCheckAsGuest)
 
     async def test_online_rejection_emits_notice(self) -> None:
         notices = []

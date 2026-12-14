@@ -1701,8 +1701,8 @@
 <context>
     <name>AndroidMain</name>
     <message>
-        <location filename="../../UI/AndroidMain.qml" line="+12"/>
-        <location line="+281"/>
+        <location filename="../../UI/AndroidMain.qml" line="+11"/>
+        <location line="+289"/>
         <source>Porn Fetch</source>
         <translation>Porn Fetch</translation>
     </message>
@@ -1977,12 +1977,12 @@
     </message>
     <message>
         <location line="+191"/>
-        <location line="+485"/>
+        <location line="+486"/>
         <source>Import license file</source>
         <translation>导入许可证文件</translation>
     </message>
     <message>
-        <location line="-484"/>
+        <location line="-485"/>
         <source>All files (*)</source>
         <translation>所有文件 (*)</translation>
     </message>
@@ -2478,7 +2478,7 @@
         <translation>需要重新激活</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+20"/>
         <source>Offline Permit Expires: %1</source>
         <translation>离线授权到期时间：%1</translation>
     </message>
@@ -2518,7 +2518,7 @@
         <translation>设备上限：10 台</translation>
     </message>
     <message>
-        <location line="-52"/>
+        <location line="-53"/>
         <source>System notifications when the app is inactive</source>
         <translation>应用程序不活动时的系统通知</translation>
     </message>
@@ -2528,7 +2528,7 @@
         <translation>打开系统通知设置</translation>
     </message>
     <message>
-        <location line="+34"/>
+        <location line="+35"/>
         <source>Premium license expires: %1</source>
         <translation>Premium 许可证到期时间：%1</translation>
     </message>
@@ -2777,12 +2777,7 @@ Tor handles its own lookups. A proxy may need a lookup for its own address. On A
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+6"/>
-        <source>Choose a second trusted HTTPS resolver for media requests. If the primary resolver is unreachable, the fallback can see the names you look up. The same address rules apply to both resolvers.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+9"/>
+        <location line="+15"/>
         <source>The proxy carries external requests including downloads, updates and licensing, except when Tor handles them. An HTTPS proxy encrypts the link to the proxy. Plain HTTP and SOCKS can expose website names and credentials.
 
 Choose a provider you trust. It can see destinations. Keep certificate verification on. A named proxy may require a separate DNS lookup. Local services stay on your device.</source>
@@ -2903,7 +2898,12 @@ For another provider, enter its HTTPS URL with a numeric address or append its I
 如果使用其他服务商，请输入带数字地址的 HTTPS 网址，或在 # 后附加 IP 地址（如 https://resolver.example/dns-query#192.0.2.1）。没有可信的初始地址时，将停止解析。</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+3"/>
+        <source>Choose a second trusted HTTPS resolver for media and license requests. If the primary resolver is unreachable, the fallback can see the names you look up. The same address rules apply to both resolvers.</source>
+        <translation>为媒体和许可请求选择第二个可信的 HTTPS DNS 解析器。如果主解析器无法连接，备用解析器可以看到你查询的域名。两者适用相同的地址规则。</translation>
+    </message>
+    <message>
+        <location line="+6"/>
         <source>Providers, downloads, updates and licensing will use Tor. Your network may recognize or block Tor, and an exit relay can see destinations. Browser links and other apps keep their usual connections.
 
 Large downloads use shared bandwidth and can slow the network for others. Use this option only when you need it. If Tor is unavailable, requests stop.</source>
@@ -3388,7 +3388,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
 <context>
     <name>AutoUpdater</name>
     <message>
-        <location filename="../../../backend/update_service.py" line="+249"/>
+        <location filename="../../../backend/update_service.py" line="+253"/>
         <source>Update cancelled.</source>
         <translation>更新已取消。</translation>
     </message>
@@ -3431,7 +3431,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
 <context>
     <name>Backend</name>
     <message>
-        <location filename="../../../backend/application.py" line="+1243"/>
+        <location filename="../../../backend/application.py" line="+1275"/>
         <source>Warning: The SSL connection or certificate verification failed. Continuing without verification can expose your traffic and credentials to interception.</source>
         <translation>警告：SSL 连接或证书验证失败。跳过验证继续连接，可能使你的流量和登录凭据被截获。</translation>
     </message>
@@ -3451,7 +3451,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
         <translation>此视频没有当前许可范围内的可用画质。</translation>
     </message>
     <message>
-        <location line="-1122"/>
+        <location line="-1154"/>
         <location line="+310"/>
         <location line="+9"/>
         <location line="+35"/>
@@ -3636,7 +3636,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
         <translation>已清除网站 Cookie。已保存的登录信息已锁定。</translation>
     </message>
     <message>
-        <location line="+85"/>
+        <location line="+117"/>
         <source>Parallel downloads require an active premium license. Free use allows one download at a time.</source>
         <translation>并行下载需要已激活的 Premium 许可证。免费版每次只能下载一项。</translation>
     </message>
@@ -6729,6 +6729,89 @@ Privacy details: https://pornfetch.to/privacy_policy</source>
     </message>
 </context>
 <context>
+    <name>GuestLicenseCheck</name>
+    <message>
+        <location filename="../../UI/GuestLicenseCheck.qml" line="+20"/>
+        <source>Premium works offline until %1.</source>
+        <translation>Premium 可离线使用至 %1。</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Premium needs online verification.</source>
+        <translation>Premium 需要在线验证。</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>A guest check connects directly once without changing your settings.</source>
+        <translation>访客验证只会直连一次，不会更改你的设置。</translation>
+    </message>
+    <message>
+        <location line="+57"/>
+        <source>Checking Premium directly…</source>
+        <translation>正在直连验证 Premium…</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Premium verified. The guest session has ended.</source>
+        <translation>Premium 已验证。访客会话已结束。</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>No new signed permit. Try again later.</source>
+        <translation>未获得新的签名许可。请稍后重试。</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Try a guest check…</source>
+        <translation>尝试访客验证…</translation>
+    </message>
+    <message>
+        <location line="+66"/>
+        <source>Guest check</source>
+        <translation>访客验证</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Connect directly once?</source>
+        <translation>仅本次直接连接？</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Can’t reach the license server</source>
+        <translation>无法连接到许可证服务器</translation>
+    </message>
+    <message>
+        <location line="+32"/>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Close</source>
+        <translation>关闭</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Not now</source>
+        <translation>暂不</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Read more</source>
+        <translation>继续阅读</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Verify once</source>
+        <translation>仅验证一次</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Review details</source>
+        <translation>查看详情</translation>
+    </message>
+</context>
+<context>
     <name>GuiLanguageSelector</name>
     <message>
         <location filename="../../UI/GuiLanguageSelector.qml" line="+13"/>
@@ -7289,7 +7372,7 @@ Thanks to the authors of the libraries, icons and other assets used by Porn Fetc
 <context>
     <name>LicenseBridge</name>
     <message>
-        <location filename="../../../backend/license_bridge.py" line="+80"/>
+        <location filename="../../../backend/license_bridge.py" line="+81"/>
         <source>Lifetime / Never</source>
         <translation>终身有效 / 永不过期</translation>
     </message>
@@ -7419,7 +7502,20 @@ No subscription.</source>
 <context>
     <name>LicenseStatus</name>
     <message>
-        <location filename="../../../licensing/service.py" line="+17"/>
+        <location filename="../../../licensing/service.py" line="+16"/>
+        <source>This HTTPS check uses system DNS and bypasses all app network settings, including Tor, proxies and Strict mode.
+
+The license server and any backup used can see your IP address, license key and installation ID. This may activate your device.
+
+Only a signed permit renews Premium. Your settings stay unchanged.</source>
+        <translation>本次 HTTPS 验证将使用系统 DNS，绕过应用的所有网络设置，包括 Tor、代理和严格模式。
+
+许可服务器和可能使用的备用服务器可以看到你的 IP 地址、许可密钥和安装 ID。此操作可能会激活本设备。
+
+只有已签名的许可才能续期 Premium。你的设置将保持不变。</translation>
+    </message>
+    <message>
+        <location line="+9"/>
         <source>No production license is installed.</source>
         <translation>未安装正式版许可证。</translation>
     </message>
@@ -7565,8 +7661,12 @@ No subscription.</source>
     </message>
     <message>
         <location line="+33"/>
+        <source>The backup at fallback.echteralsfake.me can only be reached without Tor. A guest check connects directly once.</source>
+        <translation>仅在不使用 Tor 时才能访问备用服务器 fallback.echteralsfake.me。访客验证将直接连接一次。</translation>
+    </message>
+    <message>
         <source>The fallback licensing server can only be reached without Tor. To try it, turn Tor routing Off in Privacy settings, then refresh your license. This connects directly to echteralsfake.me.</source>
-        <translation>关闭 Tor 后才能访问备用许可证服务器。若要使用，请在隐私设置中关闭 Tor 路由，然后刷新许可证。此操作会直接连接到 echteralsfake.me。</translation>
+        <translation type="vanished">关闭 Tor 后才能访问备用许可证服务器。若要使用，请在隐私设置中关闭 Tor 路由，然后刷新许可证。此操作会直接连接到 echteralsfake.me。</translation>
     </message>
 </context>
 <context>
@@ -7592,12 +7692,12 @@ No subscription.</source>
         <translation>许可证文件 (*.license *.lic *.json)</translation>
     </message>
     <message>
-        <location line="+102"/>
+        <location line="+104"/>
         <source>Free plan</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+48"/>
+        <location line="+51"/>
         <source>Paste signed license key or license JSON</source>
         <translation>粘贴已签名的许可证密钥或许可证JSON</translation>
     </message>
@@ -7632,12 +7732,12 @@ No subscription.</source>
         <translation>Premium 许可证到期时间：</translation>
     </message>
     <message>
-        <location line="-200"/>
+        <location line="-205"/>
         <source>License import failed.</source>
         <translation>许可证导入失败。</translation>
     </message>
     <message>
-        <location line="+116"/>
+        <location line="+118"/>
         <source>License Active</source>
         <translation>许可证已激活</translation>
     </message>
@@ -7651,7 +7751,7 @@ No subscription.</source>
         <translation type="vanished">无有效许可证</translation>
     </message>
     <message>
-        <location line="+95"/>
+        <location line="+98"/>
         <source>Your Premium license never expires. Every future Porn Fetch update and feature I release is included.</source>
         <translation>你的 Premium 许可证永不过期，包含我今后发布的所有 Porn Fetch 更新和功能。</translation>
     </message>
@@ -7661,12 +7761,12 @@ No subscription.</source>
         <translation>下次在线检查：</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+28"/>
         <source>How do lifetime Premium &amp; installation limits work?</source>
         <translation>终身 Premium 和安装数量限制如何计算？</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+24"/>
         <source>Refresh</source>
         <translation>刷新</translation>
     </message>
@@ -7699,7 +7799,7 @@ No subscription.</source>
         <translation type="vanished">导入许可证</translation>
     </message>
     <message>
-        <location line="-194"/>
+        <location line="-199"/>
         <source>Replace license…</source>
         <translation>更换许可证...</translation>
     </message>
@@ -7709,7 +7809,7 @@ No subscription.</source>
         <translation>导入许可证……</translation>
     </message>
     <message>
-        <location line="+250"/>
+        <location line="+255"/>
         <source>License &amp; Activation Guide</source>
         <translation>许可证与激活指南</translation>
     </message>
@@ -7749,7 +7849,7 @@ No subscription.</source>
         <translation>知道了</translation>
     </message>
     <message>
-        <location line="-370"/>
+        <location line="-374"/>
         <source>Activate pasted license</source>
         <translation>激活已粘贴的许可证</translation>
     </message>
@@ -7793,7 +7893,7 @@ No subscription.</source>
         <translation>视频下载器</translation>
     </message>
     <message>
-        <location line="+239"/>
+        <location line="+244"/>
         <source>Version:</source>
         <translation>版本：</translation>
     </message>
@@ -8017,7 +8117,7 @@ No subscription.</source>
         <translation>正在检查连接…</translation>
     </message>
     <message>
-        <location filename="../../../shared/network_check.py" line="+34"/>
+        <location filename="../../../shared/network_check.py" line="+35"/>
         <source>The Tor Project could not confirm a Tor exit.</source>
         <translation>Tor 项目未能确认请求经过 Tor 出口节点。</translation>
     </message>
@@ -8964,7 +9064,7 @@ Stopping downloads and saving application state.</source>
 <context>
     <name>SettingsManager</name>
     <message>
-        <location filename="../../../backend/config.py" line="+288"/>
+        <location filename="../../../backend/config.py" line="+282"/>
         <source>Select a connection to continue.</source>
         <translation>请选择连接方式以继续。</translation>
     </message>
@@ -8992,13 +9092,13 @@ Stopping downloads and saving application state.</source>
 <context>
     <name>SettingsPage</name>
     <message>
-        <location filename="../../UI/SettingsPage.qml" line="+112"/>
-        <location line="+339"/>
+        <location filename="../../UI/SettingsPage.qml" line="+113"/>
+        <location line="+345"/>
         <source>Choose video output folder</source>
         <translation>选择视频输出文件夹</translation>
     </message>
     <message>
-        <location line="-324"/>
+        <location line="-330"/>
         <source>Choose a PocketBase data folder</source>
         <translation>选择 PocketBase 数据文件夹</translation>
     </message>
@@ -9012,7 +9112,7 @@ Stopping downloads and saving application state.</source>
         <translation type="vanished">视频</translation>
     </message>
     <message>
-        <location line="+56"/>
+        <location line="+62"/>
         <source>Performance</source>
         <translation>性能</translation>
     </message>
@@ -9403,7 +9503,7 @@ Stopping downloads and saving application state.</source>
         <translation>启用调试模式</translation>
     </message>
     <message>
-        <location line="-911"/>
+        <location line="-917"/>
         <source>track tracking history local PocketBase</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9413,7 +9513,7 @@ Stopping downloads and saving application state.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+287"/>
+        <location line="+293"/>
         <source>Reset text size (%1)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9505,8 +9605,8 @@ Stopping downloads and saving application state.</source>
         <translation type="vanished">匿名模式</translation>
     </message>
     <message>
-        <location line="-1037"/>
-        <location line="+1173"/>
+        <location line="-1043"/>
+        <location line="+1179"/>
         <source>Manage license</source>
         <translation>管理许可证</translation>
     </message>
@@ -9972,7 +10072,7 @@ Stopping downloads and saving application state.</source>
         <translation>正在初始化...</translation>
     </message>
     <message>
-        <location filename="../../../backend/application.py" line="-2000"/>
+        <location filename="../../../backend/application.py" line="-2032"/>
         <source>Importing (General).</source>
         <translation>正在加载通用组件……</translation>
     </message>
@@ -9992,7 +10092,7 @@ Stopping downloads and saving application state.</source>
         <translation>正在加载界面……</translation>
     </message>
     <message>
-        <location line="+2658"/>
+        <location line="+2690"/>
         <source>Loading Window...</source>
         <translation>正在加载窗口……</translation>
     </message>

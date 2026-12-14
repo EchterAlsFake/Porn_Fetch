@@ -71,10 +71,10 @@
 
 # Network privacy
 
-I host Porn Fetch's own services at home. External media sites, DNS resolvers
-and your chosen proxy can still receive information about your requests. New
-GUI profiles use Mullvad DNS with Quad9 as a fallback for media. New CLI
-profiles use Cloudflare DNS. You can change the resolver in Settings.
+External media sites, DNS resolvers and your chosen proxy can receive
+information about your requests. New GUI and CLI profiles use Applied
+Privacy for encrypted DNS. Existing profiles keep their resolver choices.
+Media and license requests can use a configured backup resolver.
 
 An app proxy covers external requests including downloads, licensing,
 updates and optional reports. Tor takes priority for the traffic you assign
@@ -179,6 +179,10 @@ Every future Porn Fetch update and feature I release is included. Future develop
 has no guaranteed duration. Activation and periodic online validation remain required;
 if I permanently close the licensing service, I will provide an offline unlock before
 closure so existing buyers can continue using Premium.
+
+If verification cannot connect, the optional [guest check](docs/NETWORK_PRIVACY.md#one-time-guest-license-check)
+asks before using system DNS and direct HTTPS for one verification.
+It bypasses the app's network settings, including Tor and proxies.
 
 Premium enables these features:
 

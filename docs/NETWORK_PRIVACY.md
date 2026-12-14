@@ -69,9 +69,9 @@ even one incompatible server can prevent playback or a download. A thumbnail
 may fail independently. **Check connection** tests a single destination.
 
 Strict applies to app-managed external HTTPS including providers, media,
-updates, licensing, reports, the PocketBase installer and remote Jellyfin.
+updates, normal license checks, reports, the PocketBase installer and remote Jellyfin.
 It also applies to every locally initiated DNS over HTTPS connection, including
-a configured media fallback. It requires encrypted DNS for local lookups even
+a configured media or licensing fallback. It requires encrypted DNS for local lookups even
 when your saved toggle is off. Changing modes leaves saved resolvers alone.
 Strict uses HTTP/1.1 or HTTP/2, ignores custom JA3 and always verifies
 certificates. Changing into or out of Strict clears website sessions.
@@ -130,6 +130,25 @@ SOCKS credentials used to separate Tor streams. A different exit IP is
 never guaranteed. Old or mismatched download checkpoints may contain
 signed URLs. Porn Fetch keeps the affected partial files alongside the
 original with an `.unverified-` suffix and starts those downloads again.
+
+## One-time guest license check
+
+If normal verification cannot reach the licensing service, the app offers
+a one-time guest check. Choose **Not now** to dismiss it or **Review details**
+to read what the check shares. You can also choose **Try a guest check** in
+the license settings. Opening the notice and cancelling both leave your
+usual route in place. Choosing **Verify once** lets the app use system DNS and direct
+HTTPS to `licenses.pornfetch.to` and, if needed, `fallback.echteralsfake.me`.
+Your system resolver can see the names. The servers you reach can see your
+IP address, license key and installation ID. This can activate your device.
+
+The guest session bypasses the app's Tor, proxy, interface, protected
+connection and custom DNS settings. It verifies TLS certificates and uses
+**Prefer** even if you normally require **Strict**. If you need those
+protections for licensing, cancel and retry with **Refresh** later.
+The session closes after the check. Downloads, updates and automatic
+license checks keep your usual settings. See [license checks](LICENSING.md#premium-licenses)
+for how long the signed permit lasts.
 
 ## Certificate checks and HTTPS
 
@@ -221,7 +240,8 @@ In December 2026 tests, Applied Privacy, Cloudflare, Google and unfiltered
 AdGuard accepted hybrid key exchange. Mullvad and Quad9
 used traditional X25519 on the tested routes. Support can vary with time
 and location. If Strict blocks resolution, check the selected primary and
-fallback independently. Services such as updates use only the primary.
+fallback independently. Media and normal license requests can use your configured
+encrypted fallback when local name resolution fails. Updates use only the primary.
 
 Use a built-in resolver, a supported HTTPS endpoint with a literal IP, or
 append a trusted bootstrap IP to a custom resolver URL. For example,
@@ -229,7 +249,7 @@ append a trusted bootstrap IP to a custom resolver URL. For example,
 Replace both the hostname and address with your operator's values. The name
 still has to match the TLS certificate. A missing bootstrap, invalid
 certificate or unavailable resolver stops resolution unless an encrypted
-fallback is configured and succeeds. There is no system DNS retry.
+fallback is configured and succeeds. There is no automatic system DNS retry.
 
 The Android recipe uses a [TLS context callback](https://curl.se/libcurl/c/CURLOPT_SSL_CTX_FUNCTION.html)
 to require TLS 1.3 and the hybrid group on both the main request and the

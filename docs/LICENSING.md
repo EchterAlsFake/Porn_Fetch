@@ -91,6 +91,19 @@ qualify. Reimporting or restarting does not reset the period. After successful
 validation, offline use lasts up to seven days. A rejection remains effective
 through later outages. The client also checks for clock rollback.
 
+If a license check cannot reach the server, the app and interactive CLI
+offer a [guest check](NETWORK_PRIVACY.md#one-time-guest-license-check) once
+per outage during a session. If offline Premium expires during that outage,
+you get one more reminder. You can dismiss the offer or review the privacy
+notice without connecting. To try later, open
+**Settings → License → Manage license** on desktop, **Settings → License**
+on Android, or **License** in the interactive CLI.
+
+The guest check asks before connecting directly. Consent covers one verification, including
+any device activation and permit request. A signed permit is saved for up
+to seven days. If both services are down, the guest check leaves your
+existing offline deadline unchanged. A server rejection still takes effect.
+
 ## Client implementation
 
 `src/licensing/` is shared by the Qt-free CLI and the GUI's license bridge.

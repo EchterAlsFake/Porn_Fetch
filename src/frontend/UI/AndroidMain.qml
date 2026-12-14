@@ -4,7 +4,6 @@ import QtQuick.Controls.Material
 import QtQuick.Layouts
 
 ApplicationWindow {
-    ServiceTorFailureDialog { presentationBlocked: window.onboardingActive }
     id: window
     visible: true
     width: 400
@@ -42,6 +41,14 @@ ApplicationWindow {
     property bool safeToClose: false
     property bool startupContinued: false
     readonly property bool onboardingActive: setupWizard.active || migration.pending || migration.visible
+
+    ServiceTorFailureDialog { id: torFailure; presentationBlocked: window.onboardingActive }
+    GuestLicenseCheck {
+        automatic: true
+        managingLicense: window.pageIndex === 2 && settingsPage.section === 5
+        presentationBlocked: !window.active || window.onboardingActive || window.vehicleBlocked
+                             || torFailure.visible || androidUpdateDialog.visible || tvWebLinkDialog.visible
+    }
 
     ActivityEdge {
         objectName: "activityEdge"

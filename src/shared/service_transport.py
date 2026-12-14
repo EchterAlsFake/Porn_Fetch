@@ -197,6 +197,10 @@ class ServiceCore(BaseCore):
         if self.tor_enabled:
             await asyncio.to_thread(self.policy.ready)
 
+    async def _send(self, connection, session, url, **options):
+        with connection.resolve(url, session) as resolver:
+            return await session.request(url=url, **options, **resolver)
+
     async def request(self, url, *, method="GET", headers=None, json_data=None,
                       timeout=None, allow_redirects=False, retry_non_idempotent=False):
         via_tor = self.tor_enabled
@@ -207,11 +211,9 @@ class ServiceCore(BaseCore):
         assert self.session is not None
         # HTTP onion requests must not send h2c upgrades to an HTTPS gateway.
         try:
-            with connection.resolve(routed, self.session) as resolver:
-                response = await self.session.request(method=method, url=routed, headers=headers, json=json_data,
-                                                      timeout=timeout, allow_redirects=False, verify=True,
-                                                      proxy=connection.request_proxy, http_version="v1" if proxy else "v2",
-                                                      **resolver)
+            response = await self._send(connection, self.session, routed, method=method, headers=headers,
+                                        json=json_data, timeout=timeout, allow_redirects=False, verify=True,
+                                        proxy=connection.request_proxy, http_version="v1" if proxy else "v2")
         except NETWORK_ERRORS as error:
             if proxy:
                 raise self.policy.failed("connection") from error

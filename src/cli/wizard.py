@@ -20,6 +20,7 @@ from .flows import (
     handle_statistics_dashboard,
 )
 from .flows.context import WizardContext
+from .flows.settings import prompt_guest_check
 from .flows.ui import (
     WIZARD_STYLE,
     DownloadSpeedColumn,
@@ -98,10 +99,31 @@ async def run_wizard(args: argparse.Namespace | None = None) -> int:
     await ctx.check_license(force=True)
 
     focused = None
+    guest_offered = 0
     try:
         while True:
-            print_banner(console, license_state=ctx.license_service.status.state)
+            status = ctx.license_service.status
+            print_banner(console, license_state=status.state)
             print_screen(console)
+
+            if getattr(status, "can_check_as_guest", False) is not True:
+                guest_offered = 0
+            elif (urgency := 1 if status.allowed else 2) > guest_offered:
+                guest_offered = urgency
+                console.print("Can’t reach the license server. " + (
+                    "Premium still works offline." if status.allowed else "Premium needs online verification."
+                ))
+                review = await questionary.confirm(
+                    "Review a one-time guest check?", default=False, style=WIZARD_STYLE,
+                ).ask_async()
+                if review is True:
+                    result = await prompt_guest_check(ctx)
+                    if result is not None:
+                        if result.allowed:
+                            print_success(console, "Premium verified", "The guest session has ended.")
+                        else:
+                            print_error(console, "License rejected", ctx.license_service.reason)
+                        continue
 
             paused_items = PausedStore().load()
             main_choices = [

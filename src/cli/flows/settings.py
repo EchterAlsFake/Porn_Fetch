@@ -15,7 +15,8 @@ from src.database.installer import (
     resolve_platform,
     verify_pocketbase_binary,
 )
-from src.licensing.service import rejection_notice
+from src.licensing import LicenseStatus
+from src.licensing.service import GUEST_NOTICE, rejection_notice
 from src.shared.dns_providers import DOH_PROVIDERS
 from src.shared.errors import SNILeak
 from src.shared.media import quality_requires_premium
@@ -155,9 +156,10 @@ async def choose_setting(ctx: WizardContext, category: str | None = None, defaul
             description=f"{description}\n{group} / {key} | Current: {value}",
         ))
     choices.append(questionary.Choice("Back", value="__cancel__", description="Return to settings categories"))
-    return await questionary.select(
+    selected = await questionary.select(
         "Select a setting to modify:", choices=choices, searchable=True, default=default, style=WIZARD_STYLE,
     ).ask_async()
+    return selected if isinstance(selected, str) else None
 
 
 async def handle_pocketbase_install_flow(ctx: WizardContext) -> Path | None:
@@ -546,6 +548,24 @@ async def handle_settings(ctx: WizardContext) -> None:
 # Sub-Flow 6: License Management
 # ---------------------------------------------------------------------------
 
+async def prompt_guest_check(ctx: WizardContext) -> LicenseStatus | None:
+    """Require fresh consent for both the outage prompt and the manual action."""
+    ctx.console.print(Panel(GUEST_NOTICE, title="One-time guest check"))
+    consent = await questionary.confirm(
+        "Connect directly and verify once?", default=False, style=WIZARD_STYLE,
+    ).ask_async()
+    if consent is not True:
+        return None
+    with ctx.console.status("[bold cyan]Checking Premium directly...[/]", spinner="dots"):
+        try:
+            status = await ctx.license_service.check_as_guest(consent=True)
+        except Exception:
+            status = None
+    if status is None:
+        print_error(ctx.console, "Guest check failed", "No new signed permit. Try again later.")
+    return status
+
+
 async def handle_license_management(ctx: WizardContext) -> None:
     """Check license validity, import schema-2 keys/files, and deactivate."""
     print_screen(ctx.console, "License")
@@ -559,24 +579,31 @@ async def handle_license_management(ctx: WizardContext) -> None:
     )
     focused = None
     while True:
+        choices = [questionary.Choice("Check / Refresh License Status", value="check")]
+        if getattr(ctx.license_service.status, "can_check_as_guest", False) is True:
+            choices.append(questionary.Choice("Try a one-time guest check…", value="guest"))
+        choices.extend([
+            questionary.Choice("Import License Key / File", value="import"),
+            questionary.Choice("Deactivate Current License (frees 1 of 10 machine seats)", value="deactivate"),
+            questionary.Choice("Back to Main Menu", value="back"),
+        ])
         action = await questionary.select(
-            "License Management:",
-            choices=[
-                questionary.Choice("Check / Refresh License Status", value="check"),
-                questionary.Choice("Import License Key / File", value="import"),
-                questionary.Choice("Deactivate Current License (frees 1 of 10 machine seats)", value="deactivate"),
-                questionary.Choice("Back to Main Menu", value="back"),
-            ],
+            "License Management:", choices=choices,
             default=focused, style=WIZARD_STYLE,
         ).ask_async()
-        focused = action
+        focused = None if action == "guest" else action
 
         if not action or action == "back":
             break
 
-        if action == "check":
-            with ctx.console.status("[bold cyan]Checking license status with server...[/]", spinner="dots"):
-                status = await ctx.check_license(force=True)
+        if action in ("check", "guest"):
+            if action == "guest":
+                status = await prompt_guest_check(ctx)
+                if status is None:
+                    continue
+            else:
+                with ctx.console.status("[bold cyan]Checking license status with server...[/]", spinner="dots"):
+                    status = await ctx.check_license(force=True)
 
             license_expiry_str = "-"
             lic_exp = getattr(status, "license_expires_at", None)

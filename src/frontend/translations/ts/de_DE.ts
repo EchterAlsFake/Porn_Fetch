@@ -1701,13 +1701,13 @@
 <context>
     <name>AndroidMain</name>
     <message>
-        <location filename="../../UI/AndroidMain.qml" line="+715"/>
+        <location filename="../../UI/AndroidMain.qml" line="+722"/>
         <source>Open release page ↗</source>
         <translation>Zur Release-Seite ↗</translation>
     </message>
     <message>
-        <location line="-703"/>
-        <location line="+281"/>
+        <location line="-711"/>
+        <location line="+289"/>
         <source>Porn Fetch</source>
         <translation>Porn Fetch</translation>
     </message>
@@ -1977,12 +1977,12 @@
     </message>
     <message>
         <location line="+191"/>
-        <location line="+485"/>
+        <location line="+486"/>
         <source>Import license file</source>
         <translation>Lizenzdatei importieren</translation>
     </message>
     <message>
-        <location line="-484"/>
+        <location line="-485"/>
         <source>All files (*)</source>
         <translation>Alle Dateien (*)</translation>
     </message>
@@ -2478,7 +2478,7 @@
         <translation>Erneute Aktivierung erforderlich</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+20"/>
         <source>Offline Permit Expires: %1</source>
         <translation>Offline-Freigabe läuft ab: %1</translation>
     </message>
@@ -2518,7 +2518,7 @@
         <translation>Gerätelimit: 10 Geräte</translation>
     </message>
     <message>
-        <location line="-52"/>
+        <location line="-53"/>
         <source>System notifications when the app is inactive</source>
         <translation>Systembenachrichtigungen bei inaktiver App</translation>
     </message>
@@ -2528,7 +2528,7 @@
         <translation>Systemeinstellungen für Benachrichtigungen öffnen</translation>
     </message>
     <message>
-        <location line="+34"/>
+        <location line="+35"/>
         <source>Premium license expires: %1</source>
         <translation>Premium-Lizenz läuft ab: %1</translation>
     </message>
@@ -2794,6 +2794,11 @@ For another provider, enter its HTTPS URL with a numeric address or append its I
 Gib bei anderen Anbietern eine HTTPS-URL mit numerischer Adresse ein oder hänge die IP-Adresse nach einem # an, wie in https://resolver.example/dns-query#192.0.2.1. Ohne vertrauenswürdige Startadresse werden keine Namen aufgelöst.</translation>
     </message>
     <message>
+        <location line="+3"/>
+        <source>Choose a second trusted HTTPS resolver for media and license requests. If the primary resolver is unreachable, the fallback can see the names you look up. The same address rules apply to both resolvers.</source>
+        <translation>Wähle einen zweiten vertrauenswürdigen HTTPS-DNS-Server für Medien- und Lizenzanfragen. Ist der erste Server nicht erreichbar, kann der zweite die abgefragten Namen sehen. Für beide gelten dieselben Adressregeln.</translation>
+    </message>
+    <message>
         <source>Use an HTTPS resolver. Built-in addresses cover Mullvad, Quad9, Cloudflare and Google. The default is https://dns.mullvad.net/dns-query.
 
 For another provider, enter its HTTPS URL with a numeric address or append its IP after # as in https://resolver.example/dns-query#192.0.2.1. Without a trusted starting address, lookups stop.</source>
@@ -2802,9 +2807,8 @@ For another provider, enter its HTTPS URL with a numeric address or append its I
 Gib für andere Anbieter eine HTTPS-URL mit numerischer Adresse ein oder hänge die IP-Adresse nach einem # an, etwa https://resolver.example/dns-query#192.0.2.1. Ohne vertrauenswürdige Startadresse werden die Abfragen gestoppt.</translation>
     </message>
     <message>
-        <location line="+3"/>
         <source>Choose a second trusted HTTPS resolver for media requests. If the primary resolver is unreachable, the fallback can see the names you look up. The same address rules apply to both resolvers.</source>
-        <translation>Wähle einen zweiten vertrauenswürdigen HTTPS-Dienst für Medienanfragen. Bei Ausfall des ersten Dienstes kann der Ersatzdienst die angefragten Namen sehen. Für beide gelten dieselben Adressregeln.</translation>
+        <translation type="vanished">Wähle einen zweiten vertrauenswürdigen HTTPS-Dienst für Medienanfragen. Bei Ausfall des ersten Dienstes kann der Ersatzdienst die angefragten Namen sehen. Für beide gelten dieselben Adressregeln.</translation>
     </message>
     <message>
         <location line="+9"/>
@@ -3442,7 +3446,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
 <context>
     <name>AutoUpdater</name>
     <message>
-        <location filename="../../../backend/update_service.py" line="+249"/>
+        <location filename="../../../backend/update_service.py" line="+253"/>
         <source>Update cancelled.</source>
         <translation>Update abgebrochen.</translation>
     </message>
@@ -3485,7 +3489,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
 <context>
     <name>Backend</name>
     <message>
-        <location filename="../../../backend/application.py" line="+2180"/>
+        <location filename="../../../backend/application.py" line="+2212"/>
         <location line="+32"/>
         <location line="+26"/>
         <source>Lookup failed</source>
@@ -3497,7 +3501,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
         <translation>Gib einen unterstützten Video-, Kanal- oder Playlist-Link ein.</translation>
     </message>
     <message>
-        <location line="-1164"/>
+        <location line="-1196"/>
         <source>Restart later</source>
         <translation>Später neu starten</translation>
     </message>
@@ -3512,7 +3516,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
         <translation>Deaktiviere „Vertrauliche Angaben ausblenden“, um die Python-Fehlerspur und die Video-URL zu sehen.</translation>
     </message>
     <message>
-        <location line="+567"/>
+        <location line="+599"/>
         <source>Warning: The SSL connection or certificate verification failed. Continuing without verification can expose your traffic and credentials to interception.</source>
         <translation>Warnung: Die SSL-Verbindung oder die Zertifikatsprüfung ist fehlgeschlagen. Wenn du ohne Prüfung fortfährst, können Datenverkehr und Zugangsdaten abgefangen werden.</translation>
     </message>
@@ -3532,7 +3536,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
         <translation>Für dieses Video ist keine zulässige Qualität verfügbar.</translation>
     </message>
     <message>
-        <location line="-1122"/>
+        <location line="-1154"/>
         <location line="+310"/>
         <location line="+9"/>
         <location line="+35"/>
@@ -3702,7 +3706,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
         <translation>Website-Cookies gelöscht. Gespeicherte Zugangsdaten sind gesperrt.</translation>
     </message>
     <message>
-        <location line="+85"/>
+        <location line="+117"/>
         <source>Parallel downloads require an active premium license. Free use allows one download at a time.</source>
         <translation>Parallele Downloads erfordern eine aktive Premium-Lizenz. In der kostenlosen Version ist ein Download gleichzeitig möglich.</translation>
     </message>
@@ -6837,6 +6841,89 @@ Datenschutzhinweise: https://pornfetch.to/privacy_policy</translation>
     </message>
 </context>
 <context>
+    <name>GuestLicenseCheck</name>
+    <message>
+        <location filename="../../UI/GuestLicenseCheck.qml" line="+20"/>
+        <source>Premium works offline until %1.</source>
+        <translation>Premium funktioniert offline bis %1.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Premium needs online verification.</source>
+        <translation>Premium muss online bestätigt werden.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>A guest check connects directly once without changing your settings.</source>
+        <translation>Bei der Gastprüfung wird einmalig eine direkte Verbindung hergestellt. Deine Einstellungen bleiben unverändert.</translation>
+    </message>
+    <message>
+        <location line="+57"/>
+        <source>Checking Premium directly…</source>
+        <translation>Premium wird direkt geprüft…</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Premium verified. The guest session has ended.</source>
+        <translation>Premium bestätigt. Die Gastsitzung ist beendet.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>No new signed permit. Try again later.</source>
+        <translation>Keine neue signierte Berechtigung erhalten. Versuche es später erneut.</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Try a guest check…</source>
+        <translation>Gastprüfung ausprobieren…</translation>
+    </message>
+    <message>
+        <location line="+66"/>
+        <source>Guest check</source>
+        <translation>Gastprüfung</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Connect directly once?</source>
+        <translation>Einmal direkt verbinden?</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Can’t reach the license server</source>
+        <translation>Lizenzserver nicht erreichbar</translation>
+    </message>
+    <message>
+        <location line="+32"/>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Close</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Not now</source>
+        <translation>Jetzt nicht</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Read more</source>
+        <translation>Weiterlesen</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Verify once</source>
+        <translation>Einmal prüfen</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Review details</source>
+        <translation>Details ansehen</translation>
+    </message>
+</context>
+<context>
     <name>GuiLanguageSelector</name>
     <message>
         <location filename="../../UI/GuiLanguageSelector.qml" line="+13"/>
@@ -7397,7 +7484,7 @@ Danke an die Urheber der Bibliotheken, Symbole und anderen Ressourcen, die Porn 
 <context>
     <name>LicenseBridge</name>
     <message>
-        <location filename="../../../backend/license_bridge.py" line="+80"/>
+        <location filename="../../../backend/license_bridge.py" line="+81"/>
         <source>Lifetime / Never</source>
         <translation>Lebenslang / Nie</translation>
     </message>
@@ -7527,7 +7614,20 @@ Kein Abo.</translation>
 <context>
     <name>LicenseStatus</name>
     <message>
-        <location filename="../../../licensing/service.py" line="+17"/>
+        <location filename="../../../licensing/service.py" line="+16"/>
+        <source>This HTTPS check uses system DNS and bypasses all app network settings, including Tor, proxies and Strict mode.
+
+The license server and any backup used can see your IP address, license key and installation ID. This may activate your device.
+
+Only a signed permit renews Premium. Your settings stay unchanged.</source>
+        <translation>Diese HTTPS-Prüfung verwendet das System-DNS und umgeht alle Netzwerkeinstellungen der App, auch Tor, Proxys und den strikten Modus.
+
+Der Lizenzserver und gegebenenfalls der Ersatzserver sehen deine IP-Adresse, deinen Lizenzschlüssel und deine Installations-ID. Dabei kann dieses Gerät aktiviert werden.
+
+Nur eine signierte Berechtigung verlängert den Premium-Zugriff. Deine Einstellungen bleiben unverändert.</translation>
+    </message>
+    <message>
+        <location line="+9"/>
         <source>No production license is installed.</source>
         <translation>Es ist keine Produktionslizenz installiert.</translation>
     </message>
@@ -7673,19 +7773,23 @@ Kein Abo.</translation>
     </message>
     <message>
         <location line="+33"/>
+        <source>The backup at fallback.echteralsfake.me can only be reached without Tor. A guest check connects directly once.</source>
+        <translation>Der Ersatzserver unter fallback.echteralsfake.me ist nur ohne Tor erreichbar. Bei einer Gastprüfung wird einmalig eine direkte Verbindung hergestellt.</translation>
+    </message>
+    <message>
         <source>The fallback licensing server can only be reached without Tor. To try it, turn Tor routing Off in Privacy settings, then refresh your license. This connects directly to echteralsfake.me.</source>
-        <translation>Der Ersatz-Lizenzserver ist nur ohne Tor erreichbar. Wenn du ihn verwenden möchtest, schalte die Tor-Weiterleitung unter „Datenschutz“ aus und aktualisiere deine Lizenz. Dabei wird eine direkte Verbindung zu echteralsfake.me hergestellt.</translation>
+        <translation type="vanished">Der Ersatz-Lizenzserver ist nur ohne Tor erreichbar. Wenn du ihn verwenden möchtest, schalte die Tor-Weiterleitung unter „Datenschutz“ aus und aktualisiere deine Lizenz. Dabei wird eine direkte Verbindung zu echteralsfake.me hergestellt.</translation>
     </message>
 </context>
 <context>
     <name>LicenseWidget</name>
     <message>
-        <location filename="../../UI/LicenseWidget.qml" line="+181"/>
+        <location filename="../../UI/LicenseWidget.qml" line="+183"/>
         <source>Free plan</source>
         <translation>Kostenlose Version</translation>
     </message>
     <message>
-        <location line="-118"/>
+        <location line="-120"/>
         <source>License imported.</source>
         <translation>Lizenz importiert.</translation>
     </message>
@@ -7705,7 +7809,7 @@ Kein Abo.</translation>
         <translation>Lizenzdateien (*.license *.lic *.json)</translation>
     </message>
     <message>
-        <location line="+150"/>
+        <location line="+155"/>
         <source>Paste signed license key or license JSON</source>
         <translation>Signierten Lizenzschlüssel oder Lizenz-JSON einfügen</translation>
     </message>
@@ -7740,12 +7844,12 @@ Kein Abo.</translation>
         <translation>Premium-Lizenz läuft ab:</translation>
     </message>
     <message>
-        <location line="-200"/>
+        <location line="-205"/>
         <source>License import failed.</source>
         <translation>Lizenzimport fehlgeschlagen.</translation>
     </message>
     <message>
-        <location line="+116"/>
+        <location line="+118"/>
         <source>License Active</source>
         <translation>Lizenz aktiv</translation>
     </message>
@@ -7759,7 +7863,7 @@ Kein Abo.</translation>
         <translation type="vanished">Keine gültige Lizenz</translation>
     </message>
     <message>
-        <location line="+95"/>
+        <location line="+98"/>
         <source>Your Premium license never expires. Every future Porn Fetch update and feature I release is included.</source>
         <translation>Deine Premium-Lizenz läuft nie ab. Alle künftigen Updates und Funktionen, die ich für Porn Fetch veröffentliche, sind enthalten.</translation>
     </message>
@@ -7769,12 +7873,12 @@ Kein Abo.</translation>
         <translation>Nächste Online-Prüfung:</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+28"/>
         <source>How do lifetime Premium &amp; installation limits work?</source>
         <translation>Wie funktionieren lebenslanges Premium und das Installationslimit?</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+24"/>
         <source>Refresh</source>
         <translation>Aktualisieren</translation>
     </message>
@@ -7807,7 +7911,7 @@ Kein Abo.</translation>
         <translation type="vanished">Lizenz importieren</translation>
     </message>
     <message>
-        <location line="-194"/>
+        <location line="-199"/>
         <source>Replace license…</source>
         <translation>Lizenz ersetzen…</translation>
     </message>
@@ -7817,7 +7921,7 @@ Kein Abo.</translation>
         <translation>Lizenz importieren…</translation>
     </message>
     <message>
-        <location line="+250"/>
+        <location line="+255"/>
         <source>License &amp; Activation Guide</source>
         <translation>Leitfaden zu Lizenz und Aktivierung</translation>
     </message>
@@ -7857,7 +7961,7 @@ Kein Abo.</translation>
         <translation>Verstanden</translation>
     </message>
     <message>
-        <location line="-370"/>
+        <location line="-374"/>
         <source>Activate pasted license</source>
         <translation>Eingefügte Lizenz aktivieren</translation>
     </message>
@@ -7896,7 +8000,7 @@ Kein Abo.</translation>
 <context>
     <name>Main</name>
     <message>
-        <location filename="../../UI/Main.qml" line="+415"/>
+        <location filename="../../UI/Main.qml" line="+420"/>
         <location line="+39"/>
         <source>Transfers</source>
         <translation>Transfers</translation>
@@ -7930,12 +8034,12 @@ Kein Abo.</translation>
         <translation>Update-Dialoge ausblenden (weiterhin nach Updates suchen)</translation>
     </message>
     <message>
-        <location line="-321"/>
+        <location line="-326"/>
         <source>Video Downloader</source>
         <translation>Video-Downloader</translation>
     </message>
     <message>
-        <location line="+239"/>
+        <location line="+244"/>
         <source>Version:</source>
         <translation>Version:</translation>
     </message>
@@ -8125,7 +8229,7 @@ Kein Abo.</translation>
         <translation>Verbindung wird geprüft…</translation>
     </message>
     <message>
-        <location filename="../../../shared/network_check.py" line="+34"/>
+        <location filename="../../../shared/network_check.py" line="+35"/>
         <source>The Tor Project could not confirm a Tor exit.</source>
         <translation>Das Tor Project konnte keinen Tor-Ausgangsknoten bestätigen.</translation>
     </message>
@@ -9072,7 +9176,7 @@ Downloads werden angehalten und der App-Zustand wird gespeichert.</translation>
 <context>
     <name>SettingsManager</name>
     <message>
-        <location filename="../../../backend/config.py" line="+288"/>
+        <location filename="../../../backend/config.py" line="+282"/>
         <source>Select a connection to continue.</source>
         <translation>Wähle eine Verbindung, um fortzufahren.</translation>
     </message>
@@ -9100,7 +9204,7 @@ Downloads werden angehalten und der App-Zustand wird gespeichert.</translation>
 <context>
     <name>SettingsPage</name>
     <message>
-        <location filename="../../UI/SettingsPage.qml" line="+1319"/>
+        <location filename="../../UI/SettingsPage.qml" line="+1326"/>
         <source>Import license or paste a key. Refresh or manage this device.</source>
         <translation>Lizenz importieren oder Schlüssel einfügen. Lizenz aktualisieren oder Gerät verwalten.</translation>
     </message>
@@ -9200,7 +9304,7 @@ Downloads werden angehalten und der App-Zustand wird gespeichert.</translation>
         <translation>Textgröße zurücksetzen (%1)</translation>
     </message>
     <message>
-        <location line="-287"/>
+        <location line="-293"/>
         <source>theme dark light colors</source>
         <translation>Design Thema hell dunkel Farben theme dark light</translation>
     </message>
@@ -9211,12 +9315,12 @@ Downloads werden angehalten und der App-Zustand wird gespeichert.</translation>
     </message>
     <message>
         <location line="+67"/>
-        <location line="+339"/>
+        <location line="+345"/>
         <source>Choose video output folder</source>
         <translation>Zielordner für Videos auswählen</translation>
     </message>
     <message>
-        <location line="-324"/>
+        <location line="-330"/>
         <source>Choose a PocketBase data folder</source>
         <translation>PocketBase-Datenordner auswählen</translation>
     </message>
@@ -9230,7 +9334,7 @@ Downloads werden angehalten und der App-Zustand wird gespeichert.</translation>
         <translation type="vanished">Video</translation>
     </message>
     <message>
-        <location line="+56"/>
+        <location line="+62"/>
         <source>Performance</source>
         <translation>Leistung</translation>
     </message>
@@ -9678,8 +9782,8 @@ Downloads werden angehalten und der App-Zustand wird gespeichert.</translation>
         <translation type="vanished">Anonymer Modus</translation>
     </message>
     <message>
-        <location line="-1037"/>
-        <location line="+1173"/>
+        <location line="-1043"/>
+        <location line="+1179"/>
         <source>Manage license</source>
         <translation>Lizenz verwalten</translation>
     </message>
@@ -10092,7 +10196,7 @@ Downloads werden angehalten und der App-Zustand wird gespeichert.</translation>
         <translation>Wird gestartet…</translation>
     </message>
     <message>
-        <location filename="../../../backend/application.py" line="-2000"/>
+        <location filename="../../../backend/application.py" line="-2032"/>
         <source>Importing (General).</source>
         <translation>Grundmodule werden geladen…</translation>
     </message>
@@ -10112,7 +10216,7 @@ Downloads werden angehalten und der App-Zustand wird gespeichert.</translation>
         <translation>Benutzeroberfläche wird geladen…</translation>
     </message>
     <message>
-        <location line="+2658"/>
+        <location line="+2690"/>
         <source>Loading Window...</source>
         <translation>Fenster wird geladen…</translation>
     </message>

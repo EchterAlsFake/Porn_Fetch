@@ -9,7 +9,7 @@ from pathlib import Path
 
 from PySide6.QtCore import Property, QCoreApplication, QFile, QIODevice, QObject, QStandardPaths, QUrl, Signal, Slot
 
-from src.licensing.service import LicenseService, rejection_notice
+from src.licensing.service import GUEST_NOTICE, LicenseService, rejection_notice
 
 MAX_LICENSE_BYTES = 32 * 1024
 
@@ -48,6 +48,7 @@ class LicenseBridge(QObject):
         self._service = service if isinstance(service, LicenseService) else LicenseService(service)
         self._entitlement = (False, None)
         self._busy = False
+        self._guest_state = ""
         self._task: asyncio.Task[None] | None = None
         self._monitor_task: asyncio.Task[None] | None = None
 
@@ -101,6 +102,18 @@ class LicenseBridge(QObject):
     def busy(self) -> bool:
         return self._busy
 
+    @Property(bool, notify=statusChanged)
+    def canCheckAsGuest(self) -> bool:
+        return self._service.status.can_check_as_guest
+
+    @Property(str, notify=statusChanged)
+    def guestCheckState(self) -> str:
+        return self._guest_state
+
+    @Property(str, constant=True)
+    def guestNotice(self) -> str:
+        return self._translate_status(GUEST_NOTICE)
+
     def _set_status(self, status) -> None:
         self._service.status = status
         self.statusChanged.emit()
@@ -112,9 +125,12 @@ class LicenseBridge(QObject):
             self.licenseRejected.emit(rejection_notice(status.state, self._translate_status))
 
     async def _run_check(self, *, force: bool = False):
+        previous = self._service.status
         try:
             status = await self._service.check(force=force)
         finally:
+            if force or self._service.status != previous:
+                self._guest_state = ""
             self.statusChanged.emit()
         self._set_status(status)
         return status
@@ -162,6 +178,7 @@ class LicenseBridge(QObject):
             raise
 
     async def _import_license_file(self, file_url: str):
+        self._guest_state = ""
         previous = self._service.status
         try:
             blob = await self._read_license_payload(file_url)
@@ -239,6 +256,7 @@ class LicenseBridge(QObject):
     @Slot(str)
     def installFromText(self, text: str) -> None:
         async def install():
+            self._guest_state = ""
             previous = self._service.status
             status = await self._service.client.import_license(text)
             self._set_status(status)
@@ -250,6 +268,29 @@ class LicenseBridge(QObject):
     def refresh(self) -> None:
         self._start(lambda: self._run_check(force=True))
 
+    @Slot(bool)
+    def verifyAsGuest(self, consent: bool) -> None:
+        if not consent or self._busy or not self.canCheckAsGuest:
+            return
+        self._start(self._verify_as_guest)
+
+    async def _verify_as_guest(self):
+        self._guest_state = "checking"
+        self.statusChanged.emit()
+        try:
+            status = await self._service.check_as_guest(consent=True)
+        except asyncio.CancelledError:
+            self._guest_state = ""
+            raise
+        except Exception:
+            # Keep raw connection and license details out of the UI.
+            status = None
+        if status is None:
+            self._guest_state = "failed"
+        else:
+            self._guest_state = "verified" if status.allowed else ""
+            self._set_status(status)
+
     @Slot()
     def showActivationHelp(self) -> None:
         self.firstActivation.emit()
@@ -259,6 +300,7 @@ class LicenseBridge(QObject):
         self._start(self._deactivate)
 
     async def _deactivate(self):
+        self._guest_state = ""
         status = await self._service.deactivate()
         self._set_status(status)
         return status

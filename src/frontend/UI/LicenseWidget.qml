@@ -93,8 +93,9 @@ Item {
     Rectangle {
         id: card
         anchors.centerIn: parent
-        width: Math.min(root.width - 48, 420)
-        implicitHeight: col.implicitHeight + 64
+        readonly property int inset: root.width < 440 ? 16 : 32
+        width: Math.min(root.width - (root.width < 440 ? 24 : 48), 420)
+        implicitHeight: col.implicitHeight + 2 * inset
         radius: 20
         color: bgCard
         border.color: root.hasValidBridge ? Qt.rgba(success.r, success.g, success.b, 0.35)
@@ -128,13 +129,14 @@ Item {
             id: col
             anchors {
                 fill: parent
-                margins: 32
+                margins: card.inset
             }
             spacing: 24
 
             // ── Status icon + heading ──────────────────────────────
             ColumnLayout {
-                Layout.alignment: Qt.AlignHCenter
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
                 spacing: 12
 
                 // Animated status badge
@@ -204,6 +206,8 @@ Item {
                     Layout.maximumWidth: card.width - 60
                 }
 
+                GuestLicenseCheck {}
+
                 LicenseActionButton {
                     objectName: "importLicenseButton"
                     Layout.fillWidth: true
@@ -215,6 +219,7 @@ Item {
                     id: pastedLicense
                     objectName: "pastedLicenseInput"
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 0
                     color: root.textPri
                     placeholderTextColor: root.textSec
                     selectionColor: root.accent
@@ -255,7 +260,7 @@ Item {
                         id: expiryGrid
                         anchors.fill: parent
                         anchors.margins: 10
-                        columns: 2
+                        columns: width < 284 * appSettings.font_size / 12 ? 1 : 2
                         rowSpacing: 8
                         columnSpacing: 12
 
@@ -336,7 +341,8 @@ Item {
 
                 // Info link
                 RowLayout {
-                    Layout.alignment: Qt.AlignHCenter
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
                     spacing: 6
                     visible: root.hasValidBridge
 
@@ -346,9 +352,11 @@ Item {
                     }
                     Text {
                         text: qsTr("How do lifetime Premium & installation limits work?")
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
                         font.pixelSize: 12 * appSettings.font_size / 12
                         font.underline: helpMa.containsMouse
-                        color: helpMa.containsMouse ? accentGlow : accent
+                        color: root.accentGlow
 
                         MouseArea {
                             id: helpMa
@@ -361,8 +369,9 @@ Item {
                 }
             }
 
-            RowLayout {
+            GridLayout {
                 Layout.fillWidth: true
+                columns: width < 240 * appSettings.font_size / 12 ? 1 : 2
                 LicenseActionButton {
                     objectName: "refreshLicenseButton"
                     Layout.fillWidth: true

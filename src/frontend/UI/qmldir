@@ -9,6 +9,7 @@ SmoothWheelHandler 1.0 SmoothWheelHandler.qml
 ActivityEdge 1.0 ActivityEdge.qml
 
 AppButton 1.0 AppButton.qml
+GuestLicenseCheck 1.0 GuestLicenseCheck.qml
 AppCheckBox 1.0 AppCheckBox.qml
 LibraryExportSettings 1.0 LibraryExportSettings.qml
 ContentLanguageComboBox 1.0 ContentLanguageComboBox.qml

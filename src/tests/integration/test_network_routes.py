@@ -556,6 +556,38 @@ class NetworkRoutes(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(self.questions)
         self.assertEqual(self.targets, [b"/fallback"])
 
+    async def test_license_post_uses_backup_doh_before_sending_once(self):
+        primary = "https://127.0.0.1:9/dns-query"
+        settings = SimpleNamespace(service_transport="direct", dns_over_https=True, dns_server=primary,
+                                   fallback_dns=self.local + "/dns-query")
+        for cares in (True, False) if uses_cares() else (False,):
+            with self.subTest(cares=cares), patch("src.shared.network_policy.uses_cares", return_value=cares):
+                self.questions.clear()
+                self.targets.clear()
+                async with LicensingCore(settings) as client:
+                    response = await client.request(f"{self.domain}:{self.port}/license", method="POST",
+                                                    json_data={"demo": True}, timeout=(3, 5))
+                self.assertEqual(response.content, BODY)
+                self.assertEqual(self.targets, [b"/license"])
+                self.assertTrue(self.questions)
+                self.assertEqual(settings.dns_server, primary)
+
+    @unittest.skipUnless(uses_cares(), "Local DoH bridge requires c-ares")
+    async def test_license_backup_keeps_strict_tls_for_resolver_and_target(self):
+        classical = await self.key_exchange_server("X25519")
+        hybrid = await self.key_exchange_server("X25519MLKEM768")
+        settings = SimpleNamespace(pq_mode="strict", dns_over_https=True, dns_server="https://127.0.0.1:9/dns-query",
+                                   fallback_dns=classical + "/dns-query")
+        async with LicensingCore(settings) as client:
+            with self.assertRaises(CurlError):
+                await client.request(hybrid.replace("127.0.0.1", "origin.invalid") + "/blocked")
+            self.assertFalse(self.questions or self.targets)
+            settings.fallback_dns = hybrid + "/dns-query"
+            with self.assertRaises(CurlError):
+                await client.request(classical.replace("127.0.0.1", "origin.invalid") + "/blocked")
+            self.assertTrue(self.questions)
+            self.assertFalse(self.targets)
+
     async def test_wildcard_source_is_not_a_protected_interface(self):
         self.settings.require_protected_connection = True
         self.settings.doh_endpoint = self.local + "/dns-query"

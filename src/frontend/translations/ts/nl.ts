@@ -1381,8 +1381,8 @@
 <context>
     <name>AndroidMain</name>
     <message>
-        <location filename="../../UI/AndroidMain.qml" line="+12"/>
-        <location line="+281"/>
+        <location filename="../../UI/AndroidMain.qml" line="+11"/>
+        <location line="+289"/>
         <source>Porn Fetch</source>
         <translation>Porn Fetch</translation>
     </message>
@@ -1637,12 +1637,12 @@
     </message>
     <message>
         <location line="+191"/>
-        <location line="+485"/>
+        <location line="+486"/>
         <source>Import license file</source>
         <translation>Licentiebestand importeren</translation>
     </message>
     <message>
-        <location line="-484"/>
+        <location line="-485"/>
         <source>All files (*)</source>
         <translation>Alle bestanden (*)</translation>
     </message>
@@ -2114,7 +2114,7 @@
         <translation>Opnieuw activeren vereist</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+20"/>
         <source>Offline Permit Expires: %1</source>
         <translation>Offlinevergunning verloopt: %1</translation>
     </message>
@@ -2154,7 +2154,7 @@
         <translation>Apparaatlimiet: 10 apparaten</translation>
     </message>
     <message>
-        <location line="-52"/>
+        <location line="-53"/>
         <source>System notifications when the app is inactive</source>
         <translation>Systeemmeldingen wanneer de app niet actief is</translation>
     </message>
@@ -2164,7 +2164,7 @@
         <translation>Systeeminstellingen voor meldingen openen</translation>
     </message>
     <message>
-        <location line="+34"/>
+        <location line="+35"/>
         <source>Premium license expires: %1</source>
         <translation>Premium-licentie verloopt: %1</translation>
     </message>
@@ -2413,12 +2413,7 @@ Tor handles its own lookups. A proxy may need a lookup for its own address. On A
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+6"/>
-        <source>Choose a second trusted HTTPS resolver for media requests. If the primary resolver is unreachable, the fallback can see the names you look up. The same address rules apply to both resolvers.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+9"/>
+        <location line="+15"/>
         <source>The proxy carries external requests including downloads, updates and licensing, except when Tor handles them. An HTTPS proxy encrypts the link to the proxy. Plain HTTP and SOCKS can expose website names and credentials.
 
 Choose a provider you trust. It can see destinations. Keep certificate verification on. A named proxy may require a separate DNS lookup. Local services stay on your device.</source>
@@ -2539,7 +2534,12 @@ For another provider, enter its HTTPS URL with a numeric address or append its I
 Gebruik voor een andere provider een HTTPS-URL met een numeriek adres of voeg het IP-adres toe na # zoals in https://resolver.example/dns-query#192.0.2.1. Zonder vertrouwd startadres stopt het opzoeken.</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+3"/>
+        <source>Choose a second trusted HTTPS resolver for media and license requests. If the primary resolver is unreachable, the fallback can see the names you look up. The same address rules apply to both resolvers.</source>
+        <translation>Kies een tweede vertrouwde HTTPS-resolver voor media- en licentieaanvragen. Als de primaire resolver onbereikbaar is, kan de tweede de opgevraagde namen zien. Voor beide gelden dezelfde adresregels.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
         <source>Providers, downloads, updates and licensing will use Tor. Your network may recognize or block Tor, and an exit relay can see destinations. Browser links and other apps keep their usual connections.
 
 Large downloads use shared bandwidth and can slow the network for others. Use this option only when you need it. If Tor is unavailable, requests stop.</source>
@@ -3024,7 +3024,7 @@ Met 0,5 kan er tot een halve seconde bijkomen. Kies 0 voor geen willekeurige wac
 <context>
     <name>AutoUpdater</name>
     <message>
-        <location filename="../../../backend/update_service.py" line="+249"/>
+        <location filename="../../../backend/update_service.py" line="+253"/>
         <source>Update cancelled.</source>
         <translation>Update geannuleerd.</translation>
     </message>
@@ -3067,7 +3067,7 @@ Met 0,5 kan er tot een halve seconde bijkomen. Kies 0 voor geen willekeurige wac
 <context>
     <name>Backend</name>
     <message>
-        <location filename="../../../backend/application.py" line="+1243"/>
+        <location filename="../../../backend/application.py" line="+1275"/>
         <source>Warning: The SSL connection or certificate verification failed. Continuing without verification can expose your traffic and credentials to interception.</source>
         <translation>Waarschuwing: de SSL-verbinding of certificaatcontrole is mislukt. Zonder controle kunnen verkeer en inloggegevens worden onderschept.</translation>
     </message>
@@ -3087,7 +3087,7 @@ Met 0,5 kan er tot een halve seconde bijkomen. Kies 0 voor geen willekeurige wac
         <translation>Er is geen toegestane kwaliteit beschikbaar voor deze video.</translation>
     </message>
     <message>
-        <location line="-1122"/>
+        <location line="-1154"/>
         <location line="+310"/>
         <location line="+9"/>
         <location line="+35"/>
@@ -3272,7 +3272,7 @@ Met 0,5 kan er tot een halve seconde bijkomen. Kies 0 voor geen willekeurige wac
         <translation>Websitecookies gewist. Opgeslagen aanmeldgegevens zijn vergrendeld.</translation>
     </message>
     <message>
-        <location line="+85"/>
+        <location line="+117"/>
         <source>Parallel downloads require an active premium license. Free use allows one download at a time.</source>
         <translation>Gelijktijdige downloads vereisen een actieve Premium-licentie. Gratis kun je één bestand tegelijk downloaden.</translation>
     </message>
@@ -6222,6 +6222,89 @@ Privacygegevens: https://pornfetch.to/privacy_policy</translation>
     </message>
 </context>
 <context>
+    <name>GuestLicenseCheck</name>
+    <message>
+        <location filename="../../UI/GuestLicenseCheck.qml" line="+20"/>
+        <source>Premium works offline until %1.</source>
+        <translation>Premium werkt offline tot %1.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Premium needs online verification.</source>
+        <translation>Premium vereist online verificatie.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>A guest check connects directly once without changing your settings.</source>
+        <translation>Een gastcontrole maakt eenmalig rechtstreeks verbinding zonder je instellingen te wijzigen.</translation>
+    </message>
+    <message>
+        <location line="+57"/>
+        <source>Checking Premium directly…</source>
+        <translation>Premium wordt rechtstreeks gecontroleerd…</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Premium verified. The guest session has ended.</source>
+        <translation>Premium geverifieerd. De gastsessie is beëindigd.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>No new signed permit. Try again later.</source>
+        <translation>Geen nieuwe ondertekende toestemming ontvangen. Probeer het later opnieuw.</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Try a guest check…</source>
+        <translation>Gastcontrole proberen…</translation>
+    </message>
+    <message>
+        <location line="+66"/>
+        <source>Guest check</source>
+        <translation>Gastcontrole</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Connect directly once?</source>
+        <translation>Eenmalig rechtstreeks verbinden?</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Can’t reach the license server</source>
+        <translation>Licentieserver niet bereikbaar</translation>
+    </message>
+    <message>
+        <location line="+32"/>
+        <source>Cancel</source>
+        <translation>Annuleren</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Close</source>
+        <translation>Sluiten</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Not now</source>
+        <translation>Nu niet</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Read more</source>
+        <translation>Meer lezen</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Verify once</source>
+        <translation>Eenmalig controleren</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Review details</source>
+        <translation>Details bekijken</translation>
+    </message>
+</context>
+<context>
     <name>GuiLanguageSelector</name>
     <message>
         <location filename="../../UI/GuiLanguageSelector.qml" line="+13"/>
@@ -6782,7 +6865,7 @@ Dank aan de auteurs van de bibliotheken, pictogrammen en andere middelen die Por
 <context>
     <name>LicenseBridge</name>
     <message>
-        <location filename="../../../backend/license_bridge.py" line="+80"/>
+        <location filename="../../../backend/license_bridge.py" line="+81"/>
         <source>Lifetime / Never</source>
         <translation>Levenslang / Nooit</translation>
     </message>
@@ -6912,7 +6995,20 @@ Geen abonnement.</translation>
 <context>
     <name>LicenseStatus</name>
     <message>
-        <location filename="../../../licensing/service.py" line="+17"/>
+        <location filename="../../../licensing/service.py" line="+16"/>
+        <source>This HTTPS check uses system DNS and bypasses all app network settings, including Tor, proxies and Strict mode.
+
+The license server and any backup used can see your IP address, license key and installation ID. This may activate your device.
+
+Only a signed permit renews Premium. Your settings stay unchanged.</source>
+        <translation>Deze HTTPS-controle gebruikt de DNS van het systeem en omzeilt alle netwerkinstellingen van de app, inclusief Tor, proxy’s en de strikte modus.
+
+De licentieserver en eventueel de reserveserver kunnen je IP-adres, licentiesleutel en installatie-ID zien. Dit apparaat kan worden geactiveerd.
+
+Alleen een ondertekende toestemming verlengt Premium. Je instellingen blijven ongewijzigd.</translation>
+    </message>
+    <message>
+        <location line="+9"/>
         <source>No production license is installed.</source>
         <translation>Er is geen productielicentie geïnstalleerd.</translation>
     </message>
@@ -7058,8 +7154,12 @@ Geen abonnement.</translation>
     </message>
     <message>
         <location line="+33"/>
+        <source>The backup at fallback.echteralsfake.me can only be reached without Tor. A guest check connects directly once.</source>
+        <translation>De reserveserver op fallback.echteralsfake.me is alleen zonder Tor bereikbaar. Een gastcontrole maakt eenmalig rechtstreeks verbinding.</translation>
+    </message>
+    <message>
         <source>The fallback licensing server can only be reached without Tor. To try it, turn Tor routing Off in Privacy settings, then refresh your license. This connects directly to echteralsfake.me.</source>
-        <translation>De reservelicentieserver is alleen zonder Tor bereikbaar. Zet Tor-routering uit in de privacyinstellingen en vernieuw je licentie om het te proberen. Je maakt dan rechtstreeks verbinding met echteralsfake.me.</translation>
+        <translation type="vanished">De reservelicentieserver is alleen zonder Tor bereikbaar. Zet Tor-routering uit in de privacyinstellingen en vernieuw je licentie om het te proberen. Je maakt dan rechtstreeks verbinding met echteralsfake.me.</translation>
     </message>
 </context>
 <context>
@@ -7085,12 +7185,12 @@ Geen abonnement.</translation>
         <translation>Licentiebestanden (*.license *.lic *.json)</translation>
     </message>
     <message>
-        <location line="+102"/>
+        <location line="+104"/>
         <source>Free plan</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+48"/>
+        <location line="+51"/>
         <source>Paste signed license key or license JSON</source>
         <translation>Plak de ondertekende licentiesleutel of de licentie als JSON</translation>
     </message>
@@ -7125,12 +7225,12 @@ Geen abonnement.</translation>
         <translation>Premium-licentie verloopt op:</translation>
     </message>
     <message>
-        <location line="-200"/>
+        <location line="-205"/>
         <source>License import failed.</source>
         <translation>Licentie importeren mislukt.</translation>
     </message>
     <message>
-        <location line="+116"/>
+        <location line="+118"/>
         <source>License Active</source>
         <translation>Licentie actief</translation>
     </message>
@@ -7144,7 +7244,7 @@ Geen abonnement.</translation>
         <translation type="vanished">Geen geldige licentie</translation>
     </message>
     <message>
-        <location line="+95"/>
+        <location line="+98"/>
         <source>Your Premium license never expires. Every future Porn Fetch update and feature I release is included.</source>
         <translation>Je Premium-licentie verloopt nooit. Alle toekomstige updates en functies die ik voor Porn Fetch uitbreng zijn inbegrepen.</translation>
     </message>
@@ -7154,12 +7254,12 @@ Geen abonnement.</translation>
         <translation>Volgende onlinecontrole:</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+28"/>
         <source>How do lifetime Premium &amp; installation limits work?</source>
         <translation>Hoe werken levenslang Premium en de installatielimiet?</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+24"/>
         <source>Refresh</source>
         <translation>Vernieuwen</translation>
     </message>
@@ -7192,7 +7292,7 @@ Geen abonnement.</translation>
         <translation type="vanished">Licentie importeren</translation>
     </message>
     <message>
-        <location line="-194"/>
+        <location line="-199"/>
         <source>Replace license…</source>
         <translation>Licentie vervangen…</translation>
     </message>
@@ -7202,7 +7302,7 @@ Geen abonnement.</translation>
         <translation>Licentie importeren…</translation>
     </message>
     <message>
-        <location line="+250"/>
+        <location line="+255"/>
         <source>License &amp; Activation Guide</source>
         <translation>Gids voor licenties en activering</translation>
     </message>
@@ -7242,7 +7342,7 @@ Geen abonnement.</translation>
         <translation>Begrepen</translation>
     </message>
     <message>
-        <location line="-370"/>
+        <location line="-374"/>
         <source>Activate pasted license</source>
         <translation>Geplakte licentie activeren</translation>
     </message>
@@ -7286,7 +7386,7 @@ Geen abonnement.</translation>
         <translation>Videodownloader</translation>
     </message>
     <message>
-        <location line="+239"/>
+        <location line="+244"/>
         <source>Version:</source>
         <translation>Versie:</translation>
     </message>
@@ -7510,7 +7610,7 @@ Geen abonnement.</translation>
         <translation>Verbinding testen…</translation>
     </message>
     <message>
-        <location filename="../../../shared/network_check.py" line="+34"/>
+        <location filename="../../../shared/network_check.py" line="+35"/>
         <source>The Tor Project could not confirm a Tor exit.</source>
         <translation>Het Tor Project kon geen Tor-uitgangsknooppunt bevestigen.</translation>
     </message>
@@ -8457,7 +8557,7 @@ Downloads worden gestopt en de appstatus wordt opgeslagen.</translation>
 <context>
     <name>SettingsManager</name>
     <message>
-        <location filename="../../../backend/config.py" line="+288"/>
+        <location filename="../../../backend/config.py" line="+282"/>
         <source>Select a connection to continue.</source>
         <translation>Kies een verbinding om door te gaan.</translation>
     </message>
@@ -8485,13 +8585,13 @@ Downloads worden gestopt en de appstatus wordt opgeslagen.</translation>
 <context>
     <name>SettingsPage</name>
     <message>
-        <location filename="../../UI/SettingsPage.qml" line="+112"/>
-        <location line="+339"/>
+        <location filename="../../UI/SettingsPage.qml" line="+113"/>
+        <location line="+345"/>
         <source>Choose video output folder</source>
         <translation>Uitvoermap voor video’s kiezen</translation>
     </message>
     <message>
-        <location line="-324"/>
+        <location line="-330"/>
         <source>Choose a PocketBase data folder</source>
         <translation>Een gegevensmap voor PocketBase kiezen</translation>
     </message>
@@ -8501,7 +8601,7 @@ Downloads worden gestopt en de appstatus wordt opgeslagen.</translation>
         <translation>Map gebruiken</translation>
     </message>
     <message>
-        <location line="+56"/>
+        <location line="+62"/>
         <source>Performance</source>
         <translation>Prestaties</translation>
     </message>
@@ -8672,7 +8772,7 @@ Downloads worden gestopt en de appstatus wordt opgeslagen.</translation>
         <translation>Snelheidslimiet</translation>
     </message>
     <message>
-        <location line="-577"/>
+        <location line="-583"/>
         <source>track tracking history local PocketBase</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8682,7 +8782,7 @@ Downloads worden gestopt en de appstatus wordt opgeslagen.</translation>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+287"/>
+        <location line="+293"/>
         <source>Reset text size (%1)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8914,8 +9014,8 @@ Downloads worden gestopt en de appstatus wordt opgeslagen.</translation>
         <translation type="vanished">Anonieme modus</translation>
     </message>
     <message>
-        <location line="-1037"/>
-        <location line="+1173"/>
+        <location line="-1043"/>
+        <location line="+1179"/>
         <source>Manage license</source>
         <translation>Licentie beheren</translation>
     </message>
@@ -9361,7 +9461,7 @@ Downloads worden gestopt en de appstatus wordt opgeslagen.</translation>
         <translation>Initialiseren…</translation>
     </message>
     <message>
-        <location filename="../../../backend/application.py" line="-2000"/>
+        <location filename="../../../backend/application.py" line="-2032"/>
         <source>Importing (General).</source>
         <translation>Algemene modules laden.</translation>
     </message>
@@ -9381,7 +9481,7 @@ Downloads worden gestopt en de appstatus wordt opgeslagen.</translation>
         <translation>Gebruikersinterface laden.</translation>
     </message>
     <message>
-        <location line="+2658"/>
+        <location line="+2690"/>
         <source>Loading Window...</source>
         <translation>Venster laden…</translation>
     </message>

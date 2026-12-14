@@ -13,6 +13,14 @@ from src.shared.translation_markers import QT_TRANSLATE_NOOP
 
 from .client import LicenseClient, LicenseError, LicenseStatus
 
+GUEST_NOTICE = QT_TRANSLATE_NOOP(
+    "LicenseStatus",
+    "This HTTPS check uses system DNS and bypasses all app network settings, including Tor, proxies and Strict mode.\n\n"
+    "The license server and any backup used can see your IP address, license key and installation ID. "
+    "This may activate your device.\n\n"
+    "Only a signed permit renews Premium. Your settings stay unchanged.",
+)
+
 REASONS = {
     "unlicensed": QT_TRANSLATE_NOOP("LicenseStatus", "No production license is installed."),
     "valid": QT_TRANSLATE_NOOP("LicenseStatus", "Lifetime Premium is active. Every future Porn Fetch update and feature I release is included."),
@@ -76,13 +84,12 @@ class LicenseService:
 
     def describe_status(self, translate=str) -> str:
         reason = translate(REASONS.get(self.status.state, self.status.state.replace("_", " ").capitalize()))
-        if getattr(self.core, "tor_enabled", False) is True:
+        if self.status.state != "emergency_access" and getattr(self.core, "tor_enabled", False) is True:
             if (getattr(self.client, "emergency_public_key", None) is not None
                     and self.status.failure in {"network_unavailable", "server_unavailable"}):
                 fallback = QT_TRANSLATE_NOOP(
-                    "LicenseStatus", "The fallback licensing server can only be reached without Tor. "
-                    "To try it, turn Tor routing Off in Privacy settings, then refresh your license. "
-                    "This connects directly to echteralsfake.me.")
+                    "LicenseStatus", "The backup at fallback.echteralsfake.me can only be reached without Tor. "
+                    "A guest check connects directly once.")
                 reason += "\n\n" + translate(fallback)
             failure = getattr(getattr(self.core, "policy", None), "last_failure", "")
             if isinstance(failure, str) and failure and (
@@ -99,6 +106,15 @@ class LicenseService:
             self.status = LicenseStatus("local_state_invalid", False)
             raise
         return self.status
+
+    async def check_as_guest(self, *, consent: bool) -> LicenseStatus | None:
+        if consent is not True or not self.status.can_check_as_guest:
+            return None
+        result = await self.client.check_as_guest(consent=consent)
+        if result is not None:
+            self.status = result
+            return self.status
+        return None
 
     async def import_file(self, path: str | Path) -> LicenseStatus:
         source = Path(path)

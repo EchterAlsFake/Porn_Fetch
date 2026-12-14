@@ -16,6 +16,7 @@ Window {
         anchors.fill: parent
         clip: true
         contentWidth: availableWidth
+        ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
         LicenseWidget {
             width: parent.width
             height: implicitHeight

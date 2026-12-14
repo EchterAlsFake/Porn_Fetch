@@ -10,6 +10,7 @@ import sqlite3
 import time
 import uuid
 from contextlib import asynccontextmanager
+from copy import copy
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Protocol
@@ -51,6 +52,7 @@ from .crypto import (
 WEEK = 604800
 DAY = 86400
 INITIAL_GRACE = 3 * DAY
+OUTAGES = frozenset({"network_unavailable", "server_unavailable"})
 
 
 class AsyncRequestCore(Protocol):
@@ -64,6 +66,10 @@ class TemporaryFailure(Exception):
 
 class FuturePermitError(LicenseError):
     """A correctly signed permit is dated ahead of the local clock."""
+
+
+class _GuestUnverified(Exception):
+    """Abort the transaction so a failed guest check cannot change offline access."""
 
 
 class Rejected(Exception):
@@ -80,6 +86,12 @@ class LicenseStatus:
     next_check_at: float | None = None
     server_rejected: bool = False
     failure: str | None = None
+
+    @property
+    def can_check_as_guest(self) -> bool:
+        return (not self.server_rejected and (self.failure or self.state) in OUTAGES
+                and self.state in OUTAGES | {"offline_grace", "expired_grace",
+                                             "initial_offline_grace", "initial_grace_expired"})
 
     def entitled_to(self, release_timestamp: float) -> bool:
         """Verified permanent entitlement has no release-date cutoff."""
@@ -132,6 +144,7 @@ class LicenseClient:
         self.path = self.directory / "licensing.sqlite3"
         self._closed = False
         self._startup_pending = True
+        self._checked_license_id: str | None = None
 
     @staticmethod
     def _validate_state(state: Any) -> dict[str, Any]:
@@ -603,7 +616,7 @@ class LicenseClient:
                 if cached["exp"] > now and now - cached["iat"] < DAY:
                     record["blocked"] = None
                     return
-        # This endpoint is direct-only. Never bypass the user's Tor preference.
+        # A normal Tor check never crosses over to the public fallback.
         if getattr(self.core, "tor_enabled", False) is True:
             return
         nonce = secrets.token_hex(32)
@@ -633,12 +646,33 @@ class LicenseClient:
             return  # Keep the original primary failure and any existing valid grace.
         record.update(emergency_permit=certificate, blocked=None)
 
+    async def check_as_guest(self, *, consent: bool) -> LicenseStatus | None:
+        """One explicit attempt. Only signed renewals or server denials are committed."""
+        if consent is not True or not self._checked_license_id or self._closed:
+            return None
+        from .transport import guest_transport
+
+        # Keep the regular client's transport intact throughout every await.
+        guest = copy(self)
+        try:
+            async with guest_transport() as transport:
+                guest.core = transport
+                return await guest._check(force=True, guest=True)
+        except _GuestUnverified:
+            return None
+
     async def check(self, *, force: bool = False) -> LicenseStatus:
+        return await self._check(force=force, guest=False)
+
+    async def _check(self, *, force: bool, guest: bool) -> LicenseStatus:
         if self._closed:
             raise LicenseError("The licensing client is closed")
-        now = self.clock()
         async with self._state() as state:
+            now = self.clock()
             license_id = state.get("active")
+            if guest and license_id != self._checked_license_id:
+                raise _GuestUnverified
+            self._checked_license_id = license_id
             if not license_id:
                 return LicenseStatus("unlicensed", False)
             record = state["licenses"][license_id]
@@ -652,6 +686,14 @@ class LicenseClient:
                 return LicenseStatus("invalid_signature", False)
             expected = self.anchor_wall + (self.monotonic() - self.anchor_mono)
             rollback = now < max(state.get("last_seen", now), expected) - 300
+            if guest:
+                # Another frontend may have refreshed, rejected or replaced the license
+                # while the user was reading the disclosure.
+                if (record.get("blocked") or not record.get("offline") or record.get("failure") not in OUTAGES
+                        or rollback or now < record["first_import"] or timestamp(claims["license"]["created"]) > now + 300):
+                    raise _GuestUnverified
+                # An existing permit cannot stand in for the new nonce-bound reply.
+                record.pop("emergency_permit", None)
             state["last_seen"] = max(now, state.get("last_seen", now))
             due = force or self._startup_pending or rollback or record.get("cache_version") != 2 or now - record.get("renewed", 0) >= DAY
             startup = self._startup_pending
@@ -660,6 +702,8 @@ class LicenseClient:
             if due and (force or startup or now >= record.get("retry_at", 0)):
                 try:
                     await self._refresh(state, record, license_id, now)
+                    if guest and abs(record["renewed"] - record["last_successful_validation"]) > 300:
+                        raise _GuestUnverified
                 except (TemporaryFailure, AttributeError, KeyError, TypeError) as error:
                     failures = min(record.get("failures", 0) + 1, 7)
                     record.update(
@@ -668,16 +712,22 @@ class LicenseClient:
                         failures=failures,
                         retry_at=now + min(60 * 2 ** (failures - 1), 3600),
                     )
-                    if isinstance(error, TemporaryFailure) and error.state in {"network_unavailable", "server_unavailable"}:
+                    if isinstance(error, TemporaryFailure) and error.state in OUTAGES:
                         await self._refresh_emergency(state, record, license_id, self.clock())
+                    if guest and not record.get("emergency_permit"):
+                        raise _GuestUnverified from None
                 except Rejected as error:
                     record.pop("emergency_permit", None)
                     record.update(blocked=error.state, retry_at=now + 60)
                     server_rejected = True
                 except FuturePermitError:
+                    if guest:
+                        raise _GuestUnverified from None
                     record.pop("emergency_permit", None)
                     record.update(blocked="clock_mismatch", retry_at=now + 60)
                 except LicenseError:
+                    if guest:
+                        raise _GuestUnverified from None
                     record.pop("emergency_permit", None)
                     record.update(blocked="invalid_signature", retry_at=now + 60)
             now = self.clock()
@@ -709,6 +759,8 @@ class LicenseClient:
                         next_check_at=min(emergency["exp"], record.get("retry_at", now + DAY)),
                         failure=record.get("failure"),
                     )
+                if guest:
+                    raise _GuestUnverified
             if record["activated"] and record.get("cache_version") == 2:
                 try:
                     permit = self.verify_permit(
