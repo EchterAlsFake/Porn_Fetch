@@ -26,6 +26,7 @@ class NotificationCenter(QObject):
     announced = Signal(str, bool)
     systemRequested = Signal(str)
     decisionAccepted = Signal(str)
+    decisionRejected = Signal(str)
     directRequested = Signal(str, str)
     restartPrompt = Signal()
 
@@ -73,6 +74,8 @@ class NotificationCenter(QObject):
             self.changed.emit()
             if accepted:
                 self.decisionAccepted.emit(action)
+            else:
+                self.decisionRejected.emit(action)
 
     def publish(
         self,

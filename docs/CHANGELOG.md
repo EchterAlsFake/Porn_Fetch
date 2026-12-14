@@ -954,32 +954,97 @@ to be refactored.
 - Fixed CI import lint, nullable Porn.com HTML attributes and a Creators access
   callback during GUI teardown.
 
-# Translations
+## Translations
+
 - Added Hindi
 - Added Chinese (Simplified)
 - Added Spanish
 - Added German
 
-# 4.0.2
+# 4.0.1
 
-- RedGIFs now has separate views for liked GIFs and liked images. You can also
-  open a saved collection and choose which to load. GIFs download as MP4s and
-  still images save as JPEGs.
-- YouPorn accounts can open favorites, collections and watch history. RedTube
-  accounts can open likes, favorites, playlists and watch history.
-- Import the creators you follow on RedGIFs, YouPorn or RedTube from the
-  Creators page. Import again later to pick up new follows without duplicating
-  creators you already added.
-- Choose **Remember session on this device** to save an encrypted sign-in.
-  Saved accounts start locked. Unlock one with your passphrase or a supported
-  device method when you want to use it.
-- Press **Ctrl+K** on desktop to find an action by name. A two-finger swipe on
-  the touchpad goes back or forward, and scrolling now responds directly to
-  the mouse wheel or touchpad.
-- Settings are grouped by task, and the custom filename field keeps long
-  patterns readable as you edit. When loading a list, you can narrow it by
-  title, creator, tags, duration, resolution or date.
-- The interface is now available in French, Dutch, Brazilian Portuguese and
-  Bengali. The existing translations also cover the new account controls.
-- Fixed a crash on Linux Wayland that could occur when maximizing the window
-  or switching to fullscreen during startup.
+- Removed the preset age cookies for PornHub, RedTube and Tube8.
+
+# 4.1
+
+You can now sign in on 11 more websites.
+
+### Before You Update
+
+- You can use your account to browse favorites, playlists and other lists. Porn Fetch checks public access as a guest, even when you retry or resume a download. It blocks videos the website marks as paid or private.
+- [EPorner] For public videos at 1080p and above, you'll need both an EPorner sign-in and Porn Fetch Premium. You can still download up to 720p without signing in.
+- Some unfinished downloads from older versions may start over. If Porn Fetch can't verify the saved progress, it keeps the old partial files with `.unverified-` in their names.
+- Removed the Lite and Strict SNI obfuscation modes. If you had one enabled, Porn Fetch will ask how you want to connect before it makes any requests. You can keep your usual connection, use Tor, set up an HTTPS proxy or require ECH for media.
+- [Jellyfin] If your server is on another computer, use an HTTPS address for library notifications. This includes servers on your home network. HTTP still works on localhost.
+- If you previously enabled error reporting, you'll need to opt in again. You can keep using Porn Fetch with reporting turned off.
+
+### Accounts and Creators
+
+- The app and CLI now support accounts on 14 websites. On desktop you can reuse your browser sign-in.
+- [Beeg] Added your following feed, saved videos and collections, likes and Watch Later.
+- [EMPFlix, TNAFlix] Added Watch Later, history, likes, favorites, playlists and subscriptions.
+- [EPorner] Added favorites, Watch Later, history, playlists and subscriptions.
+- [PornTrex] Added playlists, favorite videos and albums, subscribed members and their videos and albums.
+- [RedGIFs] Added separate lists for liked GIFs and liked images. You can also pick a saved collection or a creator you follow. GIFs save as MP4s and pictures as JPEGs.
+- [RedTube, Tube8, YouPorn] Added favorites, watch history and subscriptions. RedTube also has likes and playlists, and YouPorn has collections. For Tube8, use your tube8.com account.
+- [XNXX, YouJizz] Added likes on XNXX, favorites on YouJizz and watch history on both. Some of these lists need data from the browser you used to watch the videos.
+- [Desktop, Android] You can import the creators you follow on PornHub, Beeg, EMPFlix, EPorner, PornTrex, RedGIFs, RedTube, TNAFlix, Tube8 and YouPorn. Run the import again when you follow someone new. Creators you've already added are skipped.
+- [Desktop, Mobile] Use **Save sign-in** to remember an account on this device. Porn Fetch encrypts the session and locks it when you restart. You can also sign in temporarily without replacing the saved account.
+- Unlock a saved account with a passphrase, a supported PIN or security key on desktop, or your device's unlock method on mobile. Phones and tablets lock saved accounts again when the system suspends the app.
+
+### Website Support and Fixes
+
+- [Beeg] Added creator pages.
+- [EPorner] Added user profiles and their uploaded videos.
+- [PornTrex] Added member uploads, playlists and individual pictures from albums.
+- [EMPFlix] Added channel pages.
+- [TNAFlix] Added featured categories. You can also import categories you follow.
+- [PornHub] Fixed loading later pages of channel videos on localized sites and with different sort orders. Updated the PornHub API to handle playback retries.
+- If a list doesn't say whether a video is public, Porn Fetch tries the link as a guest and explains when the website won't allow a download.
+
+### Downloads
+
+- [Desktop] Paste a video, channel or playlist link into the same box. If loading fails, you can edit the link or retry without pasting it again.
+- You can filter a list by title, creator or tags without writing a regular expression. Pick a date from the calendar, set a duration or resolution range, or load just part of a list. Regular expressions are still available.
+- [Desktop] **Clear list** removes videos marked **Ready**, **Stopped** or **Failed**. It leaves active transfers, files and download history alone. Removed the wrong video? You have 15 seconds to undo it.
+- [Desktop] Videos you hadn't started before closing Porn Fetch now come back as **Ready**. Restoring the queue doesn't start any downloads.
+- [Desktop] The status bar shows your combined download speed, connection and sign-in progress. You can now see when Porn Fetch is waiting for a connection or joining downloaded parts into one file.
+- [Desktop] Use **Show in folder** after a download finishes or an existing file is skipped.
+- Fixed a license check permanently changing your preferred quality to 720p. Your choice is used again when Premium becomes available.
+
+### Interface
+
+- [Desktop] Press **Ctrl+K** to find an action or setting by name and **F1** to see the shortcuts. **Ctrl+L** focuses the link box and **Ctrl+Enter** starts the selected downloads.
+- [Desktop] Swipe with two fingers on the touchpad to go back or forward. Fixed the delay when scrolling with the mouse wheel or touchpad.
+- [Desktop] **Queue** is where you add videos. **Transfers** shows this session's downloads. **Insights** shows your statistics and explains how to turn on download history.
+- [Desktop] Grouped settings by task and made long filename patterns easier to edit.
+- Expanded screen privacy to cover more names, folder paths and links. Links are still visible while you're editing them.
+- Open **Settings → Free up space** to see how much temporary download data you can remove. You can review the estimate before deleting anything. Some unfinished downloads may need to start over.
+- [Desktop] If I ask you for a log file, go to **Settings → System & data → Diagnostics → Open log folder** or search for it with **Ctrl+K**. Opening the folder doesn't send me anything. Check the files for private details before sharing them.
+
+### Privacy and Network
+
+- Added **Require a protected connection**. You can tell Porn Fetch to use a specific network interface, proxy or Tor for all traffic. If that connection drops, downloads can wait and retry. You can stop them while they wait.
+- Added **Check connection** so you can test your settings without starting a download. **Start a signed-out session** clears active website sessions and locks accounts you've saved.
+- New profiles use Applied Privacy for encrypted DNS with no backup server and try to encrypt the website name with ECH on direct media connections. Existing DNS settings are kept. License checks can now use your backup DNS server too.
+- You can import a certificate for an HTTPS proxy. If you previously turned off certificate checks, Porn Fetch turns them back on and asks you to review the risks before making an exception for a proxy.
+- Switching between a direct connection, a proxy and Tor for all traffic signs you out of websites. You can unlock your saved accounts again on the new connection.
+- Added **Automatic**, **Prefer** and **Strict** for post-quantum key exchange. **Prefer** is the default. **Strict** can stop a download if even one of the servers it needs doesn't support it.
+- [CLI] Use `--pq-mode auto`, `--pq-mode prefer` or `--pq-mode strict` for one run without changing your saved settings.
+- If the license server is unreachable, you can choose **Verify once**. This sends your license key and installation ID over a direct HTTPS connection using system DNS. It bypasses the app's proxy, Tor and other connection settings for this check only.
+- Optional error reports now go to my own GlitchTip server. Both reporting levels also send the time it took to look up video details for a random 1% of successful lookups. These timings leave out the video, website and account.
+- Local logs now hide more personal details, including usernames, proxy passwords and the part of a video link after the website name.
+
+### Platform Fixes
+
+- [Linux] Fixed a Wayland crash when maximizing the window or switching to fullscreen during startup.
+- [Linux] When running from source, use `python main.py --fresh` to try Porn Fetch with separate settings, history and downloads.
+- [Windows] Fixed problems with certificate paths containing non-English characters and with verifying the signed changelog.
+- [Desktop] Update checks now stay on the selected connection when retrying. Fixed updates retrying after a certificate error.
+- [Android] Porn Fetch now detects switches between Wi-Fi and mobile data. If a transfer restarts after the switch, it may use mobile data.
+- [iOS] Added built-in Tor for updates and license checks or all app traffic. Fixed a crash on startup and improved handling of network changes.
+
+### Translations
+
+- Added translations for French, Dutch, Brazilian Portuguese and Bengali. Updated German for the new settings and account pages.
+- Updated Spanish, Hindi and Simplified Chinese. All nine interface languages are available after installing the desktop update.

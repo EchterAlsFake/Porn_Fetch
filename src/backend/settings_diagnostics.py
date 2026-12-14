@@ -262,7 +262,7 @@ ApplicationWindow {
         ancillary = {
             "dnsProviderCombo", "dnsFallbackCombo", "newPrivateSession", "checkConnection", "connectionResult", "resetTextSizeButton", "settingsSectionSelector", "settingsStack", "settingsRestartNotice",
             "outputFolderDialog", "pocketbaseFolderDialog", "torStatusLabel", "torAllTrafficWarning",
-            "resetSettingsButton", "manageInstallationButton", "uninstallButton", "openLogFolderButton", "libraryExportSettings",
+            "cleanupButton", "resetSettingsButton", "manageInstallationButton", "uninstallButton", "openLogFolderButton", "libraryExportSettings",
             "jellyfinApiKey", "saveJellyfinKey", "metadataVideoFile", "metadataSourceUrl", "metadataPreviewButton",
             "metadataPreviewText", "metadataExportButton", "metadataExportStatus",
         }

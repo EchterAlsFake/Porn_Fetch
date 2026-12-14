@@ -288,6 +288,18 @@ Pane {
                         onClicked: outputFolderDialog.open()
                     }
                 }
+                AppButton {
+                    id: cleanupButton
+                    objectName: "cleanupButton"
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    Layout.minimumHeight: 48
+                    highlighted: true
+                    enabled: !backend.cleanupBusy
+                    text: backend.cleanupBusy ? qsTr("Cleanup in progress…") : qsTr("Free up space")
+                    Accessible.description: qsTr("Clear temporary files")
+                    onClicked: backend.clear_temporary_files()
+                }
                 SettingsGroup {
                     heading: qsTr("Preferences")
                     inset: 4
@@ -649,7 +661,6 @@ Pane {
                 ToggleRow { label: qsTr("Check for updates at startup"); value: appSettings.update_checks; onChanged: function(v) { appSettings.update_checks = v } }
                 ToggleRow { label: qsTr("Show a dialog when an update is available"); value: appSettings.update_prompts; onChanged: function(v) { appSettings.update_prompts = v } }
                 AppButton { Layout.fillWidth: true; text: qsTr("Check for app updates"); onClicked: backend.check_for_updates() }
-                AppButton { Layout.fillWidth: true; text: qsTr("Clear temporary files"); onClicked: backend.clear_temporary_files() }
                 AppButton { Layout.fillWidth: true; text: qsTr("Reset settings"); onClicked: backend.reset_pornfetch() }
             }
             Item { Layout.preferredHeight: 14 }

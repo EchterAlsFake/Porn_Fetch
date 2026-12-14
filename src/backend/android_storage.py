@@ -20,7 +20,7 @@ def shared_downloads_available() -> bool:
         return False
 
 
-async def save_shared_download(source: Path, skip_existing: bool) -> str:
+async def save_shared_download(source: Path, skip_existing: bool, *, lookup_only: bool = False) -> str:
     """Await the native export without blocking Qt or requesting broad storage access."""
     if not shared_downloads_available():
         raise OSError("Android shared Downloads is unavailable. Choose an output folder instead.")
@@ -50,7 +50,10 @@ async def save_shared_download(source: Path, skip_existing: bool) -> str:
 
     watcher.directoryChanged.connect(read_result)
     try:
-        staged.write_text(json.dumps({"source": str(source.resolve()), "skipExisting": skip_existing}))
+        command = {"source": str(source.resolve()), "skipExisting": skip_existing}
+        if lookup_only:
+            command["lookupOnly"] = True
+        staged.write_text(json.dumps(command))
         staged.replace(request)
         # A result can arrive before the directory-change callback is dispatched.
         read_result()

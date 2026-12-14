@@ -70,6 +70,7 @@ public final class PornFetchStorage {
                     }
                 }
             }
+            if (command.optBoolean("lookupOnly")) throw new java.io.IOException("No matching export.");
             android.content.ContentValues values = new android.content.ContentValues();
             values.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, source.getName());
             values.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, LOCATION);

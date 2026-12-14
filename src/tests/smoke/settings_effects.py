@@ -1063,13 +1063,21 @@ async def auxiliary_controls(gui):
         require(not key_file.exists(), "Blank key did not clear local storage")
     directory = Path(application.TEMP_DIRECTORY).resolve()
     require(directory.is_relative_to(gui.directory), "Refusing to clear temporary files outside this diagnostic workspace")
-    for target in (Path(application.TEMP_DIRECTORY_STATES), Path(application.TEMP_DIRECTORY_SEGMENTS)):
-        target.mkdir(parents=True, exist_ok=True)
-        (target / "settings-test-partial").write_bytes(b"owned diagnostic partial")
+    partial = directory / "segments" / ("a" * 32) / "seg_001.ts"
+    partial.parent.mkdir(parents=True, exist_ok=True)
+    partial.write_bytes(b"owned diagnostic partial")
     notices = []
     with patch.object(application, "ui_popup", lambda message, *args, **kwargs: notices.append(message)):
-        gui.backend.clear_temporary_files()
-        require(not list(directory.rglob("settings-test-partial")), "Clear temporary files did not remove owned partials")
+        gui.control("cleanupButton").clicked.emit()
+        await wait(gui, lambda: not gui.backend.cleanupBusy)
+        require(partial.exists(), "Cleanup must wait for confirmation")
+        gui.backend.notifications.resolve_decision("clear-temporary-files", False)
+        require(partial.exists() and not gui.backend._cleanup_plan, "Declining cleanup must discard the plan")
+        gui.control("cleanupButton").clicked.emit()
+        await wait(gui, lambda: not gui.backend.cleanupBusy)
+        gui.backend.notifications.resolve_decision("clear-temporary-files", True)
+        await wait(gui, lambda: not gui.backend.cleanupBusy)
+        require(not partial.exists(), "Cleanup did not remove the test segment")
         gui.control("resetSettingsButton").clicked.emit()
         parser = __import__("configparser").ConfigParser(interpolation=None)
         parser.read(gui.path)

@@ -3,6 +3,14 @@ pragma Singleton
 
 // Shared, plain-language explanations for settings.
 QtObject {
+    readonly property string components: [
+        "Python · PySide6 · Qt Quick · Rich · Questionary",
+        "eaf-base-api · curl-cffi · FFmpeg · PocketBase · SQLite",
+        "Tor · cryptography · FIDO2 · keyring · PyJWT · TUF",
+        "Lucide · Feather · flag-icons · Simple Icons · Monero",
+        "Nuitka · PyInstaller · Qt Installer Framework · Buildozer · Xcode"
+    ].join("\n\n")
+
     readonly property string libraryExportHelp:
         qsTr("Jellyfin is a media server that organizes videos and lets you watch them through its apps or a browser. Porn Fetch can save a description file (.nfo), a portable metadata record (.json) and an available cover image beside each completed video. Metadata means details such as title, performers, tags and dates.\n\nChoose Export for Jellyfin to do this for new downloads. You can use these files without connecting Porn Fetch to a server: add their folder to a Jellyfin Movies library and scan it. An API key is only needed for automatic notifications. Export requires Premium; unknown details stay empty.")
 

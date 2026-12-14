@@ -6,11 +6,14 @@ import QtQuick.Layouts
 import QtQuick.Controls.Material
 
 Pane {
+    // Keep the compact breakpoint independent of the content width it changes.
+    implicitWidth: 900
     font.pointSize: androidLayoutMode ? Math.max(12, appSettings.font_size) : appSettings.font_size
     id: window
     readonly property bool mediaTor: appSettings.service_transport === "tor_all"
     readonly property bool remoteDns: mediaTor || /^(https?|socks4a|socks5h):\/\//i.test(appSettings.proxy)
     property alias section: stackLayout.currentIndex
+    property alias cleanupButton: cleanupButton
     property alias logFolderButton: openLogFolder
     readonly property bool licenseDialogVisible: licenseDialog.visible
     readonly property bool materialStyle: appSettings.core_style === "Material"
@@ -342,15 +345,31 @@ Pane {
                     onClicked: appSettings.font_size = 12
                 }
             }
-            Label {
-                visible: !window.compact
+            RowLayout {
                 Layout.fillWidth: true
-                text: window.sectionNames[stackLayout.currentIndex]
-                font.pixelSize: Math.round(28 * appSettings.font_size / 12)
-                font.weight: Font.DemiBold
-                color: Theme.ink
-                wrapMode: Text.Wrap
-                Accessible.role: Accessible.Heading
+                Label {
+                    visible: !window.compact
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    text: window.sectionNames[stackLayout.currentIndex]
+                    font.pixelSize: Math.round(28 * appSettings.font_size / 12)
+                    font.weight: Font.DemiBold
+                    color: Theme.ink
+                    wrapMode: Text.Wrap
+                    Accessible.role: Accessible.Heading
+                }
+                AppButton {
+                    id: cleanupButton
+                    objectName: "cleanupButton"
+                    Layout.fillWidth: window.compact
+                    Layout.minimumWidth: 0
+                    Layout.minimumHeight: 48
+                    highlighted: true
+                    enabled: !backend.cleanupBusy
+                    text: backend.cleanupBusy ? qsTr("Cleanup in progress…") : qsTr("Free up space")
+                    Accessible.description: qsTr("Clear temporary files")
+                    onClicked: backend.clear_temporary_files()
+                }
             }
             AppButton {
                 objectName: "settingsRestartNotice"
@@ -931,10 +950,6 @@ Pane {
                     }
                     SettingsGroup {
                         heading: qsTr("Maintenance")
-                        AppButton {
-                            text: qsTr("Clear temporary files")
-                            onClicked: backend.clear_temporary_files()
-                        }
                         AppButton {
                             objectName: "resetSettingsButton"
                             Accessible.name: qsTr("Reset Porn Fetch to default settings")

@@ -15,7 +15,7 @@
 
 ---
 
-**[<kbd><strong>&nbsp;<br>&nbsp;Download (v4.0.0)&nbsp;<br>&nbsp;</strong></kbd>](https://github.com/EchterAlsFake/Porn_Fetch/releases/tag/v4.0.0)** 
+**[<kbd><strong>&nbsp;<br>&nbsp;Download latest release&nbsp;<br>&nbsp;</strong></kbd>](https://github.com/EchterAlsFake/Porn_Fetch/releases/latest)** 
 **[<kbd><strong>&nbsp;<br>&nbsp;Screenshots&nbsp;<br>&nbsp;</strong></kbd>](https://github.com/EchterAlsFake/Porn_Fetch/blob/master/docs/SCREENSHOTS.md)** 
 **[<kbd><strong>&nbsp;<br>&nbsp;Supported Websites&nbsp;<br>&nbsp;</strong></kbd>](https://github.com/EchterAlsFake/Porn_Fetch/blob/master/docs/WEBSITES.md)** 
 **[<kbd><strong>&nbsp;<br>&nbsp;Installation Guide&nbsp;<br>&nbsp;</strong></kbd>](docs/INSTALLATION.md)** 
@@ -231,36 +231,10 @@ Porn Fetch is tested actively on the following devices and systems:
 - virtual Android Automotive 
 
 ## 🌐 Supported Websites
-- [PornHub.com](https://github.com/Egsagon/PHUB)
-- [xnxx.com](https://github.com/EchterAlsFake/xnxx_api)
-- [Eporner.com](https://github.com/EchterAlsFake/eporner_api)
-- [XVideos.com](https://github.com/EchterAlsFake/xvideos_api)
-- [xhamster.com](https://github.com/EchterAlsFake/xhamster_api)
-- [spankbang.com](https://spankbang.com)
-- [youjizz.com](https://github.com/EchterAlsFake/unofficial-api-for-youjizz)
-- [youporn.com](https://youporn.com)
-- [beeg.com](https://github.com/echteralsfake/beeg_api)
-- [porntrex.com](https://github.com/echteralsfake/porntrex_api)
-- [xfreehd.com](https://github.com/echteralsfake/xfreehd_api)
-- [redtube.com](https://redtube.com)
-- [thumbzilla.com](https://thumbzilla.com)
-- [tube8.com](https://tube8.com)
-- [empflix.com](https://empflix.com)
-- [tnaflix.com](https://tnaflix.com)
-- [bellesa.co](https://github.com/EchterAlsFake/unofficial-api-for-bellesa)
-- [porn.com](https://github.com/EchterAlsFake/unofficial-api-for-porn)
-- [pornhat.com](https://github.com/EchterAlsFake/unofficial-api-for-pornhat)
-- [redgifs.com](https://github.com/EchterAlsFake/unofficial-api-for-redgifs)
-- [porndoe.com](https://github.com/EchterAlsFake/unofficial-api-for-porndoe)
 
-* = Current Development Branch
-
-> [!IMPORTANT] 
-> Not all websites support every feature. 
-> Some providers support only direct videos while others also support profiles or collections.
-> Searching is intentionally not available due to legal reasons
-
-### You can find more information [HERE](https://github.com/EchterAlsFake/Porn_Fetch/blob/master/docs/WEBSITES.md)
+Porn Fetch 4.1 supports videos from 21 websites, account lists on 14 sites
+and creator imports from 10. See the [website guide](docs/WEBSITES.md) for
+supported links, account features and limits. Keyword search is unavailable.
 
 ### For Developers
 If you want to develop on Porn Fetch and do local changes, contribute code or do whatever, please

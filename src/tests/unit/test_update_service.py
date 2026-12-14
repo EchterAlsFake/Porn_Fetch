@@ -389,26 +389,19 @@ class MaintenanceAndCleanupTests(unittest.TestCase):
             self.assertEqual(len(list(Path(directory).rglob("Updates.xml"))), 1)
         self.assertEqual(launch.call_args.kwargs["cwd"], str(tool.parent))
 
-    def test_active_cleanup_waits_for_confirmation_but_acceptance_clears(self):
+    def test_active_downloads_block_cleanup_even_after_confirmation(self):
         from src.backend.application import Backend
 
         backend = SimpleNamespace(
-            _download_tasks={1: SimpleNamespace(done=lambda: False)},
-            notifications=MagicMock(), tr=lambda text: text, _clear_temporary_files=MagicMock(),
+            _download_tasks={1: SimpleNamespace(done=lambda: False)}, _cleanup_busy=False, _is_shutting_down=False,
+            notifications=MagicMock(), tr=lambda text: text, _spawn=MagicMock(),
         )
+        backend._start_cleanup = lambda confirmed: Backend._start_cleanup(backend, confirmed)
         Backend.clear_temporary_files(backend)
-        backend._clear_temporary_files.assert_not_called()
-        self.assertEqual(backend.notifications.request_decision.call_args.args[0], "clear-temporary-files")
         Backend._accept_decision(backend, "clear-temporary-files")
-        backend._clear_temporary_files.assert_called_once()
-
-    def test_idle_cleanup_does_not_prompt(self):
-        from src.backend.application import Backend
-
-        backend = SimpleNamespace(_download_tasks={}, notifications=MagicMock(), _clear_temporary_files=MagicMock())
-        Backend.clear_temporary_files(backend)
         backend.notifications.request_decision.assert_not_called()
-        backend._clear_temporary_files.assert_called_once()
+        backend._spawn.assert_not_called()
+        self.assertEqual(backend.notifications.publish.call_count, 2)
 
     def test_failed_maintenance_launch_keeps_app_open(self):
         from src.backend.application import Backend

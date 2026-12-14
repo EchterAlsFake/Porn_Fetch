@@ -9,12 +9,26 @@ file picker only displays a "not supported" message. Shared files remain after
 uninstalling Porn Fetch. Cancelling the picker returns to setup so you can try
 again or use that alternative. An existing destination skips this step; the
 choice is retained across launches.
-Completed videos are copied there automatically. Change the folder in Settings → Video.
+Completed videos are copied there automatically. Change the folder in **Settings → Save videos to**.
 The MediaStore fallback needs a new APK containing `PornFetchStorage.java`; a
 Python-only update to an older APK cannot add the native helper. Android 9 still
 requires a working document-tree picker.
 Android has no persistent download history or statistics. Notifications do not
 keep downloads running after Android stops the app.
+
+## Free up space
+
+Finish or stop active downloads, then open **Settings → Free up space**.
+Review the estimate before confirming. The queue stays intact, but removing
+saved parts can make paused downloads start over.
+
+Porn Fetch also checks private copies against the current export folder.
+It only removes a copy if it can read the exported file and verify that the
+contents match. If you changed folders or revoked access, some copies may
+remain. The estimate includes copies awaiting verification. The final message
+shows how much data was removed.
+
+## Layout
 
 The interface supports portrait and landscape. Android chooses the orientation
 using the device's normal behavior and the user's rotation settings. Layouts

@@ -36,7 +36,7 @@
     <message>
         <location line="+1"/>
         <source>This session has expired. Sign in again to continue.</source>
-        <translation type="unfinished"></translation>
+        <translation>会话已过期，请重新登录。</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -80,7 +80,7 @@
     <message>
         <location line="+5"/>
         <source>Downloads at 1080p and higher require an EPorner sign-in and Porn Fetch Premium.</source>
-        <translation type="unfinished"></translation>
+        <translation>下载 1080p 及以上视频需登录 EPorner 并开通 Porn Fetch Premium。</translation>
     </message>
     <message>
         <location line="+10"/>
@@ -117,7 +117,7 @@
     <message>
         <location line="+4"/>
         <source>End this temporary session and delete the saved sign-in from this device?</source>
-        <translation type="unfinished"></translation>
+        <translation>结束临时会话并删除本机保存的登录信息？</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -139,7 +139,7 @@
     <message>
         <location line="+11"/>
         <source>Sign in for this session only. Your saved sign-in will stay locked.</source>
-        <translation type="unfinished"></translation>
+        <translation>仅本次登录。已保存的登录信息仍会锁定。</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -175,82 +175,82 @@
     <message>
         <location line="+23"/>
         <source>Cookie from auth.beeg.com</source>
-        <translation type="unfinished"></translation>
+        <translation>来自 auth.beeg.com 的 Cookie</translation>
     </message>
     <message>
         <location line="+65"/>
         <source>Videos and albums from your account</source>
-        <translation type="unfinished"></translation>
+        <translation>账号中的视频和相册</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>Loaded items appear in the queue. Albums contain original images only.</source>
-        <translation type="unfinished"></translation>
+        <translation>加载的项目会进入队列。相册仅含原图。</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Loaded items appear in the queue.</source>
-        <translation type="unfinished"></translation>
+        <translation>加载的项目会进入队列。</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>Likes come from %1. History combines recent views in %1 with your XNXX account.</source>
-        <translation type="unfinished"></translation>
+        <translation>点赞来自 %1。历史记录合并了 %1 中最近观看的内容和 XNXX 账号记录。</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>XNXX stores likes and recent views in your browser. Paste video links or IDs separated by spaces. Leave history blank to load server entries only.</source>
-        <translation type="unfinished"></translation>
+        <translation>XNXX 将点赞和最近观看记录保存在浏览器中。粘贴视频链接或 ID，用空格分隔。历史记录留空则只加载服务器记录。</translation>
     </message>
     <message>
         <location line="+49"/>
         <source>Enter links</source>
-        <translation type="unfinished"></translation>
+        <translation>输入链接</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Enter history</source>
-        <translation type="unfinished"></translation>
+        <translation>输入历史记录</translation>
     </message>
     <message>
         <location line="+28"/>
         <source>Images over 720 pixels on the shorter side require Premium.</source>
-        <translation type="unfinished"></translation>
+        <translation>短边超过 720 像素的图片需 Premium。</translation>
     </message>
     <message>
         <location line="+14"/>
         <source>Uses the most recently updated YouJizz history in %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>使用 %1 中最近更新的 YouJizz 历史记录。</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>On your computer, open Developer Tools in the YouJizz tab. Copy yjHistory from Session Storage.</source>
-        <translation type="unfinished"></translation>
+        <translation>在电脑的 YouJizz 标签页打开开发者工具，从 Session Storage 复制 yjHistory。</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>YouJizz history from Session Storage</source>
-        <translation type="unfinished"></translation>
+        <translation>Session Storage 中的 YouJizz 历史记录</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Video links or IDs</source>
-        <translation type="unfinished"></translation>
+        <translation>视频链接或 ID</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Video links or IDs (optional)</source>
-        <translation type="unfinished"></translation>
+        <translation>视频链接或 ID（可选）</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Paste yjHistory</source>
-        <translation type="unfinished"></translation>
+        <translation>粘贴 yjHistory</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Optional yjHistory from another tab</source>
-        <translation type="unfinished"></translation>
+        <translation>其他标签页的 yjHistory（可选）</translation>
     </message>
     <message>
         <location line="+16"/>
@@ -275,22 +275,22 @@
     <message>
         <location line="+3"/>
         <source>Paste at least one XNXX video link or ID.</source>
-        <translation type="unfinished"></translation>
+        <translation>请至少粘贴一个 XNXX 视频链接或 ID。</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Paste the yjHistory list from Session Storage.</source>
-        <translation type="unfinished"></translation>
+        <translation>粘贴 Session Storage 中的 yjHistory 列表。</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Could not read this list. Paste XNXX video links or IDs separated by spaces.</source>
-        <translation type="unfinished"></translation>
+        <translation>无法读取列表。请粘贴 XNXX 视频链接或 ID，用空格分隔。</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Could not read this tab’s history. Paste the full yjHistory list from Session Storage.</source>
-        <translation type="unfinished"></translation>
+        <translation>无法读取此标签页的历史记录。请粘贴 Session Storage 中完整的 yjHistory 列表。</translation>
     </message>
     <message>
         <source>Username</source>
@@ -358,7 +358,7 @@
     <message>
         <location line="-232"/>
         <source>Connect this account to add these lists to the queue.</source>
-        <translation type="unfinished"></translation>
+        <translation>连接此账号以将这些列表加入队列。</translation>
     </message>
     <message>
         <location line="+168"/>
@@ -477,17 +477,17 @@
     <message>
         <location line="+2"/>
         <source>Sign in to XNXX. In Developer Tools, open Network and reload the page. Paste the Cookie header from www.xnxx.com including session_token and session_token_auth. Local lists need video links or IDs from that browser.</source>
-        <translation type="unfinished"></translation>
+        <translation>登录 XNXX。在开发者工具中打开网络并刷新页面。粘贴 www.xnxx.com 的 Cookie 请求头，包含 session_token 和 session_token_auth。本地列表需要该浏览器中的视频链接或 ID。</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Sign in to YouJizz and open Developer Tools. Under Application or Storage, open Cookies for www.youjizz.com. Paste token=value using the value of the token cookie. Watch history also needs yjHistory from Session Storage.</source>
-        <translation type="unfinished"></translation>
+        <translation>登录 YouJizz，打开开发者工具。在应用或存储中打开 www.youjizz.com 的 Cookie。粘贴 token=value，将 value 替换为 token 的值。观看记录还需要 Session Storage 中的 yjHistory。</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Sign in to Beeg. In your browser’s developer tools, open Application or Storage and select Cookies for auth.beeg.com. Paste refreshToken=value using the value of that cookie.</source>
-        <translation type="unfinished"></translation>
+        <translation>登录 Beeg。在浏览器开发者工具中打开应用或存储，选择 auth.beeg.com 的 Cookie。粘贴 refreshToken=value，将 value 替换为该 Cookie 的值。</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -507,12 +507,12 @@
     <message>
         <location line="+3"/>
         <source>Sign in to XNXX in Brave, Chrome, Edge, Opera or Vivaldi to read liked videos and watch history. Other browsers can supply cookies, and you can paste links for local lists.</source>
-        <translation type="unfinished"></translation>
+        <translation>在 Brave、Chrome、Edge、Opera 或 Vivaldi 登录 XNXX 即可读取点赞和观看记录。其他浏览器可提供 Cookie，本地列表可粘贴链接。</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Sign in to YouJizz in your desktop browser and keep the tab open. Brave, Chrome, Edge, Opera and Vivaldi can also supply tab history. With other browsers, paste yjHistory from Session Storage after connecting.</source>
-        <translation type="unfinished"></translation>
+        <translation>在电脑浏览器登录 YouJizz 并保持标签页打开。Brave、Chrome、Edge、Opera 和 Vivaldi 还可提供标签页历史记录。使用其他浏览器时，连接后请粘贴 Session Storage 中的 yjHistory。</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -531,17 +531,17 @@
     <message>
         <location line="+2"/>
         <source>Alternatively, choose Reuse browser sign-in from the connection menu to use an existing browser session.</source>
-        <translation type="unfinished"></translation>
+        <translation>也可以在连接菜单中选择复用浏览器登录，使用现有会话。</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>If the site asks for verification, complete it in your browser and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>如网站要求验证，请在浏览器完成后重试。</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Save sign-in encrypts session cookies on this device. Your provider password is never saved. Manage connection → Disconnect locally removes the local session. Use the website to revoke access elsewhere.</source>
-        <translation type="unfinished"></translation>
+        <translation>保存登录会加密本机的会话 Cookie，绝不保存网站密码。管理连接 → 在本机断开可删除本地会话。请前往网站撤销其他设备的访问权限。</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -593,7 +593,7 @@
     <message>
         <location line="+6"/>
         <source>Site changes can interrupt sign-in and access to personal lists.</source>
-        <translation type="unfinished"></translation>
+        <translation>网站变更可能影响登录和访问个人列表。</translation>
     </message>
     <message>
         <source>Sign-in and personal lists depend on how each site works. A site change can break these features at any time. If something stops working, email me.</source>
@@ -796,12 +796,12 @@
     <message>
         <location line="+3"/>
         <source>Account ban risk</source>
-        <translation type="unfinished"></translation>
+        <translation>账号封禁风险</translation>
     </message>
     <message>
         <location line="+6"/>
         <source>Connect your accounts to load videos and images from your lists.</source>
-        <translation type="unfinished"></translation>
+        <translation>连接账号以加载列表中的视频和图片。</translation>
     </message>
     <message>
         <source>Connect your accounts and load videos from your personal lists.</source>
@@ -857,7 +857,7 @@
         <location line="+41"/>
         <location line="+9"/>
         <source>Favorite videos</source>
-        <translation type="unfinished"></translation>
+        <translation>收藏的视频</translation>
     </message>
     <message>
         <location line="-38"/>
@@ -881,42 +881,42 @@
     <message>
         <location line="-97"/>
         <source>Following feed</source>
-        <translation type="unfinished"></translation>
+        <translation>关注动态</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Followed creators</source>
-        <translation type="unfinished"></translation>
+        <translation>已关注的创作者</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Saved videos</source>
-        <translation type="unfinished"></translation>
+        <translation>已保存的视频</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Saved collections</source>
-        <translation type="unfinished"></translation>
+        <translation>已保存的合集</translation>
     </message>
     <message>
         <location line="+28"/>
         <source>Favorite albums</source>
-        <translation type="unfinished"></translation>
+        <translation>收藏的相册</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Subscribed members</source>
-        <translation type="unfinished"></translation>
+        <translation>已订阅的会员</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Subscription videos</source>
-        <translation type="unfinished"></translation>
+        <translation>订阅的视频</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Subscription albums</source>
-        <translation type="unfinished"></translation>
+        <translation>订阅的相册</translation>
     </message>
     <message>
         <location line="+6"/>
@@ -1034,67 +1034,67 @@
     <message>
         <location line="-58"/>
         <source>Biometrics or device lock</source>
-        <translation type="unfinished"></translation>
+        <translation>生物识别或设备锁</translation>
     </message>
     <message>
         <location line="+17"/>
         <source>Save sign-in</source>
-        <translation type="unfinished"></translation>
+        <translation>保存登录</translation>
     </message>
     <message>
         <location line="+14"/>
         <source>Use Face ID or Touch ID next time.</source>
-        <translation type="unfinished"></translation>
+        <translation>下次使用面容 ID 或触控 ID。</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Use biometrics or your screen lock next time.</source>
-        <translation type="unfinished"></translation>
+        <translation>下次使用生物识别或屏幕锁。</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Unlock with a PIN or another method on this device.</source>
-        <translation type="unfinished"></translation>
+        <translation>使用 PIN 码或本机其他方式解锁。</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Choose how to unlock this account on this device.</source>
-        <translation type="unfinished"></translation>
+        <translation>选择在本机解锁此账号的方式。</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>Temporary session. Your saved sign-in is still locked.</source>
-        <translation type="unfinished"></translation>
+        <translation>临时会话。已保存的登录信息仍已锁定。</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>End temporary session</source>
-        <translation type="unfinished"></translation>
+        <translation>结束临时会话</translation>
     </message>
     <message>
         <location line="+7"/>
         <source>Unlock with PIN</source>
-        <translation type="unfinished"></translation>
+        <translation>使用 PIN 码解锁</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Unlock with your device</source>
-        <translation type="unfinished"></translation>
+        <translation>使用设备解锁</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>This unlock method is unavailable. Sign in another way below.</source>
-        <translation type="unfinished"></translation>
+        <translation>此解锁方式不可用。请在下方换一种方式登录。</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Enter the PIN you chose for this account.</source>
-        <translation type="unfinished"></translation>
+        <translation>输入为此账号设置的 PIN 码。</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Enter your saved session passphrase.</source>
-        <translation type="unfinished"></translation>
+        <translation>输入已保存会话的口令。</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -1149,12 +1149,12 @@
     <message>
         <location line="+15"/>
         <source>Can’t unlock? Use credentials instead</source>
-        <translation type="unfinished"></translation>
+        <translation>无法解锁？使用账号密码登录</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Can’t unlock? Sign in another way</source>
-        <translation type="unfinished"></translation>
+        <translation>无法解锁？换一种方式登录</translation>
     </message>
 </context>
 <context>
@@ -1453,12 +1453,12 @@
     <message>
         <location line="+1"/>
         <source>Remuxing</source>
-        <translation type="unfinished"></translation>
+        <translation>重新封装中</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Finishing</source>
-        <translation type="unfinished"></translation>
+        <translation>正在收尾</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -1663,12 +1663,12 @@
     </message>
     <message>
         <location line="+4"/>
-        <location line="+35"/>
+        <location line="+46"/>
         <source>Application license</source>
         <translation>应用许可证</translation>
     </message>
     <message>
-        <location line="-32"/>
+        <location line="-43"/>
         <source>Porn Fetch Source-Available License 1.0. See the full license for terms.</source>
         <translation>Porn Fetch Source-Available License 1.0。具体条款请查看许可证全文。</translation>
     </message>
@@ -1693,7 +1693,7 @@
         <translation>感谢 Egsagon 开发原版 PHUB API，也感谢所有贡献者和译者。</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+26"/>
         <source>Third-party notices</source>
         <translation>第三方声明</translation>
     </message>
@@ -1845,7 +1845,7 @@
     <message>
         <location line="+0"/>
         <source>Open release page ↗</source>
-        <translation type="unfinished"></translation>
+        <translation>打开发行页面 ↗</translation>
     </message>
     <message>
         <source>Open downloads</source>
@@ -1977,12 +1977,12 @@
     </message>
     <message>
         <location line="+191"/>
-        <location line="+486"/>
+        <location line="+497"/>
         <source>Import license file</source>
         <translation>导入许可证文件</translation>
     </message>
     <message>
-        <location line="-485"/>
+        <location line="-496"/>
         <source>All files (*)</source>
         <translation>所有文件 (*)</translation>
     </message>
@@ -2007,7 +2007,7 @@
         <translation>已选文件夹</translation>
     </message>
     <message>
-        <location line="+138"/>
+        <location line="+150"/>
         <source>Video preferences</source>
         <translation>视频偏好</translation>
     </message>
@@ -2016,12 +2016,12 @@
         <translation type="vanished">选择如何处理链接和模式页面。</translation>
     </message>
     <message>
-        <location line="-187"/>
+        <location line="-199"/>
         <source>Default quality</source>
         <translation>默认画质</translation>
     </message>
     <message>
-        <location line="+190"/>
+        <location line="+202"/>
         <source>Model videos</source>
         <translation>个人主页视频</translation>
     </message>
@@ -2070,17 +2070,17 @@
         <translation type="vanished">选择文件夹</translation>
     </message>
     <message>
-        <location line="-182"/>
+        <location line="-194"/>
         <source>Downloads/Porn Fetch</source>
         <translation>Downloads/Porn Fetch</translation>
     </message>
     <message>
-        <location line="+119"/>
+        <location line="+131"/>
         <source>Restart Porn Fetch to apply your changed settings.</source>
         <translation>重新启动 Porn Fetch 以应用已更改的设置。</translation>
     </message>
     <message>
-        <location line="-157"/>
+        <location line="-169"/>
         <source>Best available</source>
         <translation>最高可用画质</translation>
     </message>
@@ -2095,7 +2095,7 @@
         <translation>最低画质</translation>
     </message>
     <message>
-        <location line="+201"/>
+        <location line="+213"/>
         <source>Prefer content language</source>
         <translation>首选内容语言</translation>
     </message>
@@ -2318,7 +2318,7 @@
         <translation>减少动态效果</translation>
     </message>
     <message>
-        <location line="-573"/>
+        <location line="-585"/>
         <source>Video options and saved files</source>
         <translation>视频选项和已保存的文件</translation>
     </message>
@@ -2358,7 +2358,17 @@
         <translation>保存视频到</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+17"/>
+        <source>Cleanup in progress…</source>
+        <translation>正在清理…</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Free up space</source>
+        <translation>释放空间</translation>
+    </message>
+    <message>
+        <location line="+5"/>
         <source>Preferences</source>
         <translation>偏好设置</translation>
     </message>
@@ -2380,7 +2390,7 @@
     <message>
         <location line="+11"/>
         <source>Try Encrypted Client Hello (ECH)</source>
-        <translation type="unfinished"></translation>
+        <translation>尝试使用加密客户端问候 (ECH)</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -2453,12 +2463,12 @@
         <translation>检查应用程序更新</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-363"/>
         <source>Clear temporary files</source>
         <translation>删除临时文件</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+364"/>
         <source>Reset settings</source>
         <translation>重置设置</translation>
     </message>
@@ -2518,7 +2528,7 @@
         <translation>设备上限：10 台</translation>
     </message>
     <message>
-        <location line="-53"/>
+        <location line="-52"/>
         <source>System notifications when the app is inactive</source>
         <translation>应用程序不活动时的系统通知</translation>
     </message>
@@ -2528,7 +2538,7 @@
         <translation>打开系统通知设置</translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="+34"/>
         <source>Premium license expires: %1</source>
         <translation>Premium 许可证到期时间：%1</translation>
     </message>
@@ -2556,7 +2566,7 @@
 <context>
     <name>AppStrings</name>
     <message>
-        <location filename="../../UI/AppStrings.qml" line="+22"/>
+        <location filename="../../UI/AppStrings.qml" line="+30"/>
         <source>The media folder as Porn Fetch sees it. Choose the shared parent folder containing the videos you want Jellyfin to scan, not an individual video.
 
 For example, Porn Fetch may save videos under /home/user/Videos while Jellyfin in Docker sees the same files under /media. Enter /home/user/Videos here. This setting translates paths for notifications; it does not share a folder or transfer files.</source>
@@ -2578,7 +2588,9 @@ For example, if Docker mounts your /home/user/Videos folder at /media, enter /me
         <source>Read the available information and show it for review before writing companion files. With a source URL, this can contact the original website; with saved Porn Fetch JSON, it can work offline.
 
 Check the title, performers and the distinction between uploader, channel, publisher and producer. Not supplied means the information is unavailable. Preview does not write export files or transfer the video. Turn off screen privacy mode to view this information.</source>
-        <translation type="unfinished"></translation>
+        <translation>写入附属文件前预览现有信息。使用来源网址可能会访问原网站。使用 Porn Fetch 保存的 JSON 可离线查看。
+
+核对标题和演员，区分上传者、频道、发行方与制作方。“未提供”表示信息不可用。预览不会写入导出文件或传输视频。关闭屏幕隐私模式以查看信息。</translation>
     </message>
     <message>
         <location line="+9"/>
@@ -2755,33 +2767,41 @@ This is off by default. Your device must allow notifications. It does not keep d
         <source>When enabled, Porn Fetch can use proxy and certificate settings from the environment. NO_PROXY can send matching requests directly.
 
 Leave this off unless you trust those settings. An app proxy or Tor takes priority. Required ECH ignores environment proxies for media. DNS over HTTPS uses its own verified connection.</source>
-        <translation type="unfinished"></translation>
+        <translation>启用后可使用环境中的代理和证书设置。匹配 NO_PROXY 的请求可能直连。
+
+仅在信任这些设置时启用。应用代理或 Tor 优先。强制 ECH 时媒体请求忽略环境代理。HTTPS DNS 使用独立的已验证连接。</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>Bind outgoing app requests and encrypted DNS to a specific network interface. Leave this empty to use the system route. Requests stop if the interface is unavailable or encrypted DNS cannot use it.
 
 On Linux, use the device name or local IP address. On Windows, use the adapter’s local IP address. Tor uses its own connection. This setting does not bind system DNS when encrypted DNS is off.</source>
-        <translation type="unfinished"></translation>
+        <translation>将应用的出站请求和加密 DNS 绑定到指定网卡。留空使用系统路由。网卡不可用或加密 DNS 无法使用时，请求将停止。
+
+Linux 下填写设备名或本地 IP，Windows 下填写网卡的本地 IP。Tor 使用独立连接。关闭加密 DNS 时，此设置不会绑定系统 DNS。</translation>
     </message>
     <message>
         <location line="+28"/>
         <source>Your proxy resolves website names. DNS settings still apply to the proxy’s own address.</source>
-        <translation type="unfinished"></translation>
+        <translation>代理解析网站名称。代理自身的地址仍使用 DNS 设置。</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>DNS over HTTPS encrypts name lookups between Porn Fetch and your DNS provider. The DNS provider sees the names you request. The network can still see the resolver and may see website names in TLS.
 
 Tor handles its own lookups. A proxy may need a lookup for its own address. On Android, encrypted lookups stop if an interface or environment proxy could interfere. A SOCKS proxy must use SOCKS4a or SOCKS5h.</source>
-        <translation type="unfinished"></translation>
+        <translation>HTTPS DNS 加密 Porn Fetch 与 DNS 服务商之间的查询。服务商可见所查域名。网络仍可见解析器，也可能看到 TLS 中的网站名称。
+
+Tor 自行解析。代理地址可能需单独查询。Android 上，若网卡或环境代理可能干扰，加密查询将停止。SOCKS 代理须使用 SOCKS4a 或 SOCKS5h。</translation>
     </message>
     <message>
         <location line="+15"/>
         <source>The proxy carries external requests including downloads, updates and licensing, except when Tor handles them. An HTTPS proxy encrypts the link to the proxy. Plain HTTP and SOCKS can expose website names and credentials.
 
 Choose a provider you trust. It can see destinations. Keep certificate verification on. A named proxy may require a separate DNS lookup. Local services stay on your device.</source>
-        <translation type="unfinished"></translation>
+        <translation>除 Tor 处理的流量外，下载、更新和许可等外部请求均经代理。HTTPS 会加密到代理的连接。明文 HTTP 和 SOCKS 可能暴露网站名称及登录凭据。
+
+代理能看到目标地址，请选择可信服务商并保持证书验证开启。以域名指定代理可能需要单独查询 DNS。本地服务留在设备上。</translation>
     </message>
     <message>
         <source>Allow networking settings from environment variables to affect Porn Fetch, for example a proxy configured outside the app. Environment variables are settings passed to an app when it starts.
@@ -2842,51 +2862,61 @@ v2: HTTP/2, the default.
 v3: HTTP/3, which needs support from the website and network.
 
 Keep v2 unless you are troubleshooting. An explicit proxy, required ECH or all app traffic through Tor uses TCP even when you select v3.</source>
-        <translation type="unfinished"></translation>
+        <translation>选择发送网页请求的 HTTP 协议版本。
+
+v1 使用 HTTP/1.1。
+v2 默认使用 HTTP/2。
+v3 使用 HTTP/3，需要网站和网络支持。
+
+除排查问题外请保留 v2。指定代理、强制 ECH 或全部流量经 Tor 时，即使选择 v3 也会使用 TCP。</translation>
     </message>
     <message>
         <location line="+12"/>
         <source>Encrypted Client Hello (ECH) can hide the website name at the start of an HTTPS connection. With this option alone, the app may send the name in clear text if ECH is unavailable. Use DNS over HTTPS to obtain ECH configurations.
 
 The destination IP and a public name can still be visible.</source>
-        <translation type="unfinished"></translation>
+        <translation>加密客户端问候 (ECH) 可在 HTTPS 连接开始时隐藏网站名称。仅启用这一项时，若 ECH 不可用，名称可能明文发送。请使用 HTTPS DNS 获取 ECH 配置。
+
+目标 IP 和公开名称可能仍然可见。</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Require Encrypted Client Hello (ECH) and verified HTTPS for provider requests and downloads. This also turns on DNS over HTTPS. A site, redirect or video server without ECH support can stop a download.
 
 Remove any custom proxy before using this option. Tor for all app traffic takes priority and resolves names through Tor.</source>
-        <translation type="unfinished"></translation>
+        <translation>要求网站请求和下载使用加密客户端问候 (ECH) 和已验证的 HTTPS，同时开启 HTTPS DNS。网站、重定向或视频服务器不支持 ECH 时下载可能停止。
+
+请先移除自定义代理。全部流量经 Tor 时优先使用 Tor 并由其解析域名。</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>Tor handles website names and downloads. Your ECH and DNS preferences are saved for other routes.</source>
-        <translation type="unfinished"></translation>
+        <translation>Tor 处理域名和下载。ECH 和 DNS 设置已为其他路由保留。</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Media requests are blocked. Remove the custom proxy or turn off required ECH.</source>
-        <translation type="unfinished"></translation>
+        <translation>媒体请求已被阻止。请移除自定义代理或关闭强制 ECH。</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>DNS over HTTPS is on. Downloads stop if a site or video server cannot use ECH.</source>
-        <translation type="unfinished"></translation>
+        <translation>HTTPS DNS 已开启。网站或视频服务器不支持 ECH 时下载将停止。</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>ECH is off. Your network may see the names of the websites you visit.</source>
-        <translation type="unfinished"></translation>
+        <translation>ECH 已关闭。网络可能看到你访问的网站名称。</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Turn on DNS over HTTPS to look up ECH support.</source>
-        <translation type="unfinished"></translation>
+        <translation>开启 HTTPS DNS 以查询 ECH 支持情况。</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>If ECH is unavailable, the website name may be visible to your network.</source>
-        <translation type="unfinished"></translation>
+        <translation>ECH 不可用时，网络可能看到网站名称。</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -2907,7 +2937,9 @@ For another provider, enter its HTTPS URL with a numeric address or append its I
         <source>Providers, downloads, updates and licensing will use Tor. Your network may recognize or block Tor, and an exit relay can see destinations. Browser links and other apps keep their usual connections.
 
 Large downloads use shared bandwidth and can slow the network for others. Use this option only when you need it. If Tor is unavailable, requests stop.</source>
-        <translation type="unfinished"></translation>
+        <translation>网站、下载、更新和许可验证将使用 Tor。网络可能识别或阻止 Tor，出口节点可看到目标地址。浏览器链接和其他应用仍使用原有连接。
+
+大文件下载占用共享带宽，可能影响他人网速。请仅在需要时启用。Tor 不可用时请求将停止。</translation>
     </message>
     <message>
         <source>Choose the HTTP version used to communicate with websites. HTTP is the protocol for sending web requests.
@@ -3431,7 +3463,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
 <context>
     <name>Backend</name>
     <message>
-        <location filename="../../../backend/application.py" line="+1290"/>
+        <location filename="../../../backend/application.py" line="+1343"/>
         <source>Warning: The SSL connection or certificate verification failed. Continuing without verification can expose your traffic and credentials to interception.</source>
         <translation>警告：SSL 连接或证书验证失败。跳过验证继续连接，可能使你的流量和登录凭据被截获。</translation>
     </message>
@@ -3446,12 +3478,12 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
         <translation>无法通过该代理连接。请检查地址和登录凭据。</translation>
     </message>
     <message>
-        <location line="+172"/>
+        <location line="+175"/>
         <source>No permitted quality is available for this video.</source>
         <translation>此视频没有当前许可范围内的可用画质。</translation>
     </message>
     <message>
-        <location line="-1168"/>
+        <location line="-1222"/>
         <location line="+310"/>
         <location line="+9"/>
         <location line="+35"/>
@@ -3487,7 +3519,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
     <message>
         <location line="+56"/>
         <source>Turn off Hide sensitive details on screen to view the Python traceback and video URL.</source>
-        <translation type="unfinished"></translation>
+        <translation>关闭“隐藏屏幕上的敏感信息”以查看 Python 回溯和视频网址。</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -3506,27 +3538,24 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
         <translation>下载文件夹</translation>
     </message>
     <message>
-        <location line="+144"/>
         <source>Clear files during downloads?</source>
-        <translation>是否在下载过程中删除临时文件？</translation>
+        <translation type="vanished">是否在下载过程中删除临时文件？</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>Downloads are still running. Clearing their temporary files can break them and erase saved progress. This is not recommended. Clear the files anyway?</source>
-        <translation>下载仍在进行。删除临时文件可能导致下载失败，并清除已保存的进度。不建议这样做。仍要删除吗？</translation>
+        <translation type="vanished">下载仍在进行。删除临时文件可能导致下载失败，并清除已保存的进度。不建议这样做。仍要删除吗？</translation>
     </message>
     <message>
-        <location line="+9"/>
         <source>Temporary download files have been deleted.</source>
-        <translation>临时下载文件已被删除。</translation>
+        <translation type="vanished">临时下载文件已被删除。</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="+183"/>
         <source>Cleanup complete</source>
         <translation>清理完成</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+28"/>
         <source>Settings have been reset to their defaults. Restart the application to apply them.</source>
         <translation>设置已重置为默认值。 重新启动应用程序以应用它们。</translation>
     </message>
@@ -3542,7 +3571,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
         <translation>这个副本没有Qt Maintenance Tool。 使用官方安装器管理安装。 对于便携式或源代码副本，在不再需要时删除其应用程序文件夹。</translation>
     </message>
     <message>
-        <location line="-293"/>
+        <location line="-344"/>
         <source>No newer update is available on the selected channel. Stable subscribers receive only newer Stable releases.</source>
         <translation>选中的频道上没有可用的更新。 稳定用户只收到较新的稳定版本。</translation>
     </message>
@@ -3598,12 +3627,12 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
     <message>
         <location line="+83"/>
         <source>Finish or stop active work before restarting.</source>
-        <translation type="unfinished"></translation>
+        <translation>重启前请完成或停止当前任务。</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Restart later</source>
-        <translation type="unfinished"></translation>
+        <translation>稍后重启</translation>
     </message>
     <message>
         <location line="+22"/>
@@ -3616,7 +3645,38 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
         <translation>程序关闭后将移动 PocketBase 数据目录。</translation>
     </message>
     <message>
-        <location line="+51"/>
+        <location line="+38"/>
+        <source>Finish or stop downloads before cleaning up.</source>
+        <translation>清理前请完成或停止下载。</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Free up space</source>
+        <translation>释放空间</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Space freed: %s</source>
+        <translation>已释放 %s</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <location line="+19"/>
+        <source>Some files could not be verified or removed.</source>
+        <translation>部分文件无法验证或删除。</translation>
+    </message>
+    <message>
+        <location line="-8"/>
+        <source>No temporary downloads found.</source>
+        <translation>未找到临时下载文件。</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Remove up to %s of download parts and verified duplicate copies? Some downloads will restart from the beginning. Your queue and exported files stay.</source>
+        <translation>要删除最多 %s 的下载分片和已验证的重复副本吗？部分下载需要从头开始。队列和已导出的文件将保留。</translation>
+    </message>
+    <message>
+        <location line="+29"/>
         <source>Open Qt Maintenance Tool?</source>
         <translation>是否打开 Qt Maintenance Tool？</translation>
     </message>
@@ -3658,7 +3718,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
     <message>
         <location line="+78"/>
         <source>Finish active work to apply the new connection settings.</source>
-        <translation type="unfinished"></translation>
+        <translation>完成当前任务后才能应用新的连接设置。</translation>
     </message>
     <message>
         <location line="+80"/>
@@ -3682,6 +3742,11 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
     </message>
     <message>
         <location line="+30"/>
+        <source>Cleanup in progress…</source>
+        <translation>正在清理…</translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>Wait for the library storage operation to finish before downloading.</source>
         <translation>下载前先等待媒体库存储操作完成。</translation>
     </message>
@@ -3704,7 +3769,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
         <location line="+19"/>
         <location line="+253"/>
         <source>PornTrex only offers the original image. This resolution requires Premium.</source>
-        <translation type="unfinished"></translation>
+        <translation>PornTrex 仅提供原图。此分辨率需 Premium。</translation>
     </message>
     <message>
         <location line="-116"/>
@@ -3731,7 +3796,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
     <message>
         <location line="-259"/>
         <source>Connect EPorner in Accounts for 1080p and higher, or select 720p or lower.</source>
-        <translation type="unfinished"></translation>
+        <translation>如需 1080p 及以上，请在账号中连接 EPorner，否则选择 720p 或以下。</translation>
     </message>
     <message>
         <location line="+25"/>
@@ -3901,7 +3966,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
         <location line="+32"/>
         <location line="+26"/>
         <source>Lookup failed</source>
-        <translation type="unfinished"></translation>
+        <translation>查询失败</translation>
     </message>
     <message>
         <location line="-21"/>
@@ -3920,7 +3985,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
     <message>
         <location line="-248"/>
         <source>Enter a supported video, channel or playlist link.</source>
-        <translation type="unfinished"></translation>
+        <translation>输入支持的视频、频道或播放列表链接。</translation>
     </message>
     <message>
         <location line="+129"/>
@@ -4011,7 +4076,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
     <message>
         <location line="+2"/>
         <source>Follow subscribed creators and categories using your default download folder.</source>
-        <translation type="unfinished"></translation>
+        <translation>使用默认下载文件夹关注已订阅的创作者和分类。</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -4026,17 +4091,17 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
     <message>
         <location line="+2"/>
         <source>Imports all followed performers and channels. Existing subscriptions stay unchanged.</source>
-        <translation type="unfinished"></translation>
+        <translation>导入所有已关注的演员和频道。已有订阅保持不变。</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Imports include creators and categories. Large categories can take a long time to scan.</source>
-        <translation type="unfinished"></translation>
+        <translation>导入包括创作者和分类。扫描大型分类可能耗时较长。</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Preview up to five videos per creator or category.</source>
-        <translation type="unfinished"></translation>
+        <translation>每位创作者或每个分类最多预览五个视频。</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -4061,7 +4126,7 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
     <message>
         <location line="+2"/>
         <source>This account has no subscriptions.</source>
-        <translation type="unfinished"></translation>
+        <translation>此账号没有订阅。</translation>
     </message>
     <message>
         <source>This account has no creator subscriptions.</source>
@@ -4446,7 +4511,7 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
     <message>
         <location filename="../../UI/CreatorSourceCard.qml" line="+9"/>
         <source>Not yet</source>
-        <translation type="unfinished"></translation>
+        <translation>还没有</translation>
     </message>
     <message>
         <location line="+13"/>
@@ -4466,7 +4531,7 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
     <message>
         <location line="+0"/>
         <source>1 video</source>
-        <translation type="unfinished"></translation>
+        <translation>1 个视频</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -4612,7 +4677,7 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
     <message>
         <location line="+12"/>
         <source>Could not save. Reveal details to review the subscription.</source>
-        <translation type="unfinished"></translation>
+        <translation>保存失败。显示详情以检查订阅。</translation>
     </message>
     <message>
         <location line="+56"/>
@@ -4627,12 +4692,12 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
     <message>
         <location line="+5"/>
         <source>Hide details</source>
-        <translation type="unfinished"></translation>
+        <translation>隐藏详情</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Reveal details for editing</source>
-        <translation type="unfinished"></translation>
+        <translation>显示详情以编辑</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -4643,7 +4708,7 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
     <message>
         <location line="+14"/>
         <source>Supported websites</source>
-        <translation type="unfinished"></translation>
+        <translation>支持的网站</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -4756,12 +4821,12 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
     <message>
         <location line="+1"/>
         <source>The first scan builds your library. Choose Download all videos for existing items.</source>
-        <translation type="unfinished"></translation>
+        <translation>首次扫描会建立媒体库。选择“下载所有视频”获取已有项目。</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>The first scan finds up to five videos. Use the preview download button to save eligible videos.</source>
-        <translation type="unfinished"></translation>
+        <translation>首次扫描最多找到五个视频。用预览下载按钮保存符合条件的视频。</translation>
     </message>
     <message>
         <source>The first scan builds your library. Choose Download all videos to download existing videos. New uploads can be downloaded after future startup or manual scans.</source>
@@ -4834,22 +4899,22 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
     <message>
         <location line="+145"/>
         <source>Download 1 preview video</source>
-        <translation type="unfinished"></translation>
+        <translation>下载 1 个预览视频</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Download %1 preview videos</source>
-        <translation type="unfinished"></translation>
+        <translation>下载 %1 个预览视频</translation>
     </message>
     <message>
         <location line="+142"/>
         <source>Startup scans run for subscriptions with that option enabled. Choose Scan now for a manual scan.</source>
-        <translation type="unfinished"></translation>
+        <translation>启动时扫描已启用此选项的订阅。选择“立即扫描”手动扫描。</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Manual scans only. Choose Scan now to check for new videos.</source>
-        <translation type="unfinished"></translation>
+        <translation>仅手动扫描。选择“立即扫描”查找新视频。</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -4984,7 +5049,7 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
     <message>
         <location line="-158"/>
         <source>Newly discovered</source>
-        <translation type="unfinished"></translation>
+        <translation>新发现</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -5102,7 +5167,7 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
     <message>
         <location line="+6"/>
         <source>Free scans find up to five videos. Downloads include paused and failed items and skip ignored and completed videos.</source>
-        <translation type="unfinished"></translation>
+        <translation>免费扫描最多找到五个视频。下载包括已暂停和失败的项目，跳过已忽略和已完成的视频。</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -5244,12 +5309,12 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <location line="+7"/>
         <location line="+2"/>
         <source>Date unavailable</source>
-        <translation type="unfinished"></translation>
+        <translation>日期未知</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Published %1</source>
-        <translation type="unfinished"></translation>
+        <translation>发布于 %1</translation>
     </message>
     <message>
         <location line="+166"/>
@@ -5466,19 +5531,19 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
 <context>
     <name>DesktopActions</name>
     <message>
-        <location filename="../../UI/DesktopActions.qml" line="+143"/>
+        <location filename="../../UI/DesktopActions.qml" line="+149"/>
         <source>Downloads</source>
         <translation>下载</translation>
     </message>
     <message>
-        <location line="-124"/>
+        <location line="-130"/>
         <source>Account</source>
         <translation>账户</translation>
     </message>
     <message>
         <location line="-1"/>
         <source>Queue</source>
-        <translation type="unfinished"></translation>
+        <translation>队列</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -5522,7 +5587,7 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
     <message>
         <location line="+2"/>
         <source>Load filters</source>
-        <translation type="unfinished"></translation>
+        <translation>加载筛选条件</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -5550,7 +5615,7 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>打开下载文件夹</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+11"/>
         <source>logs files diagnostics</source>
         <translation>logs 日志 文件 诊断</translation>
     </message>
@@ -5612,27 +5677,27 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
     <message>
         <location line="+5"/>
         <source>Accounts</source>
-        <translation type="unfinished"></translation>
+        <translation>账户</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Creator library</source>
-        <translation type="unfinished"></translation>
+        <translation>创作者库</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Statistics</source>
-        <translation type="unfinished"></translation>
+        <translation>统计</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Information</source>
-        <translation type="unfinished"></translation>
+        <translation>信息</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Download manager</source>
-        <translation type="unfinished"></translation>
+        <translation>下载管理器</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -5640,7 +5705,8 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>支持的网站</translation>
     </message>
     <message>
-        <location line="-57"/>
+        <location line="-63"/>
+        <location line="+6"/>
         <location line="+60"/>
         <source>Settings</source>
         <translation>设置</translation>
@@ -5716,7 +5782,7 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
     <message>
         <location filename="../../UI/DownloadManagerPage.qml" line="+17"/>
         <source>Transfers</source>
-        <translation type="unfinished"></translation>
+        <translation>传输</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -5736,7 +5802,7 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
     <message>
         <location line="+0"/>
         <source>1 download this session</source>
-        <translation type="unfinished"></translation>
+        <translation>本次会话下载了 1 项</translation>
     </message>
     <message>
         <location line="+27"/>
@@ -5756,12 +5822,12 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
     <message>
         <location line="+1"/>
         <source>Remuxing</source>
-        <translation type="unfinished"></translation>
+        <translation>重新封装中</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Finishing</source>
-        <translation type="unfinished"></translation>
+        <translation>正在收尾</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -5786,7 +5852,7 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
     <message>
         <location line="+0"/>
         <source>Skipped existing file</source>
-        <translation type="unfinished"></translation>
+        <translation>已跳过现有文件</translation>
     </message>
     <message>
         <location line="+17"/>
@@ -5796,22 +5862,22 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
     <message>
         <location line="+33"/>
         <source>Show in folder</source>
-        <translation type="unfinished"></translation>
+        <translation>在文件夹中显示</translation>
     </message>
     <message>
         <location line="+6"/>
         <source>Resume</source>
-        <translation type="unfinished"></translation>
+        <translation>继续下载</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Retry</source>
-        <translation type="unfinished"></translation>
+        <translation>重试</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Stop</source>
-        <translation type="unfinished"></translation>
+        <translation>停止</translation>
     </message>
     <message>
         <location line="+13"/>
@@ -5972,110 +6038,110 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
     <message>
         <location line="-526"/>
         <source>Lookup stopped.</source>
-        <translation type="unfinished"></translation>
+        <translation>查询已停止。</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>No results. Check the link and load filters.</source>
-        <translation type="unfinished"></translation>
+        <translation>无结果。请检查链接和加载筛选条件。</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Media unavailable. Edit the link or retry.</source>
-        <translation type="unfinished"></translation>
+        <translation>媒体不可用。请修改链接或重试。</translation>
     </message>
     <message>
         <location line="+134"/>
         <location line="+440"/>
         <source>Video details</source>
-        <translation type="unfinished"></translation>
+        <translation>视频详情</translation>
     </message>
     <message>
         <location line="-395"/>
         <source>Paste a video, channel or playlist link</source>
-        <translation type="unfinished"></translation>
+        <translation>粘贴视频、频道或播放列表链接</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Paste link</source>
-        <translation type="unfinished"></translation>
+        <translation>粘贴链接</translation>
     </message>
     <message>
         <location line="+16"/>
         <source>Load channel</source>
-        <translation type="unfinished"></translation>
+        <translation>加载频道</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Load playlist</source>
-        <translation type="unfinished"></translation>
+        <translation>加载播放列表</translation>
     </message>
     <message>
         <location line="+35"/>
         <source>Check filters</source>
-        <translation type="unfinished"></translation>
+        <translation>检查筛选条件</translation>
     </message>
     <message>
         <location line="-27"/>
         <source>Looking up link…</source>
-        <translation type="unfinished"></translation>
+        <translation>正在查询链接…</translation>
     </message>
     <message>
         <location line="-247"/>
         <location line="+512"/>
         <source>Remuxing</source>
-        <translation type="unfinished"></translation>
+        <translation>重新封装中</translation>
     </message>
     <message>
         <location line="-512"/>
         <location line="+512"/>
         <source>Finishing</source>
-        <translation type="unfinished"></translation>
+        <translation>正在收尾</translation>
     </message>
     <message>
         <location line="-264"/>
         <source>For new links only · %1</source>
-        <translation type="unfinished"></translation>
+        <translation>仅新链接 · %1</translation>
     </message>
     <message>
         <location line="+51"/>
         <source>Removed from queue. Files kept.</source>
-        <translation type="unfinished"></translation>
+        <translation>已移出队列。文件已保留。</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Skipped existing file</source>
-        <translation type="unfinished"></translation>
+        <translation>已跳过现有文件</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Download finished</source>
-        <translation type="unfinished"></translation>
+        <translation>下载完成</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Restored 1 saved item. No transfer started.</source>
-        <translation type="unfinished"></translation>
+        <translation>已恢复 1 项。未启动传输。</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Restored %1 saved items. No transfers started.</source>
-        <translation type="unfinished"></translation>
+        <translation>已恢复 %1 项。未启动传输。</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>Undo</source>
-        <translation type="unfinished"></translation>
+        <translation>撤销</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Show in folder</source>
-        <translation type="unfinished"></translation>
+        <translation>在文件夹中显示</translation>
     </message>
     <message>
         <location line="+7"/>
         <source>Dismiss</source>
-        <translation type="unfinished"></translation>
+        <translation>关闭</translation>
     </message>
     <message>
         <location line="+197"/>
@@ -6085,7 +6151,7 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
     <message>
         <location line="+74"/>
         <source>Hidden video %1</source>
-        <translation type="unfinished"></translation>
+        <translation>隐藏视频 %1</translation>
     </message>
     <message>
         <location line="-591"/>
@@ -6117,22 +6183,22 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
     <message>
         <location line="+49"/>
         <source>Paste a link from a supported website.</source>
-        <translation type="unfinished"></translation>
+        <translation>请粘贴支持的网站链接。</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Paste a link from a supported website, for example https://www.pornhub.com/channels/pornhub</source>
-        <translation type="unfinished"></translation>
+        <translation>粘贴支持的网站链接，例如 https://www.pornhub.com/channels/pornhub</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>Supported websites</source>
-        <translation type="unfinished"></translation>
+        <translation>支持的网站</translation>
     </message>
     <message>
         <location line="-445"/>
         <source>Running transfers, saved files and history are kept.</source>
-        <translation type="unfinished"></translation>
+        <translation>保留进行中的传输、已保存文件和历史记录。</translation>
     </message>
     <message>
         <location line="+467"/>
@@ -6568,12 +6634,12 @@ Privacy details: https://pornfetch.to/privacy_policy</source>
     <message>
         <location line="+39"/>
         <source>Off · No reports or timing samples</source>
-        <translation type="unfinished"></translation>
+        <translation>关闭 · 不报告或采集耗时</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>Basic · Error details and timing samples for 1% of successful lookups</source>
-        <translation type="unfinished"></translation>
+        <translation>基本 · 错误详情及 1% 成功查询的耗时</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -6673,12 +6739,12 @@ Privacy details: https://pornfetch.to/privacy_policy</source>
     <message>
         <location line="-148"/>
         <source>Free plan · Up to 720p and the first 5 videos per channel or playlist.</source>
-        <translation type="unfinished"></translation>
+        <translation>免费版 · 每个频道或列表前 5 个视频，最高 720p。</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>I have a license</source>
-        <translation type="unfinished"></translation>
+        <translation>我有许可证</translation>
     </message>
     <message>
         <location line="+13"/>
@@ -6903,7 +6969,6 @@ Special thanks to [Egsagon](https://github.com/Egsagon), whose original PHUB API
         <translation>开发所用技术</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>**Interface:** Python, PySide6 and Qt Quick; Rich and Questionary for the CLI.
 
 **Downloads:** eaf_base_api, curl-cffi and the provider API libraries.
@@ -6913,7 +6978,7 @@ Special thanks to [Egsagon](https://github.com/Egsagon), whose original PHUB API
 **Builds:** Nuitka, PyInstaller, Qt Installer Framework, and the Android and iOS toolchains.
 
 Each component keeps its own license. The third-party notices contain the license information.</source>
-        <translation>**界面：**使用 Python、PySide6 和 Qt Quick，命令行使用 Rich 和 Questionary。
+        <translation type="vanished">**界面：**使用 Python、PySide6 和 Qt Quick，命令行使用 Rich 和 Questionary。
 
 **下载：**使用 eaf_base_api、curl-cffi 和各服务商的 API 库。
 
@@ -6924,9 +6989,9 @@ Each component keeps its own license. The third-party notices contain the licens
 各组件保留其各自的许可证。许可证详情见第三方声明。</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+21"/>
         <source>A personal message from the developer</source>
-        <translation type="unfinished"></translation>
+        <translation>开发者的个人留言</translation>
     </message>
     <message>
         <location line="+11"/>
@@ -6968,12 +7033,13 @@ Thanks to the authors of the libraries, icons and other assets used by Porn Fetc
         <translation>第三方声明</translation>
     </message>
     <message>
-        <location line="-18"/>
+        <location filename="../../UI/AndroidInfoPage.qml" line="-14"/>
+        <location filename="../../UI/InfoPage.qml" line="-18"/>
         <source>Full credits</source>
         <translation>完整致谢名单</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location filename="../../UI/InfoPage.qml" line="+18"/>
         <source>Porn Fetch application license</source>
         <translation>Porn Fetch 应用许可证</translation>
     </message>
@@ -6992,7 +7058,7 @@ Thanks to the authors of the libraries, icons and other assets used by Porn Fetc
     <message>
         <location line="+3"/>
         <source>Metadata operation finished. Screen privacy hides details.</source>
-        <translation type="unfinished"></translation>
+        <translation>元数据操作已完成。屏幕隐私已隐藏详情。</translation>
     </message>
     <message>
         <location line="+10"/>
@@ -7302,12 +7368,12 @@ Thanks to the authors of the libraries, icons and other assets used by Porn Fetc
     <message>
         <location line="+8"/>
         <source>Hide details</source>
-        <translation type="unfinished"></translation>
+        <translation>隐藏详情</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Reveal details for editing</source>
-        <translation type="unfinished"></translation>
+        <translation>显示详情以编辑</translation>
     </message>
     <message>
         <location line="+22"/>
@@ -7443,7 +7509,7 @@ Thanks to the authors of the libraries, icons and other assets used by Porn Fetc
     <message>
         <location line="+8"/>
         <source>Open Settings → License → Manage license to import a file or paste your key.</source>
-        <translation type="unfinished"></translation>
+        <translation>打开设置 → 许可证 → 管理许可证以导入文件或粘贴密钥。</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -7710,7 +7776,7 @@ Only a signed permit renews Premium. Your settings stay unchanged.</source>
     <message>
         <location line="+104"/>
         <source>Free plan</source>
-        <translation type="unfinished"></translation>
+        <translation>免费版</translation>
     </message>
     <message>
         <location line="+51"/>
@@ -7926,7 +7992,7 @@ Only a signed permit renews Premium. Your settings stay unchanged.</source>
     <message>
         <location line="+52"/>
         <source>Hide update dialogs (keep checking for updates)</source>
-        <translation type="unfinished"></translation>
+        <translation>隐藏更新对话框（继续检查更新）</translation>
     </message>
     <message>
         <location line="+12"/>
@@ -7936,31 +8002,31 @@ Only a signed permit renews Premium. Your settings stay unchanged.</source>
     <message>
         <location line="+8"/>
         <source>Open release page ↗</source>
-        <translation type="unfinished"></translation>
+        <translation>打开发行页面 ↗</translation>
     </message>
     <message>
         <location line="+35"/>
         <location line="+21"/>
         <source>Queue</source>
-        <translation type="unfinished"></translation>
+        <translation>队列</translation>
     </message>
     <message>
         <location line="-20"/>
         <location line="+34"/>
         <source>Insights</source>
-        <translation type="unfinished"></translation>
+        <translation>统计信息</translation>
     </message>
     <message>
         <location line="-34"/>
         <location line="+36"/>
         <source>About</source>
-        <translation type="unfinished"></translation>
+        <translation>关于</translation>
     </message>
     <message>
         <location line="-36"/>
         <location line="+39"/>
         <source>Transfers</source>
-        <translation type="unfinished"></translation>
+        <translation>传输</translation>
     </message>
     <message>
         <location line="-221"/>
@@ -8322,7 +8388,7 @@ Only a signed permit renews Premium. Your settings stay unchanged.</source>
 <context>
     <name>NotificationCenter</name>
     <message>
-        <location filename="../../../backend/notifications.py" line="+96"/>
+        <location filename="../../../backend/notifications.py" line="+99"/>
         <source>The operation could not be completed. Please try again.</source>
         <translation>操作无法完成。 请再试一次</translation>
     </message>
@@ -8398,57 +8464,57 @@ Only a signed permit renews Premium. Your settings stay unchanged.</source>
     <message>
         <location line="+5"/>
         <source>Lookup failed</source>
-        <translation type="unfinished"></translation>
+        <translation>查询失败</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Edit the link or retry in Queue.</source>
-        <translation type="unfinished"></translation>
+        <translation>请在队列中编辑链接或重试。</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Link lookup</source>
-        <translation type="unfinished"></translation>
+        <translation>链接查询</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Check the queue for results.</source>
-        <translation type="unfinished"></translation>
+        <translation>在队列中查看结果。</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Download finished</source>
-        <translation type="unfinished"></translation>
+        <translation>下载完成</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Open Transfers to locate the file.</source>
-        <translation type="unfinished"></translation>
+        <translation>打开传输以查找文件。</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Check the queue and retry.</source>
-        <translation type="unfinished"></translation>
+        <translation>检查队列并重试。</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Download skipped</source>
-        <translation type="unfinished"></translation>
+        <translation>已跳过下载</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>An existing file was kept.</source>
-        <translation type="unfinished"></translation>
+        <translation>已保留现有文件。</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Free preview</source>
-        <translation type="unfinished"></translation>
+        <translation>免费预览</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Up to five items per link.</source>
-        <translation type="unfinished"></translation>
+        <translation>每个链接最多五项。</translation>
     </message>
     <message>
         <location line="+5"/>
@@ -8487,22 +8553,22 @@ Only a signed permit renews Premium. Your settings stay unchanged.</source>
     <message>
         <location line="-8"/>
         <source>Restart Porn Fetch to apply your changed settings.</source>
-        <translation type="unfinished"></translation>
+        <translation>重新启动 Porn Fetch 以应用已更改的设置。</translation>
     </message>
     <message>
         <location line="+18"/>
         <source>Restart to apply your changes. Your queue is saved. Transfers stay paused. Finish or stop active work first.</source>
-        <translation type="unfinished"></translation>
+        <translation>重启以应用更改。队列将保存，传输保持暂停。请先完成或停止当前任务。</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Later</source>
-        <translation type="unfinished"></translation>
+        <translation>以后再说</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Restart now</source>
-        <translation type="unfinished"></translation>
+        <translation>立即重启</translation>
     </message>
     <message>
         <location line="+97"/>
@@ -9108,13 +9174,13 @@ Stopping downloads and saving application state.</source>
 <context>
     <name>SettingsPage</name>
     <message>
-        <location filename="../../UI/SettingsPage.qml" line="+114"/>
-        <location line="+345"/>
+        <location filename="../../UI/SettingsPage.qml" line="+117"/>
+        <location line="+361"/>
         <source>Choose video output folder</source>
         <translation>选择视频输出文件夹</translation>
     </message>
     <message>
-        <location line="-330"/>
+        <location line="-346"/>
         <source>Choose a PocketBase data folder</source>
         <translation>选择 PocketBase 数据文件夹</translation>
     </message>
@@ -9137,7 +9203,7 @@ Stopping downloads and saving application state.</source>
         <translation type="vanished">系统</translation>
     </message>
     <message>
-        <location line="+812"/>
+        <location line="+824"/>
         <source>Privacy</source>
         <translation>隐私</translation>
     </message>
@@ -9159,7 +9225,7 @@ Stopping downloads and saving application state.</source>
         <translation>重置设置</translation>
     </message>
     <message>
-        <location line="-7"/>
+        <location line="-587"/>
         <source>Clear temporary files</source>
         <translation>删除临时文件</translation>
     </message>
@@ -9168,7 +9234,7 @@ Stopping downloads and saving application state.</source>
         <translation type="vanished">重新启动 Porn Fetch 以应用已更改的设置。</translation>
     </message>
     <message>
-        <location line="-603"/>
+        <location line="-35"/>
         <source>Settings sections</source>
         <translation>设置区域</translation>
     </message>
@@ -9182,7 +9248,7 @@ Stopping downloads and saving application state.</source>
         <translation type="vanished">%1 设置</translation>
     </message>
     <message>
-        <location line="+186"/>
+        <location line="+202"/>
         <source>Quality</source>
         <translation>画质</translation>
     </message>
@@ -9450,17 +9516,17 @@ Stopping downloads and saving application state.</source>
         <translation type="vanished">主题无障碍</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+19"/>
         <source>Add or remove components</source>
         <translation>添加或删除组件</translation>
     </message>
     <message>
-        <location line="-53"/>
+        <location line="-49"/>
         <source>Check for app updates</source>
         <translation>检查应用程序更新</translation>
     </message>
     <message>
-        <location line="+431"/>
+        <location line="+427"/>
         <source>Language</source>
         <translation>语言</translation>
     </message>
@@ -9491,7 +9557,7 @@ Stopping downloads and saving application state.</source>
         <translation type="vanished">处理延迟（秒）：</translation>
     </message>
     <message>
-        <location line="-443"/>
+        <location line="-439"/>
         <source>System notifications when the app is inactive</source>
         <translation>应用程序不活动时的系统通知</translation>
     </message>
@@ -9504,7 +9570,7 @@ Stopping downloads and saving application state.</source>
         <translation type="vanished">包含完整 Python 堆栈跟踪和视频网址</translation>
     </message>
     <message>
-        <location line="+210"/>
+        <location line="+206"/>
         <source>Trust Environment</source>
         <translation>采用环境变量中的网络设置</translation>
     </message>
@@ -9519,55 +9585,65 @@ Stopping downloads and saving application state.</source>
         <translation>启用调试模式</translation>
     </message>
     <message>
-        <location line="-932"/>
+        <location line="-944"/>
         <source>track tracking history local PocketBase</source>
-        <translation type="unfinished"></translation>
+        <translation>记录 跟踪 历史 本地 PocketBase</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>theme dark light colors</source>
-        <translation type="unfinished"></translation>
+        <translation>主题 深色 浅色 颜色</translation>
     </message>
     <message>
         <location line="+293"/>
         <source>Reset text size (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation>重置文字大小 (%1)</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+25"/>
+        <source>Cleanup in progress…</source>
+        <translation>正在清理…</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Free up space</source>
+        <translation>释放空间</translation>
+    </message>
+    <message>
+        <location line="+9"/>
         <source>Restart to apply changes…</source>
-        <translation type="unfinished"></translation>
+        <translation>重启以应用更改…</translation>
     </message>
     <message>
         <location line="+103"/>
         <location line="+126"/>
         <source>Change…</source>
-        <translation type="unfinished"></translation>
+        <translation>更改…</translation>
     </message>
     <message>
         <location line="-122"/>
         <location line="+126"/>
         <source>Open</source>
-        <translation type="unfinished"></translation>
+        <translation>打开</translation>
     </message>
     <message>
         <location line="-97"/>
         <source>Uploaded and featured videos</source>
-        <translation type="unfinished"></translation>
+        <translation>上传和精选视频</translation>
     </message>
     <message>
         <location line="+59"/>
         <location line="+3"/>
         <source>Save download history on this device</source>
-        <translation type="unfinished"></translation>
+        <translation>在此设备保存下载历史</translation>
     </message>
     <message>
         <location line="+68"/>
         <source>Speed limit (MB/s) · 0 means unlimited</source>
-        <translation type="unfinished"></translation>
+        <translation>限速 (MB/s) · 0 表示不限速</translation>
     </message>
     <message>
-        <location line="+356"/>
+        <location line="+352"/>
         <source>Enable Debug Mode (Not recommended)</source>
         <translation>启用调试模式( 不推荐)</translation>
     </message>
@@ -9621,13 +9697,13 @@ Stopping downloads and saving application state.</source>
         <translation type="vanished">匿名模式</translation>
     </message>
     <message>
-        <location line="-1058"/>
-        <location line="+1194"/>
+        <location line="-1070"/>
+        <location line="+1206"/>
         <source>Manage license</source>
         <translation>管理许可证</translation>
     </message>
     <message>
-        <location line="-1149"/>
+        <location line="-1161"/>
         <source>Downloads</source>
         <translation>下载</translation>
     </message>
@@ -9652,7 +9728,7 @@ Stopping downloads and saving application state.</source>
         <translation>设置</translation>
     </message>
     <message>
-        <location line="+89"/>
+        <location line="+105"/>
         <source>Download defaults</source>
         <translation>默认下载设置</translation>
     </message>
@@ -9723,7 +9799,7 @@ Stopping downloads and saving application state.</source>
         <location line="+17"/>
         <location line="+5"/>
         <source>Maximum timeout (seconds)</source>
-        <translation type="unfinished"></translation>
+        <translation>最长等待时间（秒）</translation>
     </message>
     <message>
         <location line="+10"/>
@@ -9758,7 +9834,7 @@ Stopping downloads and saving application state.</source>
     <message>
         <location line="+16"/>
         <source>Show a dialog for automatic update checks</source>
-        <translation type="unfinished"></translation>
+        <translation>自动检查更新时显示对话框</translation>
     </message>
     <message>
         <location line="+12"/>
@@ -9771,7 +9847,7 @@ Stopping downloads and saving application state.</source>
         <translation>维护</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+22"/>
         <source>Diagnostics</source>
         <translation>诊断</translation>
     </message>
@@ -9794,33 +9870,33 @@ Stopping downloads and saving application state.</source>
         <location line="+21"/>
         <location line="+2"/>
         <source>Hide sensitive details on screen</source>
-        <translation type="unfinished"></translation>
+        <translation>隐藏屏幕上的敏感信息</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>Hides titles, names, folders and inactive link fields. Links are visible while editing. Network traffic and saved files are unchanged.</source>
-        <translation type="unfinished"></translation>
+        <translation>隐藏标题、名称、文件夹及未编辑的链接框。编辑时链接可见。网络流量和已保存文件不变。</translation>
     </message>
     <message>
         <location line="+3"/>
         <location line="+4"/>
         <source>Error reporting</source>
-        <translation type="unfinished"></translation>
+        <translation>错误报告</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Off</source>
-        <translation type="unfinished"></translation>
+        <translation>关闭</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Basic</source>
-        <translation type="unfinished"></translation>
+        <translation>基本</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Full</source>
-        <translation type="unfinished"></translation>
+        <translation>完整</translation>
     </message>
     <message>
         <location line="+12"/>
@@ -9835,7 +9911,7 @@ Stopping downloads and saving application state.</source>
     <message>
         <location line="+2"/>
         <source>Try Encrypted Client Hello (ECH)</source>
-        <translation type="unfinished"></translation>
+        <translation>尝试使用加密客户端问候 (ECH)</translation>
     </message>
     <message>
         <location line="+32"/>
@@ -9970,7 +10046,7 @@ Stopping downloads and saving application state.</source>
     <message>
         <location line="+19"/>
         <source>Reset text size</source>
-        <translation type="unfinished"></translation>
+        <translation>重置文字大小</translation>
     </message>
     <message>
         <location line="+11"/>
@@ -9980,12 +10056,12 @@ Stopping downloads and saving application state.</source>
     <message>
         <location line="+17"/>
         <source>Free plan</source>
-        <translation type="unfinished"></translation>
+        <translation>免费版</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>Import license or paste a key. Refresh or manage this device.</source>
-        <translation type="unfinished"></translation>
+        <translation>导入许可证或粘贴密钥。刷新或管理此设备。</translation>
     </message>
     <message>
         <location line="-28"/>
@@ -10098,7 +10174,7 @@ Stopping downloads and saving application state.</source>
         <translation>正在初始化...</translation>
     </message>
     <message>
-        <location filename="../../../backend/application.py" line="-2046"/>
+        <location filename="../../../backend/application.py" line="-2101"/>
         <source>Importing (General).</source>
         <translation>正在加载通用组件……</translation>
     </message>
@@ -10118,7 +10194,7 @@ Stopping downloads and saving application state.</source>
         <translation>正在加载界面……</translation>
     </message>
     <message>
-        <location line="+2704"/>
+        <location line="+2759"/>
         <source>Loading Window...</source>
         <translation>正在加载窗口……</translation>
     </message>
@@ -10157,37 +10233,37 @@ Stopping downloads and saving application state.</source>
     <message>
         <location line="+23"/>
         <source>Tracking starts after restart.</source>
-        <translation type="unfinished"></translation>
+        <translation>重启后开始记录。</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Tracking stops after restart.</source>
-        <translation type="unfinished"></translation>
+        <translation>重启后停止记录。</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>History is on. Your first recorded transfer will appear here.</source>
-        <translation type="unfinished"></translation>
+        <translation>历史记录已开启。首次记录的传输将显示在此。</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Download history is off. Save download history on this device to see totals and trends. Transfers shows this session.</source>
-        <translation type="unfinished"></translation>
+        <translation>下载历史已关闭。在本机保存下载历史即可查看总计和趋势。传输页显示本次会话。</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>Open history settings</source>
-        <translation type="unfinished"></translation>
+        <translation>打开历史记录设置</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>Restart…</source>
-        <translation type="unfinished"></translation>
+        <translation>重启…</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Transfers</source>
-        <translation type="unfinished"></translation>
+        <translation>传输</translation>
     </message>
     <message>
         <location line="+13"/>
@@ -10244,7 +10320,7 @@ Stopping downloads and saving application state.</source>
     <message>
         <location line="+0"/>
         <source>attempt</source>
-        <translation type="unfinished"></translation>
+        <translation>次尝试</translation>
     </message>
     <message>
         <location line="+24"/>
@@ -10293,7 +10369,7 @@ Stopping downloads and saving application state.</source>
     <message>
         <location line="+0"/>
         <source>1 video</source>
-        <translation type="unfinished"></translation>
+        <translation>1 个视频</translation>
     </message>
     <message>
         <location line="+49"/>
@@ -10306,167 +10382,167 @@ Stopping downloads and saving application state.</source>
     <message>
         <location filename="../../UI/StatusStrip.qml" line="+14"/>
         <source>Free preview · Up to 5 videos per channel or playlist, up to 720p.</source>
-        <translation type="unfinished"></translation>
+        <translation>免费预览 · 每个频道或列表最多 5 个视频，最高 720p。</translation>
     </message>
     <message>
         <location line="+39"/>
         <source>Proxy</source>
-        <translation type="unfinished"></translation>
+        <translation>代理</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>ECH required</source>
-        <translation type="unfinished"></translation>
+        <translation>强制 ECH</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Route unavailable</source>
-        <translation type="unfinished"></translation>
+        <translation>路由不可用</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Default route</source>
-        <translation type="unfinished"></translation>
+        <translation>默认路由</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Tor connected</source>
-        <translation type="unfinished"></translation>
+        <translation>Tor 已连接</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Tor connecting…</source>
-        <translation type="unfinished"></translation>
+        <translation>正在连接 Tor…</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Tor unavailable</source>
-        <translation type="unfinished"></translation>
+        <translation>Tor 不可用</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Tor stopped</source>
-        <translation type="unfinished"></translation>
+        <translation>Tor 已停止</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Tor idle</source>
-        <translation type="unfinished"></translation>
+        <translation>Tor 空闲</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>%1 · services</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 · 服务</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>%1 · All app traffic</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 · 应用全部流量</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>%1 · App services only</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 · 仅应用服务</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Media route · %1</source>
-        <translation type="unfinished"></translation>
+        <translation>媒体路由 · %1</translation>
     </message>
     <message>
         <location line="+6"/>
         <source>Checking Premium…</source>
-        <translation type="unfinished"></translation>
+        <translation>正在验证 Premium…</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Premium inactive</source>
-        <translation type="unfinished"></translation>
+        <translation>Premium 未激活</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Premium verified</source>
-        <translation type="unfinished"></translation>
+        <translation>Premium 已验证</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Premium offline</source>
-        <translation type="unfinished"></translation>
+        <translation>Premium 离线</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Free · 720p · 5 per list</source>
-        <translation type="unfinished"></translation>
+        <translation>免费 · 720p · 每列表 5 项</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Free</source>
-        <translation type="unfinished"></translation>
+        <translation>免费</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>Checking session…</source>
-        <translation type="unfinished"></translation>
+        <translation>正在验证会话…</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Unlocking…</source>
-        <translation type="unfinished"></translation>
+        <translation>正在解锁…</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Signing in…</source>
-        <translation type="unfinished"></translation>
+        <translation>正在登录…</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>%1 %2/%3 requests</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 %2/%3 个请求</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Sign-in failed</source>
-        <translation type="unfinished"></translation>
+        <translation>登录失败</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>%1 accounts connected</source>
-        <translation type="unfinished"></translation>
+        <translation>已连接 %1 个账号</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Signed in</source>
-        <translation type="unfinished"></translation>
+        <translation>已登录</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Completed requests out of those started so far.</source>
-        <translation type="unfinished"></translation>
+        <translation>目前已完成的请求数与已发起的总数。</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Open Account for details.</source>
-        <translation type="unfinished"></translation>
+        <translation>打开账号查看详情。</translation>
     </message>
     <message>
         <location line="+6"/>
         <source>%1 MiB/s</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 MiB/秒</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>%1 KiB/s</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 KiB/秒</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Incoming data for all current Porn Fetch downloads, sampled once a second.</source>
-        <translation type="unfinished"></translation>
+        <translation>每秒统计一次所有当前 Porn Fetch 下载的接收数据量。</translation>
     </message>
     <message>
         <location line="+13"/>
         <source>Save to %1</source>
-        <translation type="unfinished"></translation>
+        <translation>保存到 %1</translation>
     </message>
 </context>
 <context>
@@ -10524,7 +10600,7 @@ Stopping downloads and saving application state.</source>
     <message>
         <location line="+25"/>
         <source>No matching websites. Try another name or domain.</source>
-        <translation type="unfinished"></translation>
+        <translation>没有匹配的网站。请尝试其他名称或域名。</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -10656,17 +10732,17 @@ Stopping downloads and saving application state.</source>
     <message>
         <location line="+4"/>
         <source>Off</source>
-        <translation type="unfinished"></translation>
+        <translation>关闭</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Updates and licensing</source>
-        <translation type="unfinished"></translation>
+        <translation>更新与许可</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>All app traffic</source>
-        <translation type="unfinished"></translation>
+        <translation>应用全部流量</translation>
     </message>
     <message>
         <source>Finish active work before changing Tor routing.</source>
@@ -10675,7 +10751,7 @@ Stopping downloads and saving application state.</source>
     <message>
         <location line="+15"/>
         <source>Website requests and downloads use your usual connection.</source>
-        <translation type="unfinished"></translation>
+        <translation>网站请求和下载使用常规连接。</translation>
     </message>
     <message>
         <location line="+14"/>
@@ -11015,7 +11091,7 @@ Stopping downloads and saving application state.</source>
     <message>
         <location line="-16"/>
         <source>Load filters</source>
-        <translation type="unfinished"></translation>
+        <translation>加载筛选条件</translation>
     </message>
     <message>
         <location line="+53"/>
@@ -11104,7 +11180,7 @@ If you are using only the GUI this will not affect your user experience, but may
     <message>
         <location line="+0"/>
         <source>Image</source>
-        <translation type="unfinished"></translation>
+        <translation>图片</translation>
     </message>
 </context>
 </TS>

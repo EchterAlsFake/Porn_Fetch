@@ -71,6 +71,10 @@ Item {
 
     def test_new_release_languages_are_selectable_and_load_after_restart(self):
         labels = {
+            "Deutsch": ("de_DE", "Herunterladen"),
+            "Español": ("es", "Descargar"),
+            "हिन्दी": ("hi_IN", "डाउनलोड करें"),
+            "简体中文": ("zh_CN", "下载"),
             "Français": ("fr", "Télécharger"),
             "Nederlands": ("nl", "Downloaden"),
             "Português (Brasil)": ("pt_BR", "Baixar"),

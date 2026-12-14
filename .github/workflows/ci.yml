@@ -68,7 +68,7 @@ jobs:
         run: uv run --no-sync ruff check src/backend --select E9,F63,F7,F82
 
       - name: Validate translation catalogs
-        run: uv run --no-sync python scripts/translations.py check
+        run: uv run --no-sync python scripts/translations.py build
 
       - name: Check focused type boundaries
         run: uv run --no-sync pyright

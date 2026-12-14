@@ -299,6 +299,7 @@ def make_test_backend(*, premium=False):
     backend._prepared_items = 0
     backend._preparation_had_errors = False
     backend.notifications = NotificationCenter(app_settings, backend)
+    backend._init_decisions()
     backend.logger = SimpleNamespace(info=lambda *args: None)
     backend.download_manager = DownloadManager()
     backend._downloads_model = DownloadListModel(backend)

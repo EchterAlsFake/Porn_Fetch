@@ -4,6 +4,7 @@ import os
 import sys
 import shutil
 import tempfile
+from threading import Event
 import traceback
 from pathlib import Path
 import multiprocessing as mp
@@ -145,7 +146,7 @@ from importlib.metadata import metadata, packages_distributions, version
 
 update_splash(QCoreApplication.translate("SplashScreen", "Importing (Qt)"))
 import PySide6.QtAsyncio as QtAsyncio # Needed because porn fetch's network backend is now async since v3.9
-from PySide6.QtCore import (QUrl, Signal, Slot, Property, QStandardPaths, QObject, Qt,
+from PySide6.QtCore import (QUrl, Signal, Slot, Property, QLocale, QStandardPaths, QObject, Qt,
                             QTimer, QFile, QIODevice)
 
 update_splash(QCoreApplication.translate("SplashScreen", "Importing (Backend)"))
@@ -238,6 +239,7 @@ class Backend(QObject):
     loginStateChanged = Signal()
     accountStateChanged = Signal()
     accountFetchStateChanged = Signal()
+    cleanupChanged = Signal()
     queueUndoChanged = Signal()
     queueResult = Signal(str, str, bool)
     lookupFinished = Signal(str)
@@ -308,7 +310,7 @@ class Backend(QObject):
         self.auto_updater.finished.connect(self.updateFinished)
         self.notifications = NotificationCenter(app_settings, self)
         set_notice_handler(self.notifications.publish)
-        self.notifications.decisionAccepted.connect(self._accept_decision)
+        self._init_decisions()
         self.auto_updater.outcome.connect(
             lambda severity, message: self.notifications.publish(message, self.tr("App updates"), severity,
                                                                   key="update-install"))
@@ -887,21 +889,72 @@ class Backend(QObject):
         if self._video_fetch_task is not None:
             self._video_fetch_task.cancel()
 
+    def _init_decisions(self):
+        self._cleanup_busy = False
+        self._cleanup_plan = None
+        self.notifications.decisionAccepted.connect(self._accept_decision)
+        self.notifications.decisionRejected.connect(self._reject_decision)
+
+    @Slot(str)
+    def _reject_decision(self, action):
+        if action == "clear-temporary-files":
+            self._cleanup_plan = None
+
+    @Property(bool, notify=cleanupChanged)
+    def cleanupBusy(self):
+        return self._cleanup_busy
+
     @Slot()
     def clear_temporary_files(self):
-        if any(not task.done() for task in self._download_tasks.values()):
-            self.notifications.request_decision(
-                "clear-temporary-files", self.tr("Clear files during downloads?"),
-                self.tr("Downloads are still running. Clearing their temporary files can break them and erase saved progress. This is not recommended. Clear the files anyway?"))
-            return
-        self._clear_temporary_files()
+        self._start_cleanup(False)
 
-    def _clear_temporary_files(self):
-        safe_rmtree(TEMP_DIRECTORY_STATES)
-        safe_rmtree(TEMP_DIRECTORY_SEGMENTS)
-        safe_rmtree(TEMP_DIRECTORY)
-        self.ensure_temp()
-        ui_popup(self.tr("Temporary download files have been deleted."), self.tr("Cleanup complete"), severity="success", key="cleanup")
+    def _start_cleanup(self, confirmed):
+        if self._cleanup_busy or self._is_shutting_down:
+            return
+        if any(not task.done() for task in self._download_tasks.values()):
+            self.notifications.publish(self.tr("Finish or stop downloads before cleaning up."), direct=True)
+            return
+        if confirmed and not self._cleanup_plan:
+            return
+        self._cleanup_busy = True
+        self.cleanupChanged.emit()
+        self._spawn(self._cleanup(confirmed), name="download-cleanup")
+
+    async def _cleanup(self, confirmed):
+        from src.backend.download_cleanup import clean, plan_cleanup
+
+        stop = Event()
+        title = self.tr("Free up space")
+        try:
+            if confirmed:
+                files, self._cleanup_plan = self._cleanup_plan, None
+                freed = await clean(files, stop)
+                message = self.tr("Space freed: %s") % QLocale().formattedDataSize(freed)
+                if freed < sum(item.size for item in files):
+                    message += " " + self.tr("Some files could not be verified or removed.")
+                ui_popup(message, self.tr("Cleanup complete"), severity="info", key="cleanup")
+                return
+
+            private = None
+            if _native_android:
+                private = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppDataLocation)) / "downloads"
+            self._cleanup_plan = await asyncio.to_thread(
+                plan_cleanup, Path(TEMP_DIRECTORY), Path(app_settings.output_path).expanduser(),
+                private, app_settings.android_output_folder)
+            if not self._cleanup_plan:
+                self.notifications.publish(self.tr("No temporary downloads found."), title, direct=True)
+                return
+            size = QLocale().formattedDataSize(sum(item.size for item in self._cleanup_plan))
+            self.notifications.request_decision(
+                "clear-temporary-files", title,
+                self.tr("Remove up to %s of download parts and verified duplicate copies? "
+                        "Some downloads will restart from the beginning. Your queue and exported files stay.") % size)
+        except OSError:
+            self.notifications.publish(self.tr("Some files could not be verified or removed."), title, "warning", direct=True)
+        finally:
+            stop.set()
+            self._cleanup_busy = False
+            self.cleanupChanged.emit()
 
     @Slot()
     def reset_pornfetch(self):
@@ -929,7 +982,7 @@ class Backend(QObject):
     @Slot(str)
     def _accept_decision(self, action):
         if action == "clear-temporary-files":
-            self._clear_temporary_files()
+            self._start_cleanup(True)
         elif action == "clear-download-list":
             self._clear_download_list()
         elif action in {"maintenance-components", "maintenance-uninstall"}:
@@ -1434,6 +1487,9 @@ class Backend(QObject):
         from src.shared.public_media import RESTRICTED_MESSAGE
 
         if self._is_shutting_down:
+            return
+        if getattr(self, "_cleanup_busy", False):
+            self.notifications.publish(self.tr("Cleanup in progress…"), key="cleanup")
             return
         if getattr(self, "creator_bridge", None) is not None and self.creator_bridge.transferBusy:
             self.notifications.publish(self.tr("Wait for the library storage operation to finish before downloading."))

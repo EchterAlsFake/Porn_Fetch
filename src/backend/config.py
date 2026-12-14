@@ -24,7 +24,7 @@ from src.shared.version import __version__ as __version__
 
 __license__ = "Porn Fetch Source-Available License 1.0"
 __author__ = "Johannes Habel"
-__next_release__ = "4.0"
+__next_release__ = "4.1"
 __type__ = "release"
 __bundle_id__ = "to.pornfetch.echteralsfake"
 __app_id__ = "pornfetch"

@@ -77,7 +77,7 @@ Pane {
             }
             CreditCard {
                 title: qsTr("Built with")
-                content: qsTr("**Interface:** Python, PySide6 and Qt Quick; Rich and Questionary for the CLI.\n\n**Downloads:** eaf_base_api, curl-cffi and the provider API libraries.\n\n**Media and storage:** a separate FFmpeg program for media processing; PocketBase for optional desktop history and statistics.\n\n**Builds:** Nuitka, PyInstaller, Qt Installer Framework, and the Android and iOS toolchains.\n\nEach component keeps its own license. The third-party notices contain the license information.")
+                content: AppStrings.components
             }
             CreditCard {
                 title: qsTr("Licenses and attribution")

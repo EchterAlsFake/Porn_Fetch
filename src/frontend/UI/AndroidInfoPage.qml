@@ -56,6 +56,17 @@ Pane {
                 color: root.mutedColor
                 wrapMode: Text.Wrap
             }
+            Label {
+                Layout.fillWidth: true
+                text: AppStrings.components
+                color: root.mutedColor
+                wrapMode: Text.Wrap
+            }
+            AppButton {
+                Layout.fillWidth: true
+                text: qsTranslate("InfoPage", "Full credits")
+                onClicked: Qt.openUrlExternally("https://github.com/EchterAlsFake/Porn_Fetch/blob/master/docs/CREDITS.md")
+            }
         }
     }
 

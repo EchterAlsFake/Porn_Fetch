@@ -86,6 +86,12 @@ Item {
         },
         Command { group: root.downloadGroup; label: qsTr("Open output folder"); onRun: backend.open_output_folder() },
         ButtonCommand {
+            button: settings.cleanupButton
+            group: qsTr("Settings")
+            available: button.enabled
+            readonly property string keywords: "cleanup cache"
+        },
+        ButtonCommand {
             button: settings.logFolderButton
             group: qsTr("Settings")
             available: button.enabled
