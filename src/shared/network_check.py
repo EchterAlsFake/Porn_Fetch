@@ -9,6 +9,7 @@ from .errors import SNILeak
 from .media_routing import require_network_choice
 from .post_quantum import PostQuantumError, mode_for
 from .service_transport import ServiceCore
+from .tor_runtime import ONION_CONNECT_TIMEOUT
 from .tor_transport import MediaCore
 from .translation_markers import QT_TRANSLATE_NOOP
 
@@ -78,7 +79,7 @@ async def check_network(configuration, settings=None):
     if config.service_transport == "tor":
         try:
             async with ServiceCore(config) as service:
-                reply = await service.request(METADATA, timeout=20)
+                reply = await service.request(METADATA, timeout=(ONION_CONNECT_TIMEOUT, 20))
                 if reply.status_code != 200 or "signed" not in reply.json():
                     raise ConnectionError
         except PostQuantumError:

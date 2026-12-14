@@ -28,6 +28,7 @@ from curl_cffi.requests.exceptions import (
     Timeout as CurlTimeout,
 )
 
+from src.shared.tor_runtime import ONION_CONNECT_TIMEOUT
 from src.shared.version import RELEASE_TIMESTAMP
 
 from .crypto import (
@@ -365,9 +366,10 @@ class LicenseClient:
         attempts = 2 if method == "GET" or path == "licenses/actions/validate-key" else 1
         for attempt in range(attempts):
             try:
-                if getattr(self.core, "tor_enabled", False) is True:
+                via_tor = getattr(self.core, "tor_enabled", False) is True
+                if via_tor:
                     await self.core.prepare()
-                async with asyncio.timeout(150 if getattr(self.core, "tor_enabled", False) is True else 25):
+                async with asyncio.timeout(150 if via_tor else 25):
                     response = await self.core.request(
                         url=self.base_url + path, method=method,
                         headers={"Authorization": "License " + key,
@@ -375,7 +377,7 @@ class LicenseClient:
                                  "Content-Type": "application/vnd.api+json",
                                  "User-Agent": "PornFetch-license-client"},
                         json_data=json_data, allow_redirects=False,
-                        timeout=(5, 20), retry_non_idempotent=False,
+                        timeout=(ONION_CONNECT_TIMEOUT if via_tor else 5, 20), retry_non_idempotent=False,
                     )
                 status = response.status_code
                 if status == 204:

@@ -87,7 +87,7 @@ class CheckTests(unittest.IsolatedAsyncioTestCase):
             send.side_effect = TimeoutError("sensitive")
             request.return_value = response(signed={})
             result = await check_network(settings.to_runtime_config(), settings)
-            request.assert_awaited_once_with(METADATA, timeout=20)
+            request.assert_awaited_once_with(METADATA, timeout=(90, 20))
             self.assertIn("Could not verify", result[0])
             self.assertIn("Reached", result[1])
             self.assertNotIn("sensitive", str(result))

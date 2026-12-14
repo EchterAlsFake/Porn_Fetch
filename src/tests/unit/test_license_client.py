@@ -9,6 +9,7 @@ import unittest
 import uuid
 from contextlib import closing
 from pathlib import Path
+from unittest.mock import AsyncMock
 from urllib.parse import urlparse
 
 from src.licensing import LicenseClient, LicenseError
@@ -459,6 +460,16 @@ class LicenseClientTests(unittest.IsolatedAsyncioTestCase):
         for cert in (permit("wrong"), permit("id", ttl=WEEK + 1), permit("id", ttl=0), permit("id")[:-12]):
             with self.assertRaises(LicenseError):
                 self.client.verify_permit(cert, license_id=LICENSE, installation_id="id", now=NOW)
+
+    async def test_onion_setup_gets_more_time_without_enabling_unsafe_retries(self):
+        self.core.tor_enabled = True
+        self.core.prepare = AsyncMock()
+        await self.import_file()
+        self.core.prepare.assert_awaited()
+        self.assertTrue(self.core.requests)
+        for request in self.core.requests:
+            self.assertEqual(request["timeout"], (90, 20))
+            self.assertFalse(request["retry_non_idempotent"])
 
     async def test_timeouts_account_path_and_privacy(self):
         await self.import_file()

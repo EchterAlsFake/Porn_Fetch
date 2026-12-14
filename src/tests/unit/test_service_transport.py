@@ -99,6 +99,7 @@ class RoutingTests(unittest.TestCase):
 
         @contextmanager
         def stream(*_args, **_kwargs):
+            self.assertEqual(_kwargs["timeout"], (90, 30))
             start = int(_kwargs.get("headers", {}).get("Range", "bytes=0-")[6:-1])
             yield SimpleNamespace(status_code=206 if start else 200, iter_content=chunks,
                                   headers={"Content-Range": f"bytes {start}-99/100"})
@@ -140,6 +141,7 @@ class RoutingTests(unittest.TestCase):
         self.assertEqual(data, b"firstlast")
         TargetFile.from_data("update.zip", b"firstlast").verify_length_and_hashes(data)
         self.assertEqual(calls[1]["headers"]["Range"], "bytes=5-")
+        self.assertTrue(all(call["timeout"] == (15, 30) for call in calls))
         self.assertEqual([options["http_version"] for options in calls], ["v1", "v1"])
         self.assertEqual(sum(chunks_seen), len(data))
         self.assertTrue(all(options["proxy"] == "" for options in calls))
@@ -178,6 +180,8 @@ class AsyncRoutingTests(unittest.IsolatedAsyncioTestCase):
                     with self.assertRaises(ConnectionError):
                         await core.request("https://licenses.pornfetch.to/v1/accounts/demo/machines")
                     self.assertEqual(notice.call_count, 1 if mode == "tor" else 0)
+                    self.assertEqual(core.session.request.await_args.kwargs["timeout"],
+                                     (90 if mode == "tor" else 30, 120))
                 core.session = None
                 await core.close()
 
@@ -205,7 +209,8 @@ class AsyncRoutingTests(unittest.IsolatedAsyncioTestCase):
             self.assertIn("Tor itself may still be connected", notice.call_args.args[0])
             notice.reset_mock()
             core.session.request.return_value.status_code = 403
-            await core.request("https://licenses.pornfetch.to/v1/accounts/demo/machines")
+            await core.request("https://licenses.pornfetch.to/v1/accounts/demo/machines", timeout=7)
+            self.assertEqual(core.session.request.await_args.kwargs["timeout"], 7)
             notice.assert_not_called()
         core.session = None
         await core.close()
@@ -222,6 +227,7 @@ class AsyncRoutingTests(unittest.IsolatedAsyncioTestCase):
 
         @asynccontextmanager
         async def stream(*_args, **_kwargs):
+            self.assertEqual(_kwargs["timeout"], (90, 30))
             yield SimpleNamespace(status_code=200, aiter_content=chunks)
 
         core.session = SimpleNamespace(stream=stream)

@@ -15,6 +15,10 @@ from pathlib import Path
 
 from .paths import shared_data_dir
 
+# After bootstrap, an onion service still needs introduction and rendezvous
+# circuits. curl counts that work towards its SOCKS connection timeout.
+ONION_CONNECT_TIMEOUT = 90
+
 TOR_LAUNCH_MESSAGE = (
     "Porn Fetch could not launch Tor. Check the executable, local application policy and data folder permissions. "
     "No direct connection was attempted."

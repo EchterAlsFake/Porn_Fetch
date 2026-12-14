@@ -17,6 +17,7 @@ from .network_policy import Connection, require_network_choice
 from .post_quantum import PostQuantumError, mode_for
 from .route_guard import guard_for
 from .tor_runtime import (
+    ONION_CONNECT_TIMEOUT,
     TOR_BINARY_MISSING_MESSAGE,
     TOR_LAUNCH_MESSAGE,
     TorBinaryMissing,
@@ -197,8 +198,10 @@ class ServiceCore(BaseCore):
             await asyncio.to_thread(self.policy.ready)
 
     async def request(self, url, *, method="GET", headers=None, json_data=None,
-                      timeout=(30, 120), allow_redirects=False, retry_non_idempotent=False):
+                      timeout=None, allow_redirects=False, retry_non_idempotent=False):
         via_tor = self.tor_enabled
+        if timeout is None:
+            timeout = (ONION_CONNECT_TIMEOUT if via_tor else 30, 120)
         routed, proxy = await asyncio.to_thread(self.policy.route, url)
         connection = await self._prepare_connection(via_tor, proxy)
         assert self.session is not None
@@ -243,7 +246,8 @@ class ServiceCore(BaseCore):
         try:
             with connection.resolve(routed, self.session) as resolver:
                 async with self.session.stream("GET", routed, proxy=connection.request_proxy, allow_redirects=False,
-                                               verify=True, timeout=(15, 30), http_version="v1",
+                                               verify=True, timeout=(ONION_CONNECT_TIMEOUT if via_tor else 15, 30),
+                                               http_version="v1",
                                                headers={"Accept-Encoding": "identity"}, **resolver) as response:
                     self.policy.response_received(response.status_code, via_tor=via_tor)
                     if response.status_code != 200:
@@ -294,7 +298,8 @@ class ServiceFetcher(FetcherInterface):
                 with (requests.Session(verify=True, **connection.session_options()) as session,
                       connection.resolve(routed, session) as resolver):
                     with session.stream("GET", routed, proxy=connection.request_proxy, allow_redirects=False,
-                                        timeout=(15, 30), http_version="v1", headers=headers, **resolver) as response:
+                                        timeout=(ONION_CONNECT_TIMEOUT if via_tor else 15, 30),
+                                        http_version="v1", headers=headers, **resolver) as response:
                         self.policy.response_received(response.status_code, via_tor=bool(proxy))
                         if response.status_code != (206 if received else 200):
                             raise DownloadHTTPError("Update download failed", response.status_code)
