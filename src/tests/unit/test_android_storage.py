@@ -15,6 +15,7 @@ from scripts.android_storage_hook import (
     before_apk_build,
     patch_activity,
     prepare_native_libraries,
+    stage_cached_qt_plugins,
     stage_pocketbase,
 )
 from src.backend.android_storage import copy_download_file, folder_destination, save_shared_download
@@ -29,6 +30,26 @@ ACTIVITY = '''public class PythonActivity extends QtActivity {
 
 
 class AndroidActivityTests(unittest.TestCase):
+    def test_warm_build_stages_the_new_network_backend_for_the_current_abi(self):
+        abi = "arm64-v8a"
+        plugin = "networkinformation_qandroidnetworkinformation"
+        name = f"libplugins_{plugin}_{abi}.so"
+        with tempfile.TemporaryDirectory() as directory:
+            dist = Path(directory)
+            source = (dist / f"_python_bundle__{abi}" / "_python_bundle/site-packages/PySide6/Qt"
+                      / "plugins/networkinformation" / name)
+            source.parent.mkdir(parents=True)
+            source.write_bytes(b"wheel plugin")
+            target = dist / "libs" / abi / name
+            target.parent.mkdir(parents=True)
+            stage_cached_qt_plugins(dist, "x86", plugin)
+            self.assertFalse(target.exists())
+            stage_cached_qt_plugins(dist, abi, "platforms_qtforandroid, " + plugin)
+            self.assertEqual(target.read_bytes(), b"wheel plugin")
+            target.write_bytes(b"already staged")
+            stage_cached_qt_plugins(dist, abi, plugin)
+            self.assertEqual(target.read_bytes(), b"already staged")
+
     def test_embedded_pocketbase_staging_requires_the_selected_architecture_and_notices(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

@@ -99,6 +99,19 @@ def prepare_tv_manifest(source: str) -> str:
     return ET.tostring(manifest, encoding="unicode")
 
 
+def stage_cached_qt_plugins(dist_dir: Path, abi: str, plugins: str) -> None:
+    """A warm p4a build can skip PySide's recipe after the plugin list changes."""
+    bundle = dist_dir / f"_python_bundle__{abi}" / "_python_bundle/site-packages/PySide6/Qt/plugins"
+    for plugin in plugins.split(","):
+        plugin = plugin.strip()
+        group = plugin.partition("_")[0]
+        filename = f"libplugins_{plugin}_{abi}.so"
+        target = dist_dir / "libs" / abi / filename
+        source = bundle / group / filename
+        if not target.exists() and source.is_file():
+            shutil.copy2(source, target)
+
+
 def prepare_native_libraries(native: Path, resources: Path) -> None:
     """Give Qt's preload copies Android-extractable names, keeping wheel modules intact."""
     renamed = {}
@@ -208,6 +221,9 @@ def before_apk_assemble(toolchain) -> None:
     abi = config["app"]["android.archs"]
     if abi not in {"arm64-v8a", "armeabi-v7a", "x86", "x86_64"}:
         raise ValueError("Embedded PocketBase requires a single supported Android ABI")
+    deploy = configparser.ConfigParser(interpolation=None)
+    deploy.read(project / "packaging/pysidedeploy_android.spec", encoding="utf-8")
+    stage_cached_qt_plugins(dist_dir, abi, deploy["android"]["plugins"])
     stage_pocketbase(project, dist_dir, abi)
     banner_dir = dist_dir / "src/main/res/drawable-xhdpi"
     banner_dir.mkdir(parents=True, exist_ok=True)

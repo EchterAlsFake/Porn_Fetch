@@ -114,6 +114,15 @@ GUI also reacts to network changes and wake events it can detect.
 Operating systems differ in the events they deliver. This control only
 covers the app and cannot retract packets already sent.
 
+On Android, Wi-Fi and mobile data can both stay connected. The app watches
+the [default network](https://developer.android.com/develop/connectivity/network-ops/reading-network-state).
+When it changes, Porn Fetch retires
+the current Tor process and starts another on the next Tor request. With
+**All app traffic** or **Require a protected connection**, interrupted
+downloads can restart automatically. This can use mobile data if Android
+switches to cellular. A direct download bound to Wi-Fi still requires Wi-Fi.
+Tor uses the system route and ignores the app's interface setting.
+
 Changing between direct, proxy and all-traffic Tor connections clears
 website sessions. **Start a signed-out session** does this on demand.
 Saved account details stay locked on the device. Fresh sessions rotate the

@@ -142,10 +142,21 @@ manual attribution. Do not disable certificate verification.
 
 ### Android
 
-Test a fresh emulator with no personal profile or traffic. Capture the active
-network using the emulator's packet capture and verify a positive DNS control
-before interpreting any empty capture. Some emulator versions capture only
-the cellular interface. In that case disable Wi-Fi on the disposable emulator.
+Use a disposable emulator or a dedicated test phone. Run the packaged client
+as its ordinary app UID. On a rooted phone, capture outbound packets for that
+UID on both IPv4 and IPv6 and check the active interface separately for DNS
+queries from Android's resolver. Keep loopback separate. For example, Tor's
+local SOCKS connection carries destination names that should never appear on
+the external interface. Some emulators capture only the cellular interface.
+In that case disable Wi-Fi on the disposable emulator.
+
+With encrypted DNS off, look up a fresh test name and confirm that the
+capture shows the query. Verify a plaintext SNI control with ECH off. Repeat
+with encrypted DNS on, including an unreachable resolver. With required ECH,
+test a working site and a site without ECH. On the latter a TCP connection
+can open, but the client must withhold the destination ClientHello. A generic
+TLS error alone cannot identify which protection stopped the handshake.
+
 Check the resolver's own hostname as well as the target hostnames. Test
 required ECH, an unavailable resolver, a bad interface, explicit and trusted
 environment proxies, and Tor for all app traffic. On the threaded curl build
@@ -153,8 +164,34 @@ an interface with a required local encrypted lookup should fail before any
 resolver traffic. A remote-DNS HTTPS proxy specified by IP can be used to
 exercise a successful interface binding.
 
-Rebuild the Android curl_cffi recipe after a patch change. Check that the
-packaged wrapper exports `pf_require_hybrid_tls`. In Strict test a local
+On a phone with an approved mobile data budget, start a small, throttled
+download through an HTTPS proxy with protection enabled. Switch from Wi-Fi
+to mobile data and back, starting each switch while bytes are still arriving.
+Check the active default network in `adb shell dumpsys connectivity` because
+both transports may remain available. Confirm that the old session refuses
+new requests, the queue resolves the source again and the completed file
+matches its expected digest. Repeat with Tor for all traffic. Verify that
+the previous Tor process exits and the replacement connects via Tor.
+Check that a Wi-Fi-bound request fails while only mobile data works.
+Restore the original connectivity settings.
+
+On an unrooted device, a debuggable build may support tracing the app's
+socket calls under its own UID. Check for Android resolver connections
+with a positive control and compare against test server logs. This cannot
+show the ClientHello on the wire or rule out DNS from other processes.
+
+For packet evidence without root, use `adb reverse` to connect the app to
+dedicated test ports on the development host. Capture only those ports.
+Compare the same request through an HTTP proxy and an HTTPS proxy. On the
+client side, the HTTP control should expose the destination in CONNECT and
+SNI. Check that the HTTPS proxy hides both and that the origin still gets
+the request. Keep the proxy's outbound connection separate when inspecting
+the capture. These forwarded streams cannot establish what else left the
+phone over Wi-Fi or mobile data.
+
+Rebuild the Android curl_cffi recipe after a patch change. The APK checker
+looks for `pf_require_hybrid_tls` in the native wrapper and Python binding.
+Confirm the function is available at runtime. In Strict test a local
 resolver and origin that both accept X25519MLKEM768 with a test CA. Replace
 the resolver with a TLS 1.2 RSA-only endpoint, then TLS 1.3 with X25519 only.
 Neither should receive a DNS query. With hybrid DNS restored, a classical-only

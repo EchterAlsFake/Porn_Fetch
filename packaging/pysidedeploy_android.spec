@@ -22,8 +22,9 @@ plugins =
 [android]
 wheel_pyside =
 wheel_shiboken =
-# Copy these into APK/lib as well as the wheel's private Python bundle.
-plugins = platforms_qtforandroid,imageformats_qsvg,iconengines_qsvgicon
+# Android's Qt loader discovers these in APK/lib. Without the network backend
+# QNetworkInformation silently uses a dummy backend during Wi-Fi / mobile changes.
+plugins = platforms_qtforandroid,imageformats_qsvg,iconengines_qsvgicon,networkinformation_qandroidnetworkinformation
 
 [nuitka]
 extra_args =

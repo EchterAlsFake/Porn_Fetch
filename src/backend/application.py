@@ -1008,15 +1008,41 @@ class Backend(QObject):
         if app_settings.require_protected_connection:
             self._change_route()
 
+    def _android_network_changed(self, *_):
+        if self._is_shutting_down:
+            return
+        mode = app_settings.service_transport
+        if mode in {"tor", "tor_all"}:
+            from src.shared.tor_runtime import runtime
+            runtime.network_changed()
+        if mode == "tor_all" or app_settings.require_protected_connection:
+            self._change_route()
+
+    def _watch_android_network(self) -> bool:
+        # Qt can report the last available transport instead of Android's
+        # default one, especially when the cellular network stays connected.
+        private = os.environ.get("ANDROID_PRIVATE")
+        if not _native_android or not private:
+            return False
+        from PySide6.QtCore import QFileSystemWatcher
+        watcher = QFileSystemWatcher(self)
+        if not watcher.addPath(str(Path(private) / "default-network.signal")):
+            watcher.deleteLater()
+            return False
+        watcher.fileChanged.connect(self._android_network_changed)
+        self._network_watcher = watcher
+        return True
+
     def bind_runtime_settings(self) -> None:
         """Use the same runtime wiring for normal startup and diagnostics."""
         app_settings.reloadClients.connect(self.load_clients)
         app_settings.parallelDownloadsChanged.connect(self.update_parallel_downloads)
         from PySide6.QtNetwork import QNetworkInformation
-        if QNetworkInformation.loadDefaultBackend():
+        if not self._watch_android_network() and QNetworkInformation.loadDefaultBackend():
             info = QNetworkInformation.instance()
-            info.transportMediumChanged.connect(self.connectionChanged)
-            info.reachabilityChanged.connect(self.connectionChanged)
+            changed = self._android_network_changed if _native_android else self.connectionChanged
+            info.transportMediumChanged.connect(changed)
+            info.reachabilityChanged.connect(changed)
         # Some systems resume without reporting a transport change.
         import time
         self._last_tick = time.time()

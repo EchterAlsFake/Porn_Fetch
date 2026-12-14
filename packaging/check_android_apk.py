@@ -1,4 +1,4 @@
-"""Check the APK's native Qt preloads and required Python startup modules."""
+"""Check the APK's native libraries, startup modules and Android TLS support."""
 from __future__ import annotations
 
 import argparse
@@ -8,27 +8,42 @@ import zipfile
 from pathlib import Path
 
 
-def check_tor_abi(header: bytes, abi: str) -> None:
+def check_elf_abi(header: bytes, abi: str, library: str) -> None:
     # ELF class and e_machine. The library name alone cannot identify a
     # leftover binary from the previous architecture in a multi-ABI build.
     expected = {"arm64-v8a": (2, 183), "armeabi-v7a": (1, 40), "x86": (1, 3), "x86_64": (2, 62)}
     if (len(header) < 20 or header[:4] != b"\x7fELF" or header[5] != 1
             or (header[4], int.from_bytes(header[18:20], "little")) != expected[abi]):
-        raise ValueError(f"libTor.so does not match the Android {abi} ABI")
+        raise ValueError(f"{library} does not match the Android {abi} ABI")
 
 
 def check_python_bundle(archive: zipfile.ZipFile, abi: str) -> None:
     name = f"lib/{abi}/libpybundle.so"
     if name not in archive.namelist():
         raise ValueError(f"Missing Android Python bundle: {name}")
+    jwt = wrapper = binding = False
+    guard = b"pf_require_hybrid_tls"
     with archive.open(name) as stream, tarfile.open(fileobj=stream, mode="r|*") as bundle:
         for entry in bundle:
-            if entry.isfile() and entry.name.removeprefix("./") in {
-                "_python_bundle/site-packages/jwt/__init__.py",
-                "_python_bundle/site-packages/jwt/__init__.pyc",
-            }:
-                return
-    raise ValueError("Missing Android Python startup module jwt; include PyJWT in buildozer.spec requirements")
+            path = entry.name.removeprefix("./")
+            if not entry.isfile() or not path.startswith("_python_bundle/site-packages/"):
+                continue
+            path = path.removeprefix("_python_bundle/site-packages/")
+            if path in {"jwt/__init__.py", "jwt/__init__.pyc"}:
+                jwt = True
+            # A warm build can retain either half of the old curl_cffi recipe.
+            # Check both markers here. Negotiation still needs an on-device test.
+            elif path == "curl_cffi/_wrapper.so":
+                data = bundle.extractfile(entry).read()
+                check_elf_abi(data[:20], abi, path)
+                wrapper = b"\0" + guard + b"\0" in data
+            elif path in {"curl_cffi/curl.py", "curl_cffi/curl.pyc"}:
+                binding = guard in bundle.extractfile(entry).read()
+    if not jwt:
+        raise ValueError("Missing Android Python startup module jwt; include PyJWT in buildozer.spec requirements")
+    if not (wrapper and binding):
+        missing = "curl_cffi/_wrapper.so" if not wrapper else "curl_cffi/curl.py"
+        raise ValueError(f"Missing pf_require_hybrid_tls in {missing}. Rebuild the Android curl_cffi recipe.")
 
 
 def check_apk(apk: Path, abi: str) -> None:
@@ -46,6 +61,7 @@ def check_apk(apk: Path, abi: str) -> None:
             "libQtCore.abi3.so", "libpyside6.abi3.so", "libshiboken6.abi3.so", "libpython3.15.so", "libTor.so", "libpornfetch_pocketbase.so",
             f"libQt6Svg_{abi}.so", f"libplugins_imageformats_qsvg_{abi}.so",
             f"libplugins_iconengines_qsvgicon_{abi}.so",
+            f"libplugins_networkinformation_qandroidnetworkinformation_{abi}.so",
         )}
         missing = required - set(archive.namelist())
         if missing:
@@ -63,7 +79,7 @@ def check_apk(apk: Path, abi: str) -> None:
             raise ValueError("Missing embedded PocketBase dependency notices")
         check_python_bundle(archive, abi)
         with archive.open(f"lib/{abi}/libTor.so") as tor:
-            check_tor_abi(tor.read(20), abi)
+            check_elf_abi(tor.read(20), abi, "libTor.so")
     print(f"Verified {len(libraries)} extractable native libraries for {abi}")
 
 

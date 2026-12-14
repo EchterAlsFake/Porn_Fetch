@@ -52,7 +52,8 @@ class AndroidCIPreparationTests(unittest.TestCase):
             self.assertTrue({"src/frontend/UI/NetworkMigration.qml", "src/frontend/UI/NetworkCheck.qml",
                              "src/frontend/UI/PostQuantumSettings.qml", "src/frontend/UI/DnsProviders.qml"}
                             <= set(deploy["qt"]["qml_files"].split(",")))
-            self.assertTrue({"platforms_qtforandroid", "imageformats_qsvg", "iconengines_qsvgicon"}
+            self.assertTrue({"platforms_qtforandroid", "imageformats_qsvg", "iconengines_qsvgicon",
+                             "networkinformation_qandroidnetworkinformation"}
                             <= set(deploy["android"]["plugins"].split(",")))
 
 

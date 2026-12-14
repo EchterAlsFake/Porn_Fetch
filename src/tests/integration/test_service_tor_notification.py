@@ -1,5 +1,6 @@
 """Offline GUI regression: service Tor failures are visible and independently switchable."""
 import asyncio
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -33,6 +34,53 @@ class ServiceTorNotificationTests(unittest.TestCase):
     def restore_callbacks(self):
         service_transport.failure_listener = self.previous_listener
         runtime.progress = self.previous_progress
+
+    def test_android_without_marker_still_handles_tor_changes_from_qt(self):
+        from src.backend import application
+        from src.backend.account_diagnostics import make_account_backend
+
+        backend = make_account_backend()
+        self.addCleanup(backend._test_vault_directory.cleanup)
+        with patch.dict(os.environ, ANDROID_PRIVATE=self.temporary.name), \
+                patch.object(application, "_native_android", True), \
+                patch.object(application, "app_settings", self.settings), \
+                patch("PySide6.QtNetwork.QNetworkInformation") as network:
+            backend.bind_runtime_settings()
+            backend._wake_timer.stop()
+            info = network.instance.return_value
+            info.transportMediumChanged.connect.assert_called_once_with(backend._android_network_changed)
+            info.reachabilityChanged.connect.assert_called_once_with(backend._android_network_changed)
+
+    def test_android_default_network_change_invalidates_tor_and_protected_media(self):
+        from src.backend import application
+        from src.backend.account_diagnostics import make_account_backend
+
+        backend = make_account_backend()
+        self.addCleanup(backend._test_vault_directory.cleanup)
+        marker = Path(self.temporary.name) / "default-network.signal"
+        with patch.dict(os.environ, ANDROID_PRIVATE=self.temporary.name), \
+                patch.object(application, "_native_android", True), \
+                patch.object(application, "app_settings", self.settings), \
+                patch.object(backend, "_change_route") as refresh, \
+                patch.object(runtime, "network_changed") as reconnect:
+            self.assertFalse(backend._watch_android_network())  # Earlier APK without the bridge.
+            marker.touch()
+            self.assertTrue(backend._watch_android_network())
+            changed = QSignalSpy(backend._network_watcher.fileChanged)
+            marker.touch()
+            self.assertTrue(changed.count() or changed.wait(2000))
+            reconnect.assert_called()
+            refresh.assert_not_called()  # Tor for services only.
+            self.settings.service_transport = "tor_all"
+            reconnect.reset_mock()
+            backend._android_network_changed()
+            reconnect.assert_called_once()
+            refresh.assert_called_once()
+            backend._is_shutting_down = True
+            backend._android_network_changed()
+            reconnect.assert_called_once()
+            refresh.assert_called_once()
+            backend._network_watcher.removePath(str(marker))
 
     def test_ios_network_change_and_wake_reconnect_only_selected_routes(self):
         from src.backend import application

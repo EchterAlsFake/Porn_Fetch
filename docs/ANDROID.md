@@ -173,9 +173,16 @@ The deployment patch preserves the template's Qt modules during PySide's base
 configuration initialization. The template explicitly includes QtSvg and its
 SVG image/icon plugins in the APK's native library folder so payment logos,
 flags and help icons render on Android. The APK check requires these libraries.
-It also inspects the compressed Python bundle for PyJWT's `jwt` package.
-Licensing imports that package during startup, before the first-use screen;
-missing it prevents the app from opening even when every native library is present.
+It also requires the Android Qt network information plugin and checks the
+Python bundle for PyJWT and the hybrid TLS guard in both halves of curl_cffi.
+Licensing imports PyJWT before the first-use screen.
+
+Rebuild and install the APK after changing `PornFetchPlatform.java`. Its
+default-network callback updates the timestamp of an empty app-private file
+named `default-network.signal`. The GUI watches this file and uses Qt network
+notifications as a fallback if the bridge is unavailable. Test switches with
+both networks available as described in the
+[Android privacy checks](../src/tests/manual/NETWORK_PRIVACY.md#android).
 
 Every build is aligned, signed and verified automatically. The default build
 mode is release: it uses `my-release-key.jks` / `my-key-alias` in the project root

@@ -1,11 +1,13 @@
 package org.kivy.android;
 
-/** Private file bridge between Qt Python and Android's user-confirmed installer. */
+/** Private file bridge for Android platform events and user-confirmed updates. */
 public final class PornFetchPlatform {
     private static android.os.FileObserver observer;
+    private static android.net.ConnectivityManager.NetworkCallback networkCallback;
     private static final int INSTALL_PERMISSION_REQUEST = 19473;
 
     public static void install(android.app.Activity activity) {
+        watchDefaultNetwork(activity.getApplicationContext());
         try {
             org.json.JSONObject info = new org.json.JSONObject();
             info.put("package", activity.getPackageName());
@@ -31,6 +33,32 @@ public final class PornFetchPlatform {
             }
         };
         observer.startWatching();
+    }
+
+    // Both LTE and Wi-Fi can be available. Only the default network determines
+    // where a new, unbound socket goes. Register once for the process lifetime.
+    private static synchronized void watchDefaultNetwork(android.content.Context context) {
+        if (networkCallback != null) return;
+        java.io.File marker = new java.io.File(context.getFilesDir(), "default-network.signal");
+        try {
+            marker.createNewFile();
+            android.net.ConnectivityManager manager =
+                    context.getSystemService(android.net.ConnectivityManager.class);
+            android.net.ConnectivityManager.NetworkCallback callback =
+                    new android.net.ConnectivityManager.NetworkCallback() {
+                private void changed() {
+                    // Qt watches this file. No addresses, network IDs or names are saved.
+                    marker.setLastModified(System.currentTimeMillis());
+                }
+                @Override public void onAvailable(android.net.Network network) { changed(); }
+                @Override public void onLost(android.net.Network network) { changed(); }
+            };
+            manager.registerDefaultNetworkCallback(callback);
+            networkCallback = callback;
+        } catch (java.io.IOException | RuntimeException error) {
+            marker.delete();
+            android.util.Log.w("PornFetch", "Using Qt network change notifications");
+        }
     }
 
     private static void write(android.app.Activity activity, String name, org.json.JSONObject value)
