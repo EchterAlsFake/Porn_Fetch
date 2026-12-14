@@ -69,14 +69,14 @@ python packaging/sync_ios_toolchain.py ../PySide6-to-iOS --check
 
 ### Local ARM64 device IPA
 
-Use a clean work directory outside the checkout, macOS ARM64, Xcode 26.3,
+Use a clean work directory outside the checkout, macOS ARM64, Xcode 27.2,
 the project Python, uv, rustup, curl, rsync and the standard build tools.
 Run the following from the repository root with Bash. Use a fresh output
 directory for each IPA because the packager protects existing artifacts.
 
 ```sh
 set -euo pipefail
-export DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer
+export DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer
 export PORN_FETCH_SOURCE="$PWD"
 export IOS_APP_VERSION=0.0.0
 work=$(mktemp -d)

@@ -21,7 +21,7 @@ permissions:
 jobs:
   build-ios:
     name: iOS (arm64)
-    runs-on: macos-15
+    runs-on: xcode-27
     timeout-minutes: 150
     defaults:
       run:
@@ -45,8 +45,8 @@ jobs:
       - name: Configure native ARM64 tools and Xcode
         run: |
           test "$(uname -m)" = arm64
-          test -d /Applications/Xcode_26.3.app/Contents/Developer
-          export DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer
+          export DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer
+          test -d "$DEVELOPER_DIR"
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-path
           python -c 'import sys; assert sys.version_info[:2] == (3, 15)'
