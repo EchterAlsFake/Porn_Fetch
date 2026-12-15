@@ -2830,6 +2830,18 @@ class Backend(QObject):
         os.makedirs(TEMP_DIRECTORY_SEGMENTS, exist_ok=True)
 
 
+def _relaunch_application() -> None:
+    arguments = sys.argv[1:] if _packaged_resources else sys.argv
+    command = [sys.executable, *arguments]
+    if sys.platform == "win32":
+        # The Windows CRT joins execv arguments without quoting spaces in
+        # "Porn Fetch.exe". Popen quotes the argument list for CreateProcess.
+        import subprocess
+        subprocess.Popen(command)
+    else:
+        os.execv(sys.executable, command)
+
+
 def main() -> None:
     mp.freeze_support()
     parser = argparse.ArgumentParser(
@@ -3055,8 +3067,7 @@ def main() -> None:
 
     if backend_instance._restart_requested:
         # Relaunch only after queue persistence, settings sync and service teardown.
-        arguments = sys.argv[1:] if _packaged_resources else sys.argv
-        os.execv(sys.executable, [sys.executable, *arguments])
+        _relaunch_application()
 
 
 def get_imported_licenses():

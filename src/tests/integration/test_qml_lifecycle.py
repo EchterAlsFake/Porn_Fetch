@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from PySide6.QtCore import QSettings, QUrl, qVersion
 from PySide6.QtQml import QQmlApplicationEngine
@@ -21,6 +22,21 @@ ROOT = Path(__file__).resolve().parents[3]
 
 
 class QmlLifecycleTests(unittest.TestCase):
+    def test_windows_restart_preserves_executable_and_script_paths_with_spaces(self):
+        from src.backend import application
+
+        for packaged, executable, entry in (
+            (True, r"C:\Program Files\Porn Fetch\Porn Fetch.exe", "Porn Fetch.exe"),
+            (False, r"C:\Python 3\python.exe", r"C:\Porn Fetch\main.py"),
+        ):
+            with self.subTest(packaged=packaged), patch.object(application, "_packaged_resources", packaged), \
+                    patch.object(sys, "executable", executable), patch.object(sys, "platform", "win32"), \
+                    patch.object(sys, "argv", [entry, "--test"]), patch.object(subprocess, "Popen") as launch, \
+                    patch.object(os, "execv") as replace:
+                application._relaunch_application()
+                launch.assert_called_once_with([executable, "--test"] if packaged else [executable, entry, "--test"])
+                replace.assert_not_called()
+
     @unittest.skipUnless(sys.platform == "linux", "Linux desktop source launcher")
     def test_fresh_source_run_isolates_state_and_keeps_home_for_browser_sign_in(self):
         script = """
