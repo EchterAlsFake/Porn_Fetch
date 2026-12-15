@@ -18,18 +18,18 @@ from scripts import build_output  # noqa: E402
 IFW_ARCHIVES = {
     "linux": (
         "https://download.qt.io/online/qtsdkrepository/linux_x64/ifw/tools_ifw_411/"
-        "qt.tools.ifw.411/4.11.0-0-202603231357ifw-linux-x64.7z",
-        "79ef906970c7e4be9ec15447fd5acb0a8ae2ab41aef5f9184086ce3972eddbc7",
+        "qt.tools.ifw.411/4.11.1-0-202612021339ifw-linux-x64.7z",
+        "99da2da1ea1ada93e2e7229007b78a5bb4b9015c0a2f17bf6aa72e957114e044",
     ),
     "windows": (
         "https://download.qt.io/online/qtsdkrepository/windows_x86/ifw/tools_ifw_411/"
-        "qt.tools.ifw.411/4.11.0-0-202603231357ifw-win-x64.7z",
-        "c47201c4f6a82a8b607daa245237f40831d78425e904edd1514b71fd17efefc1",
+        "qt.tools.ifw.411/4.11.1-0-202612021339ifw-win-x64.7z",
+        "f97a2911755d0d7022e12b1e87eafa130e4a22ab3bacbc49d47b314e89983b6f",
     ),
     "macos": (
         "https://download.qt.io/online/qtsdkrepository/mac_x64/ifw/tools_ifw_411/"
-        "qt.tools.ifw.411/4.11.0-0-202603311245ifw-mac-universal.7z",
-        "140397cb4776a00a8efb76e5b8a362f8e6adc9a213da7a074e81b9b912f0c8f3",
+        "qt.tools.ifw.411/4.11.1-0-202612021339ifw-mac-universal.7z",
+        "b8c83e3acd09e17567f0e69bdcfb2b581e0269884e601c76160543124044c750",
     ),
 }
 
