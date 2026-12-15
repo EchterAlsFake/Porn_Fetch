@@ -410,7 +410,8 @@ class MacBundleTests(unittest.TestCase):
 
     def test_single_arch_bundle_relinks_homebrew_openssl_and_keeps_python_copy_separate(self):
         with tempfile.TemporaryDirectory() as temporary:
-            bundle = Path(temporary) / "Porn Fetch.app"
+            # Key mocked otool results by the canonical paths used by repair_bundle.
+            bundle = Path(temporary).resolve() / "Porn Fetch.app"
             macos = bundle / "Contents/MacOS"
             rust = macos / "cryptography/hazmat/bindings/_rust.so"
             crypto = macos / "libcrypto.dylib"
@@ -471,7 +472,7 @@ class MacBundleTests(unittest.TestCase):
 
     def test_bundle_repair_follows_homebrew_lz4_symlink_and_relinks_its_extensions(self):
         with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
+            root = Path(temporary).resolve()
             bundle = root / "Porn Fetch.app"
             extension = bundle / "Contents/MacOS/lz4/block/_block.so"
             source = root / "build host/liblz4.1.dylib"
@@ -502,7 +503,7 @@ class MacBundleTests(unittest.TestCase):
 
     def test_repair_relinks_cocoa_and_transitive_framework_dependencies(self):
         with tempfile.TemporaryDirectory() as temporary:
-            bundle = Path(temporary) / "Porn Fetch.app"
+            bundle = Path(temporary).resolve() / "Porn Fetch.app"
             macos = bundle / "Contents" / "MacOS"
             cocoa = macos / "PySide6" / "qt-plugins" / "platforms" / "libqcocoa.dylib"
             gui = macos / "QtGui" / "QtGui"
@@ -550,7 +551,7 @@ class MacBundleTests(unittest.TestCase):
 
     def test_repair_copies_missing_stylekit_frameworks_and_their_dependencies(self):
         with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
+            root = Path(temporary).resolve()
             bundle = root / "Porn Fetch.app"
             macos = bundle / "Contents" / "MacOS"
             plugin = macos / "PySide6/qml/Qt/labs/StyleKit/impl/libstylekitimplplugin.dylib"

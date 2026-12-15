@@ -39,6 +39,7 @@ jobs:
           .venv/bin/python -m unittest -v \
             src.tests.integration.test_network_routes \
             src.tests.unit.test_encrypted_dns src.tests.unit.test_post_quantum src.tests.unit.test_media_routing \
+            src.tests.unit.test_profile_defaults src.tests.unit.test_connection_protection \
             src.tests.integration.test_build_smoke_isolation src.tests.integration.test_settings_validation \
             src.tests.integration.test_android_display src.tests.integration.test_contrast_theme \
             src.tests.integration.test_qml_lifecycle src.tests.integration.test_update_dialog \

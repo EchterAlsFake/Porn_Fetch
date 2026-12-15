@@ -45,8 +45,9 @@ class VideoProcessingTests(unittest.IsolatedAsyncioTestCase):
 
             prepared = [call.args[0] for call in manager.add_video.call_args_list]
             self.assertEqual([video.index for video in prepared], [1, 2])
+            output = Path(directory).resolve()
             self.assertEqual([video.output_path for video in prepared], [
-                Path(directory) / "01-Example", Path(directory) / "02-Example",
+                output / "01-Example", output / "02-Example",
             ])
             model = DownloadListModel()
             for video in prepared:
