@@ -168,6 +168,36 @@ class MacOSSigningTests(unittest.TestCase):
         self.assertEqual(json.loads((reports / "delayed.json").read_text())["status"], "Accepted")
         self.assertEqual(next(reports.glob("submission-*/wait.stderr.txt")).read_text(), "Timeout reached")
 
+    def test_interrupted_wait_recovers_without_resubmitting_or_losing_diagnostics(self):
+        commands = []
+        statuses = iter([None, "In Progress", "Accepted"])
+
+        def invoke(command, **kwargs):
+            commands.append(command[2])
+            status = next(statuses) if command[2] == "info" else "In Progress"
+            if command[2] == "wait" or status is None:
+                return SimpleNamespace(returncode=1, stdout="", stderr="Connection offline")
+            return SimpleNamespace(returncode=0, stdout=json.dumps({"id": "retry", "status": status}), stderr="")
+
+        with patch.object(signing, "run", side_effect=invoke), patch.object(signing.time, "sleep") as pause:
+            signing.submit(self.root / "payload.zip")
+        self.assertEqual(commands, ["submit", "wait", "info", "info", "info", "log"])
+        self.assertEqual(pause.call_count, 2)
+        reports = self.root / "porn-fetch-build-logs/notarization"
+        self.assertEqual(next(reports.glob("submission-*/info.stderr.txt")).read_text(), "Connection offline")
+        self.assertEqual(json.loads((reports / "retry.json").read_text())["status"], "Accepted")
+
+    def test_unreachable_notary_fails_closed_after_bounded_status_checks(self):
+        def invoke(command, **kwargs):
+            if command[2] == "submit":
+                return SimpleNamespace(returncode=0, stdout='{"id":"offline"}', stderr="")
+            return SimpleNamespace(returncode=1, stdout="", stderr="Connection offline")
+
+        with patch.object(signing, "run", side_effect=invoke), patch.object(signing.time, "sleep") as pause:
+            with self.assertRaisesRegex(RuntimeError, "submission offline, status Unknown"):
+                signing.submit(self.root / "payload.zip")
+        self.assertEqual(pause.call_count, 6)
+
     def test_pending_notarization_reports_id_and_never_staples(self):
         commands = []
 

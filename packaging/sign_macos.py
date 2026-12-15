@@ -14,6 +14,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -247,9 +248,19 @@ def submit(archive):
         ["wait", identifier, *arguments, "--timeout", "60m"], diagnostics, "wait"
     )
     if result.returncode or response is None:
-        info, current = notary_result(["info", identifier, *arguments], diagnostics, "info")
-        if not info.returncode and current is not None:
+        # A runner can lose connectivity during wait and the first status
+        # lookup. Keep the original submission and each attempt's diagnostics.
+        for attempt, delay in enumerate((0, 10, 20, 40, 60, 60, 60)):
+            if delay:
+                print(f"Retrying notarization status for {identifier} in {delay}s", flush=True)
+                time.sleep(delay)
+            phase = f"info-{attempt}" if attempt else "info"
+            info, current = notary_result(["info", identifier, *arguments], diagnostics, phase)
+            if info.returncode or not current or not current.get("status"):
+                continue
             response = current
+            if current["status"] != "In Progress" or "Timeout reached" in result.stderr:
+                break
     status = response.get("status", "Unknown") if response else "Unknown"
     report.write_text(json.dumps(response or {"id": identifier, "status": status}, indent=2), encoding="utf-8")
     if status not in {"In Progress", "Unknown"}:
