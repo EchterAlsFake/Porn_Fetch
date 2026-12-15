@@ -6,7 +6,7 @@ from unittest.mock import Mock, patch
 
 from curl_cffi import CurlOpt
 
-from src.shared.encrypted_dns import _exchange, _Resolver, resolver_endpoint
+from src.shared.encrypted_dns import _exchange, _Resolver, encrypted_dns, resolver_endpoint
 
 
 class ResolverTests(unittest.TestCase):
@@ -45,6 +45,22 @@ class ResolverTests(unittest.TestCase):
             self.assertIs(options["verify"], True)
             self.assertFalse(options["trust_env"])
             self.assertEqual(options["curl_options"][CurlOpt.CAINFO], b"CERT~1.PEM")
+
+    def test_failed_listener_setup_closes_socket(self):
+        for stage in ("bind", "settimeout", "getsockname", "start"):
+            with (self.subTest(stage=stage),
+                  patch("src.shared.encrypted_dns.socket.socket") as make_socket,
+                  patch("src.shared.encrypted_dns.threading.Thread.start") as start):
+                sock = make_socket.return_value
+                sock.getsockname.return_value = ("127.0.0.1", 51000)
+                failure = RuntimeError("thread unavailable") if stage == "start" else OSError(stage)
+                step = start if stage == "start" else getattr(sock, stage)
+                step.side_effect = failure
+                with self.assertRaises(type(failure)) as caught:
+                    with encrypted_dns("https://127.0.0.1/query", None, "gateway.invalid"):
+                        self.fail("An unavailable resolver cannot be used")
+                self.assertIs(caught.exception, failure)
+                sock.close.assert_called_once_with()
 
     def test_listener_keeps_serving_other_clients_after_datagram_errors(self):
         peer = ("127.0.0.1", 51234)

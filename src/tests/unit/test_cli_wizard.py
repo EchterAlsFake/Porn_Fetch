@@ -26,6 +26,7 @@ from src.cli.wizard import (
     print_banner,
     run_wizard,
 )
+from src.shared import tor_transport
 from src.shared.media import VideoObject
 
 
@@ -132,6 +133,8 @@ class WizardFlowTests(unittest.IsolatedAsyncioTestCase):
         self.fake_license.check = AsyncMock(return_value=self.fake_license.status)
         self.fake_license.close = AsyncMock()
 
+        # WizardContext installs process-wide routing for auxiliary requests.
+        self.addCleanup(tor_transport.configure, tor_transport.active_settings())
         self.ctx = WizardContext(
             self.settings,
             self.settings_store,

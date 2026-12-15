@@ -720,24 +720,36 @@ class Backend(QObject):
         path = self._result_paths.get(job_id)
         if not path:
             return
-        if sys.platform.startswith("linux") and shutil.which("dbus-send"):
-            # ShowItems selects the file. Fall back to the containing directory
-            # on desktops without a FileManager1 service.
-            process = QProcess(self)
-            def finished(code, _status):
-                if code:
-                    QDesktopServices.openUrl(QUrl.fromLocalFile(str(path.parent)))
+        folder = QUrl.fromLocalFile(str(path.parent))
+        if sys.platform == "darwin":
+            program, arguments = "/usr/bin/open", ["-R", str(path)]
+        elif sys.platform.startswith("linux") and shutil.which("dbus-send"):
+            program = "dbus-send"
+            arguments = ["--session", "--print-reply", "--reply-timeout=3000",
+                         "--dest=org.freedesktop.FileManager1", "/org/freedesktop/FileManager1",
+                         "org.freedesktop.FileManager1.ShowItems", "array:string:" + path.as_uri(), "string:"]
+        else:
+            if sys.platform == "win32" and QProcess.startDetached("explorer", ["/select,", str(path)])[0]:
+                return
+            QDesktopServices.openUrl(folder)
+            return
+
+        # The helper can launch successfully and still fail to select a moved file.
+        process = QProcess(self)
+
+        def finished(code, status):
+            if code or status == QProcess.ExitStatus.CrashExit:
+                QDesktopServices.openUrl(folder)
+            process.deleteLater()
+
+        def failed(error):
+            if error == QProcess.ProcessError.FailedToStart:
+                QDesktopServices.openUrl(folder)
                 process.deleteLater()
-            process.finished.connect(finished)
-            process.start("dbus-send", ["--session", "--print-reply", "--reply-timeout=3000",
-                          "--dest=org.freedesktop.FileManager1", "/org/freedesktop/FileManager1",
-                          "org.freedesktop.FileManager1.ShowItems", "array:string:" + path.as_uri(), "string:"])
-            return
-        elif sys.platform == "darwin" and QProcess.startDetached("open", ["-R", str(path)])[0]:
-            return
-        elif sys.platform == "win32" and QProcess.startDetached("explorer", ["/select,", str(path)])[0]:
-            return
-        QDesktopServices.openUrl(QUrl.fromLocalFile(str(path.parent)))
+
+        process.finished.connect(finished)
+        process.errorOccurred.connect(failed)
+        process.start(program, arguments)
 
     @Slot()
     def open_output_folder(self) -> None:
@@ -2250,11 +2262,10 @@ class Backend(QObject):
         """
         This function processes either a single Video or a Short depending on the platform.
         """
-        print(f"Received Video / Short URL: {url}")
         return self._start_filtered_fetch(self._process_single_url, url, custom_options, filters, "single-video-processing")
 
     async def _process_single_url(self, url: str, custom_options: str, filters: VideoFilters):
-        self.logger.info(f"[Download (1/10) - Preparing] -->: {url}")
+        self.logger.info("Preparing a video for download")
 
         async def single_url_stream():
             yield url # Patch for the process_video class (look at it and you'll understand why I did this here)
@@ -2292,7 +2303,6 @@ class Backend(QObject):
         This function loads all the videos of a model, channel, creator or user object and loads them into the
         ListView to allow the user to individually select the videos for download
         """
-        print(f"Received Model URL: {url}")
         return self._start_filtered_fetch(self._process_model_url, url, custom_options, filters, "model-video-processing")
 
     async def _process_model_url(self, url: str, custom_options: str, filters: VideoFilters,

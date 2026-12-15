@@ -66,6 +66,22 @@ class VideoProcessingTests(unittest.IsolatedAsyncioTestCase):
         self.addCleanup(stop_flag.clear)
         return backend
 
+    async def test_submitted_links_are_not_echoed_to_stdout_or_preparation_logs(self):
+        backend = self.backend()
+        backend.logger = Mock()
+        url = "https://example.invalid/video?token=private-marker"
+        with patch.object(backend, "_start_filtered_fetch") as start, patch("builtins.print") as output:
+            backend.process_single_url(url, "", {})
+            backend.process_model_url(url, "", {})
+            self.assertEqual([call.args[1] for call in start.call_args_list], [url, url])
+            self.assertNotIn("private-marker", str(output.mock_calls))
+
+        with patch.object(backend, "process_videos", new_callable=AsyncMock) as prepare:
+            await backend._process_single_url(url, "", VideoFilters())
+            stream = prepare.await_args.kwargs["iterator"]
+            self.assertEqual([entry async for entry in stream], [url])
+            self.assertNotIn("private-marker", str(backend.logger.mock_calls))
+
     async def test_busy_clears_after_completion_and_failure(self):
         backend = self.backend()
         changes = []

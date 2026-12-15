@@ -71,7 +71,7 @@ may fail independently. **Check connection** tests a single destination.
 Strict applies to app-managed external HTTPS including providers, media,
 updates, normal license checks, reports, the PocketBase installer and remote Jellyfin.
 It also applies to every locally initiated DNS over HTTPS connection, including
-a configured media or licensing fallback. It requires encrypted DNS for local lookups even
+a configured media, update or licensing fallback. It requires encrypted DNS for local lookups even
 when your saved toggle is off. Changing modes leaves saved resolvers alone.
 Strict uses HTTP/1.1 or HTTP/2, ignores custom JA3 and always verifies
 certificates. Changing into or out of Strict clears website sessions.
@@ -244,8 +244,8 @@ In December 2026 tests, Applied Privacy, Cloudflare, Google and unfiltered
 AdGuard accepted hybrid key exchange. Mullvad and Quad9
 used traditional X25519 on the tested routes. Support can vary with time
 and location. If Strict blocks resolution, check the selected primary and
-fallback independently. Media and normal license requests can use your configured
-encrypted fallback when local name resolution fails. Updates use only the primary.
+fallback independently. Media, updates and normal license requests can use your
+configured encrypted fallback when local name resolution fails.
 
 Use a built-in resolver, a supported HTTPS endpoint with a literal IP, or
 append a trusted bootstrap IP to a custom resolver URL. For example,

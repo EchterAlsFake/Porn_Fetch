@@ -30,9 +30,12 @@ class TestAndroidWrapperAndLazyImports(unittest.TestCase):
     def test_import_entire_backend(self) -> None:
         """import_entire_backend should successfully load all backend modules."""
         import android_wrapper
+        from src.shared import tor_transport
 
-        # Should execute without raising any exception
-        android_wrapper.import_entire_backend()
+        # Importing application installs the GUI route for auxiliary requests.
+        self.addCleanup(tor_transport.configure, tor_transport.active_settings())
+        with patch.dict(os.environ, {"PORN_FETCH_TEST_ENV": "1"}):
+            android_wrapper.import_entire_backend()
 
     def test_wrapper_main_success_headless(self) -> None:
         """android_wrapper.py should run with --test in headless mode and return 0."""
@@ -40,6 +43,7 @@ class TestAndroidWrapperAndLazyImports(unittest.TestCase):
 
         env = os.environ.copy()
         env["QT_QPA_PLATFORM"] = "offscreen"
+        env["PORN_FETCH_TEST_ENV"] = "1"
         cmd = [sys.executable, "android_wrapper.py", "--test", "--android"]
         proc = subprocess.run(cmd, env=env, capture_output=True, text=True, check=False)
         self.assertEqual(proc.returncode, 0, f"STDOUT: {proc.stdout}\nSTDERR: {proc.stderr}")

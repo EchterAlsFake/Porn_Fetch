@@ -180,9 +180,13 @@ class _Resolver:
         self._sessions = {}
         self._retry_after = 0.0
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        self.sock.bind(("127.0.0.1", 0))
-        self.sock.settimeout(0.25)
-        self.address = "127.0.0.1:%d" % self.sock.getsockname()[1]
+        try:
+            self.sock.bind(("127.0.0.1", 0))
+            self.sock.settimeout(0.25)
+            self.address = "127.0.0.1:%d" % self.sock.getsockname()[1]
+        except OSError:
+            self.sock.close()
+            raise
 
     def accepts(self, query):
         # c-ares can append the local DNS search domain to a name when
@@ -271,7 +275,12 @@ def encrypted_dns(url, interface, host, proxy_only=False, guard=None, pq_mode="p
     with _lock:
         if key not in _active:
             resolver = _Resolver(*key)
-            threading.Thread(target=resolver.serve, name="pf-resolver", daemon=True).start()
+            try:
+                threading.Thread(target=resolver.serve, name="pf-resolver", daemon=True).start()
+            except (OSError, RuntimeError):
+                # The worker takes ownership of the socket only once started.
+                resolver.sock.close()
+                raise
             _active[key] = resolver
         resolver = _active[key]
         resolver.users += 1

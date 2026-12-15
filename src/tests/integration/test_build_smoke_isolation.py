@@ -8,6 +8,30 @@ from pathlib import Path
 
 
 class BuildSmokeIsolationTests(unittest.TestCase):
+    def test_test_environment_uses_disposable_settings_and_a_separate_restart_cache(self):
+        script = """
+import os
+from pathlib import Path
+from PySide6.QtCore import QSettings
+from src.backend.config import TEMP_DIRECTORY, app_settings
+settings = app_settings._settings
+assert settings.format() == QSettings.IniFormat
+assert not settings.contains("Diagnostics/sentinel")
+settings.setValue("Diagnostics/sentinel", True)
+settings.sync()
+assert settings.status() == QSettings.NoError
+test_cache = Path(os.environ["XDG_CACHE_HOME"]).resolve() / "PornFetch-tests"
+assert TEMP_DIRECTORY == test_cache
+print(settings.fileName())
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            env = {**os.environ, "PORN_FETCH_TEST_ENV": "1", "XDG_CACHE_HOME": directory}
+            for _ in range(2):
+                result = subprocess.run([sys.executable, "-c", script], cwd=Path(__file__).resolve().parents[3],
+                                        env=env, capture_output=True, text=True, timeout=30)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertFalse(Path(result.stdout.strip()).exists(), "Test preferences survived process exit")
+
     def test_gui_smoke_accepts_the_embedded_update_root_without_a_loose_file(self):
         root = Path(__file__).resolve().parents[3]
         with tempfile.TemporaryDirectory() as directory:

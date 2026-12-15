@@ -38,11 +38,16 @@ class MediaPolicyTests(unittest.IsolatedAsyncioTestCase):
         server = await asyncio.start_server(origin, "127.0.0.1", 0)
         url = f"https://127.0.0.1:{server.sockets[0].getsockname()[1]}/"
         async with server:
-            # Reserve a port without listening. Exercise real curl against a
-            # dead local route and an environment that would bypass proxies.
-            with socket.socket() as unused, patch.dict(os.environ, {"NO_PROXY": "*", "no_proxy": "*"}):
-                unused.bind(("127.0.0.1", 0))
-                address = f"127.0.0.1:{unused.getsockname()[1]}"
+            # macOS times out on a bound but unconnected TCP socket. Hold a
+            # connection open so its client port stays reserved and refuses
+            # new connections without racing another listener for a free port.
+            with socket.socket() as listener:
+                listener.bind(("127.0.0.1", 0))
+                listener.listen(1)
+                client = self.enterContext(socket.create_connection(listener.getsockname(), timeout=2))
+                self.enterContext(listener.accept()[0])
+            with patch.dict(os.environ, {"NO_PROXY": "*", "no_proxy": "*"}):
+                address = f"127.0.0.1:{client.getsockname()[1]}"
                 manager = MagicMock()
                 manager.ensure_ready.return_value = "socks5h://" + address
                 for mode in ("tor_all", "https", "socks5"):

@@ -7,6 +7,7 @@ each other.
 # config.py
 import hashlib
 import json
+import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -36,10 +37,19 @@ IS_SOURCE_RUN = True
 
 IS_ANDROID = sys.platform == "android" or hasattr(sys, "getandroidapilevel")
 
-_smoke_state = TemporaryDirectory(prefix="pornfetch-smoke-") if "--smoke-test" in sys.argv else None
-TEMP_DIRECTORY = (Path(_smoke_state.name) / "cache" if _smoke_state else
-                  Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppDataLocation)) / "download-state" if IS_ANDROID else
-                  Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.GenericCacheLocation)) / "PornFetch")
+# QSettings(organization, application) can access the user's native preferences
+# on macOS even with a disposable HOME and XDG_CONFIG_HOME.
+_isolated_state = (TemporaryDirectory(prefix="pornfetch-smoke-")
+                   if "--smoke-test" in sys.argv or os.environ.get("PORN_FETCH_TEST_ENV") == "1" else None)
+if _isolated_state:
+    TEMP_DIRECTORY = Path(_isolated_state.name) / "cache"
+    if "--smoke-test" not in sys.argv and os.environ.get("XDG_CACHE_HOME"):
+        # Recovery diagnostics restart in a separate process with the same workspace.
+        TEMP_DIRECTORY = Path(os.environ["XDG_CACHE_HOME"]).resolve() / "PornFetch-tests"
+elif IS_ANDROID:
+    TEMP_DIRECTORY = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppDataLocation)) / "download-state"
+else:
+    TEMP_DIRECTORY = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.GenericCacheLocation)) / "PornFetch"
 TEMP_DIRECTORY_STATES = Path(TEMP_DIRECTORY).joinpath("states")
 TEMP_DIRECTORY_SEGMENTS = Path(TEMP_DIRECTORY).joinpath("segments")
 
@@ -1293,5 +1303,5 @@ class SettingsManager(QObject):
             self._settings.setValue("UI/accent_color", val)
             self.accentColorChanged.emit(val)
 
-app_settings = SettingsManager(QSettings(str(Path(_smoke_state.name) / "settings.ini"), QSettings.IniFormat)
-                               if _smoke_state else None)
+app_settings = SettingsManager(QSettings(str(Path(_isolated_state.name) / "settings.ini"), QSettings.IniFormat)
+                               if _isolated_state else None)

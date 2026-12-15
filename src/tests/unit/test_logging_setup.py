@@ -1,5 +1,6 @@
 import errno
 import logging
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -8,6 +9,7 @@ from unittest.mock import patch
 from src.shared.logging_setup import ConsoleHandler, configure_app_logging
 
 
+@patch.dict(os.environ, {"PORN_FETCH_LOG_DIR": ""})
 class LoggingSetupTests(unittest.TestCase):
     def test_desktop_log_file_does_not_require_a_writable_working_directory(self):
         file_handler = logging.FileHandler

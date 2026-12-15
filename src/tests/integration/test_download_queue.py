@@ -22,6 +22,36 @@ def video(identifier):
                        qualities=[720], identifier=identifier, index=1, selected_quality="720", status="pending")
 
 
+class RevealDownloadTests(unittest.TestCase):
+    def test_macos_reveal_uses_folder_only_when_the_helper_fails(self):
+        from PySide6.QtCore import QProcess, QUrl
+        from PySide6.QtGui import QDesktopServices
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "clip #1 %20+ ü.mp4"
+            owner = SimpleNamespace(_result_paths={"job": path})
+            for outcome in ("selected", "missing", "launch_failed", "crashed"):
+                with (self.subTest(outcome=outcome), patch("sys.platform", "darwin"),
+                      patch("PySide6.QtCore.QProcess") as launch, patch.object(QDesktopServices, "openUrl") as open_url):
+                    Backend.show_in_folder(owner, "job")
+                    process = launch.return_value
+                    process.start.assert_called_once_with("/usr/bin/open", ["-R", str(path)])
+                    open_url.assert_not_called()
+                    if outcome == "launch_failed":
+                        process.errorOccurred.connect.call_args.args[0](launch.ProcessError.FailedToStart)
+                    else:
+                        status = QProcess.ExitStatus.NormalExit
+                        if outcome == "crashed":
+                            process.errorOccurred.connect.call_args.args[0](launch.ProcessError.Crashed)
+                            status = launch.ExitStatus.CrashExit
+                        process.finished.connect.call_args.args[0](int(outcome == "missing"), status)
+                    if outcome == "selected":
+                        open_url.assert_not_called()
+                    else:
+                        open_url.assert_called_once_with(QUrl.fromLocalFile(str(path.parent)))
+                    process.deleteLater.assert_called_once_with()
+
+
 class QueueNumberingTests(unittest.TestCase):
     def test_session_downloads_survive_removal_and_keep_retry_progress(self):
         model = DownloadListModel()

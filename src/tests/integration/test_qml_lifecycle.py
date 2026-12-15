@@ -46,8 +46,11 @@ assert Path(QStandardPaths.writableLocation(QStandardPaths.DownloadLocation)) ==
 assert not app_settings.setup_completed
 """
         with tempfile.TemporaryDirectory() as directory:
+            # Exercise the Linux launcher's own isolation, without the test-only INI.
+            env = dict(os.environ, HOME=directory)
+            env.pop("PORN_FETCH_TEST_ENV", None)
             result = subprocess.run([sys.executable, "-c", script], cwd=ROOT,
-                                    env=dict(os.environ, HOME=directory), capture_output=True, text=True, timeout=20)
+                                    env=env, capture_output=True, text=True, timeout=20)
             self.assertEqual(result.returncode, 0, result.stderr)
 
     @unittest.skipUnless(sys.platform == "linux" and os.environ.get("WAYLAND_DISPLAY")
@@ -125,13 +128,16 @@ application.main()
 import gc
 import os
 import sys
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import QSettings, QTimer
+mode, layout = sys.argv[1:]
+# Select a disposable store before loading config, including for the normal close case.
+sys.argv = ['main.py', '--smoke-test']
 from src.backend.config import app_settings
+assert app_settings._settings.format() == QSettings.IniFormat
 app_settings.update_checks = False
 app_settings.track_videos = False
 app_settings.mark_ukraine_message_seen()
 app_settings.set_error_reporting_consent(False)
-mode, layout = sys.argv[1:]
 sys.argv = ['main.py'] + (['--smoke-test'] if mode == 'smoke' else []) + (['--android'] if layout == 'mobile' else [])
 from src.backend import application
 assert os.environ.get('QML_DISABLE_DISK_CACHE') == '1'
@@ -140,7 +146,10 @@ from unittest.mock import patch
 from base_api import BaseCore
 from curl_cffi.requests import AsyncSession
 if mode == 'close':
-    QTimer.singleShot(500, lambda: application.engine.rootObjects()[-1].close())
+    def window_created(window, url):
+        if url.fileName() in ("Main.qml", "AndroidMain.qml"):
+            QTimer.singleShot(500, window.close)
+    application.engine.objectCreated.connect(window_created)
     QTimer.singleShot(15000, application.app.quit)
 with patch.object(BaseCore, 'request', side_effect=AssertionError('Unexpected HTTP')) as core_request, \\
      patch.object(AsyncSession, 'request', side_effect=AssertionError('Unexpected HTTP')) as session_request:

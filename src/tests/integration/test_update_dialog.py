@@ -15,6 +15,8 @@ class UpdateDialogTests(unittest.TestCase):
 import sys
 import traceback
 from src.backend.config import app_settings, SettingsManager
+from PySide6.QtCore import QSettings
+assert app_settings._settings.format() == QSettings.IniFormat
 app_settings.update_checks = False
 app_settings.track_videos = False
 app_settings.mark_license_offer_seen()
@@ -25,7 +27,7 @@ sys.argv = ['main.py', '--smoke-test']
 if mobile:
     sys.argv.append('--android')
 from src.backend import application
-from PySide6.QtCore import QMetaObject, QObject, QSettings, QTimer
+from PySide6.QtCore import QMetaObject, QObject, QTimer
 from PySide6.QtGui import QFont
 from PySide6.QtQuick import QQuickTextDocument
 from unittest.mock import patch
@@ -196,7 +198,9 @@ assert not errors, errors
             env.pop("QT_QUICK_BACKEND", None)
         else:
             env.update(QT_QPA_PLATFORM="offscreen", QT_QUICK_BACKEND="software")
-        command = [sys.executable, "-X", "faulthandler", "-c", script]
+        # Config chooses its settings store at import time. XDG paths alone do not
+        # isolate native preferences on macOS.
+        command = [sys.executable, "-X", "faulthandler", "-c", script, "--smoke-test"]
         if layout == 'mobile':
             command.append('--android')
         result = subprocess.run(command,

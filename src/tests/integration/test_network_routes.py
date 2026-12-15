@@ -390,6 +390,40 @@ class NetworkRoutes(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(self.targets, [b"/permitted", b"/service"])
                 self.targets.clear()
 
+    async def test_strict_cannot_reuse_a_live_classical_service_connection(self):
+        requests = []
+        closed = asyncio.Event()
+
+        async def keep_alive(reader, writer):
+            paths = []
+            requests.append(paths)
+            try:
+                while True:
+                    header = await reader.readuntil(b"\r\n\r\n")
+                    paths.append(header.split(b" ", 2)[1])
+                    writer.write(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok")
+                    await writer.drain()
+            except (asyncio.IncompleteReadError, ConnectionResetError):
+                pass
+            finally:
+                writer.close()
+                closed.set()
+
+        tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        tls.load_cert_chain(self.ca, self.folder / "key.pem")
+        tls.maximum_version = ssl.TLSVersion.TLSv1_2
+        url = f"https://127.0.0.1:{await self.listen(keep_alive, tls)}"
+        async with ServiceCore(self.settings) as service:
+            await service.request(url + "/first")
+            await service.request(url + "/second")
+            self.assertEqual(requests, [[b"/first", b"/second"]])
+            self.assertFalse(closed.is_set())
+            self.settings.pq_mode = "strict"
+            with self.assertRaises((CurlError, PostQuantumError)):
+                await service.request(url + "/blocked")
+            await asyncio.wait_for(closed.wait(), 2)
+        self.assertEqual(requests, [[b"/first", b"/second"]])
+
     @unittest.skipUnless(uses_cares(), "Local DoH bridge requires c-ares")
     async def test_strict_rejects_classical_resolver_then_requires_hybrid_on_fallback_and_target(self):
         hybrid = await self.key_exchange_server("X25519MLKEM768")
@@ -537,6 +571,28 @@ class NetworkRoutes(unittest.IsolatedAsyncioTestCase):
                 await media.session.get(f"{self.domain}:{self.port}/blocked")
         self.assertFalse(self.questions)
         self.assertEqual(self.targets, [b"/media"])
+
+    async def test_missing_ech_record_stops_required_mode_before_client_hello(self):
+        # The local resolver returns an A record but no HTTPS configuration.
+        # Observe the origin's TLS handshake separately from HTTP delivery.
+        hellos = []
+        tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        tls.load_cert_chain(self.ca, self.folder / "key.pem")
+        tls.set_servername_callback(lambda _, name, context: hellos.append(name))
+        url = f"{self.domain}:{await self.listen(self.origin, tls)}"
+        self.settings.doh_endpoint = self.local + "/dns-query"
+        self.settings.encrypted_client_hello = True
+        async with MediaCore(self.settings.to_runtime_config()) as media:
+            await media.session.get(url + "/optional")
+        self.assertEqual(hellos, ["origin.invalid"])
+        self.questions.clear()
+        self.settings.require_ech = True
+        async with MediaCore(self.settings.to_runtime_config()) as media:
+            with self.assertRaises(SNILeak):
+                await media.session.get(url + "/required")
+        self.assertTrue(self.questions)
+        self.assertEqual(hellos, ["origin.invalid"])
+        self.assertEqual(self.targets, [b"/optional"])
 
     async def test_unavailable_or_invalid_doh_never_retries_with_a_system_resolver(self):
         for endpoint in ("", "http://127.0.0.1/dns", "https://unconfigured.invalid/query"):
@@ -884,6 +940,26 @@ class NetworkRoutes(unittest.IsolatedAsyncioTestCase):
             self.assertEqual((await client.session.get(self.domain + "/relative")).content, BODY)
             self.assertEqual(self.targets, [b"/downgrade", b"/downgrade", b"/relative", b"/secure"])
             self.assertEqual(len(self.connections), 4)
+
+    async def test_stalled_proxy_times_out_without_touching_a_reachable_origin(self):
+        connected = asyncio.Event()
+
+        async def stall(reader, writer):
+            try:
+                await reader.readuntil(b"\r\n\r\n")
+                connected.set()
+                await reader.read()
+            finally:
+                writer.close()
+
+        self.settings.proxy = f"http://127.0.0.1:{await self.listen(stall, None)}"
+        self.settings.require_protected_connection = True
+        async with MediaCore(self.settings.to_runtime_config()) as media:
+            with self.assertRaises(CurlError) as error:
+                await media.session.get(self.local + "/blocked", timeout=1, stream=True)
+        self.assertEqual(error.exception.code, 28)
+        self.assertTrue(connected.is_set())
+        self.assertFalse(self.targets or self.questions)
 
     async def test_stopped_proxy_recovers_without_touching_a_reachable_direct_endpoint(self):
         import socket
