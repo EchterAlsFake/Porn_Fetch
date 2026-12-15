@@ -10573,4 +10573,12 @@ Se você usa apenas a interface gráfica, a experiência continua igual, mas o s
         <translation>Imagem</translation>
     </message>
 </context>
+<context>
+    <name>PickerWarning</name>
+    <message>
+        <location filename="../../UI/PickerWarning.qml" line="+6"/>
+        <source>The selection is outside the folder shown. Choose a different folder and try again.</source>
+        <translation>A seleção está fora da pasta exibida. Escolha outra pasta e tente novamente.</translation>
+    </message>
+</context>
 </TS>

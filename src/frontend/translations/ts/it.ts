@@ -11080,4 +11080,12 @@ If you are using only the GUI this will not affect your user experience, but may
         <translation type="unfinished"></translation>
     </message>
 </context>
+<context>
+    <name>PickerWarning</name>
+    <message>
+        <location filename="../../UI/PickerWarning.qml" line="+6"/>
+        <source>The selection is outside the folder shown. Choose a different folder and try again.</source>
+        <translation>L’elemento selezionato si trova fuori dalla cartella visualizzata. Scegli un’altra cartella e riprova.</translation>
+    </message>
+</context>
 </TS>

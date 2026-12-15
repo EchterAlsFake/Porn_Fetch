@@ -9,6 +9,9 @@ SmoothWheelHandler 1.0 SmoothWheelHandler.qml
 ActivityEdge 1.0 ActivityEdge.qml
 
 AppButton 1.0 AppButton.qml
+LocalFileDialog 1.0 LocalFileDialog.qml
+LocalFolderDialog 1.0 LocalFolderDialog.qml
+PickerWarning 1.0 PickerWarning.qml
 GuestLicenseCheck 1.0 GuestLicenseCheck.qml
 AppCheckBox 1.0 AppCheckBox.qml
 LibraryExportSettings 1.0 LibraryExportSettings.qml

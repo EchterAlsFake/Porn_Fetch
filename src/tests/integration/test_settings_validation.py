@@ -1,6 +1,11 @@
 from __future__ import annotations
 
+import os
+from pathlib import Path
+
+from PySide6.QtCore import QMetaObject, QObject, QUrl
 from PySide6.QtGui import QAccessible
+from PySide6.QtQuick import QQuickWindow
 
 from src.tests.integration.settings_support import SettingsGUITestBase
 
@@ -132,8 +137,103 @@ class TestInputMaskingAndValidation(SettingsGUITestBase):
         self.assertEqual(db_tf.property("text"), "/custom/pb/path")
 
 
+class TestVideoPicker(SettingsGUITestBase):
+    def test_folder_pickers_reject_a_different_parent_and_accept_the_shown_folder(self):
+        root = Path(self.temp_dir.name)
+        shown = root / "shown #1 %20"
+        intended = shown / "chosen ü"
+        other = root / "other"
+        intended.mkdir(parents=True)
+        other.mkdir()
+        window = QQuickWindow()
+        window.show()
+        self.addCleanup(window.close)
+        for name, setting in (("outputFolderDialog", "output_path"),
+                              ("pocketbaseFolderDialog", "pocketbase_data_path")):
+            with self.subTest(picker=name):
+                picker = self.find_control(name)
+                picker.setProperty("parentWindow", window)
+                previous = getattr(self.settings_manager, setting)
+
+                def choose(path):
+                    picker.setProperty("currentFolder", QUrl.fromLocalFile(str(shown)))
+                    picker.submitFolder(QUrl.fromLocalFile(str(path)))
+
+                choose(other)
+                self.assertEqual(getattr(self.settings_manager, setting), previous)
+                warning = picker.findChild(QObject, "folderMismatchWarning")
+                self.assertIsNotNone(warning)
+                self.assertTrue(warning.property("visible"))
+                QMetaObject.invokeMethod(warning, "close")
+                for path in (intended, shown):
+                    choose(path)
+                    self.assertEqual(getattr(self.settings_manager, setting), str(path))
+
+    def test_video_picker_rejects_files_outside_a_misread_folder(self):
+        picker = self.find_control("metadataVideoPicker")
+        editor = self.find_control("metadataVideoFile")
+        window = QQuickWindow()
+        window.show()
+        self.addCleanup(window.close)
+        picker.setProperty("parentWindow", window)
+        root = Path(self.temp_dir.name)
+        other = root / "other.mp4"
+        other.touch()
+        folders = ["folder #1", "folder %20", "folder %23"]
+        if os.name != "nt":  # A question mark is not a valid Windows filename.
+            folders.append("folder ?")
+        for name in folders:
+            with self.subTest(folder=name):
+                folder = root / name
+                folder.mkdir()
+                expected = folder / "clip #1 %20+ ü.mp4"
+                expected.touch()
+                picker.setProperty("selectedFile", QUrl.fromLocalFile(str(other)))
+                picker.setProperty("currentFolder", QUrl.fromLocalFile(str(folder)))
+                editor.setProperty("text", "previous")
+                picker.accepted.emit()
+                self.assertEqual(editor.property("text"), "previous")
+                warning = picker.findChild(QObject, "folderMismatchWarning")
+                self.assertIsNotNone(warning)
+                self.assertTrue(warning.property("visible"))
+                QMetaObject.invokeMethod(warning, "close")
+                picker.setProperty("selectedFile", QUrl.fromLocalFile(str(expected)))
+                picker.accepted.emit()
+                self.assertEqual(editor.property("text"), str(expected))
+
+
 class TestSettingsAccessibility(SettingsGUITestBase):
     """Verifies that all GUI controls expose correct Accessible properties for screen readers."""
+
+    def test_folder_actions_and_help_buttons_identify_their_target(self) -> None:
+        def accessible_name(button):
+            interface = QAccessible.queryAccessibleInterface(button)
+            self.assertIsNotNone(interface)
+            self.assertEqual(interface.role(), QAccessible.Role.Button)
+            return interface.text(QAccessible.Text.Name)
+
+        self.addCleanup(QAccessible.setActive, QAccessible.isActive())
+        QAccessible.setActive(True)
+        self.settings_manager.anonymous_mode = True
+        self.settings_manager.output_path = "/private/synthetic-output"
+        self.settings_manager.pocketbase_data_path = "/private/synthetic-history"
+        self.assertEqual(accessible_name(self.find_control("openOutputFolderButton")), "Open (Output Path)")
+        self.assertEqual(accessible_name(self.find_control("openPocketBaseFolderButton")), "Open (PocketBase Data Folder)")
+        help_names = [accessible_name(item) for item in self.root.findChildren(QObject, "preferenceHelp")
+                      if item.property("helpText")]
+        self.assertIn("Help: Default quality", help_names)
+        self.assertIn("Help: Skip existing files", help_names)
+        self.assertIn("Help: Interface language", help_names)
+        self.assertNotIn("Help", help_names)
+        self.assertNotIn("Help: ", help_names)
+        self.assertEqual(len(help_names), len(set(help_names)))
+
+        # A language refresh re-evaluates the button names while the editors are masked.
+        for button, label in (("openOutputFolderButton", "Output Path"),
+                              ("openPocketBaseFolderButton", "PocketBase Data Folder")):
+            control = self.find_control(button)
+            control.setProperty("text", "Öffnen")
+            self.assertEqual(accessible_name(control), f"Öffnen ({label})")
 
     def test_accessible_properties_on_controls(self) -> None:
         controls_to_check = [

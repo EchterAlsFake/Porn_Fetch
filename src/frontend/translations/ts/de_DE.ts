@@ -11294,4 +11294,12 @@ Wenn du nur die grafische Oberfläche nutzt, ändert sich die Bedienung dadurch 
         <translation>Bild</translation>
     </message>
 </context>
+<context>
+    <name>PickerWarning</name>
+    <message>
+        <location filename="../../UI/PickerWarning.qml" line="+6"/>
+        <source>The selection is outside the folder shown. Choose a different folder and try again.</source>
+        <translation>Die Auswahl liegt außerhalb des angezeigten Ordners. Wähle einen anderen Ordner und versuche es erneut.</translation>
+    </message>
+</context>
 </TS>

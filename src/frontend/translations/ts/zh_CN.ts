@@ -11183,4 +11183,12 @@ If you are using only the GUI this will not affect your user experience, but may
         <translation>图片</translation>
     </message>
 </context>
+<context>
+    <name>PickerWarning</name>
+    <message>
+        <location filename="../../UI/PickerWarning.qml" line="+6"/>
+        <source>The selection is outside the folder shown. Choose a different folder and try again.</source>
+        <translation>所选项目不在当前显示的文件夹中。请选择其他文件夹，然后重试。</translation>
+    </message>
+</context>
 </TS>

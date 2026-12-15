@@ -10573,4 +10573,12 @@ Si vous utilisez uniquement l’interface graphique, son fonctionnement reste le
         <translation>Image</translation>
     </message>
 </context>
+<context>
+    <name>PickerWarning</name>
+    <message>
+        <location filename="../../UI/PickerWarning.qml" line="+6"/>
+        <source>The selection is outside the folder shown. Choose a different folder and try again.</source>
+        <translation>La sélection se trouve en dehors du dossier affiché. Choisissez un autre dossier et réessayez.</translation>
+    </message>
+</context>
 </TS>

@@ -130,14 +130,17 @@ Dialog {
             Qt.callLater(function() { closeButton.forceActiveFocus(Qt.TabFocusReason) })
         }
     }
-    Dialogs.FolderDialog {
+    LocalFolderDialog {
         id: folderPicker
         property var field
         title: qsTr("Choose a video folder")
-        onAccepted: { field.text = appSettings.local_path_from_url(selectedFolder); field.forceActiveFocus() }
+        onFolderChosen: function(folder) {
+            field.text = appSettings.local_path_from_url(folder)
+            field.forceActiveFocus()
+        }
         onRejected: if (field) field.forceActiveFocus()
     }
-    Dialogs.FileDialog {
+    LocalFileDialog {
         id: exportPicker
         objectName: "storageExportPicker"
         parentWindow: root.parent ? root.parent.Window.window : null
@@ -145,17 +148,17 @@ Dialog {
         title: qsTr("Export PocketBase library")
         nameFilters: [qsTr("Porn Fetch library (*.zip)")]
         defaultSuffix: "zip"
-        onAccepted: root.startMigration(appSettings.local_path_from_url(selectedFile))
+        onFileChosen: function(file) { root.startMigration(appSettings.local_path_from_url(file)) }
         onRejected: root.restoreFocus()
     }
-    Dialogs.FileDialog {
+    LocalFileDialog {
         id: importPicker
         objectName: "storageImportPicker"
         parentWindow: root.parent ? root.parent.Window.window : null
         fileMode: Dialogs.FileDialog.OpenFile
         title: qsTr("Import PocketBase library")
         nameFilters: [qsTr("Porn Fetch library (*.zip)")]
-        onAccepted: root.startMigration(appSettings.local_path_from_url(selectedFile))
+        onFileChosen: function(file) { root.startMigration(appSettings.local_path_from_url(file)) }
         onRejected: root.restoreFocus()
     }
     contentItem: SmoothScrollView {

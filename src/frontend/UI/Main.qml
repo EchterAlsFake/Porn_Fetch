@@ -410,17 +410,28 @@ ApplicationWindow {
             TabBar {
                 id: navigation
                 objectName: "mainNavigation"
+                font.pointSize: Math.min(22, appSettings.font_size)
                 onCurrentIndexChanged: window.showingWebsites = false
 
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
 
-                // Keep complete captions whenever the widest label fits.
-                readonly property real widestLabel: Math.max(...[qsTr("Queue"), qsTr("Account"), qsTr("Creators"),
-                    qsTr("Insights"), qsTr("Settings"), qsTr("About"), qsTr("Transfers")].map(label => navMetrics.advanceWidth(label)))
+                // Re-evaluate the fit when the font or translated tab labels change.
+                readonly property real widestLabel: {
+                    let widest = 0
+                    for (let i = 0; i < count; ++i) {
+                        const tab = itemAt(i)
+                        if (tab) widest = Math.max(widest, tab.caption.advanceWidth)
+                    }
+                    return widest
+                }
                 readonly property bool captions: width / count >= widestLabel + 52
-                FontMetrics { id: navMetrics; font: navigation.font }
                 component Destination: TabButton {
+                    id: destination
+                    readonly property TextMetrics caption: TextMetrics {
+                        text: destination.text
+                        font: destination.font
+                    }
                     Accessible.name: text
                     icon.width: 26
                     icon.height: 26

@@ -53,12 +53,12 @@ Dialog {
     property bool customCertificate: false
     readonly property bool hasCertificate: certificateProxy === proxyUrl ? customCertificate
                                           : (appSettings.proxy === proxyUrl && !!appSettings.proxy_ca_file)
-    Dialogs.FileDialog {
+    LocalFileDialog {
         id: certificateFile
         title: qsTr("Choose a trusted proxy CA certificate")
         fileMode: Dialogs.FileDialog.OpenFile
-        onAccepted: {
-            if (backend.selectProxyCertificate(root.proxyUrl, selectedFile)) {
+        onFileChosen: function(file) {
+            if (backend.selectProxyCertificate(root.proxyUrl, file)) {
                 root.certificateProxy = root.proxyUrl
                 root.customCertificate = true
                 root.startTest(true)

@@ -265,8 +265,9 @@ ApplicationWindow {
         ancillary = {
             "dnsProviderCombo", "dnsFallbackCombo", "newPrivateSession", "checkConnection", "connectionResult", "resetTextSizeButton", "settingsSectionSelector", "settingsStack", "settingsRestartNotice",
             "outputFolderDialog", "pocketbaseFolderDialog", "torStatusLabel", "torAllTrafficWarning",
+            "openOutputFolderButton", "openPocketBaseFolderButton", "preferenceHelp",
             "cleanupButton", "resetSettingsButton", "manageInstallationButton", "uninstallButton", "openLogFolderButton", "libraryExportSettings",
-            "jellyfinApiKey", "saveJellyfinKey", "metadataVideoFile", "metadataSourceUrl", "metadataPreviewButton",
+            "jellyfinApiKey", "saveJellyfinKey", "metadataVideoPicker", "metadataVideoFile", "metadataSourceUrl", "metadataPreviewButton",
             "metadataPreviewText", "metadataExportButton", "metadataExportStatus",
         }
         uncovered = {name for name in named - covered - ancillary if not name.endswith("LibraryHelp")}

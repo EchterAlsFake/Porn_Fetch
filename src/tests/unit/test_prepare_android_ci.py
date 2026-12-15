@@ -42,7 +42,9 @@ class AndroidCIPreparationTests(unittest.TestCase):
             self.assertEqual(build["app"]["android.ant_path"], "/host/ant")
             self.assertNotIn("android.add_jars", build["app"])
             self.assertEqual(build["buildozer"]["bin_dir"], str(project))
-            self.assertNotIn("/home/asuna/", str(dict(build["app"])))
+            # The disposable checkout can itself live under the developer's home.
+            paths = str(dict(build["app"])).replace(str(project), "<project>")
+            self.assertNotIn("/home/asuna/", paths)
             self.assertEqual(deploy["android"]["version"], "3.9.77")
             self.assertIn("PyJWT", deploy["android"]["requirements"].split(","))
             self.assertEqual(deploy["python"]["python_path"], str(venv / "bin/python"))
@@ -50,7 +52,8 @@ class AndroidCIPreparationTests(unittest.TestCase):
             self.assertNotIn("arch", deploy["buildozer"])
             self.assertIn("Svg", deploy["qt"]["modules"].split(","))
             self.assertTrue({"src/frontend/UI/NetworkMigration.qml", "src/frontend/UI/NetworkCheck.qml",
-                             "src/frontend/UI/PostQuantumSettings.qml", "src/frontend/UI/DnsProviders.qml"}
+                             "src/frontend/UI/PostQuantumSettings.qml", "src/frontend/UI/DnsProviders.qml",
+                             "src/frontend/UI/LocalFileDialog.qml", "src/frontend/UI/PickerWarning.qml"}
                             <= set(deploy["qt"]["qml_files"].split(",")))
             self.assertTrue({"platforms_qtforandroid", "imageformats_qsvg", "iconengines_qsvgicon",
                              "networkinformation_qandroidnetworkinformation"}

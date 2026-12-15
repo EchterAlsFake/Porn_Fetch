@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Dialogs as Dialogs
 import QtQuick.Layouts
 
 Frame {
@@ -86,11 +85,16 @@ Frame {
         target: appSettings
         function onAnonymousModeChanged() { root.invalidate(); status.text = ""; }
     }
-    Dialogs.FileDialog {
+    LocalFileDialog {
         id: picker
+        objectName: "metadataVideoPicker"
         title: qsTr("Choose a completed video")
         nameFilters: [qsTr("Videos (*.mp4 *.mkv *.webm *.mov *.m4v *.ts)")]
-        onAccepted: { videoFile.text = appSettings.local_path_from_url(selectedFile); root.invalidate(); chooseFile.forceActiveFocus(); }
+        onFileChosen: function(file) {
+            videoFile.text = appSettings.local_path_from_url(file)
+            root.invalidate()
+            chooseFile.forceActiveFocus()
+        }
         onRejected: chooseFile.forceActiveFocus()
     }
     contentItem: ColumnLayout {

@@ -105,10 +105,11 @@ def main():
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     os.environ["QML_DISABLE_DISK_CACHE"] = "1"
     logging.disable(logging.CRITICAL)
-    with tempfile.TemporaryDirectory(prefix="porn-fetch-settings-") as directory:
-        os.environ["XDG_CONFIG_HOME"] = str(Path(directory) / "configuration")
-        os.environ["XDG_CACHE_HOME"] = str(Path(directory) / "cache")
-        os.environ["XDG_DATA_HOME"] = str(Path(directory) / "data")
+    with tempfile.TemporaryDirectory(prefix="porn-fetch-settings-") as temporary:
+        directory = Path(temporary).resolve()
+        os.environ["XDG_CONFIG_HOME"] = str(directory / "configuration")
+        os.environ["XDG_CACHE_HOME"] = str(directory / "cache")
+        os.environ["XDG_DATA_HOME"] = str(directory / "data")
         # Keep any native diagnostic log files out of the user's working tree.
         original_directory = Path.cwd()
         os.chdir(directory)
@@ -129,7 +130,7 @@ def main():
                         raise AssertionError("HTTP request attempted during offline settings contracts")
                     safety.enter_context(patch.object(BaseCore, "request", forbidden))
                     safety.enter_context(patch.object(AsyncSession, "request", forbidden))
-                status = asyncio.run(run(args, Path(directory)))
+                status = asyncio.run(run(args, directory))
             app.processEvents()
             return status or int(bool(args.blocked_requests))
         except KeyboardInterrupt:

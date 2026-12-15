@@ -11193,4 +11193,12 @@ If you are using only the GUI this will not affect your user experience, but may
         <translation>चित्र</translation>
     </message>
 </context>
+<context>
+    <name>PickerWarning</name>
+    <message>
+        <location filename="../../UI/PickerWarning.qml" line="+6"/>
+        <source>The selection is outside the folder shown. Choose a different folder and try again.</source>
+        <translation>चुना गया आइटम दिखाए गए फ़ोल्डर के बाहर है। कोई दूसरा फ़ोल्डर चुनें और फिर से कोशिश करें।</translation>
+    </message>
+</context>
 </TS>

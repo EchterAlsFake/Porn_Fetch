@@ -10573,4 +10573,12 @@ If you are using only the GUI this will not affect your user experience, but may
         <translation>ছবি</translation>
     </message>
 </context>
+<context>
+    <name>PickerWarning</name>
+    <message>
+        <location filename="../../UI/PickerWarning.qml" line="+6"/>
+        <source>The selection is outside the folder shown. Choose a different folder and try again.</source>
+        <translation>নির্বাচিত আইটেমটি দেখানো ফোল্ডারের বাইরে আছে। অন্য একটি ফোল্ডার বেছে নিয়ে আবার চেষ্টা করুন।</translation>
+    </message>
+</context>
 </TS>

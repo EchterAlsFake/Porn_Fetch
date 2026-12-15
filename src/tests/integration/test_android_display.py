@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from PySide6.QtCore import QCoreApplication, QUrl
 from PySide6.QtGui import QDesktopServices
-from PySide6.QtTest import QTest
+from PySide6.QtTest import QSignalSpy
 
 from src.backend.android_display import AndroidDisplay
 
@@ -23,17 +23,16 @@ class AndroidDisplayTests(unittest.TestCase):
             geometry = dict(keyboardNavigation=True, width=1200, height=2500, corners=[
                 dict(x=134, y=50, radius=134), dict(x=1066, y=50, radius=134),
                 dict(x=1066, y=2450, radius=134), dict(x=134, y=2450, radius=134)])
-            changes = []
-            bridge.outlineChanged.connect(lambda: changes.append(bridge.outline))
+            changes = QSignalSpy(bridge.outlineChanged)
             temporary = Path(directory) / "outline.tmp"
             temporary.write_text(json.dumps(geometry))
             temporary.replace(Path(directory) / "display-outline.json")
-            QTest.qWait(100)
+            self.assertTrue(changes.count() or changes.wait(3000))
             self.assertEqual(bridge.outline, geometry)
-            self.assertEqual(len(changes), 1)
+            self.assertEqual(changes.count(), 1)
             self.assertTrue(bridge.keyboardNavigation)
             bridge.refresh()
-            self.assertEqual(len(changes), 1)
+            self.assertEqual(changes.count(), 1)
 
     def test_touch_device_keeps_keyboard_navigation_disabled(self):
         self.app = QCoreApplication.instance() or QCoreApplication([])
@@ -85,10 +84,11 @@ class AndroidDisplayTests(unittest.TestCase):
             bridge.open_web_link(QUrl("https://pornfetch.to/"))
             self.assertEqual(links, [])
             state.update(restricted=False, controllerNavigation=False, foreground=False)
+            changes = QSignalSpy(bridge.carStateChanged)
             temporary = path.with_suffix(".tmp")
             temporary.write_text(json.dumps(state))
             temporary.replace(path)
-            QTest.qWait(60)
+            self.assertTrue(changes.count() or changes.wait(3000))
             self.assertFalse(bridge.interactionBlocked)
             self.assertFalse(bridge.keyboardNavigation)
             self.assertFalse(bridge.foreground)

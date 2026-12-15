@@ -3,7 +3,6 @@ import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Controls.Material
 import QtQuick.Layouts 1.15
-import QtQuick.Dialogs
 
 Item {
     id: root
@@ -73,13 +72,13 @@ Item {
     }
 
     // ── Native file dialog (lives in QML, avoids QWidgets conflicts) ─
-    FileDialog {
+    LocalFileDialog {
         id: fileDialog
         title: qsTr("Select license file")
         nameFilters: [qsTr("All files (*)"), qsTr("License files (*.license *.lic *.json)")]
-        onAccepted: {
+        onFileChosen: function(file) {
             if (typeof bridge !== "undefined" && bridge) {
-                bridge.installFromPath(fileDialog.selectedFile.toString())
+                bridge.installFromPath(file.toString())
             } else {
                 console.log("[LicenseWidget] ERROR: bridge is null!")
             }

@@ -12,21 +12,18 @@ from pathlib import Path
 class ContrastThemeTests(unittest.TestCase):
     def test_live_contrast_schemes_buttons_fields_and_flag_images(self):
         script = r'''
-import os
 import sys
-from pathlib import Path
 from PySide6.QtCore import QSettings
-QSettings.setDefaultFormat(QSettings.IniFormat)
-for scope in (QSettings.UserScope, QSettings.SystemScope):
-    QSettings.setPath(QSettings.IniFormat, scope, os.environ['XDG_CONFIG_HOME'])
+style = sys.argv[1]
+sys.argv = ['main.py', '--smoke-test']
 from src.backend.config import app_settings
-app_settings.core_style = sys.argv[1]
+assert app_settings._settings.format() == QSettings.IniFormat
+app_settings.core_style = style
 app_settings.update_checks = False
 app_settings.track_videos = False
 app_settings.mark_license_offer_seen()
 app_settings.mark_ukraine_message_seen()
 app_settings.set_error_reporting_consent(False)
-sys.argv = ['main.py', '--smoke-test']
 from src.backend import application
 from PySide6.QtCore import QMetaObject, QObject, QTimer
 from PySide6.QtGui import QImage, QPalette
@@ -126,10 +123,26 @@ def finish():
     combo = window.findChild(QObject, 'contentLanguageComboBox')
     surface = combo.findChild(QObject, 'contrastPopupSurface')
     assert surface.property('visible') and surface.property('color').name() == '#ffffff'
+    QQmlExpression(application.engine.rootContext(), combo, 'popup.close()').evaluate()
+    window.resize(605, 500)
+    app_settings.font_size = 72
+    single_shot(350, checked(verify_large_text))
+
+def verify_large_text():
+    window = application.engine.rootObjects()[-1]
+    for name in ('cleanupButton', 'resetTextSizeButton', 'openOutputFolderButton'):
+        action = window.findChild(QObject, name)
+        assert action.isVisible() and action.width() + 1 >= action.implicitWidth(), name
+    assert app_settings.font_size == 72
+    window.findChild(QObject, 'resetTextSizeButton').clicked.emit()
+    assert app_settings.font_size == 12
     print('Contrast schemes and flag images verified', flush=True)
     application.app.quit()
 
-single_shot(150, checked(next_case))
+def window_created(window, url):
+    if url.fileName() == "Main.qml":
+        single_shot(150, checked(next_case))
+application.engine.objectCreated.connect(window_created)
 def delay_smoke_exit(delay, *args):
     return single_shot(10000 if delay == 250 else delay, *args)
 with patch.object(QTimer, 'singleShot', side_effect=delay_smoke_exit):

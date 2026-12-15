@@ -10573,4 +10573,12 @@ Als je alleen de grafische interface gebruikt, blijft de bediening hetzelfde, ma
         <translation>Afbeelding</translation>
     </message>
 </context>
+<context>
+    <name>PickerWarning</name>
+    <message>
+        <location filename="../../UI/PickerWarning.qml" line="+6"/>
+        <source>The selection is outside the folder shown. Choose a different folder and try again.</source>
+        <translation>De selectie staat buiten de weergegeven map. Kies een andere map en probeer het opnieuw.</translation>
+    </message>
+</context>
 </TS>

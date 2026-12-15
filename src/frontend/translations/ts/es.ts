@@ -11185,4 +11185,12 @@ Si solo usas la interfaz gráfica, esto no cambia cómo se usa la aplicación, p
         <translation>Imagen</translation>
     </message>
 </context>
+<context>
+    <name>PickerWarning</name>
+    <message>
+        <location filename="../../UI/PickerWarning.qml" line="+6"/>
+        <source>The selection is outside the folder shown. Choose a different folder and try again.</source>
+        <translation>La selección está fuera de la carpeta que se muestra. Elige otra carpeta e inténtalo de nuevo.</translation>
+    </message>
+</context>
 </TS>

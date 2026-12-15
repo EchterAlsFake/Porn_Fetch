@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Dialogs as Dialogs
 import QtQuick.Templates as T
 import QtQuick.Layouts
 import QtQuick.Controls.Material
@@ -18,6 +17,8 @@ Pane {
     readonly property bool licenseDialogVisible: licenseDialog.visible
     readonly property bool materialStyle: appSettings.core_style === "Material"
     readonly property bool compact: width < 830 || appSettings.font_size > 15
+    // Keep folder actions and text-size recovery within reach at large type sizes.
+    readonly property real actionPointSize: Math.min(22, window.font.pointSize)
     signal restartRequested()
     function openHistory() {
         section = 0
@@ -110,22 +111,21 @@ Pane {
         onValueModified: realValueModified(value / factor)
     }
 
-    Dialogs.FolderDialog {
+    LocalFolderDialog {
         id: outputFolderDialog
         objectName: "outputFolderDialog"
 
         title: qsTr("Choose video output folder")
         currentFolder: appSettings.path_to_file_url(appSettings.output_path)
 
-        onAccepted: {
-            var chosen = (selectedFolder && selectedFolder.toString() !== "") ? selectedFolder : currentFolder
-            var selectedPath = appSettings.local_path_from_url(chosen)
+        onFolderChosen: function(folder) {
+            var selectedPath = appSettings.local_path_from_url(folder)
             if (selectedPath !== "")
                 appSettings.output_path = selectedPath
         }
     }
 
-    Dialogs.FolderDialog {
+    LocalFolderDialog {
         id: pocketbaseFolderDialog
         objectName: "pocketbaseFolderDialog"
 
@@ -133,9 +133,8 @@ Pane {
         acceptLabel: qsTr("Use Folder")
         currentFolder: appSettings.parent_directory_url(appSettings.pocketbase_data_path)
 
-        onAccepted: {
-            var chosen = (selectedFolder && selectedFolder.toString() !== "") ? selectedFolder : currentFolder
-            var selectedPath = appSettings.local_path_from_url(chosen)
+        onFolderChosen: function(folder) {
+            var selectedPath = appSettings.local_path_from_url(folder)
             if (selectedPath !== "")
                 appSettings.pocketbase_data_path = selectedPath
         }
@@ -243,6 +242,8 @@ Pane {
         id: row
         property string label: ""
         property string helpText: ""
+        // Use the label or the editor's accessible name, never the entered value.
+        property string helpTopic: label || (field.children.length ? field.children[0].Accessible.name : "")
         default property alias editor: field.data
         Layout.fillWidth: true
         spacing: 0
@@ -264,8 +265,10 @@ Pane {
                 Layout.minimumWidth: 0
             }
             SettingsHelp {
+                objectName: "preferenceHelp"
                 visible: row.helpText !== ""
                 helpText: row.helpText
+                Accessible.name: qsTranslate("LibraryExportSettings", "Help: %1").arg(row.helpTopic)
             }
         }
     }
@@ -329,7 +332,7 @@ Pane {
                 visible: window.compact
                 AppComboBox {
                 objectName: "settingsSectionSelector"
-                font.pointSize: Math.min(22, appSettings.font_size)
+                font.pointSize: window.actionPointSize
                 Layout.minimumWidth: 80
                 Layout.fillWidth: true
                 Accessible.name: qsTr("Settings sections")
@@ -361,6 +364,7 @@ Pane {
                 AppButton {
                     id: cleanupButton
                     objectName: "cleanupButton"
+                    font.pointSize: window.actionPointSize
                     Layout.fillWidth: window.compact
                     Layout.minimumWidth: 0
                     Layout.minimumHeight: 48
@@ -476,13 +480,17 @@ Pane {
                                 }
                                 AppButton {
                                     Accessible.name: qsTr("Choose video output folder")
+                                    font.pointSize: window.actionPointSize
                                     Layout.fillWidth: false
                                     visible: !window.androidLayoutMode
                                     text: qsTr("Change…")
                                     onClicked: outputFolderDialog.open()
                                 }
                                 AppButton {
+                                    objectName: "openOutputFolderButton"
+                                    font.pointSize: window.actionPointSize
                                     text: qsTr("Open")
+                                    Accessible.name: text + " (" + qsTr("Output Path") + ")"
                                     visible: !window.androidLayoutMode
                                     onClicked: backend.open_output_folder()
                                 }
@@ -602,13 +610,17 @@ Pane {
                                 }
                                 AppButton {
                                     Accessible.name: qsTr("Choose PocketBase data folder")
+                                    font.pointSize: window.actionPointSize
                                     Layout.fillWidth: false
                                     visible: !window.androidLayoutMode
                                     text: qsTr("Change…")
                                     onClicked: pocketbaseFolderDialog.open()
                                 }
                                 AppButton {
+                                    objectName: "openPocketBaseFolderButton"
+                                    font.pointSize: window.actionPointSize
                                     text: qsTr("Open")
+                                    Accessible.name: text + " (" + qsTr("PocketBase Data Folder") + ")"
                                     visible: !window.androidLayoutMode
                                     onClicked: Qt.openUrlExternally(appSettings.path_to_file_url(appSettings.pocketbase_data_path))
                                 }
@@ -924,6 +936,7 @@ Pane {
                                 Layout.fillWidth: true
                                 text: qsTr("System notifications when the app is inactive")
                                 objectName: "systemNotificationsCheckBox"
+                                Accessible.name: text
                                 checked: appSettings.system_notifications
                                 onToggled: appSettings.system_notifications = checked
                             }
@@ -1341,6 +1354,7 @@ Pane {
                         heading: qsTr("Language")
                         Preference {
                             helpText: AppStrings.guiLanguageHelp
+                            helpTopic: qsTranslate("GuiLanguageSelector", "Interface language")
                             GuiLanguageSelector {
                                 Layout.fillWidth: true
                             }
