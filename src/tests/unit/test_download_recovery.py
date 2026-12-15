@@ -28,7 +28,7 @@ class QueueRecoveryTests(unittest.TestCase):
                            author="Author", length=2, tags=["test"], thumbnail_url="https://images.invalid/private",
                            video_id="abc123", publish_date=datetime(2026, 10, 27, tzinfo=timezone.utc),
                            qualities=[240, 720], status="downloading", identifier="a" * 32, output_path=path,
-                           selected_quality="240", source_video=object(), thumbnail_data=b"private")
+                           selected_quality="240", source_video=object(), thumbnail_data=b"synthetic-thumbnail-secret")
 
     def test_only_explicitly_unstarted_rows_reopen_ready(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -47,7 +47,7 @@ class QueueRecoveryTests(unittest.TestCase):
             write_queue(path, [queue_record(video, 42)])
             restored, progress = read_queue(path)[0]
             self.assertEqual(restored.identifier, video.identifier)
-            self.assertEqual(restored.output_path, video.output_path)
+            self.assertEqual(restored.output_path, (path.parent / "movie.mp4").resolve())
             self.assertEqual(restored.publish_date, video.publish_date)
             self.assertEqual(restored.title, video.title)
             self.assertEqual(restored.selected_quality, "240")
@@ -55,7 +55,10 @@ class QueueRecoveryTests(unittest.TestCase):
             self.assertEqual(progress, 42)
             self.assertIsNone(restored.source_video)
             self.assertIsNone(restored.thumbnail_data)
-            self.assertNotIn("private", path.read_text())
+            serialized = path.read_text(encoding="utf-8")
+            self.assertNotIn(video.thumbnail_url, serialized)
+            self.assertNotIn("synthetic-thumbnail-secret", serialized)
+            self.assertTrue({"thumbnail_url", "thumbnail_data", "source_video"}.isdisjoint(json.loads(serialized)["rows"][0]))
             self.assertEqual(list(Path(directory).glob(".queue-*")), [])
             write_queue(path, [])
             self.assertEqual(read_queue(path), [])

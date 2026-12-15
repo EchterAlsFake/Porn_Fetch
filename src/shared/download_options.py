@@ -60,10 +60,22 @@ def video_output_path(video, index: int, pattern: str, output_folder: str | Path
     path = Path(template.substitute(context))
     if ".." in path.parts:
         raise ValueError("Title formatting cannot contain parent-folder traversal (..).")
-    anchor = Path(path.anchor) if path.is_absolute() else base
-    parts = path.parts[1:] if path.is_absolute() else path.parts
-    if path.is_relative_to(base):
-        anchor, parts = base, path.relative_to(base).parts
+    anchor, parts = base, path.parts
+    if path.is_absolute():
+        if not path.is_relative_to(base):
+            anchor = Path(path.anchor)
+        # Preserve literal directories in an absolute template. Sanitizing
+        # an ancestor such as .cache would silently select a different tree.
+        literal = Path(template.template)
+        if literal.is_absolute():
+            parent = Path(literal.anchor)
+            for part in literal.parent.parts[1:]:
+                if "$" in part:
+                    break
+                parent /= part
+            if parent.is_relative_to(anchor):
+                anchor = parent
+        parts = path.relative_to(anchor).parts
     if not parts:
         raise ValueError("Title formatting must include a filename.")
     return anchor.joinpath(*(filename_component(part) for part in parts))

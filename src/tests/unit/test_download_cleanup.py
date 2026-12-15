@@ -12,10 +12,11 @@ class DownloadCleanupTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.root = Path(tmp.name)
+        # Cleanup rejects symlinked ancestors, including macOS /tmp.
+        self.root = Path(tmp.name).resolve() / "profile"
         self.cache = self.root / "cache"
         self.output = self.root / "downloads"
-        self.output.mkdir()
+        self.output.mkdir(parents=True)
         self.job = "1" * 32
         self.segment = self.cache / "segments" / self.job / "seg_0001.ts"
         self.segment.parent.mkdir(parents=True)
@@ -66,6 +67,12 @@ class DownloadCleanupTests(unittest.IsolatedAsyncioTestCase):
         except OSError:
             self.skipTest("Links unavailable")
         self.assertEqual(len(self.plan()), 1)
+        alias = self.root.with_name("alias")
+        alias.symlink_to(self.root, target_is_directory=True)
+        files = plan_cleanup(alias / "cache", self.output, None, "")
+        self.assertEqual(len(files), 1)
+        self.assertEqual(await clean(files, self.stop), 0)
+        self.assertTrue(self.segment.exists())
 
     async def test_private_copies_require_matching_export(self):
         exported = self.root / "export"

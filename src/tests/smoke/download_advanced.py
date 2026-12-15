@@ -279,9 +279,9 @@ class AdvancedChecks:
             with patch.object(ProcessVideos, "process_single_video", AsyncMock(return_value=(object(), replace(metadata)))):
                 rows = await self.prepare(["fixture"], 1, pattern=pattern)
             path = video_file_path(rows[0].output_path)
+            require(path.resolve().is_relative_to(self.directory), "Template escaped the diagnostic workspace")
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(b"Explicit template fixture")
-            require(path.is_relative_to(self.directory), "Template escaped the diagnostic workspace")
             require(not any(c in path.name for c in '/\\|:*?"<>'), "Template left illegal filename characters")
             paths.append(str(path.relative_to(self.directory)))
         return {"data_kind": "synthetic-metadata", "patterns": list(patterns), "actual_paths": paths}
@@ -406,7 +406,7 @@ def main():
     os.environ["QML_DISABLE_DISK_CACHE"] = "1"
     logging.disable(logging.CRITICAL)
     with tempfile.TemporaryDirectory(prefix="porn-fetch-advanced-") as temporary:
-        directory = Path(temporary)
+        directory = Path(temporary).resolve()
         for key in ("CONFIG", "DATA", "CACHE"):
             os.environ[f"XDG_{key}_HOME"] = str(directory / key.lower())
         previous = Path.cwd()

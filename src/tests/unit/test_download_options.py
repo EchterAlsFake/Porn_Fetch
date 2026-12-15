@@ -29,7 +29,7 @@ class DownloadOptionsTests(unittest.TestCase):
 
     def test_unusual_titles_create_real_portable_files_without_losing_metadata(self):
         with tempfile.TemporaryDirectory() as directory:
-            base = Path(directory)
+            base = Path(directory).resolve()
             for index, title in enumerate(TITLES, 1):
                 with self.subTest(title=title[:60]):
                     video = self.video(title)
@@ -60,7 +60,7 @@ class DownloadOptionsTests(unittest.TestCase):
 
     def test_template_fields_dates_literals_and_explicit_folders(self):
         with tempfile.TemporaryDirectory() as directory:
-            base = Path(directory)
+            base = Path(directory).resolve()
             video = self.video("Before/After | Last")
             path = video_output_path(video, 3, "$output_path/$author/${index}_${title}_${video_id}_$publish_date-$length-$$", base)
             self.assertEqual(path, base / "Studio _ Channel _ Name" /
@@ -69,6 +69,17 @@ class DownloadOptionsTests(unittest.TestCase):
                              base / "explicit")
             unknown = video_output_path(self.video(publish_date=None, length=None), 1, "$publish_date-$length", base)
             self.assertEqual(unknown.name, "unknown-unknown")
+
+    def test_explicit_folder_keeps_hidden_ancestors_and_sanitizes_generated_names(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            base = root / "downloads"
+            for dest in (root / ".hidden" / "media", base / ".hidden"):
+                with self.subTest(dest=dest):
+                    template = str(dest / "$author" / "$title")
+                    video = self.video(".clip/one", author="../studio")
+                    path = video_output_path(video, 1, template, base)
+                    self.assertEqual(path, dest / "_studio" / "clip_one")
 
     def test_templates_reject_typos_and_traversal(self):
         for pattern in ("$unknown", "${title", "$", "${publish_date:%Y}", "$title/"):
