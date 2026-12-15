@@ -7,6 +7,8 @@ from __future__ import annotations
 import configparser
 import re
 import shutil
+import subprocess
+import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -208,6 +210,36 @@ def stage_pocketbase(project: Path, dist_dir: Path, abi: str) -> None:
     shutil.copy2(pocketbase / "build.json", dist_dir / "src/main/assets/pocketbase-legal/build.json")
 
 
+def stage_arm_environment(source: str, dist: Path, abi: str, ndk: Path) -> str:
+    """Mirror p4a's paths into the guest libc before Qt calls native main."""
+    targets = {"arm64-v8a": "aarch64-linux-android", "armeabi-v7a": "armv7a-linux-androideabi"}
+    if abi not in targets:
+        return source
+
+    setter = "android.system.Os.setenv(key, value, true);"
+    if setter not in source:
+        raise ValueError("Cannot locate the Qt bootstrap environment setter")
+    host = "darwin-x86_64" if sys.platform == "darwin" else "linux-x86_64"
+    compiler = ndk / "toolchains/llvm/prebuilt" / host / "bin" / (targets[abi] + "28-clang")
+    library = dist / "libs" / abi / "libpfenv.so"
+    subprocess.run([compiler, "-shared", "-fPIC", "-Os", "-Wl,-soname,libpfenv.so",
+                    Path(__file__).parent / "android/environment.c", "-o", library], check=True)
+
+    if "setNativeEnvironment(key, value);" in source:
+        return source
+    declaration = "public void setEnvironmentVariable("
+    if declaration not in source:
+        raise ValueError("Cannot locate PythonActivity.setEnvironmentVariable")
+    source = source.replace(declaration, """private static native void setNativeEnvironment(String key, String value);
+
+    """ + declaration, 1)
+    return source.replace(setter, setter + """
+            if (android.os.Build.SUPPORTED_ABIS[0].startsWith("x86")) {
+                System.loadLibrary("pfenv");
+                setNativeEnvironment(key, value);
+            }""", 1)
+
+
 def before_apk_assemble(toolchain) -> None:
     """p4a invokes this for APK and AAB builds, after generating Java sources."""
     dist_dir = Path(toolchain._dist.dist_dir)
@@ -239,6 +271,7 @@ def before_apk_assemble(toolchain) -> None:
         native.mkdir(parents=True, exist_ok=True)
         shutil.copy2(tor, native / "libTor.so")
     source = activity.read_text(encoding="utf-8")
+    source = stage_arm_environment(source, dist_dir, abi, Path(config["app"]["android.ndk_path"]))
     patched = patch_automotive_activity(patch_activity(source))
     call = "org.kivy.android.PornFetchDisplay.install(this);"
     if call not in patched:

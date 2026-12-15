@@ -15,6 +15,7 @@ from scripts.android_storage_hook import (
     before_apk_build,
     patch_activity,
     prepare_native_libraries,
+    stage_arm_environment,
     stage_cached_qt_plugins,
     stage_pocketbase,
 )
@@ -30,6 +31,22 @@ ACTIVITY = '''public class PythonActivity extends QtActivity {
 
 
 class AndroidActivityTests(unittest.TestCase):
+    def test_arm_translation_gets_the_bootstrap_environment_even_on_warm_builds(self):
+        source = """public void setEnvironmentVariable(String key, String value) {
+            android.system.Os.setenv(key, value, true);
+        }"""
+        with patch("scripts.android_storage_hook.subprocess.run") as build:
+            for abi in ("x86", "x86_64"):
+                self.assertEqual(stage_arm_environment(source, Path("dist"), abi, Path("ndk")), source)
+            build.assert_not_called()
+            for abi in ("arm64-v8a", "armeabi-v7a"):
+                patched = stage_arm_environment(source, Path("dist"), abi, Path("ndk"))
+                self.assertIn('System.loadLibrary("pfenv")', patched)
+                self.assertLess(patched.index("Os.setenv"), patched.index("setNativeEnvironment(key, value)"))
+                self.assertEqual(stage_arm_environment(patched, Path("dist"), abi, Path("ndk")), patched)
+                self.assertEqual(build.call_args.args[0][-1], Path("dist/libs") / abi / "libpfenv.so")
+            self.assertEqual(build.call_count, 4)
+
     def test_warm_build_stages_the_new_network_backend_for_the_current_abi(self):
         abi = "arm64-v8a"
         plugin = "networkinformation_qandroidnetworkinformation"
@@ -117,6 +134,7 @@ class AndroidActivityTests(unittest.TestCase):
         source = ACTIVITY.replace('listener.onActivityResult', 'super.onActivityResult')
         self.assertEqual(patch_activity(source).count('super.onActivityResult('), 1)
 
+    @patch("scripts.android_storage_hook.stage_arm_environment", new=lambda source, *_: source)
     def test_hook_updates_generated_distribution(self):
         with tempfile.TemporaryDirectory() as directory, patch("scripts.android_storage_hook.stage_pocketbase"):
             activity = Path(directory) / 'src/main/java/org/kivy/android/PythonActivity.java'

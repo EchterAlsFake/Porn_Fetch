@@ -35,12 +35,20 @@ class ServiceTorNotificationTests(unittest.TestCase):
         service_transport.failure_listener = self.previous_listener
         runtime.progress = self.previous_progress
 
+    @staticmethod
+    def dispose_backend(backend):
+        # Destroy child file watchers and timers on the Qt thread. Otherwise
+        # cyclic GC can release their socket notifiers inside a later worker.
+        backend.deleteLater()
+        QCoreApplication.sendPostedEvents(backend, QEvent.Type.DeferredDelete)
+
     def test_android_without_marker_still_handles_tor_changes_from_qt(self):
         from src.backend import application
         from src.backend.account_diagnostics import make_account_backend
 
         backend = make_account_backend()
         self.addCleanup(backend._test_vault_directory.cleanup)
+        self.addCleanup(self.dispose_backend, backend)
         with patch.dict(os.environ, ANDROID_PRIVATE=self.temporary.name), \
                 patch.object(application, "_native_android", True), \
                 patch.object(application, "app_settings", self.settings), \
@@ -57,6 +65,7 @@ class ServiceTorNotificationTests(unittest.TestCase):
 
         backend = make_account_backend()
         self.addCleanup(backend._test_vault_directory.cleanup)
+        self.addCleanup(self.dispose_backend, backend)
         marker = Path(self.temporary.name) / "default-network.signal"
         with patch.dict(os.environ, ANDROID_PRIVATE=self.temporary.name), \
                 patch.object(application, "_native_android", True), \
@@ -88,6 +97,7 @@ class ServiceTorNotificationTests(unittest.TestCase):
 
         backend = make_account_backend()
         self.addCleanup(backend._test_vault_directory.cleanup)
+        self.addCleanup(self.dispose_backend, backend)
         self.settings.require_protected_connection = False
         with patch.object(application, "is_ios", True), \
                 patch.object(application, "app_settings", self.settings), \

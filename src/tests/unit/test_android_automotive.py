@@ -45,6 +45,7 @@ class AutomotivePackagingTests(unittest.TestCase):
         self.assertIn("onTouch(this, event)", result)
         self.assertEqual(patch_automotive_activity(result), result)
 
+    @patch("scripts.android_storage_hook.stage_arm_environment", new=lambda source, *_: source)
     def test_hook_stages_car_helpers_and_patches_only_the_android_gradle_module(self):
         with tempfile.TemporaryDirectory() as directory, patch("scripts.android_storage_hook.stage_pocketbase"):
             root = Path(directory)
