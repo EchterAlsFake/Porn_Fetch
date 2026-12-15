@@ -229,6 +229,12 @@ async def check_case(provider, transport, url, scenario, directory, timeout, ffm
             result.setdefault("progress", {})[phase] = progress
 
             def on_progress(position, total, unit="items"):
+                nonlocal transport
+                if unit == "bytes" and transport == "hls" and core.raw_urls:
+                    # The public player switched from HLS to its direct MP4.
+                    # Verify byte ranges and the retained file, not segment IDs.
+                    result["transport"] = transport = "raw"
+                    progress["first"] = None
                 if unit != ("segments" if transport == "hls" else "bytes"):
                     return
                 if progress["first"] is None:

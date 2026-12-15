@@ -25,6 +25,29 @@ from src.shared.tor_transport import MediaCore
 
 
 class PublicMediaTests(unittest.IsolatedAsyncioTestCase):
+    async def test_account_diagnostic_only_samples_listing_metadata(self):
+        from src.tests.smoke.account_cookies import CheckFailed, sample
+
+        closed = asyncio.Event()
+
+        async def listing():
+            try:
+                yield SimpleNamespace(
+                    core=SimpleNamespace(account_only=True), title="Private fixture", is_private=True,
+                    url="https://www.pornhub.com/view_video.php?viewkey=fixture&token=secret",
+                    duration=120,
+                )
+            finally:
+                closed.set()
+
+        report = await sample(listing(), "pornhub", 1)
+        self.assertTrue(closed.is_set())
+        self.assertEqual(report["status"], "PASS")
+        self.assertEqual(report["rows_sampled"], 1)
+        self.assertEqual(set(report["metadata"][0]), {"title_present", "duration_minutes"})
+        with self.assertRaises(CheckFailed):
+            await sample(listing(), "xhamster", 1)
+
     async def test_public_clients_do_not_share_account_cookies_or_headers(self):
         configuration = RuntimeConfig()
         configuration.cookies = {"login_fixture": "configured"}

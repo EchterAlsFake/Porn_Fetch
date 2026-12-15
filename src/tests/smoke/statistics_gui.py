@@ -16,6 +16,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from src.tests.provider_cases import HLS_TEST_PROVIDER
 from src.tests.smoke.download_lifecycle import lifecycle_fixtures, require, validate_media
 
 if TYPE_CHECKING:
@@ -192,16 +193,24 @@ class HistoryChecks:
         require({row["name"]: row for row in stats["sources"]} == sources, "Source grouping/counts are incorrect")
         require([row["total"] for row in stats["sources"]] == sorted((row["total"] for row in sources.values()), reverse=True),
                 "Source activity is not sorted by count")
+        rate = f"{expected['successRate']}%" if finished else "—"
         for name, value in {"statisticsTotal": len(records), "statisticsSuccessful": counts["successful"],
-                            "statisticsFailed": counts["failed"], "statisticsSuccessRate": str(expected["successRate"]) + "%"}.items():
+                            "statisticsFailed": counts["failed"], "statisticsSuccessRate": rate}.items():
             card = self.dashboard.control(name)
             require(str(card.property("value")) == str(value), f"{name} displays the wrong count")
             require(str(value) in [str(item.property("text")) for item in visual_items(card)],
                     f"{name} does not render its value")
         assert self.dashboard.page is not None
         require(self.dashboard.page.property("outcomeTotal") == len(records), "Outcome chart has stale totals")
-        require(not self.dashboard.control("trackingDisabledNotice").isVisible(), "Enabled history shows disabled notice")
-        require(self.dashboard.control("statisticsEmptySources").isVisible() == (not records), "Empty-source state is stale")
+        notice = self.dashboard.control("trackingDisabledNotice")
+        require(notice.isVisible() == (not records), "History notice disagrees with the recorded transfers")
+        require(self.dashboard.control("statisticsTotal").isVisible() == bool(records),
+                "Dashboard metrics have the wrong visibility")
+        if not records:
+            require(any("History is on" in str(item.property("text")) for item in visual_items(notice)),
+                    "Empty history incorrectly suggests that tracking is disabled")
+        require(not self.dashboard.control("statisticsEmptySources").isVisible(),
+                "The empty sources placeholder appeared outside an empty source section")
         require("nan" not in self.dashboard.control("statisticsFileSize").property("text").lower(), "Invalid displayed size")
         require(bool(self.dashboard.control("statisticsLastActivity").property("text")), "Last activity was not rendered")
         return expected
@@ -226,7 +235,7 @@ class HistoryChecks:
         return expected
 
     async def pending(self):
-        self.hls_job, self.hls = await self.load("pornhub", "history-hls")
+        self.hls_job, self.hls = await self.load(HLS_TEST_PROVIDER, "history-hls")
         require(self.hls.status.casefold() == "pending" and not self.hls.output_path.exists(),
                 "Preparation unexpectedly downloaded media")
         stats = await self.verify()
@@ -251,7 +260,7 @@ class HistoryChecks:
         require(model.rowCount() == 0, "Completed row did not clear")
         stats = await self.verify()
         require(stats["total"] == stats["successful"] == 1, "Resume duplicated or lost history")
-        return {"statistics": stats, "media": probe, "transport": "HLS", "provider": "pornhub"}
+        return {"statistics": stats, "media": probe, "transport": "HLS", "provider": HLS_TEST_PROVIDER}
 
     async def fail(self, job, video):
         # A real filesystem failure, before native media writes; no fake provider result.
@@ -282,14 +291,13 @@ class HistoryChecks:
         return {"statistics": stats, "media": probe, "transport": "RAW", "provider": "eporner"}
 
     async def source(self):
-        from src.backend.account_diagnostics import visual_items
         from src.cli.selftest.cases import PROFILE_TESTS
         model = self.gui.backend._downloads_model
         url = next(url for name, url in PROFILE_TESTS if name == "PornHub Model")
-        field = next(item for item in visual_items(self.gui.window.contentItem())
-                     if item.property("placeholderText") == "Enter a model or channel URL")
-        field.setProperty("text", url)
-        field.accepted.emit()
+        self.gui.window.requestActivate()
+        self.gui.control("videoUrlInput").setProperty("text", url)
+        self.gui.pump()
+        self.gui.click("getVideoButton")
         task = self.gui.backend._video_fetch_task
         require(task is not None, "Model input did not start the real profile pipeline")
         await self.gui.wait(task.done, "Profile history preparation did not finish")
@@ -434,8 +442,10 @@ async def run(args, directory):
     gui.backend.load_clients()
     checks = HistoryChecks(args, directory, app_settings, gui)
     active_timeout = None
-    guard = AccountAccessGuard(on_wait=lambda seconds: (extend_timeout_for_wait(active_timeout, seconds),
-                                                        extend_timeout_for_wait(gui.active_timeout, seconds)))
+    guard = AccountAccessGuard(
+        max_rate_wait=args.timeout,
+        on_wait=lambda seconds: (extend_timeout_for_wait(active_timeout, seconds),
+                                 extend_timeout_for_wait(gui.active_timeout, seconds)))
     gui.check_access = guard.raise_if_blocked
     operations = (checks.disabled, checks.empty, checks.pending, checks.hls_resume, checks.raw_retry,
                   checks.source, checks.privacy, checks.refresh, checks.restart, checks.disabled_existing, checks.startup_failure)

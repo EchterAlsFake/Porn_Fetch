@@ -3441,8 +3441,8 @@ Par exemple, 0,5 ajoute jusqu’à une demi-seconde. Réglez sur 0 pour supprime
     </message>
     <message>
         <location line="+4"/>
-        <source>PornHub did not provide a working HLS or MP4 download after 8 page refreshes. This is an issue with PornHub&apos;s video servers, not Porn Fetch. There is no fix available in Porn Fetch for this server-side failure. Please try again later.</source>
-        <translation>Après 8 actualisations de la page, PornHub n’a fourni aucun téléchargement HLS ou MP4 fonctionnel. Le problème vient des serveurs vidéo de PornHub. Porn Fetch ne peut pas corriger cette panne côté serveur. Réessayez plus tard.</translation>
+        <source>None of the available PornHub streams worked. Please try again later.</source>
+        <translation>Aucun des flux PornHub disponibles n’a fonctionné. Veuillez réessayer plus tard.</translation>
     </message>
     <message>
         <location line="+64"/>

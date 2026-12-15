@@ -241,6 +241,34 @@ class AccountPaginationTests(unittest.TestCase):
 
 
 class AccountAccessControlTests(unittest.IsolatedAsyncioTestCase):
+    async def test_nested_cdn_request_checks_denial_and_preserves_routing_on_exit(self):
+        from types import SimpleNamespace
+
+        from base_api import BaseCore
+
+        from src.backend.account_diagnostics import AccountAccessGuard, AccountAccessStopped
+
+        denied = SimpleNamespace(status_code=403, headers={}, text="")
+        cdn = SimpleNamespace(request=AsyncMock(return_value=denied))
+
+        async def redirect(method, url, **kwargs):
+            return await cdn.request(method, "https://cdn.example.test/media", **kwargs)
+
+        origin = SimpleNamespace(request=redirect)
+        with patch.object(BaseCore, "initialize_session", lambda _core: None), AccountAccessGuard() as guard:
+            for session in (origin, cdn):
+                core = BaseCore.__new__(BaseCore)
+                setattr(core, "session", session)
+                core.initialize_session()
+            routed = AsyncMock(wraps=origin.request)
+            origin.request = routed
+            with self.assertRaises(AccountAccessStopped):
+                await asyncio.wait_for(origin.request("GET", "https://example.test/video"), 2)
+            assert guard.blocked is not None
+            self.assertEqual(guard.blocked["host"], "cdn.example.test")
+        self.assertIs(origin.request, routed)
+        self.assertIs(await origin.request("GET", "https://example.test/video"), denied)
+
     def test_access_controls_stop_before_retry_or_challenge_handling(self):
         from src.backend.account_diagnostics import AccountAccessGuard, AccountAccessStopped, access_control_kind
 
@@ -286,6 +314,36 @@ class AccountAccessControlTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(guard.blocked["http_status"], 429)
             self.assertIs(session.request, transport)
 
+    async def test_429_beyond_workflow_timeout_stops_without_sleep_or_early_retry(self):
+        from types import SimpleNamespace
+
+        from base_api import BaseCore
+        from curl_cffi.requests import Response
+        from curl_cffi.requests.headers import Headers
+
+        from src.backend.account_diagnostics import AccountAccessGuard, AccountAccessStopped
+
+        response = Response()
+        response.status_code = 429
+        response.headers = Headers({"content-type": "text/plain", "Retry-After": "56015"})
+        response.content = b"Too many requests"
+        transport = AsyncMock(return_value=response)
+        guard = AccountAccessGuard(max_rate_wait=335)
+        sleep = AsyncMock()
+        guard._sleep = sleep
+        with patch.object(BaseCore, "initialize_session", lambda _core: None), guard:
+            for _ in range(2):
+                core = BaseCore.__new__(BaseCore)
+                session = SimpleNamespace(request=transport)
+                setattr(core, "session", session)
+                core.initialize_session()
+                with self.assertRaises(AccountAccessStopped):
+                    await session.request("GET", "https://example.test/metadata")
+        sleep.assert_not_awaited()
+        transport.assert_awaited_once()
+        self.assertEqual(guard.rate_limit_events[0]["retry_after_seconds"], 56015)
+        self.assertFalse(guard.rate_limit_events[0]["retry"])
+
     async def test_429_recovery_honors_retry_after_and_paces_other_cores(self):
         from types import SimpleNamespace
 
@@ -313,7 +371,7 @@ class AccountAccessControlTests(unittest.IsolatedAsyncioTestCase):
         first_session, second_session = SimpleNamespace(request=request), SimpleNamespace(request=request)
         setattr(first, "session", first_session)
         setattr(second, "session", second_session)
-        guard = AccountAccessGuard()
+        guard = AccountAccessGuard(max_rate_wait=60)
         guard._clock, guard._sleep = lambda: clock[0], sleep
         with patch.object(BaseCore, "initialize_session", lambda _core: None), guard:
             first.initialize_session()

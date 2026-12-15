@@ -1808,8 +1808,12 @@ class Backend(QObject):
                     quality = xfreehd_quality(quality)
                 segment_dir = Path(TEMP_DIRECTORY_SEGMENTS) / job_id
                 segment_state_path = Path(TEMP_DIRECTORY_STATES) / job_id
-                await asyncio.to_thread(prepare_public_checkpoint, output_path, segment_state_path, segment_dir,
-                                        video.url, str(quality), checkpoint_scope(app_settings))
+                from src.shared.media_fallback import can_recover_hls, file_config
+                checkpoint_key = await asyncio.to_thread(
+                    prepare_public_checkpoint, output_path, segment_state_path, segment_dir,
+                    video.url, str(quality), checkpoint_scope(app_settings))
+                if from_account:
+                    checkpoint_key = ""
                 raw_video_types = (
                     clients.ep_Video, clients.pt_Video, clients.pt_Image, clients.xf_Video,
                     clients.ef_Video, clients.tf_Video, clients.pd_Video, clients.rg_Video,
@@ -1817,7 +1821,8 @@ class Backend(QObject):
 
                 if isinstance(source_video, raw_video_types):
                     video.is_hls = False
-                    configuration = DownloadConfigRAW(
+                    configuration = file_config(
+                        source_video, checkpoint_key,
                         quality=quality,
                         path=output_path,
                         callback=update_progress,
@@ -1874,15 +1879,16 @@ class Backend(QObject):
                             configuration,
                             backup_configuration=backup_configuration,
                         )
-                    elif isinstance(source_video, clients.ph_Video):
-                        from src.shared.pornhub_download import download as download_pornhub
-                        raw_configuration = DownloadConfigRAW(
+                    elif can_recover_hls(source_video):
+                        from src.shared.media_fallback import download as download_with_fallback
+                        raw_configuration = file_config(
+                            source_video, checkpoint_key,
                             quality=quality, path=output_path, callback=update_progress,
                             no_title=True, stop_event=stop_event,
                             max_workers=app_settings.download_workers,
                             read_timeout=float(app_settings.timeout), max_retries=app_settings.retries,
                         )
-                        result = await download_pornhub(
+                        result = await download_with_fallback(
                             source_video, configuration, raw_configuration,
                             on_raw=lambda: setattr(video, "is_hls", False),
                         )
@@ -2011,7 +2017,7 @@ class Backend(QObject):
                        if isinstance(error, OutputFolderError) else redact_log_text(f"{type(error).__name__}: {error}"))
             from src.shared.pornhub_download import PornHubSourcesUnavailable
             if isinstance(error, PornHubSourcesUnavailable):
-                message = self.tr("PornHub did not provide a working HLS or MP4 download after 8 page refreshes. This is an issue with PornHub's video servers, not Porn Fetch. There is no fix available in Porn Fetch for this server-side failure. Please try again later.")
+                message = self.tr("None of the available PornHub streams worked. Please try again later.")
             self.notifications.download_failed(report_id, message)
         finally:
             active = False

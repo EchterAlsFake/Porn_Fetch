@@ -21,9 +21,11 @@ class PornHubRecoveryTests(unittest.IsolatedAsyncioTestCase):
     async def test_exhausted_sources_show_porn_fetch_message_and_keep_cause(self):
         cause = SourcesUnavailable('No working source')
         video = SimpleNamespace(download=AsyncMock(side_effect=cause))
-        with self.assertRaisesRegex(PornHubSourcesUnavailable, 'not Porn Fetch') as raised:
-            await download(video, DownloadConfigHLS(720), DownloadConfigRAW(720))
-        self.assertIs(raised.exception.__cause__, cause)
+        for config in (DownloadConfigHLS(720), None):
+            with self.subTest(hls=config is not None), self.assertRaises(PornHubSourcesUnavailable) as raised:
+                await download(video, config, DownloadConfigRAW(720))
+            self.assertIs(raised.exception.__cause__, cause)
+            self.assertEqual(str(raised.exception), "None of the available PornHub streams worked. Please try again later.")
 
     async def test_unrelated_failures_keep_their_original_error(self):
         video = SimpleNamespace(download=AsyncMock(side_effect=OSError('Disk full')))

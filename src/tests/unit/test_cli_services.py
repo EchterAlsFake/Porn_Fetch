@@ -121,6 +121,29 @@ class PersistenceTests(unittest.TestCase):
 
 
 class DownloadTests(unittest.IsolatedAsyncioTestCase):
+    async def test_active_selftest_rejects_partial_or_missing_output(self):
+        from types import SimpleNamespace
+        from unittest.mock import AsyncMock
+
+        from src.cli.downloads import DownloadOutcome
+        from src.cli.selftest.downloads import test_active_download
+
+        pool = AsyncMock()
+        pool.resolve.return_value = (SimpleNamespace(provider="pornhub"), object())
+        media = SimpleNamespace(source_video=object(), qualities=[240])
+        for status, missing, message in (
+            ("failed", (), "failed"),
+            ("completed", (1, 3), "2 missing segments"),
+            ("completed", (), "no nonempty output"),
+        ):
+            outcome = DownloadOutcome(status, Path("unused"), missing)
+            with (self.subTest(status=status, missing=missing),
+                  patch("src.cli.selftest.downloads.prepare_video", AsyncMock(return_value=media)),
+                  patch("src.cli.selftest.downloads.download_video", AsyncMock(return_value=outcome))):
+                result = await test_active_download(pool, CliSettings())
+                self.assertFalse(result.passed)
+                self.assertIn(message, result.error or "")
+
     async def test_progress_skip_and_raw_hls_dispatch(self):
         self.assertIsNone(progress_percentage(1, 0))
         self.assertEqual(progress_percentage(11, 10), 100)

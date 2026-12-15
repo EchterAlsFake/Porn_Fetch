@@ -3813,8 +3813,8 @@ ${title}_$video_id
     </message>
     <message>
         <location line="+4"/>
-        <source>PornHub did not provide a working HLS or MP4 download after 8 page refreshes. This is an issue with PornHub&apos;s video servers, not Porn Fetch. There is no fix available in Porn Fetch for this server-side failure. Please try again later.</source>
-        <translation>PornHub ने 8 पृष्ठ रिफ्रेश के बाद HLS या MP4 डाउनलोड उपलब्ध नहीं कराया। यह PornHub के वीडियो सर्वरों के साथ एक समस्या है, न कि Porn Fetch के साथ। इस सर्वर - साइड विफलता के लिए Porn Fetch में कोई सुधार उपलब्ध नहीं है। कृपया बाद में फिर से प्रयास करें।</translation>
+        <source>None of the available PornHub streams worked. Please try again later.</source>
+        <translation>PornHub की उपलब्ध स्ट्रीम में से कोई भी काम नहीं कर पाई। कृपया बाद में फिर कोशिश करें।</translation>
     </message>
     <message>
         <location line="+64"/>

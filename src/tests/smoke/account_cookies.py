@@ -22,11 +22,11 @@ from urllib.parse import urljoin, urlsplit
 from selectolax.lexbor import LexborHTMLParser
 
 from src.cli.accounts import AccountService
-from src.cli.media import prepare_video
 from src.cli.providers import ClientPool
 from src.cli.settings import CliSettings
 from src.shared.provider_accounts import AccountSessionError, valid_xhamster_playlist_url, verify_account_session
 from src.shared.provider_routing import ContentKind, route_url, unwrap_scrape_result
+from src.shared.public_media import account_video_row
 from src.shared.tor_transport import MediaCore
 
 PROVIDERS = ("pornhub", "xhamster", "xvideos")
@@ -54,14 +54,15 @@ async def sample(stream, provider, limit, *, require_items=True):
     async with aclosing(stream):
         async for result in stream:
             source = unwrap_scrape_result(result)
-            route = route_url(source.url)
+            # Match the account page. Authenticated rows are listing metadata
+            # only and must never be passed to the public download preparer.
+            media = account_video_row(source, provider)
+            route = route_url(media.url)
             if route.provider != provider or route.kind != ContentKind.VIDEO:
                 raise CheckFailed("Account iterator returned an unexpected provider or media type")
-            media = await prepare_video(source, provider)
-            if not media.title or media.title == "Untitled":
+            if not media.title.strip() or media.title in {"Untitled", "Untitled video"}:
                 raise CheckFailed("Video metadata has no usable title")
-            rows.append({"title_present": True, "duration_minutes": media.length,
-                         "qualities": media.qualities})
+            rows.append({"title_present": True, "duration_minutes": media.length})
             if len(rows) >= limit:
                 break
     if require_items and not rows:
@@ -93,7 +94,7 @@ async def run(args, *, password=None, usernames=None):
     import xhamster_api
 
     report = {
-        "scope": "Real account authentication, native account iterators and video metadata",
+        "scope": "Real account authentication, native account iterators and listing metadata only",
         "authentication": "password" if password is not None else "browser-cookies",
         "browser": args.browser if password is None else None,
         "started_at_utc": datetime.now(timezone.utc).isoformat(),
@@ -149,10 +150,10 @@ async def run(args, *, password=None, usernames=None):
                         ok = await service.login(provider, browser=True, browser_name=args.browser,
                                                  username=args.pornhub_username if provider == "pornhub" else "")
                     else:
-                        if provider == "xvideos" and not hasattr(pool.client(provider), "login"):
+                        if provider == "xvideos" and not hasattr(pool.account_client(provider), "login"):
                             return {"status": "UNSUPPORTED", "reason": "The provider library exposes cookie authentication only"}
                         ok = await service.login(provider, username=(usernames or {})[provider], password=password)
-                        await verify_account_session(pool.client(provider), provider)
+                        await verify_account_session(pool.account_client(provider), provider)
                     if not ok or not service.logged_in(provider):
                         raise CheckFailed("Account login was not confirmed")
                     return {"status": "PASS", "server_authenticated": True}
@@ -169,7 +170,7 @@ async def run(args, *, password=None, usernames=None):
                     await check(provider, collection, listing)
 
                 async def playlist():
-                    client = pool.client(provider)
+                    client = pool.account_client(provider)
                     url = args.playlists.get(provider) or await discover_playlist(client, provider)
                     if not url:
                         return {"status": "UNVERIFIED", "reason": "No account playlist URL discovered; supply --playlist PROVIDER=URL"}

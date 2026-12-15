@@ -111,6 +111,7 @@ def main():
         os.environ["XDG_CACHE_HOME"] = str(directory / "cache")
         os.environ["XDG_DATA_HOME"] = str(directory / "data")
         # Keep any native diagnostic log files out of the user's working tree.
+        os.environ["PORN_FETCH_LOG_DIR"] = str(directory)
         original_directory = Path.cwd()
         os.chdir(directory)
         try:

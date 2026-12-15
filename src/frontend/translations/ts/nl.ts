@@ -3441,8 +3441,8 @@ Met 0,5 kan er tot een halve seconde bijkomen. Kies 0 voor geen willekeurige wac
     </message>
     <message>
         <location line="+4"/>
-        <source>PornHub did not provide a working HLS or MP4 download after 8 page refreshes. This is an issue with PornHub&apos;s video servers, not Porn Fetch. There is no fix available in Porn Fetch for this server-side failure. Please try again later.</source>
-        <translation>Ook na 8 keer vernieuwen gaf PornHub geen werkende HLS- of MP4-download. Het probleem zit bij de videoservers van PornHub. Porn Fetch kan deze serverfout niet herstellen. Probeer het later opnieuw.</translation>
+        <source>None of the available PornHub streams worked. Please try again later.</source>
+        <translation>Geen van de beschikbare PornHub-streams werkte. Probeer het later opnieuw.</translation>
     </message>
     <message>
         <location line="+64"/>

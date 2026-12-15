@@ -3441,8 +3441,8 @@ Por exemplo, 0,5 permite até meio segundo extra. Use 0 para não acrescentar es
     </message>
     <message>
         <location line="+4"/>
-        <source>PornHub did not provide a working HLS or MP4 download after 8 page refreshes. This is an issue with PornHub&apos;s video servers, not Porn Fetch. There is no fix available in Porn Fetch for this server-side failure. Please try again later.</source>
-        <translation>Mesmo após 8 atualizações da página, o PornHub não forneceu um download HLS ou MP4 funcional. A falha está nos servidores de vídeo do PornHub e não pode ser corrigida pelo Porn Fetch. Tente mais tarde.</translation>
+        <source>None of the available PornHub streams worked. Please try again later.</source>
+        <translation>Nenhuma das transmissões disponíveis do PornHub funcionou. Tente novamente mais tarde.</translation>
     </message>
     <message>
         <location line="+64"/>

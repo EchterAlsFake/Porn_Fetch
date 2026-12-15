@@ -50,8 +50,13 @@ async def test_active_download(pool: ClientPool, settings: CliSettings) -> TestR
                 has_premium=False,
                 available_qualities=media.qualities,
             )
-            assert outcome.status == "completed"
-            assert target.is_file() and target.stat().st_size > 0
+            if outcome.status != "completed" or outcome.missing_segments:
+                raise RuntimeError(
+                    f"Media transfer ended with status {outcome.status!r} "
+                    f"and {len(outcome.missing_segments)} missing segments"
+                )
+            if not target.is_file() or target.stat().st_size == 0:
+                raise RuntimeError("Media transfer produced no nonempty output file")
             size_mb = target.stat().st_size / (1024 * 1024)
         return TestResult("Download", "Active media download", ACTIVE_DOWNLOAD_URL, True, f"Downloaded {size_mb:.1f} MiB", time.perf_counter() - started)
     except Exception as error:

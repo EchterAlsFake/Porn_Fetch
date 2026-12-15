@@ -76,6 +76,27 @@ print('Windowless remux and metadata passed')
                 self.assertIn("attached pic", description)
                 self.assertIn("Audio: aac", description)
 
+    def test_cli_callback_remux_keeps_metadata_and_thumbnail(self):
+        from base_api.modules.config import RuntimeConfig
+
+        from src.shared.tor_transport import MediaCore
+
+        core = MediaCore(RuntimeConfig())
+        core.configuration.ffmpeg_path = str(self.binary)
+        source = FIXTURES / "sample.ts"
+        self.output = self.output.with_name("cli.mp4")
+        events = []
+        self.assertTrue(core._convert_ts_to_mp4(
+            source, self.output, lambda done, total: events.append((done, total)),
+            metadata={"title": "CLI remux"}, thumbnail=(FIXTURES / "cover.png").read_bytes(),
+        ))
+        size = source.stat().st_size
+        self.assertIn((size, size), events)
+        info = self.inspect()
+        self.assertIn("CLI remux", info)
+        self.assertIn("attached pic", info)
+        self.assertIn("Audio: aac", info)
+
     def test_progress_remux_keeps_single_pass_metadata_cover_and_faststart(self):
         from base_api.modules.config import RuntimeConfig
 

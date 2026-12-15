@@ -17,7 +17,7 @@ SINGLE_VIDEO_TESTS = [
     ("SpankBang", "https://spankbang.com/a4u5v/video/"),
     ("YouPorn", "https://www.youporn.com/watch/196323191/"),
     ("Beeg", "https://beeg.com/-0785353135636417"),
-    ("RedTube", "https://de.redtube.com/191071081"),
+    ("RedTube", "https://www.redtube.com/434122"),
     ("Thumbzilla", "https://www.thumbzilla.com/watch/264561861/"),
     ("Tube8", "https://www.tube8.com/porn-video/264330411/"),
     ("XFreeHD", XFREEHD_VIDEO),
@@ -37,6 +37,7 @@ GALLERY_TESTS = [
 ]
 
 COLLECTION_TESTS = [
+    ("Porntrex Playlist", "https://www.porntrex.com/playlists/79890/great-bj/"),
     ("YouJizz Collection", "https://www.youjizz.com/most-popular/1.html"),
     ("Porn.com Collection", "https://www.porn.com/yoga-porn"),
     ("RedGIFs Niche", "https://www.redgifs.com/niches/duo-chastity"),
@@ -47,6 +48,7 @@ COLLECTION_TESTS = [
 ]
 
 PROFILE_TESTS = [
+    ("Beeg Creator", "https://beeg.com/Comatozze"),
     ("YouJizz Pornstar", "https://www.youjizz.com/search/Abby-Marie-1.html"),
     ("YouJizz User", "https://www.youjizz.com/profile/user/15100401"),
     ("Porn.com Channel", "https://www.porn.com/brazzers"),

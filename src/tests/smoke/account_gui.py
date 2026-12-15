@@ -88,6 +88,7 @@ async def run(args):
     active_check = ""
     access_guard = AccountAccessGuard(initial_delay=args.request_delay, cooldown=args.rate_cooldown,
                                       recovery_delay=args.recovery_delay, max_rate_retries=args.rate_retries,
+                                      max_rate_wait=max(args.timeout, args.rate_cooldown),
                                       on_wait=recovery_wait, on_rate_limit=rate_limit)
 
     def qt_message(_kind, _context, message):

@@ -18,6 +18,7 @@ from unittest.mock import AsyncMock, patch
 
 from src.shared.download_options import video_file_path
 from src.shared.media import VideoFilters, VideoObject
+from src.tests.provider_cases import HLS_TEST_PROVIDER
 from src.tests.smoke.download_lifecycle import lifecycle_fixtures, require, validate_media
 from src.tests.unit.test_download_options import TITLES
 
@@ -304,7 +305,7 @@ class AdvancedChecks:
         self.clear()
         pattern = "日本語 & Grüße/$author/$index - $title | final.mp4"
         self.configure(pattern=pattern)
-        url = next(url for provider, _, url in lifecycle_fixtures() if provider == "pornhub")
+        url = next(url for provider, _, url in lifecycle_fixtures() if provider == HLS_TEST_PROVIDER)
         job, video = await self.gui.load(url, None, filename=pattern)
         self.gui.click("downloadStartButton", job)
         await self.gui.wait(lambda: not self.gui.backend._download_tasks, "Formatted real download did not finish")
@@ -349,7 +350,10 @@ async def run(args, directory):
         args.report.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
 
     active_timeout = None
-    guard = AccountAccessGuard(on_wait=lambda seconds: (extend_timeout_for_wait(active_timeout, seconds), extend_timeout_for_wait(gui.active_timeout, seconds)))
+    guard = AccountAccessGuard(
+        max_rate_wait=args.timeout,
+        on_wait=lambda seconds: (extend_timeout_for_wait(active_timeout, seconds),
+                                 extend_timeout_for_wait(gui.active_timeout, seconds)))
     gui.check_access = guard.raise_if_blocked
     try:
         with args.report.with_suffix(".log").open("w") as log, guard:

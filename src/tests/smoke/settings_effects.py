@@ -18,6 +18,7 @@ from urllib.parse import urlsplit
 from PySide6.QtCore import QMetaObject, QObject
 
 from src.shared.dns_providers import DEFAULT_DOH_ENDPOINT
+from src.tests.provider_cases import HLS_TEST_PROVIDER
 from src.tests.settings_cases import CASE_BY_PROPERTY
 from src.tests.smoke.download_lifecycle import lifecycle_fixtures, require, validate_media
 
@@ -74,7 +75,7 @@ def click(gui, name, job=None):
     gui.pump()
 
 
-async def prepare(gui, provider="pornhub", filename="settings.mp4"):
+async def prepare(gui, provider=HLS_TEST_PROVIDER, filename="settings.mp4"):
     fixtures = {name: url for name, _, url in lifecycle_fixtures()}
     before = gui.model.rowCount()
     control(gui, "downloadTitlePattern").setProperty("text", filename)
@@ -257,7 +258,7 @@ async def retry(gui, lab):
 
 
 async def cache(gui, lab):
-    core = gui.clients.ph_client.core
+    core = gui.clients.client_for(HLS_TEST_PROVIDER).core
     await change(gui, "response_cache_size", 1)
     await change(gui, "response_cache_ttl", 1)
     target = "/cache-enabled"
@@ -270,23 +271,30 @@ async def cache(gui, lab):
     await core.fetch_text(lab.url + target)
     await core.fetch_text(lab.url + target)
     require(lab.counts[target] == 4, "Disabled response cache still hid requests")
+    await change(gui, "retries", 2)
     job, video = await prepare(gui, filename="cache-metadata.mp4")
     source = video.source_video
+    if HLS_TEST_PROVIDER == "youjizz":
+        from src.shared.youjizz import quality_label
+
+        master = source.hls_urls[await quality_label(source, "240")]
+    else:
+        master = source.m3u8_base_url
     await change(gui, "segment_cache_size", 1)
     await change(gui, "segment_cache_ttl", 1)
     with requests(core) as observed:
-        first = await core.get_segments(source.m3u8_base_url, "240")
+        first = await core.get_segments(master, "240")
         count = len(observed)
-        require(first and await core.get_segments(source.m3u8_base_url, "240") == first and len(observed) == count,
+        require(first and await core.get_segments(master, "240") == first and len(observed) == count,
                 "Segment URL cache did not reuse the real playlist")
         await asyncio.sleep(1.1)
-        await core.get_segments(source.m3u8_base_url, "240")
+        await core.get_segments(master, "240")
         require(len(observed) > count, "Segment URL cache TTL did not cause another playlist request")
     await change(gui, "segment_cache_size", 0)
     with requests(core) as observed:
-        await core.get_segments(source.m3u8_base_url, "240")
+        await core.get_segments(master, "240")
         count = len(observed)
-        await core.get_segments(source.m3u8_base_url, "240")
+        await core.get_segments(master, "240")
         require(len(observed) > count, "Disabled segment URL cache still hid playlist requests")
     await clear(gui)
     return {"response_cache_hit_expiry_disable": True, "real_playlist_cache_hit_expiry_disable": True}
@@ -378,8 +386,8 @@ async def tls(gui, lab):
 
 async def dns_and_protocol(gui, lab):
     from curl_cffi.const import CurlHttpVersion
-    core = gui.clients.ph_client.core
-    url = next(url for name, _, url in lifecycle_fixtures() if name == "pornhub")
+    core = gui.clients.client_for(HLS_TEST_PROVIDER).core
+    url = next(url for name, _, url in lifecycle_fixtures() if name == HLS_TEST_PROVIDER)
     versions = []
     for version in ("v1", "v2"):
         await change(gui, "http_version", version)
@@ -419,7 +427,7 @@ async def probe(path, ffmpeg):
 async def media(gui, lab):
     from src.shared.ffmpeg import find_ffmpeg
     # Public links and account sessions use independent provider clients.
-    core = gui.clients.client_for("pornhub").core
+    core = gui.clients.client_for(HLS_TEST_PROVIDER).core
     ffmpeg = find_ffmpeg()
     require(ffmpeg is not None, "FFmpeg is required for settings media checks")
     timings = []
@@ -513,7 +521,7 @@ async def parallel(gui, lab):
     for limit in (1, 2):
         await change(gui, "parallel_downloads", limit)
         videos = {}
-        for provider in ("pornhub", "eporner"):
+        for provider in (HLS_TEST_PROVIDER, "eporner"):
             job, video = await prepare(gui, provider, f"parallel-{limit}-{provider}.mp4")
             videos[job] = video
             control(gui, "downloadSelectCheck", job).setProperty("checked", True)
@@ -553,6 +561,7 @@ async def profiles(gui, lab):
     from src.backend import application
     from src.cli.selftest.cases import PROFILE_TESTS
     from src.shared.media import VideoFilters
+    await change(gui, "retries", 2)
     url = next(url for name, url in PROFILE_TESTS if name == "PornHub Model")
     modes = []
     original_stream = application.container_stream
@@ -857,10 +866,16 @@ async def check_update_scheduling(gui, startup):
         gui.backend._update_check_requested = False
         gui.backend._update_check_task = None
         component = QQmlComponent(gui.engine)
-        component.setData(('import QtQml; QtObject { property bool startupContinued: false; '
+        component.setData(('import QtQml; QtObject { id: gate; property bool startupContinued: false; '
+                           'property bool migrating: true; '
+                           'property QtObject migration: QtObject { readonly property bool pending: gate.migrating } '
                            + startup + ' }').encode(), QUrl())
         obj = component.create()
         require(obj is not None, "Production startup gate did not load")
+        QMetaObject.invokeMethod(obj, "continueStartup")
+        require(not obj.property("startupContinued") and gui.backend._update_check_task is None,
+                "Startup proceeded with a network migration pending")
+        obj.setProperty("migrating", False)
         QMetaObject.invokeMethod(obj, "continueStartup")
         task = gui.backend._update_check_task
         require((task is not None) == enabled, "Update Checks did not control actual update-task scheduling")
@@ -945,7 +960,8 @@ async def run_effects(gui, args, report, save, log):
     from src.tests.smoke.settings_network import NetworkLab
     lab = await NetworkLab(gui.directory).start()
     active_timeout = None
-    access = AccountAccessGuard(on_wait=lambda seconds: extend_timeout_for_wait(active_timeout, seconds))
+    access = AccountAccessGuard(max_rate_wait=args.timeout,
+                                on_wait=lambda seconds: extend_timeout_for_wait(active_timeout, seconds))
     specs = [
         ("wire-network", ("impersonation", "locale", "interface", "proxy", "trust_environment", "require_protected_connection"), network),
         ("timeout-delay", ("timeout", "network_delay"), timeout_and_delay),

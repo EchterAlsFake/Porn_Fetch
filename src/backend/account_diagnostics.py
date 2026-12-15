@@ -6,7 +6,7 @@ import logging
 import math
 import re
 from collections.abc import Awaitable, Callable
-from contextlib import contextmanager
+from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
 from unittest.mock import patch
 from urllib.parse import urlsplit
@@ -87,6 +87,7 @@ class AccountAccessStopped(asyncio.CancelledError):
 
 class AccountAccessGuard:
     def __init__(self, *, initial_delay=0.0, cooldown=30.0, recovery_delay=5.0, max_rate_retries=2,
+                 max_rate_wait: float | None = None,
                  on_wait: Callable[[float], None] | None = None,
                  on_rate_limit: Callable[[dict], None] | None = None):
         self.blocked: dict[str, str | int | None] | None = None
@@ -97,10 +98,12 @@ class AccountAccessGuard:
         self.recovery_delay = max(5.0, float(recovery_delay))
         self.max_rate_retries = max(0, int(max_rate_retries))
         self.rate_limit_events = []
+        self.max_rate_wait = max_rate_wait
         self.native_challenge_events = []
         self.total_wait_seconds = 0.0
         self.on_wait, self.on_rate_limit = on_wait, on_rate_limit
         self._request_lock = asyncio.Lock()
+        self._request_owner = None
         self._next_request = 0.0
         self._clock = lambda: asyncio.get_running_loop().time()
         self._sleep: Callable[[float], Awaitable[None]] = asyncio.sleep
@@ -130,6 +133,21 @@ class AccountAccessGuard:
         if self.blocked is not None:
             raise AccountAccessStopped("Account diagnostics stopped at an access control")
 
+    @asynccontextmanager
+    async def _request_turn(self):
+        # A redirect or DNS fallback can open a second session from inside
+        # the same request. Keep checking each hop without locking out its caller.
+        task = asyncio.current_task()
+        if task is not None and task is self._request_owner:
+            yield
+            return
+        async with self._request_lock:
+            self._request_owner = task
+            try:
+                yield
+            finally:
+                self._request_owner = None
+
     def __enter__(self):
         original_initialize = BaseCore.initialize_session
         guard = self
@@ -142,9 +160,11 @@ class AccountAccessGuard:
             request = session.request
 
             async def guarded(method, url, **kwargs):
+                if getattr(session, "_account_access_guard", None) is not guarded:
+                    return await request(method, url, **kwargs)
                 # Serialize requests across cores, including helper prefetches,
                 # so none can slip through a cooldown or overwhelm the site.
-                async with guard._request_lock:
+                async with guard._request_turn():
                     for attempt in range(guard.max_rate_retries + 1):
                         guard.raise_if_blocked()
                         await guard.wait_for_turn()
@@ -172,7 +192,10 @@ class AccountAccessGuard:
                             delay = max(guard.cooldown, retry_after)
                             guard.request_delay = max(guard.request_delay, guard.recovery_delay)
                             guard._next_request = guard._clock() + delay
-                            retry = guard.may_retry(method, url) and attempt < guard.max_rate_retries
+                            # Do not shorten a server's Retry-After to fit a diagnostic.
+                            # A wait beyond the workflow budget stops all further requests.
+                            retry = (guard.may_retry(method, url) and attempt < guard.max_rate_retries
+                                     and (guard.max_rate_wait is None or delay <= guard.max_rate_wait))
                             event = {"host": urlsplit(str(url)).hostname, "http_status": 429,
                                      "attempt": attempt + 1, "retry": retry,
                                      "wait_seconds": delay if retry else 0.0,
@@ -196,7 +219,7 @@ class AccountAccessGuard:
 
             guard.sessions.append((session, request))
             session.request = guarded
-            session._account_access_guard = True
+            session._account_access_guard = guarded
 
         self.patch = patch.object(BaseCore, "initialize_session", initialize)
         self.patch.__enter__()
@@ -213,8 +236,12 @@ class AccountAccessGuard:
     def __exit__(self, *error):
         self.patch.__exit__(*error)
         for session, original in self.sessions:
-            session.request = original
+            # MediaCore may have installed its routing layer above the guard.
+            # Preserve it when an existing session outlives the diagnostic.
+            if session.request is session._account_access_guard:
+                session.request = original
             session._account_access_guard = False
+        self.sessions.clear()
 
 
 

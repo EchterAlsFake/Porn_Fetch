@@ -23,6 +23,20 @@ def public_checkpoint_marker(checkpoint: Path) -> Path:
     return checkpoint.with_name(f"{checkpoint.name}.public")
 
 
+def has_range_validator(state: Path) -> bool:
+    """Only reuse a paused URL if the downloader can send If-Range."""
+    try:
+        saved = json.loads(state.read_text())
+    except (OSError, ValueError):
+        return False
+    if not isinstance(saved, dict):
+        return False
+    etag = saved.get("etag")
+    return bool(saved.get("last_modified")) or (
+        isinstance(etag, str) and etag.startswith('"') and etag.endswith('"') and len(etag) >= 2
+    )
+
+
 def new_checkpoint_session(directory: Path) -> None:
     """Retire signed media links on explicit sign-out without deleting partial files."""
     from src.shared.library_export import _atomic_write
@@ -32,7 +46,7 @@ def new_checkpoint_session(directory: Path) -> None:
 
 
 def prepare_public_checkpoint(output: Path, checkpoint: Path, segments: Path, url: str, quality: str,
-                              scope: str = "") -> None:
+                              scope: str = "") -> str:
     """Keep resumes tied to a guest download of this item and quality."""
     marker = public_checkpoint_marker(checkpoint)
     revision = checkpoint.parent / ".session"
@@ -42,7 +56,7 @@ def prepare_public_checkpoint(output: Path, checkpoint: Path, segments: Path, ur
         generation = ""
     fingerprint = hashlib.sha256(json.dumps([str(output.resolve()), url, quality, scope, generation]).encode()).hexdigest()
     if marker.is_file() and marker.read_text(encoding="ascii", errors="replace") == fingerprint:
-        return
+        return fingerprint
 
     # Move aside legacy state and partial bytes. The native HLS downloader can
     # otherwise use saved segment URLs without fetching the current manifest.
@@ -58,6 +72,7 @@ def prepare_public_checkpoint(output: Path, checkpoint: Path, segments: Path, ur
                 path.rename(path.with_name(path.name + suffix))
     marker.parent.mkdir(parents=True, exist_ok=True)
     marker.write_text(fingerprint, encoding="ascii")
+    return fingerprint
 
 
 def discard_changed_hls_quality(checkpoint: Path, segments: Path, quality: str) -> bool:

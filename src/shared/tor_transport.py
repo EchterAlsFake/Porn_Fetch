@@ -3,15 +3,19 @@ from __future__ import annotations
 
 import asyncio
 import secrets
+from contextvars import ContextVar
 from copy import copy
 from functools import wraps
+from pathlib import Path
 
 from base_api import BaseCore
+from base_api.modules.errors import DownloadCancelled, DownloadFailed
 from curl_cffi import CurlError
 from curl_cffi.const import CurlOpt
 
 from .curl_ca import curl_ca_path
 from .errors import SNILeak
+from .media_limits import HostCooldowns, report_rate_limit
 from .media_redirects import download_origin, install_media_redirects
 from .media_routing import FAIL_CLOSED_PROXY as FAIL_CLOSED_PROXY
 from .media_routing import configure_session, enforce_media_route, media_preferences, remote_dns, require_network_choice
@@ -32,6 +36,7 @@ ALL_TRAFFIC_NOTICE = (
 )
 
 _settings = None
+_segment_target = ContextVar("media_segment_target", default=None)
 
 
 def configure(settings):
@@ -85,8 +90,11 @@ class MediaCore(BaseCore):
         self._dns_fallback_core = None
         self._dns_fallback_session = None
         self._dns_fallback_lock = asyncio.Lock()
+        self._paused_files: dict[str, str] = {}
+        self._cooldowns = HostCooldowns()
 
     def reset_identity(self):
+        self._paused_files.clear()
         self._isolation = (secrets.token_hex(16), "media")
         self.default_headers.clear()
         self._source_preferences = None
@@ -96,14 +104,16 @@ class MediaCore(BaseCore):
         clone = MediaCore(configuration, settings=self.routing_settings, manager=self.tor_manager,
                           account_only=self.account_only)
         clone._isolation = self._isolation
+        clone._cooldowns = self._cooldowns
         clone._source_preferences = self._source_preferences or self._session_preferences
         return clone
 
-    def _convert_ts_to_mp4(self, input_path, output_path, callback=None, ios_support=False,
-                           metadata=None, thumbnail=None):
+    def _convert_ts_to_mp4(self, input_path, output_path, callback=None, *, metadata=None, thumbnail=None):
         # BaseCore otherwise reports only the final byte count after FFmpeg exits.
         if not isinstance(callback, RemuxProgress):
-            return super()._convert_ts_to_mp4(input_path, output_path, callback, ios_support, metadata, thumbnail)
+            return super()._convert_ts_to_mp4(
+                input_path, output_path, callback, metadata=metadata, thumbnail=thumbnail,
+            )
         binary = getattr(self.configuration, "ffmpeg_path", None)
         if metadata is not None or thumbnail is not None:
             try:
@@ -119,15 +129,79 @@ class MediaCore(BaseCore):
             if is_premium is True:
                 raise RestrictedMediaError()
 
+    async def request(self, *args, **kwargs):
+        with report_rate_limit():
+            return await super().request(*args, **kwargs)
+
     async def legacy_download(self, url, configuration):
-        with download_origin(self, url):
+        # A fresh page can issue a different signed URL on every lookup. Keep
+        # the URL that actually owns the partial bytes only in this public core.
+        # The native downloader still checks URL hash, size, ETag and ranges.
+        key = None if self.account_only else getattr(configuration, "checkpoint_key", None)
+        if not key:
+            return await self._download_file(url, configuration)
+        from .download_recovery import has_range_validator
+
+        identity = self._isolation
+        previous = self._paused_files.pop(key, None)
+        state = Path(configuration.resume_state_path or f"{configuration.path}.raw-state.json")
+        selected = url
+        if (previous and previous != url and await asyncio.to_thread(has_range_validator, state)
+                and identity == self._isolation):
+            selected = previous
+        stop = configuration.stop_event
+        try:
+            try:
+                return await self._download_file(selected, configuration)
+            except DownloadFailed as error:
+                response = getattr(error.__cause__, "response", None)
+                if (selected == url or getattr(response, "status_code", None) not in {404, 410}
+                        or identity != self._isolation or (stop is not None and stop.is_set())):
+                    raise
+                # The paused link expired. A different URL forces the native
+                # downloader to start at byte zero, never splice two files.
+                selected = url
+                return await self._download_file(selected, configuration)
+        except DownloadCancelled:
+            if (identity == self._isolation and stop is not None and stop.is_set()
+                    and not getattr(stop, "route_change", False) and state.is_file()):
+                # Bound even abandoned pauses. Never persist signed URLs.
+                if len(self._paused_files) >= 32:
+                    self._paused_files.pop(next(iter(self._paused_files)))
+                self._paused_files[key] = selected
+            raise
+
+    async def _download_file(self, url, configuration):
+        with download_origin(self, url), report_rate_limit():
             return await super().legacy_download(url, configuration)
 
+    async def get_segments(self, m3u8_url_master, quality):
+        from .media_fallback import check_hls_source
+
+        with check_hls_source(self):
+            return await super().get_segments(m3u8_url_master, quality)
+
+    async def download_segment(self, url, timeout, stop_event=None):
+        # BaseCore owns the segment retry budget, stall detection and cancellation.
+        with _segment_target.set((self, url)):
+            return await super().download_segment(url, timeout, stop_event)
+
+    async def fetch_bytes(self, url, **kwargs):
+        from .media_fallback import check_hls_source
+
+        # Catch a missing segment before BaseCore turns the HTTP error into a
+        # failed result. A missing thumbnail must never trigger MP4 recovery.
+        if _segment_target.get() != (self, url):
+            return await super().fetch_bytes(url, **kwargs)
+        with check_hls_source(self):
+            return await super().fetch_bytes(url, **kwargs)
+
     async def threaded_download(self, timeout, max_workers, pre_resolved_m3u8, configuration):
-        with download_origin(self, pre_resolved_m3u8):
+        with download_origin(self, pre_resolved_m3u8), report_rate_limit():
             return await super().threaded_download(timeout, max_workers, pre_resolved_m3u8, configuration)
 
     async def close(self):
+        self._paused_files.clear()
         if self._dns_fallback_core is not None:
             await self._dns_fallback_core.close()
             self._dns_fallback_core = None
@@ -184,6 +258,7 @@ class MediaCore(BaseCore):
             url = kwargs.get("url") or (args[1] if len(args) > 1 else "")
             if not self.account_only:
                 check_public_host(str(url))
+                self._cooldowns.check(str(url))
             require_https(str(url), local=getattr(selected, "local_http", False))
             via_tor = all_traffic_enabled(self.routing_settings)
             if guard:
@@ -253,6 +328,9 @@ class MediaCore(BaseCore):
                 self.logger.info("Primary DNS over HTTPS failed; trying the configured fallback")
                 response = await self._fallback_dns_request(session, args, kwargs)
             if not self.account_only:
+                await self._cooldowns.observe(
+                    str(url), response, selected.request_retry_max_delay, self.logger, stream=kwargs.get("stream"),
+                )
                 try:
                     check_public_host(str(getattr(response, "url", "")))
                 except RestrictedMediaError:

@@ -3441,8 +3441,8 @@ For example, 0.5 allows up to half a second of extra delay. Set 0 for no random 
     </message>
     <message>
         <location line="+4"/>
-        <source>PornHub did not provide a working HLS or MP4 download after 8 page refreshes. This is an issue with PornHub&apos;s video servers, not Porn Fetch. There is no fix available in Porn Fetch for this server-side failure. Please try again later.</source>
-        <translation>৮ বার পেজ রিফ্রেশ করেও PornHub থেকে কার্যকর HLS বা MP4 ডাউনলোড পাওয়া যায়নি। সমস্যাটি PornHub-এর ভিডিও সার্ভারে। Porn Fetch দিয়ে সার্ভারের এই ত্রুটি ঠিক করা যায় না। পরে আবার চেষ্টা করুন।</translation>
+        <source>None of the available PornHub streams worked. Please try again later.</source>
+        <translation>PornHub-এর উপলভ্য কোনো স্ট্রিমই কাজ করেনি। অনুগ্রহ করে পরে আবার চেষ্টা করুন।</translation>
     </message>
     <message>
         <location line="+64"/>

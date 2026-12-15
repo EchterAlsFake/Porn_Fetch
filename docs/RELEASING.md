@@ -210,10 +210,9 @@ a signed maintenance component, not just a signed setup EXE. CI installs it in a
 temporary folder, checks the installed maintenance binary, then uninstalls it.
 Windows ARM64 currently uses the portable GUI build.
 
-The application requires `eaf-base-api>=4.2.6` for FFmpeg remux/tagging launches
-that do not inherit Windows console input handles. Publish the matching library
-release before building the app; a fix in a sibling checkout does not reach CI's
-PyPI dependency installation. The Windows FFmpeg fixture checks include a real
+The application pins `eaf-base-api==5.0.0` in `pyproject.toml` and `buildozer.spec`.
+Keep both pins in sync and publish the matching library release to PyPI before
+building the app. The Windows FFmpeg fixture checks include a real
 windowless child process with an invalid inherited input handle, matching the
 Explorer/Start Menu failure mode.
 

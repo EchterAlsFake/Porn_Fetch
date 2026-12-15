@@ -20,6 +20,7 @@ from unittest.mock import patch
 
 from src.cli.providers import ClientPool
 from src.cli.settings import CliSettings
+from src.tests.provider_cases import HLS_TEST_PROVIDER
 from src.tests.smoke.download_gui import DownloadWindow, artifacts, isolated_settings, make_report, save_report
 from src.tests.smoke.download_lifecycle import ObservedCore, lifecycle_fixtures, media_requests, require, validate_media
 
@@ -121,7 +122,8 @@ async def check_case(args, case, limit, directory, ffmpeg, result):
         gui = DownloadWindow(args.timeout, parallel=limit if premium else 2, premium=premium)
         result["access"] = "premium" if premium else "free"
         backend, model = gui.backend, gui.backend._downloads_model
-        guard = AccountAccessGuard(on_wait=lambda seconds: extend_timeout_for_wait(gui.active_timeout, seconds))
+        guard = AccountAccessGuard(max_rate_wait=args.timeout,
+                                   on_wait=lambda seconds: extend_timeout_for_wait(gui.active_timeout, seconds))
         gui.check_access = guard.raise_if_blocked
         observer = None
         try:
@@ -143,7 +145,7 @@ async def check_case(args, case, limit, directory, ffmpeg, result):
                     videos = {}
                     # Reuse real resources through separate native objects and
                     # unique output patterns; never fabricate a prepared row.
-                    for index, provider in enumerate(("pornhub", "eporner", "pornhub", "eporner")):
+                    for index, provider in enumerate((HLS_TEST_PROVIDER, "eporner", HLS_TEST_PROVIDER, "eporner")):
                         url = next(url for name, _, url in args.fixtures if name == provider)
                         job, video = await gui.load(url, args.quality, append=True,
                                                     filename=f"queue-{index + 1}.mp4")
@@ -245,16 +247,16 @@ async def check_case(args, case, limit, directory, ffmpeg, result):
                         else:
                             result["stage"] = "drain-queue"
                             await gui.wait(lambda: not backend._download_tasks, "Selected downloads did not drain")
-                            require(queue_jobs(model) == [d] and model.get_status(d) == "pending",
-                                    "An unselected row downloaded or a completed row remained")
-                            require(not observer.records[d] and not job_requests(pool, d)
-                                    and not artifacts(directory, videos[d], d), "Unselected job made media requests")
                             result["completed_jobs"] = {
                                 job: {"status": videos[job].status, "native_calls": len(observer.records[job]),
                                       "media_requests": len(job_requests(pool, job))} for job in selected}
                             require(all(videos[job].status == "completed" and len(observer.records[job]) == 1
                                         and job_requests(pool, job) for job in selected),
                                     "Selected jobs did not complete exactly one native transfer each")
+                            require(queue_jobs(model) == [d] and model.get_status(d) == "pending",
+                                    "An unselected row downloaded or a completed row remained")
+                            require(not observer.records[d] and not job_requests(pool, d)
+                                    and not artifacts(directory, videos[d], d), "Unselected job made media requests")
                             verify_numbering(gui, videos)
                             result.update(unselected_untouched_verified=True, automatic_removal_verified=True)
                             completed = selected
@@ -352,7 +354,7 @@ def parse_args(argv=None):
                   if args.access == "both" or (case == "parallel-1") == (args.access == "free")]
     if not args.cases:
         parser.error("No queue cases match the requested access and case selection")
-    args.fixtures = [fixture for fixture in lifecycle_fixtures() if fixture[0] in {"pornhub", "eporner"}]
+    args.fixtures = [fixture for fixture in lifecycle_fixtures() if fixture[0] in {HLS_TEST_PROVIDER, "eporner"}]
     args.scenarios, args.manual_checks = (), []
     return args
 
@@ -361,7 +363,7 @@ def main():
     args = parse_args()
     if args.list:
         for case, limit in args.cases:
-            print(f"desktop queue {case}: limit {limit}, four real rows (PornHub HLS + Eporner RAW)")
+            print(f"desktop queue {case}: limit {limit}, four real rows ({HLS_TEST_PROVIDER} HLS + Eporner RAW)")
         print("No network requests or Qt startup.")
         return 0
     from src.shared.ffmpeg import find_ffmpeg

@@ -122,6 +122,9 @@ class NetworkRoutes(unittest.IsolatedAsyncioTestCase):
                     await writer.drain()
                     return
                 data, mime = BODY, b"text/plain"
+                if path in {b"/account/cookies", b"/public/cookies"}:
+                    data = next((line.partition(b":")[2].strip() for line in header.splitlines()
+                                 if line.lower().startswith(b"cookie:")), b"")
             writer.write(b"HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Type: " + mime + b"\r\nContent-Length: " +
                          str(len(data)).encode() + b"\r\n\r\n" + data)
             await writer.drain()
@@ -207,6 +210,23 @@ class NetworkRoutes(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result.status_code, 200)
         self.assertEqual(self.targets[-1], b"/probe")
         self.assertEqual(len(self.connections), 11)
+
+    async def test_media_cookie_scope_and_cache_through_proxy(self):
+        self.settings.proxy = self.http_proxy
+        account = self.domain + "/account/cookies"
+        async with MediaCore(self.settings.to_runtime_config(), account_only=True) as media:
+            jar = media.session.cookies
+            jar.clear()
+            jar.set("session", "first", domain="origin.invalid", path="/account")
+            jar.set("session", "other", domain="cdn.invalid", path="/")
+            self.assertEqual(await media.fetch_text(account), "session=first")
+            self.assertEqual(await media.fetch_text(account), "session=first")
+            public = await media.fetch_text(self.domain + "/public/cookies", cookies={"view": "compact"})
+            self.assertEqual(public, "view=compact")
+            jar.set("session", "second", domain="origin.invalid", path="/account")
+            self.assertEqual(await media.fetch_text(account), "session=second")
+        self.assertEqual(self.targets, [b"/account/cookies", b"/public/cookies", b"/account/cookies"])
+        self.assertTrue(self.connections)
 
     async def test_trusted_environment_for_all_external_clients(self):
         os.environ.update(HTTPS_PROXY=self.http_proxy, CURL_CA_BUNDLE=self.ca)

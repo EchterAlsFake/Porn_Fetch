@@ -103,12 +103,13 @@ async def run(report_path, *, downloads=True):
                 continue
             raise AssertionError(f"Unsupported route accepted: {url}")
         client = pool.client("bellesa")
-        assert client.core is pool.cores["bellesa"] and client.core.configuration is runtime
-        for kind, handle, expected_count in (("performers", "lily-starfire", 3),
-                                             ("performers", "kenna-james", 57),
-                                             ("channels", "belle-says", 4),
-                                             ("channels", "zero-to-hero", 30),
-                                             ("channels", "erikalust", 24)):
+        assert client.core is pool.cores["bellesa"]
+        config = client.core.configuration
+        assert config is not runtime and not config.cookies and not client.core.account_only
+        assert (config.timeout, config.request_attempts) == (runtime.timeout, runtime.request_attempts)
+        for kind, handle in (("performers", "lily-starfire"), ("performers", "kenna-james"),
+                             ("channels", "belle-says"), ("channels", "zero-to-hero"),
+                             ("channels", "erikalust")):
             url = f"https://www.bellesa.co/{kind}/{handle}"
             path = f"/performers/{handle}" if kind == "performers" else "/videos"
             query = {"sort": "recent"}
@@ -120,7 +121,9 @@ async def run(report_path, *, downloads=True):
             for page in range(2, pages + 1):
                 state = await rendered_listing(client.core, path, query, page)
                 expected.extend(str(video["id"]) for video in state["videos"])
-            assert len(expected) == len(set(expected)) == first["pagination"]["total"] == expected_count
+            # The live catalogue changes. Compare every page against the
+            # current site total and independently compare all IDs below.
+            assert 0 < len(expected) == len(set(expected)) == first["pagination"]["total"]
             videos = await collect(pool.media_stream(url, pages=pages))
             assert [video.video_id for video in videos] == expected
             _, profile = await pool.resolve(url)

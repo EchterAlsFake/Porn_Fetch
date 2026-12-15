@@ -1002,6 +1002,7 @@ You can now sign in on 11 more websites.
 - [EMPFlix] Added channel pages.
 - [TNAFlix] Added featured categories. You can also import categories you follow.
 - [PornHub] Fixed loading later pages of channel videos on localized sites and with different sort orders. Updated the PornHub API to handle playback retries.
+- [PornHub, RedTube, Tube8] If part of a video is missing from the stream, Porn Fetch now tries to download the same video as an MP4. This also works for PornHub Shorts.
 - If a list doesn't say whether a video is public, Porn Fetch tries the link as a guest and explains when the website won't allow a download.
 
 ### Downloads
@@ -1012,6 +1013,10 @@ You can now sign in on 11 more websites.
 - [Desktop] Videos you hadn't started before closing Porn Fetch now come back as **Ready**. Restoring the queue doesn't start any downloads.
 - [Desktop] The status bar shows your combined download speed, connection and sign-in progress. You can now see when Porn Fetch is waiting for a connection or joining downloaded parts into one file.
 - [Desktop] Use **Show in folder** after a download finishes or an existing file is skipped.
+- [EMPFlix, PornDoe, TNAFlix, XFreeHD] Fixed paused downloads starting over when a website changes the download link. You can resume where you left off if Porn Fetch is still open and can verify the file.
+- Fixed downloads getting stuck for hours when a website limits requests. If the wait is longer than you've allowed in Settings, Porn Fetch stops the download and tells you when you can try again.
+- If you've enabled retries, Porn Fetch now tries again when a website sends an empty video segment. If the first request stalls, the retry can start after about a second.
+- Fixed Porn Fetch dropping the leading dot from hidden folder names when you use a full path in your filename pattern.
 - Fixed a license check permanently changing your preferred quality to 720p. Activating Premium keeps your choice and selects **Best available** only if you haven't picked a quality.
 
 ### Interface
@@ -1020,6 +1025,8 @@ You can now sign in on 11 more websites.
 - [Desktop] Swipe with two fingers on the touchpad to go back or forward. Fixed the delay when scrolling with the mouse wheel or touchpad.
 - [Desktop] **Queue** is where you add videos. **Transfers** shows this session's downloads. **Insights** shows your statistics and explains how to turn on download history.
 - [Desktop] Grouped settings by task and made long filename patterns easier to edit.
+- [Desktop] Fixed tab names getting cut off and buttons in Settings becoming hard to reach when you use larger text.
+- [Desktop] Fixed a problem where the file and folder dialogs could select the wrong location when a folder name contained `#`, `?` or `%20`. Porn Fetch now warns you and asks you to choose again.
 - Expanded screen privacy to cover more names, folder paths and links. Links are still visible while you're editing them.
 - Open **Settings → Free up space** to see how much temporary download data you can remove. You can review the estimate before deleting anything. Some unfinished downloads may need to start over.
 - [Desktop] If I ask you for a log file, go to **Settings → System & data → Diagnostics → Open log folder** or search for it with **Ctrl+K**. Opening the folder doesn't send me anything. Check the files for private details before sharing them.
@@ -1032,17 +1039,20 @@ You can now sign in on 11 more websites.
 - Update and license checks can use your backup DNS server if the primary lookup fails.
 - You can import a certificate for an HTTPS proxy. If you previously turned off certificate checks, Porn Fetch turns them back on and asks you to review the risks before making an exception for a proxy.
 - Switching between a direct connection, a proxy and Tor for all traffic signs you out of websites. You can unlock your saved accounts again on the new connection.
+- Fixed a bug that could send a cookie to the wrong website when two websites used the same cookie name.
 - Added **Automatic**, **Prefer** and **Strict** for post-quantum key exchange. **Prefer** is the default. **Strict** can stop a download if even one of the servers it needs doesn't support it.
 - [CLI] Use `--pq-mode auto`, `--pq-mode prefer` or `--pq-mode strict` for one run without changing your saved settings.
 - If the license server is unreachable, you can choose **Verify once**. This sends your license key and installation ID over a direct HTTPS connection using system DNS. It bypasses the app's proxy, Tor and other connection settings for this check only.
 - Optional error reports now go to my own GlitchTip server. Both reporting levels also send the time it took to look up video details for a random 1% of successful lookups. These timings leave out the video, website and account.
 - Local logs now hide more personal details, including usernames, proxy passwords and the part of a video link after the website name.
+- Fixed the app printing video and creator links in the terminal when you added them to the queue.
 
 ### Platform Fixes
 
 - [Linux] Fixed a Wayland crash when maximizing the window or switching to fullscreen during startup.
 - [Linux] When running from source, use `python main.py --fresh` to try Porn Fetch with separate settings, history and downloads.
 - [Windows] Fixed problems with certificate paths containing non-English characters and with verifying the signed changelog.
+- [macOS, Linux] If **Show in folder** can't select the file, Porn Fetch opens the folder it was saved in.
 - [Desktop] Update checks now stay on the selected connection when retrying. Fixed updates retrying after a certificate error.
 - [Android] Porn Fetch now detects switches between Wi-Fi and mobile data. If a transfer restarts after the switch, it may use mobile data.
 - [iOS] Added built-in Tor for updates and license checks or all app traffic. Fixed a crash on startup and improved handling of network changes.

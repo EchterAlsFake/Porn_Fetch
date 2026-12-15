@@ -85,9 +85,8 @@ class DownloadWindow:
 
         from src.backend.account_diagnostics import UI, make_account_backend
         from src.backend.config import app_settings
-        from src.frontend.UI import resources
+        from src.frontend.UI import resources  # noqa: F401 - registers the QML resources on import
 
-        resources.qInitResources()
         self.backend = make_account_backend(premium=premium)
         self.backend.logger = logging.getLogger("desktop-download-test")
         self.backend._download_semaphore = asyncio.Semaphore(parallel)
@@ -180,7 +179,6 @@ ApplicationWindow {
 
     async def load(self, url, quality, *, append=False, filename=None) -> tuple[str, VideoObject]:
         from PySide6.QtCore import QMetaObject, Qt
-        from PySide6.QtTest import QTest
         model = self.backend._downloads_model
         before = model.rowCount()
         require(append or before == 0, "A previous workflow left rows in the list")
@@ -201,6 +199,7 @@ ApplicationWindow {
         await self.wait(lambda: task.done(), "Video preparation timed out")
         await task
         await asyncio.sleep(0)
+        require(not self.backend._preparation_had_errors, "The backend reported a video preparation error")
         await self.wait(lambda: model.rowCount() == before + 1, "Prepared video never reached the GUI")
         await self.wait(lambda: self.control("downloadList").property("count") == before + 1,
                         "The ListView did not receive the prepared row")
@@ -218,11 +217,27 @@ ApplicationWindow {
         require(bool(allowed), "No verified free quality at or below 720p")
         selected = min(allowed) if quality is None else quality
         require(selected in allowed, f"Requested {selected}p is unavailable: {allowed}")
+        self.select_quality(job, video, selected)
+        require(model.get_status(job) == "pending" and not video.output_path.exists(),
+                "Preparing a row unexpectedly created media")
+        return job, video
+
+    def select_quality(self, job, video, selected):
+        from PySide6.QtCore import Qt
+        from PySide6.QtTest import QTest
+
         combo = self.control("downloadQualityCombo", job)
         index = [str(q) for q in video.qualities].index(str(selected))
+        # Enter the target delegate before sending keyboard events. Opening
+        # a popup on a non-current row can leave focus on the preceding row.
+        self.window.requestActivate()
+        self.pump()
+        combo.forceActiveFocus()
+        self.pump()
         # Open the real popup and select its item using keyboard navigation.
         self.click("downloadQualityCombo", job)
         self.pump()
+        require(combo.hasActiveFocus(), "Quality control did not receive keyboard focus")
         QTest.keyClick(self.window, Qt.Key.Key_Home)
         for _ in range(index):
             QTest.keyClick(self.window, Qt.Key.Key_Down)
@@ -234,24 +249,27 @@ ApplicationWindow {
         self.pump()
         require(str(video.selected_quality) == str(selected)
                 and str(combo.property("currentText")) == str(selected),
-                f"Quality control did not update row {before + 1}: expected {selected}, "
+                f"Quality control did not update the row: expected {selected}, "
                 f"model {video.selected_quality}, displayed {combo.property('currentText')}")
-        require(model.get_status(job) == "pending" and not video.output_path.exists(),
-                "Preparing a row unexpectedly created media")
-        return job, video
 
     def visual_row(self, job=None):
         from src.backend.account_diagnostics import visual_items
         return list(visual_items(self.control("downloadRow", job)))
 
     def set_cleanup(self, enabled):
+        from PySide6.QtTest import QTest
+
         self.click("downloadAdvancedButton")
+        # The options pane scrolls to the focused control as it opens. Wait
+        # for the layout to settle before mapping the checkbox to screen space.
+        QTest.qWait(180)
         self.pump()
         checkbox = self.control("cleanupStopCheck")
         if bool(checkbox.property("checked")) != enabled:
             self.click("cleanupStopCheck")
         require(bool(checkbox.property("checked")) == enabled, "Cleanup toggle did not change")
         self.click("downloadListButton")
+        QTest.qWait(180)
         self.pump()
 
     async def shutdown(self):
@@ -274,6 +292,10 @@ ApplicationWindow {
         self.window.deleteLater()
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
         self.engine.deleteLater()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        # A batch creates a new backend per window. Dispose of its child
+        # timers on the Qt thread before starting another provider.
+        self.backend.deleteLater()
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
 
@@ -302,7 +324,8 @@ async def check_case(args, provider, transport, url, scenario, directory, ffmpeg
     runtime.ffmpeg_path = str(ffmpeg)
     with isolated_settings(directory):
         gui = DownloadWindow(args.timeout)
-        guard = AccountAccessGuard(on_wait=lambda seconds: extend_timeout_for_wait(gui.active_timeout, seconds))
+        guard = AccountAccessGuard(max_rate_wait=args.timeout,
+                                   on_wait=lambda seconds: extend_timeout_for_wait(gui.active_timeout, seconds))
         gui.check_access = guard.raise_if_blocked
         try:
             async with AsyncExitStack() as lifecycle:
@@ -395,6 +418,9 @@ async def check_case(args, provider, transport, url, scenario, directory, ffmpeg
                         assert target is not None, "Download lost its output path"
                         require(stopped, "Download finished/failed before a meaningful GUI interruption")
                         require(video.status == "cancelled", f"Interrupted video ended as {video.status}")
+                        if transport == "hls" and core.raw_urls:
+                            require(video.is_hls is False, "MP4 fallback did not switch the row to byte progress")
+                            result["transport"] = transport = "raw"
                         require("downloading" in statuses and "stopping" in statuses and max(progress) > 0,
                                 "GUI did not expose download/progress/stopping transitions")
                         result["live_progress_verified"] = True

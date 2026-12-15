@@ -295,11 +295,12 @@ async def download_video(
     eporner_account: Any = None,
 ) -> DownloadOutcome:
     """Dispatch RAW/HLS downloads and enforce licensing at dispatch time."""
-    from base_api import DownloadConfigHLS, DownloadConfigRAW
+    from base_api import DownloadConfigHLS
     from base_api.modules.errors import DownloadCancelled
     from eporner_api.modules.errors import SignInRequired as EPornerSignInRequired
 
     from src.shared.download_recovery import prepare_public_checkpoint
+    from src.shared.media_fallback import can_recover_hls, file_config
     from src.shared.media_routing import checkpoint_scope
     from src.shared.public_media import (
         PublicMediaUnavailableError,
@@ -399,14 +400,17 @@ async def download_video(
 
         return callback
 
-    raw_config = DownloadConfigRAW(
+    state_path, segment_dir = get_resume_paths(target, state_directory=state_directory)
+    checkpoint_key = await asyncio.to_thread(
+        prepare_public_checkpoint, target, state_path, segment_dir,
+        str(getattr(video, "url", "")), str(configuration_quality), checkpoint_scope(settings),
+    )
+    raw_config = file_config(
+        video, checkpoint_key,
         quality=configuration_quality, path=target, callback=make_callback("bytes"), no_title=True,
         stop_event=event, max_workers=settings.download_workers,
         read_timeout=float(settings.timeout), max_retries=settings.request_attempts,
     )
-    state_path, segment_dir = get_resume_paths(target, state_directory=state_directory)
-    await asyncio.to_thread(prepare_public_checkpoint, target, state_path, segment_dir,
-                            str(getattr(video, "url", "")), str(configuration_quality), checkpoint_scope(settings))
     if not raw:
         state_path.parent.mkdir(parents=True, exist_ok=True)
         segment_dir.mkdir(parents=True, exist_ok=True)
@@ -427,9 +431,9 @@ async def download_video(
                 result = await video.download(raw_config, mode="h264", **options)
             else:
                 result = await video.download(raw_config)
-        elif module == "pornhub_api" and type(video).__name__ == "Video":
-            from src.shared.pornhub_download import download as download_pornhub
-            result = await download_pornhub(video, hls_config, raw_config)
+        elif can_recover_hls(video):
+            from src.shared.media_fallback import download as download_with_fallback
+            result = await download_with_fallback(video, hls_config, raw_config)
         elif module == "youporn_api":
             result = await video.download(hls_config, backup_configuration=raw_config)
         else:

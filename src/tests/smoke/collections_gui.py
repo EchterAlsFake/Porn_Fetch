@@ -304,9 +304,6 @@ class CollectionChecks:
 
     async def download_selected(self, rows, result):
         self.progress("selected-download-and-history")
-        from PySide6.QtCore import Qt
-        from PySide6.QtTest import QTest
-
         from src.database.constants import ORIGIN_COLLECTION, VIDEO_COLLECTION
         from src.tests.smoke.download_queue import NativeDownloads
         candidates = [row for row in rows if any(quality <= 720 for quality in row.qualities)]
@@ -315,19 +312,8 @@ class CollectionChecks:
         # a convenient unrelated fixture from another input path.
         video = min(candidates, key=lambda row: row.length if row.length is not None else float("inf"))
         job = video.identifier
-        available = [str(quality) for quality in video.qualities]
         quality = min(quality for quality in video.qualities if quality <= 720)
-        combo = self.gui.control("downloadQualityCombo", job)
-        self.gui.click("downloadQualityCombo", job)
-        self.gui.pump()
-        QTest.keyClick(self.gui.window, Qt.Key.Key_Home)
-        for _ in range(available.index(str(quality))):
-            QTest.keyClick(self.gui.window, Qt.Key.Key_Down)
-        QTest.keyClick(self.gui.window, Qt.Key.Key_Return)
-        QTest.qWait(180)
-        self.gui.pump()
-        require(str(video.selected_quality) == str(quality) and str(combo.property("currentText")) == str(quality),
-                "Actual quality selector ignored the source row")
+        self.gui.select_quality(job, video, quality)
         self.gui.click("downloadSelectAllButton")
         require(len(self.model.selected_job_ids()) == len(rows), "Select All missed source rows")
         self.gui.click("downloadClearSelectionButton")
@@ -413,7 +399,10 @@ async def run(args, directory):
                     print("BLOCKED " + case["id"] + ": provider already stopped at access control", flush=True)
                     continue
                 result["status"] = "RUNNING"
-                guard = AccountAccessGuard(on_wait=lambda seconds: (extend_timeout_for_wait(active_timeout, seconds), extend_timeout_for_wait(gui.active_timeout, seconds)))
+                guard = AccountAccessGuard(
+                    max_rate_wait=args.timeout,
+                    on_wait=lambda seconds: (extend_timeout_for_wait(active_timeout, seconds),
+                                             extend_timeout_for_wait(gui.active_timeout, seconds)))
                 gui.check_access = guard.raise_if_blocked
                 print("RUN " + case["id"], flush=True)
                 console = sys.stdout

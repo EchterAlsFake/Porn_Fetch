@@ -2,11 +2,7 @@
 from base_api import DownloadConfigHLS, DownloadConfigRAW
 from pornhub_api.modules.errors import SourcesUnavailable
 
-UNAVAILABLE_MESSAGE = (
-    "PornHub did not provide a working HLS or MP4 download after 8 page refreshes. "
-    "This is an issue with PornHub's video servers, not Porn Fetch. "
-    "There is no fix available in Porn Fetch for this server-side failure. Please try again later."
-)
+UNAVAILABLE_MESSAGE = "None of the available PornHub streams worked. Please try again later."
 
 
 class PornHubSourcesUnavailable(Exception):
@@ -16,8 +12,10 @@ class PornHubSourcesUnavailable(Exception):
         super().__init__(UNAVAILABLE_MESSAGE)
 
 
-async def download(video, hls: DownloadConfigHLS, raw: DownloadConfigRAW, *, on_raw=None):
+async def download(video, hls: DownloadConfigHLS | None, raw: DownloadConfigRAW, *, on_raw=None):
     try:
+        if hls is None:
+            return await video.download(raw, on_raw=on_raw)
         return await video.download(hls, backup_configuration=raw, on_raw=on_raw)
     except SourcesUnavailable as error:
         raise PornHubSourcesUnavailable() from error

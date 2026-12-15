@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
+from src.tests.provider_cases import HLS_TEST_PROVIDER
 from src.tests.smoke.download_lifecycle import lifecycle_fixtures, public_url, require, validate_media
 
 if TYPE_CHECKING:
@@ -173,6 +174,7 @@ class RecoveryWorker:
         self.shutdown = QSignalSpy(backend.shutdown_complete)
         self._evidence = NetworkEvidence(clients)
         self.guard = self.stack.enter_context(AccountAccessGuard(
+            max_rate_wait=self.args.timeout,
             on_wait=lambda seconds: extend_timeout_for_wait(self.gui.active_timeout, seconds)))
         self.gui.check_access = self.guard.raise_if_blocked
         self._db = DatabaseBridge(parent=self.gui.engine)
@@ -261,8 +263,8 @@ class RecoveryWorker:
             self.result["history_url"] = video.url
             self.result["old_database_path"] = old
             return
-        provider = "pornhub" if case.startswith("hls") else "eporner"
-        other = "eporner" if provider == "pornhub" else "pornhub"
+        provider = HLS_TEST_PROVIDER if case.startswith("hls") else "eporner"
+        other = "eporner" if provider == HLS_TEST_PROVIDER else HLS_TEST_PROVIDER
         cleanup = case.endswith("cleanup")
         job, video = await gui.load(fixtures[provider], None, filename="active.mp4")
         queued, queued_video = await gui.load(fixtures[other], None, append=True, filename="queued.mp4")
@@ -292,8 +294,8 @@ class RecoveryWorker:
             require(any(row["url"] == prior["history_url"] for row in history), "History write/move did not survive exit")
             if self.args.case == "database-move":
                 require(not Path(prior["old_database_path"]).exists(), "Old database folder was not moved")
-            require(model.rowCount() == 1 and model.get_status(model.data(model.index(0, 0), model.JobIdRole)) == "cancelled",
-                    "Prepared history row did not return paused")
+            require(model.rowCount() == 1 and model.get_status(model.data(model.index(0, 0), model.JobIdRole)) == "pending",
+                    "Prepared history row did not return in its unstarted state")
             self.result["history_persisted"] = True
             return
         require(model.rowCount() == 2 and not backend._download_tasks, "Interrupted and queued rows did not restore paused")

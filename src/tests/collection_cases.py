@@ -31,9 +31,6 @@ def collection_cases(overrides=None):
     for _, url in COLLECTION_TESTS:
         route = route_url(url, container_kind=ContentKind.COLLECTION)
         playlists.setdefault(route.provider, url)
-    # Routes with no verified live fixture can still receive --source overrides.
-    profiles.setdefault("beeg", None)
-    playlists.setdefault("porntrex", None)
     for key, url in (overrides or {}).items():
         targets = {"model": profiles, "playlist": playlists}
         provider, separator, kind = key.partition(".")

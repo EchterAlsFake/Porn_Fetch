@@ -3813,8 +3813,8 @@ Se sustituyen los caracteres que no se pueden usar de forma segura en un nombre 
     </message>
     <message>
         <location line="+4"/>
-        <source>PornHub did not provide a working HLS or MP4 download after 8 page refreshes. This is an issue with PornHub&apos;s video servers, not Porn Fetch. There is no fix available in Porn Fetch for this server-side failure. Please try again later.</source>
-        <translation>PornHub no proporcionó una descarga de trabajo HLS o MP4 después de 8 actualizaciones de página. Esto es un problema con los servidores de video PornHub, no Porn Fetch. No hay solución disponible en Porn Fetch para este fallo del lado del servidor. Por favor, intenta de nuevo más tarde.</translation>
+        <source>None of the available PornHub streams worked. Please try again later.</source>
+        <translation>Ninguna de las transmisiones disponibles de PornHub funcionó. Vuelve a intentarlo más tarde.</translation>
     </message>
     <message>
         <location line="+64"/>
