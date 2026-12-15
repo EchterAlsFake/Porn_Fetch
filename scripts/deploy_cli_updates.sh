@@ -4,10 +4,10 @@ set -euo pipefail
 CLI_DIR="${1:-dist/cli_tuf}"
 
 CHANNEL="${2:-}"
-CHANNEL_HEADER=()
+CURL_ARGS=(-f -sS -X POST)
 if [[ -n "$CHANNEL" ]]; then
   [[ "$CHANNEL" == stable || "$CHANNEL" == beta ]] || { echo "Invalid channel" >&2; exit 1; }
-  CHANNEL_HEADER=(-H "X-CI-Channel: $CHANNEL")
+  CURL_ARGS+=(-H "X-CI-Channel: $CHANNEL")
 fi
 
 if [[ ! -d "$CLI_DIR" ]]; then
@@ -27,7 +27,7 @@ for metadata in root targets snapshot timestamp; do
   fi
 done
 
-BUNDLE_TAR="$(mktemp --suffix=.tar.gz)"
+BUNDLE_TAR="$(mktemp "${TMPDIR:-/tmp}/pornfetch-upload.XXXXXX")"
 trap 'rm -f "$BUNDLE_TAR"' EXIT
 
 echo "Packaging CLI updates..."
@@ -36,8 +36,8 @@ if [[ -d "$CLI_DIR/targets" ]]; then CONTENTS+=(targets); fi
 tar -czf "$BUNDLE_TAR" -C "$CLI_DIR" "${CONTENTS[@]}"
 
 echo "Uploading CLI updates to https://api.pornfetch.to/ci/deploy/cli..."
-curl -f -sS -X POST \
-  -H "X-CI-TOKEN: $CI_TOKEN" "${CHANNEL_HEADER[@]}" \
+curl "${CURL_ARGS[@]}" \
+  -H "X-CI-TOKEN: $CI_TOKEN" \
   -H "Content-Type: application/gzip" \
   --data-binary @"$BUNDLE_TAR" \
   https://api.pornfetch.to/ci/deploy/cli

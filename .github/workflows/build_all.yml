@@ -888,19 +888,19 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          SIGNING_ARGS=()
+          RELEASE_ARGS=(--build-mode release --output-dir "$RUNNER_TEMP/android-output")
           if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
             umask 077
             KEYSTORE="$RUNNER_TEMP/android-release.jks"
             trap 'rm -f "$KEYSTORE"' EXIT
             python -c 'import base64, os, pathlib; pathlib.Path(os.environ["RUNNER_TEMP"], "android-release.jks").write_bytes(base64.b64decode(os.environ["ANDROID_KEYSTORE_BASE64"], validate=True))'
-            SIGNING_ARGS=(--keystore "$KEYSTORE" --key-alias "$ANDROID_KEY_ALIAS")
+            RELEASE_ARGS+=(--keystore "$KEYSTORE" --key-alias "$ANDROID_KEY_ALIAS")
           fi
           python scripts/build_android.py --architecture "$ANDROID_ARCH" \
             --wheel-pyside "$RUNNER_TEMP/android-wheels/pyside6-6.12.0-6.12.0-cp315-cp315-android_${ANDROID_ARCH}.whl" \
             --wheel-shiboken "$RUNNER_TEMP/android-wheels/shiboken6-6.12.0-6.12.0-cp315-cp315-android_${ANDROID_ARCH}.whl" \
             --venv "$VIRTUAL_ENV" --sdk-path "$ANDROID_HOME" --ndk-path "$ANDROID_NDK_HOME" \
-            --build-mode release --output-dir "$RUNNER_TEMP/android-output" "${SIGNING_ARGS[@]}" \
+            "${RELEASE_ARGS[@]}" \
             < /dev/null 2>&1 | tee "$RUNNER_TEMP/android-build.log"
 
       - name: Verify signed APK and collect notices

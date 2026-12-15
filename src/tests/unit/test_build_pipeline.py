@@ -5,6 +5,7 @@ import hashlib
 import io
 import json
 import os
+import plistlib
 import shlex
 import shutil
 import subprocess
@@ -364,6 +365,49 @@ class MacBuildDependencyTests(unittest.TestCase):
 
 
 class MacBundleTests(unittest.TestCase):
+    def test_repair_replaces_nuitka_placeholder_identity_before_signing(self):
+        from src.shared.version import BUILD_VERSION
+
+        with tempfile.TemporaryDirectory() as temporary:
+            bundle = Path(temporary) / "Porn Fetch.app"
+            contents = bundle / "Contents"
+            (contents / "MacOS").mkdir(parents=True)
+            plist = contents / "Info.plist"
+            plist.write_bytes(plistlib.dumps({
+                "CFBundleExecutable": "main", "CFBundleName": "main", "CFBundleDisplayName": "main",
+                "CFBundleIdentifier": "main", "CFBundleVersion": "1.0", "CFBundleShortVersionString": "1.0",
+                "CFBundleIconFile": "app.icns",
+            }))
+            with patch.object(repairer.subprocess, "run") as sign:
+                repairer.repair_bundle(bundle)
+                result = plistlib.loads(plist.read_bytes())
+                self.assertEqual(result["CFBundleName"], "Porn Fetch")
+                self.assertEqual(result["CFBundleDisplayName"], "Porn Fetch")
+                self.assertEqual(result["CFBundleIdentifier"], "to.pornfetch.echteralsfake")
+                self.assertEqual(result["CFBundleVersion"], BUILD_VERSION)
+                expected = ".".join((BUILD_VERSION.split(".") + ["0", "0"])[:3])
+                self.assertEqual(result["CFBundleShortVersionString"], expected)
+                self.assertEqual(result["CFBundleExecutable"], "main")
+                self.assertEqual(result["CFBundleIconFile"], "app.icns")
+                sign.assert_called_once_with(["codesign", "--force", "--deep", "--sign", "-", str(bundle.resolve())],
+                                             check=True)
+                sign.reset_mock()
+                repairer.repair_bundle(bundle)
+                sign.assert_not_called()
+
+    def test_repair_preserves_explicit_bundle_identity(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            bundle = Path(temporary) / "Custom.app"
+            contents = bundle / "Contents"
+            (contents / "MacOS").mkdir(parents=True)
+            plist = contents / "Info.plist"
+            original = plistlib.dumps({"CFBundleIdentifier": "org.example.custom", "CFBundleName": "Custom"})
+            plist.write_bytes(original)
+            with patch.object(repairer.subprocess, "run") as sign:
+                repairer.repair_bundle(bundle)
+                sign.assert_not_called()
+            self.assertEqual(plist.read_bytes(), original)
+
     def test_single_arch_bundle_relinks_homebrew_openssl_and_keeps_python_copy_separate(self):
         with tempfile.TemporaryDirectory() as temporary:
             bundle = Path(temporary) / "Porn Fetch.app"
@@ -723,6 +767,29 @@ class MacBundleTests(unittest.TestCase):
                 )
 
 
+class CliPrivacyTests(unittest.IsolatedAsyncioTestCase):
+    async def test_only_explicitly_tor_free_builds_can_omit_the_executable(self):
+        from src.cli.selftest.offline import run_offline_tests
+
+        with tempfile.TemporaryDirectory() as temporary, patch.object(sys, "_MEIPASS", temporary, create=True):
+            shared = Path(temporary) / "src/shared"
+            shared.mkdir(parents=True)
+            with patch("src.shared.tor_runtime.bundled_binary", return_value=shared / "tor"):
+                async def privacy_check():
+                    return next(result for result in await run_offline_tests() if result.name == "Privacy")
+
+                missing = await privacy_check()
+                self.assertFalse(missing.passed)
+                self.assertIn("no native Tor executable", missing.error)
+                (shared / "tor-omitted").touch()
+                omitted = await privacy_check()
+                self.assertTrue(omitted.passed, omitted.error)
+                self.assertIn("Tor omitted", omitted.details)
+                (shared / "tor-omitted").unlink()
+                (shared / "tor").touch()
+                self.assertTrue((await privacy_check()).passed)
+
+
 class DeploymentInputTests(unittest.TestCase):
     def test_cli_upload_contract_includes_only_repository_directories(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -761,6 +828,35 @@ class DeploymentInputTests(unittest.TestCase):
                     self.assertIn("X-CI-TOKEN: disposable-token", args)
                     self.assertIn("https://api.pornfetch.to/ci/deploy/cli", args)
                     self.assertIn("POST", args)
+
+    def test_desktop_and_cli_upload_headers_and_temporary_files(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            repo = base / "repository"
+            (repo / "metadata").mkdir(parents=True)
+            for name in ("Updates.xml", "release.json", "metadata/root.json", "metadata/targets.json",
+                         "metadata/snapshot.json", "metadata/timestamp.json"):
+                (repo / name).write_text("{}")
+            fake = base / "curl"
+            fake.write_text('#!/bin/sh\nprintf "%s\\n" "$@" > "$CAPTURE"\n')
+            fake.chmod(0o755)
+            scratch = base / "temp with spaces"
+            scratch.mkdir()
+            capture = base / "curl-args"
+            env = {"PATH": f"{base}:/usr/bin:/bin", "CI_TOKEN": "fixture",
+                   "TMPDIR": str(scratch), "CAPTURE": str(capture)}
+            for script, args in (("deploy_cli_updates.sh", [repo]), ("deploy_ifw_repositories.sh", ["macos", repo])):
+                for channel in ("", "beta"):
+                    with self.subTest(script=script, channel=channel):
+                        subprocess.run(["bash", PROJECT_ROOT / "scripts" / script, *args, channel],
+                                       env=env, check=True, capture_output=True)
+                        sent = capture.read_text().splitlines()
+                        self.assertIn("X-CI-TOKEN: fixture", sent)
+                        self.assertEqual([arg for arg in sent if arg.startswith("X-CI-Channel:")],
+                                         ["X-CI-Channel: beta"] if channel else [])
+                        archive = sent[sent.index("--data-binary") + 1]
+                        self.assertEqual(Path(archive.removeprefix("@")).parent, scratch)
+                        self.assertEqual(list(scratch.iterdir()), [])
 
     def test_raw_artifacts_cannot_be_uploaded_as_signed_repositories(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -816,6 +912,10 @@ class InstallerTests(unittest.TestCase):
             self.assertEqual(sync[sync.index("--python") + 1], "3.15.2")
 
     def test_arch_installs_only_build_dependencies_without_system_upgrade(self):
+        # Keep the mock pacman test from invoking the host's real package manager.
+        script = (PROJECT_ROOT / "scripts/install.sh").read_text()
+        self.assertIn('OS="$(detect_os)"', script)
+        script = script.replace('OS="$(detect_os)"', 'OS="arch"')
         with tempfile.TemporaryDirectory() as temporary:
             base = Path(temporary)
             commands = {
@@ -829,7 +929,7 @@ class InstallerTests(unittest.TestCase):
                 command.chmod(0o755)
             capture = base / "arguments.txt"
             result = subprocess.run(
-                ["bash", str(PROJECT_ROOT / "scripts/install.sh")], cwd=base,
+                ["bash"], input=script, cwd=base,
                 env={**os.environ, "PATH": f"{base}:{os.environ['PATH']}", "CAPTURE": str(capture),
                      "PORN_FETCH_BUILD_VERBOSE": "0"},
                 capture_output=True, text=True, timeout=10,

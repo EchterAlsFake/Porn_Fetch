@@ -39,7 +39,8 @@ async def run_offline_tests() -> list[TestResult]:
         from src.shared.network_policy import FAIL_CLOSED_PROXY, Connection
         from src.shared.tor_runtime import bundled_binary
 
-        if hasattr(sys, "_MEIPASS") and not bundled_binary().is_file():
+        tor_omitted = hasattr(sys, "_MEIPASS") and (Path(sys._MEIPASS) / "src/shared/tor-omitted").is_file()
+        if hasattr(sys, "_MEIPASS") and not tor_omitted and not bundled_binary().is_file():
             raise RuntimeError("The packaged CLI has no native Tor executable")
         protected = CliSettings(require_protected_connection=True, trust_environment=True)
         try:
@@ -57,8 +58,10 @@ async def run_offline_tests() -> list[TestResult]:
         tor = protected.to_runtime_config()
         if tor.proxy != FAIL_CLOSED_PROXY or tor.trust_env or tor.dns_over_https or not tor.verify_ssl:
             raise RuntimeError("Tor inherited unsafe connection settings")
-        results.append(TestResult("Offline", "Privacy", "protected routes", True,
-                                  "Direct, proxy and Tor settings verified", time.perf_counter() - started))
+        details = "Direct, proxy and Tor settings verified"
+        if tor_omitted:
+            details += " (Tor omitted by build)"
+        results.append(TestResult("Offline", "Privacy", "protected routes", True, details, time.perf_counter() - started))
     except Exception as error:
         results.append(TestResult("Offline", "Privacy", "protected routes", False, "",
                                   time.perf_counter() - started, str(error)))

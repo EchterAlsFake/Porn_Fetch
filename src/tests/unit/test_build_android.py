@@ -253,7 +253,10 @@ class TestAndroidWorkflowSigning(unittest.TestCase):
                                "ANDROID_KEY_ALIAS": "release" if release_key else ""}
                 subprocess.run(["bash", "-eu", "-o", "pipefail", "-c", script], check=True, env=environment)
                 captured = json.loads((root / "capture.json").read_text())
-                self.assertEqual("--keystore" in captured["args"], release_key)
+                args = captured["args"]
+                self.assertEqual(args[args.index("--build-mode") + 1], "release")
+                self.assertEqual(args[args.index("--output-dir") + 1], str(root / "android-output"))
+                self.assertEqual("--keystore" in args, release_key)
                 self.assertEqual(captured["key"], "key" if release_key else None)
                 self.assertNotIn("--unsigned", captured["args"])
                 self.assertFalse((root / "android-release.jks").exists())

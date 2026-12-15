@@ -118,7 +118,7 @@ def build(args: argparse.Namespace) -> Path:
         else:
             python("scripts/build_output.py", "--label", "Compile CLI", "--", sys.executable, "-m", "PyInstaller",
                    "--clean", "--noconfirm", "--distpath", work / "cli", "--workpath", work / "pyinstaller",
-                   "packaging/pyinstaller_cli.spec")
+                   "packaging/pyinstaller_cli.spec", *(["--", "--without-tor"] if args.without_tor else []))
             payload = work / "cli"
             executable = payload / ("Porn_Fetch_CLI.exe" if sys.platform == "win32" else "Porn_Fetch_CLI")
             runtime = payload
@@ -152,7 +152,7 @@ def main() -> None:
     parser.add_argument("--msys2-root", type=Path, help="MSYS2 directory for Windows FFmpeg builds, e.g. C:/msys64")
     parser.add_argument("--without-ffmpeg", action="store_true", help="Use an FFmpeg already on the user's PATH")
     parser.add_argument("--without-pocketbase", action="store_true", help="Omit bundled history/statistics server")
-    parser.add_argument("--without-tor", action="store_true", help="Omit managed Tor; use direct service routing or system Tor")
+    parser.add_argument("--without-tor", action="store_true", help="Omit the bundled Tor executable")
     args = parser.parse_args()
     if sys.platform == "win32" and not args.without_ffmpeg and args.msys2_root is None:
         parser.error("Windows FFmpeg builds need --msys2-root C:/msys64; see docs/INSTALLATION.md")

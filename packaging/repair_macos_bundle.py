@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import plistlib
 import re
 import shutil
 import stat
@@ -23,8 +24,29 @@ from scripts.macos_bundle import (  # noqa: E402
     repair_openssl_references,
     verify_bundle_dependencies,
 )
+from src.shared.version import BUILD_VERSION  # noqa: E402
 
 QT_FRAMEWORK = re.compile(r"(?:^|/)(Qt[^/]+)\.framework/(?:Versions/[^/]+/)?\1$")
+
+
+def set_app_metadata(contents: Path) -> bool:
+    """Replace Nuitka's main.py defaults without changing a custom bundle identity."""
+    path = contents / "Info.plist"
+    if not path.is_file() or path.is_symlink():
+        return False
+    info = plistlib.loads(path.read_bytes())
+    if info.get("CFBundleIdentifier") not in {"main", "deploy_main"}:
+        return False
+    # Keep CFBundleExecutable and the library layout exactly as generated.
+    info.update(
+        CFBundleIdentifier="to.pornfetch.echteralsfake",
+        CFBundleName="Porn Fetch",
+        CFBundleDisplayName="Porn Fetch",
+        CFBundleShortVersionString=".".join((BUILD_VERSION.split(".") + ["0", "0"])[:3]),
+        CFBundleVersion=BUILD_VERSION,
+    )
+    path.write_bytes(plistlib.dumps(info, sort_keys=False))
+    return True
 
 
 def pyside_qt_lib_dir() -> Path:
@@ -147,9 +169,10 @@ def repair_bundle(bundle: Path, qt_lib_dir: Path | None = None) -> int:
         if repair_openssl_references(binary, bundle)
     }
     verify_bundle_dependencies(bundle)
+    metadata_changed = set_app_metadata(contents)
 
-    if changes or frameworks_to_copy or relocated or openssl_changes:
-        # Mach-O edits invalidate the build's signature, including nested code.
+    if changes or frameworks_to_copy or relocated or openssl_changes or metadata_changed:
+        # Metadata and Mach-O changes invalidate the build signature.
         # Nuitka places some libraries under Contents/MacOS, outside the usual
         # framework/plugin directories traversed by codesign --deep.
         for binary in sorted(set(changes) | set(copied_binaries)):

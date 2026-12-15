@@ -206,7 +206,9 @@ On macOS, the output name must end in `.app`. Other useful options:
 - `--without-ffmpeg`: use FFmpeg from `PATH` instead of bundling it.
 - `--without-pocketbase`: omit the bundled history/statistics server.
 - `--without-tor`: omit managed Tor. Use a fresh checkout without a staged
-  `src/shared/tor` folder for this option.
+  `src/shared/tor` folder for this option. The packaged CLI reports this choice
+  in the offline check. Standard CLI builds still fail that check if the Tor
+  executable is missing.
 
 All build scripts always display full command output and build/patch diagnostics.
 The old `--verbose` flag remains accepted for compatibility; no flag or environment

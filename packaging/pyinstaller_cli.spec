@@ -16,11 +16,18 @@ tor_root = Path(project_root) / "src/shared/tor"
 tor_program = "tor.exe" if sys.platform == "win32" else "tor"
 if not (tor_root / tor_program).is_file():
     tor_root = Path(sys.prefix) / "share/porn-fetch/tor"
-has_tor = (tor_root / tor_program).is_file()
+omit_tor = "--without-tor" in sys.argv[1:]
+has_tor = not omit_tor and (tor_root / tor_program).is_file()
 tor_binaries = [(str(path), "src/shared/tor") for path in tor_root.iterdir()
                 if path.is_file() and path.name not in {"provenance.json", "libTor.so"}] if has_tor else []
 tor_data = [(str(tor_root / "notices"), "src/shared/tor/notices"),
             (str(tor_root / "provenance.json"), "src/shared/tor")] if has_tor else []
+
+if omit_tor:
+    # Preserve the build choice so diagnostics still reject incomplete standard packages.
+    marker = Path(CONF["workpath"]) / "tor-omitted"
+    marker.touch()
+    tor_data.append((str(marker), "src/shared"))
 
 # Provider clients are loaded by import_module; everything else uses Python imports.
 sys.path.insert(0, project_root)
