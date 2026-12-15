@@ -630,6 +630,13 @@ jobs:
           cp "PornFetch_${{ matrix.platform }}_GUI_${{ matrix.arch }}_LEGAL.zip" ifw_payload/
           REPO_TAG="${IFW_OS}_${IFW_ARCH}"
           INSTALLER="ifw_output/installers/PornFetch_${{ matrix.platform }}_GUI_${{ matrix.arch }}_Setup${INSTALLER_EXT}"
+          IFW_OUTPUT="$INSTALLER"
+          if [ "$IFW_OS" = "darwin" ]; then
+            # Sign the bundle before creating the only DMG. IFW can exit zero
+            # even when its intermediate disk image cannot be mounted.
+            IFW_OUTPUT="ifw_output/installer-stage/$(basename "$INSTALLER" .dmg).app"
+            echo "IFW_INSTALLER_APP=$IFW_OUTPUT" >> "$GITHUB_ENV"
+          fi
           APP_VERSION=$(uv run --no-sync python -c 'from src.shared.version import __version__; print(__version__)')
           if [ "${{ inputs.benchmark_compression }}" = "true" ]; then REPOSITORY_ARGS+=(--benchmark-compression); fi
           REPOSITORY_ARGS+=( \
@@ -639,7 +646,7 @@ jobs:
             --ffmpeg-binary "$FFMPEG_BINARY" \
             --staging-dir "ifw_output/staging/$REPO_TAG" \
             --output-repo "ifw_output/repository/$REPO_TAG" \
-            --output-installer "$INSTALLER" \
+            --output-installer "$IFW_OUTPUT" \
             --version "$APP_VERSION" )
           uv run --no-sync python packaging/generate_repository.py "${REPOSITORY_ARGS[@]}"
           echo "IFW_INSTALLER=$INSTALLER" >> "$GITHUB_ENV"
@@ -655,7 +662,7 @@ jobs:
 
       - name: Sign and notarize completed macOS installer
         if: matrix.platform == 'macos'
-        run: uv run --no-sync python packaging/sign_macos.py sign-installer "$IFW_INSTALLER"
+        run: uv run --no-sync python packaging/sign_macos.py sign-installer "$IFW_INSTALLER" --app "$IFW_INSTALLER_APP"
 
       - name: Checksum completed installer
         if: matrix.arch == 'x64' || matrix.platform == 'macos'

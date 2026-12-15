@@ -360,26 +360,31 @@ def verify_install(installer):
             raise RuntimeError("Uninstaller did not remove the Porn Fetch Applications shortcut")
 
 
-def sign_installer(image):
-    """IFW generates a DMG; its installer application must be signed before the image."""
+def sign_installer(image, *, app=None):
+    """Sign an IFW app directly, or repackage a pre-existing IFW disk image."""
     image = image.absolute()
     with tempfile.TemporaryDirectory(prefix="pornfetch-installer-", dir=os.environ["RUNNER_TEMP"]) as temporary:
         directory = Path(temporary)
-        mount = directory / "mount"
-        mount.mkdir()
         stage = directory / "stage"
         stage.mkdir()
-        run(["hdiutil", "attach", "-readonly", "-nobrowse", "-mountpoint", mount, image])
-        try:
-            for item in mount.iterdir():
-                if item.name in {".Trashes", ".fseventsd", ".Spotlight-V100", ".DocumentRevisions-V100"}:
-                    continue
-                if item.is_symlink():
-                    (stage / item.name).symlink_to(os.readlink(item))
-                else:
-                    run(["ditto", item, stage / item.name])
-        finally:
-            run(["hdiutil", "detach", mount])
+        if app is not None:
+            if app.suffix != ".app" or not app.is_dir() or app.is_symlink():
+                raise ValueError(f"Expected an IFW installer app bundle at {app}")
+            run(["ditto", app, stage / app.name])
+        else:
+            mount = directory / "mount"
+            mount.mkdir()
+            run(["hdiutil", "attach", "-readonly", "-nobrowse", "-mountpoint", mount, image])
+            try:
+                for item in mount.iterdir():
+                    if item.name in {".Trashes", ".fseventsd", ".Spotlight-V100", ".DocumentRevisions-V100"}:
+                        continue
+                    if item.is_symlink():
+                        (stage / item.name).symlink_to(os.readlink(item))
+                    else:
+                        run(["ditto", item, stage / item.name])
+            finally:
+                run(["hdiutil", "detach", mount])
         apps = [p for p in stage.glob("*.app") if p.is_dir() and not p.is_symlink()]
         if len(apps) != 1:
             raise ValueError("Expected exactly one installer application in the IFW disk image")
@@ -414,8 +419,10 @@ def main():
     signer = commands.add_parser("sign")
     signer.add_argument("paths", type=Path, nargs="+")
     signer.add_argument("--runtime", choices=("none", "python", "qt"), default="none")
-    for name in ("notarize", "sign-installer"):
-        commands.add_parser(name).add_argument("path", type=Path)
+    commands.add_parser("notarize").add_argument("path", type=Path)
+    installer = commands.add_parser("sign-installer")
+    installer.add_argument("path", type=Path)
+    installer.add_argument("--app", type=Path, help="Build a new DMG from this IFW app bundle")
     commands.add_parser("notarize-files").add_argument("paths", type=Path, nargs="+")
     args = parser.parse_args()
     if sys.platform != "darwin":
@@ -433,7 +440,7 @@ def main():
         elif args.command == "notarize-files":
             notarize_files(args.paths)
         else:
-            sign_installer(args.path)
+            sign_installer(args.path, app=args.app)
     except (RuntimeError, ValueError, OSError) as error:
         parser.exit(1, f"macOS signing failed: {error}\n")
 

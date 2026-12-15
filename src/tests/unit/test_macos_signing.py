@@ -115,6 +115,38 @@ class MacOSSigningTests(unittest.TestCase):
         self.assertFalse(main.is_symlink())
         self.assertFalse(library.is_symlink())
 
+    def test_ifw_bundle_is_verified_before_creating_the_only_disk_image(self):
+        app = self.root / "Setup.app"
+        app.mkdir()
+        image = self.root / "Setup.dmg"
+        events = []
+
+        def run(command):
+            if command[0] == "ditto":
+                shutil.copytree(command[1], command[2])
+            else:
+                self.assertEqual(command[:2], ["hdiutil", "create"])
+                events.append("create")
+                command[-1].write_bytes(b"disk image")
+
+        with (
+            patch.object(signing, "run", run),
+            patch.object(signing, "sign", lambda p, runtime="none": events.append(("sign", p.suffix, runtime))),
+            patch.object(signing, "notarize", lambda p: events.append(("notarize", p.suffix))),
+            patch.object(signing, "verify_install", lambda p: events.append(("verify", p.name))),
+        ):
+            signing.sign_installer(image, app=app)
+        self.assertEqual(events, [
+            ("sign", ".app", "qt"), ("notarize", ".app"), ("verify", "Setup.app"),
+            "create", ("sign", ".dmg", "none"), ("notarize", ".dmg"),
+        ])
+        self.assertEqual(image.read_bytes(), b"disk image")
+
+    def test_missing_ifw_bundle_fails_before_invoking_disk_image_tools(self):
+        with patch.object(signing, "run") as run, self.assertRaisesRegex(ValueError, "Missing.app"):
+            signing.sign_installer(self.root / "Setup.dmg", app=self.root / "Missing.app")
+        run.assert_not_called()
+
     def test_notarization_failure_never_staples_or_passes_gatekeeper(self):
         commands = []
 
