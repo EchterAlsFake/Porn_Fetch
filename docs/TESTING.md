@@ -13,8 +13,10 @@ exercise keyboard navigation, search, plain prompts and layouts from 32x8 to
 ```sh
 uv sync --upgrade --extra gui --group dev
 uv run --no-sync python scripts/patch_qtasyncio.py .venv
+export PORN_FETCH_TEST_ENV=1
 uv run --no-sync python -m unittest discover -s src/tests/unit -p 'test_*.py'
 uv run --no-sync python -m unittest discover -s src/tests/integration -p 'test_*.py'
+unset PORN_FETCH_TEST_ENV
 uv run --no-sync python Porn_Fetch_CLI.py --test-mode --filter offline
 uv run --no-sync python main.py --smoke-test
 ```
@@ -23,6 +25,15 @@ On a Linux machine without a display, set `QT_QPA_PLATFORM=offscreen` and
 `QT_QUICK_BACKEND=software` before the GUI commands. CI also checks Python with
 Ruff and Pyright, validates translations and workflows, builds Python packages,
 and audits dependencies. A vulnerability reported by the audit fails the job.
+
+Set `PORN_FETCH_TEST_ENV=1` before importing the GUI in a test process to use
+a disposable settings file. On macOS, changing `HOME` alone can still leave
+Qt connected to the regular application preferences. For diagnostics that
+restart the app, give each run its own writable `XDG_CACHE_HOME`.
+
+The manual [macOS offline checks](../.github/workflows/macos-qa.yml) workflow
+runs the local TLS, file watcher, settings and packaging tests on Intel and
+Apple Silicon. It uses offscreen Qt and requires no signing credentials.
 
 To choose a suite interactively:
 

@@ -1,0 +1,49 @@
+name: macOS offline checks
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - name: Prepare desktop dependencies
+        run: |
+          uname -m
+          uv sync --no-dev --extra gui --extra build
+          .venv/bin/python scripts/patch_qtasyncio.py .venv
+      - name: Test networking, desktop controls and packaging in a disposable profile
+        env:
+          PORN_FETCH_TEST_ENV: "1"
+          QT_QPA_PLATFORM: offscreen
+          QT_QUICK_BACKEND: software
+        run: |
+          profile="$(mktemp -d "$RUNNER_TEMP/pf-qa.XXXXXX")"
+          export HOME="$profile" CFFIXED_USER_HOME="$profile"
+          export XDG_CONFIG_HOME="$profile/config" XDG_CACHE_HOME="$profile/cache" XDG_DATA_HOME="$profile/data"
+          export PORN_FETCH_LOG_DIR="$profile/logs"
+          .venv/bin/python -m unittest -v \
+            src.tests.integration.test_network_routes \
+            src.tests.unit.test_encrypted_dns src.tests.unit.test_post_quantum src.tests.unit.test_media_routing \
+            src.tests.integration.test_build_smoke_isolation src.tests.integration.test_settings_validation \
+            src.tests.integration.test_android_display src.tests.integration.test_contrast_theme \
+            src.tests.integration.test_qml_lifecycle src.tests.integration.test_update_dialog \
+            src.tests.integration.test_download_queue.RevealDownloadTests \
+            src.tests.integration.test_download_advanced src.tests.integration.test_video_processing \
+            src.tests.unit.test_download_options src.tests.unit.test_download_cleanup src.tests.unit.test_download_recovery \
+            src.tests.unit.test_build_pipeline.MacBundleTests src.tests.unit.test_build_pipeline.CliPrivacyTests \
+            src.tests.unit.test_build_pipeline.DeploymentInputTests
