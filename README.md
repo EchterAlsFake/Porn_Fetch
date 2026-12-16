@@ -9,7 +9,7 @@
 <br>
 
 <a href="https://pornfetch.to/checklist">
-  <img src="https://pornfetch.to/checklist/progress.svg?label=Version%204.1%20Development%20Progress" alt="Version 4.1 Development Progress" width="400"/>
+  <img src="https://pornfetch.to/checklist/progress.svg?label=Version%204.2%20Development%20Progress" alt="Version 4.2 Development Progress" width="400"/>
 </a>
 
 
@@ -42,13 +42,14 @@
 
 ## 🌟 Features
 - Cross-platform (seriously)
-- 15+ Supported Adult Sites
+- 21+ Supported Adult Sites
 - Downloading Videos
 - Downloading Playlists
 - Downloading whole model / channel accounts
 - Login to your accounts and fetch your liked videos, own playlists and more
 - Built-in Tor for updates and licensing or all app traffic
 - Encrypted DNS and best-effort Encrypted Client Hello (ECH) by default
+- Strict Post Quantum encryption mode
 - [Network privacy options](docs/NETWORK_PRIVACY.md) including required ECH, HTTPS proxies and an optional connection check
 - Statistics tracking with an integrated local database
 - Multithreaded downloading
