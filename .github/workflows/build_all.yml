@@ -179,18 +179,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - platform: linux
-            arch: x64
-            os: ubuntu-24.04
-          - platform: linux
-            arch: arm64
-            os: ubuntu-24.04-arm
-          - platform: windows
-            arch: x64
-            os: windows-latest
-          - platform: windows
-            arch: arm64
-            os: windows-11-arm
           - platform: macos
             arch: x64
             os: macos-15-intel # Intel
@@ -755,7 +743,7 @@ jobs:
   build-android:
     name: Android (${{ matrix.arch }})
     needs: [validate, release-metadata]
-    if: inputs.build_target != 'cli' && inputs.build_target != 'ios'
+    if: false  # macOS-only artifact verification
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     environment: beta
@@ -993,7 +981,7 @@ jobs:
 
   build-ios:
     needs: [validate, release-metadata]
-    if: inputs.build_target != 'cli' && inputs.build_target != 'android'
+    if: false  # macOS-only artifact verification
     uses: ./.github/workflows/ios.yml
     with:
       version: ${{ needs.release-metadata.outputs.version }}
@@ -1014,18 +1002,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - platform: linux
-            arch: x64
-            os: ubuntu-latest
-          - platform: linux
-            arch: arm64
-            os: ubuntu-24.04-arm
-          - platform: windows
-            arch: x64
-            os: windows-latest
-          - platform: windows
-            arch: arm64
-            os: windows-11-arm
           - platform: macos
             arch: x64
             os: macos-15-intel
