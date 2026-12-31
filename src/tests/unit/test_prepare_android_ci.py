@@ -51,7 +51,10 @@ class AndroidCIPreparationTests(unittest.TestCase):
             self.assertEqual(deploy["app"]["project_file"], "")
             self.assertNotIn("arch", deploy["buildozer"])
             self.assertIn("Svg", deploy["qt"]["modules"].split(","))
-            self.assertTrue({"src/frontend/UI/NetworkMigration.qml", "src/frontend/UI/NetworkCheck.qml",
+            self.assertTrue({"src/frontend/UI/ApplicationStartup.qml", "src/frontend/UI/ApplicationShutdown.qml",
+                             "src/frontend/UI/FirstRunSetup.qml", "src/frontend/UI/InfoPage.qml",
+                             "src/frontend/UI/FormScrollView.qml", "src/frontend/UI/SupportedWebsitesPage.qml",
+                             "src/frontend/UI/NetworkMigration.qml", "src/frontend/UI/NetworkCheck.qml",
                              "src/frontend/UI/PostQuantumSettings.qml", "src/frontend/UI/DnsProviders.qml",
                              "src/frontend/UI/LocalFileDialog.qml", "src/frontend/UI/PickerWarning.qml"}
                             <= set(deploy["qt"]["qml_files"].split(",")))

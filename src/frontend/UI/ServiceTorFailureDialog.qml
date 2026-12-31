@@ -14,29 +14,37 @@ ScrollableMessageDialog {
     title: qsTr("Porn Fetch over Tor")
     property bool presentationBlocked: false
     property bool pendingNotice: false
-    function showPending() {
-        if (pendingNotice && !presentationBlocked && appSettings.service_transport !== "direct") {
-            pendingNotice = false
-            open()
+    function clearNotice() {
+        pendingNotice = false
+        close()
+        message = ""
+    }
+    // Give the scroll view a layout pass before displaying a startup notice.
+    Timer {
+        interval: 1
+        running: root.pendingNotice && !root.presentationBlocked && appSettings.service_transport !== "direct"
+        onTriggered: {
+            root.measureText()
+            root.pendingNotice = false
+            root.open()
         }
     }
-    onPresentationBlockedChanged: showPending()
 
     Connections {
         target: torStatus
+        function onNoticeCleared() { root.clearNotice() }
         function onFailure(message) {
             if (appSettings.service_transport !== "direct") {
                 root.message = message
                 root.pendingNotice = true
-                root.showPending()
             }
         }
     }
     Connections {
         target: appSettings
-        function onServiceTransportChanged(mode) {
+        function onServiceTransportChanged() {
             torStatus.resetFailureNotice()
-            if (mode === "direct") root.close()
+            root.clearNotice()
         }
     }
     footer: ColumnLayout {

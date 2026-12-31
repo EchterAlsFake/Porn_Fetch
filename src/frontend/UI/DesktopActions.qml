@@ -28,7 +28,7 @@ Item {
         signal run()
         context: Qt.WindowShortcut
         autoRepeat: false
-        enabled: available && keyScope && !root.shell.onboardingActive && !picker.visible
+        enabled: root.enabled && available && keyScope && !picker.visible
         onActivated: run()
     }
 
@@ -134,7 +134,7 @@ Item {
     }
 
     function present(help) {
-        if (shell.onboardingActive || picker.visible) return
+        if (!enabled || picker.visible) return
         const entries = Array.from(commands).filter(command => help ? command.nativeText : command !== find)
         if (help) {
             for (const [label, keys] of [

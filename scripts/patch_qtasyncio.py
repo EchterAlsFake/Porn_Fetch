@@ -925,7 +925,24 @@ def patch_futures_source(source: str, *, force: bool) -> tuple[str, tuple[str, .
             and "self._callbacks.append(cb)" in add_source
             and "context if context else self._context" in schedule_source + add_source
         )
-        if not legacy_callbacks and not force:
+        # Qt 6.12.1 captures context at registration, but still retains
+        # callbacks after dispatch. Only replace the known tuple-based form.
+        schedule_body = schedule_callbacks.body
+        if ast.get_docstring(schedule_callbacks) is not None:
+            schedule_body = schedule_body[1:]
+        tuple_callbacks = (
+            ast.unparse(schedule_body) == (
+                "for cb, context in self._callbacks:\n"
+                "    self._loop.call_soon(cb, self, context=context)"
+            )
+            and add_source.strip() == FUTURE_ADD_DONE_CALLBACK.strip()
+            and ast.unparse(remove_done_callback.body) == (
+                "original_len = len(self._callbacks)\n"
+                "self._callbacks = [(_cb, _context) for _cb, _context in self._callbacks if _cb != cb]\n"
+                "return original_len - len(self._callbacks)"
+            )
+        )
+        if not (legacy_callbacks or tuple_callbacks or force):
             raise PatchError(
                 "QAsyncioFuture contains an unfamiliar callback implementation. "
                 "Refusing to overwrite it without --force."

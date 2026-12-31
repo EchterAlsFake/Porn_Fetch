@@ -5,6 +5,8 @@ manual platform checks.
 
 - `unit/`: offline Python checks.
 - `integration/`: Qt and service integration checks.
+- `support/`: shared backend fixtures, QML helpers and request controls. Pass a
+  disposable directory to `make_account_backend` to isolate saved sessions.
 - `smoke/`: explicitly selected end-to-end checks, including real providers.
 - `manual/`: device and laboratory procedures.
 

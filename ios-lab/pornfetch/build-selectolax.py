@@ -1,7 +1,7 @@
 import concurrent.futures
 import os
-from pathlib import Path
 import subprocess
+from pathlib import Path
 
 port = Path(__file__).resolve().parent
 source = port / "native/selectolax-src/selectolax-1.0.2"

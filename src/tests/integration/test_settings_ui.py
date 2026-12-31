@@ -3,6 +3,7 @@ from __future__ import annotations
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from PySide6.QtCore import QSettings
 from PySide6.QtTest import QSignalSpy
@@ -10,6 +11,7 @@ from PySide6.QtTest import QSignalSpy
 from src.backend.config import SettingsManager
 from src.shared.dns_providers import DEFAULT_DOH_ENDPOINT
 from src.tests.integration.settings_support import SettingsGUITestBase
+from src.tests.support.backend import make_test_backend
 
 
 class TestUITabGUI(SettingsGUITestBase):
@@ -80,7 +82,7 @@ class TestUITabGUI(SettingsGUITestBase):
 
 
 class TestResetSettingsGUI(SettingsGUITestBase):
-    """Verifies that clicking the Reset button clears and resets settings back to defaults."""
+    """Only a confirmed reset may clear preferences and request a restart."""
 
     def test_reset_settings_button(self) -> None:
         # Change multiple settings
@@ -94,8 +96,20 @@ class TestResetSettingsGUI(SettingsGUITestBase):
         self.assert_file_value("Video/result_limit", 999)
         self.assert_file_value("Misc/http_version", "v3")
 
-        # Click reset button
-        self.simulate_reset_button()
+        with patch("src.backend.application.app_settings", self.settings_manager):
+            backend = make_test_backend()
+            self.engine.rootContext().setContextProperty("backend", backend)
+            center = backend.notifications
+            self.simulate_reset_button()
+            self.assertEqual(center.property("pendingDecision")["action"], "reset-settings")
+            self.assert_file_value("Video/result_limit", 999)
+            center.resolve_decision("reset-settings", False)
+            self.assertFalse(center.restartRequired)
+            self.assert_file_value("Video/result_limit", 999)
+            self.simulate_reset_button()
+            center.resolve_decision("reset-settings", True)
+            self.assertTrue(center.restartRequired)
+            self.assertFalse(center.pendingDecision)
 
         # Check that settings manager and file reverted to defaults
         fresh = self.read_fresh_settings()

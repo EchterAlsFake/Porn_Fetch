@@ -1,10 +1,27 @@
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 
 APP_NAME = "Porn Fetch"
 APP_AUTHOR = "EchterAlsFake"
+
+
+def get_original_executable_path() -> Path | None:
+    """Find the application file used to locate tools beside an installation."""
+    # Nuitka supplies __compiled__ as a module global, including in onefile builds.
+    original = getattr(globals().get("__compiled__"), "original_argv0", None)
+    for candidate in (original, os.environ.get("APPIMAGE"), sys.argv[0] if sys.argv else None):
+        if not candidate:
+            continue
+        try:
+            path = Path(candidate)
+            if path.is_file():
+                return path.resolve(strict=True)
+        except (OSError, TypeError, ValueError):
+            continue
+    return None
 
 
 def _platform_path(kind: str) -> Path:
@@ -25,7 +42,6 @@ def _platform_path(kind: str) -> Path:
 
 
 def sys_platform() -> str:
-    import sys
     return sys.platform
 
 

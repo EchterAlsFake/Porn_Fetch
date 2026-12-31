@@ -1,4 +1,5 @@
 """Production lifecycle tests: synthetic keys, no live server or customer data."""
+import asyncio
 import base64
 import json
 import logging
@@ -92,8 +93,11 @@ class FakeBaseCore:
             return FakeResponse(204)
         fingerprint = path.rsplit("/", 1)[-1]
         if fingerprint not in self.machines:
-            return FakeResponse(404, {"errors": []})
-        return FakeResponse(payload={"data": {"id": self.machines[fingerprint]}})
+            return FakeResponse(404, {"errors": [{"status": "404", "title": "Not Found"}]})
+        return FakeResponse(payload={"data": {
+            "id": self.machines[fingerprint], "type": "machines", "attributes": {"fingerprint": fingerprint},
+            "relationships": {"license": {"data": {"type": "licenses", "id": LICENSE}}},
+        }})
 
 
 def resign(claims):
@@ -489,10 +493,107 @@ class LicenseClientTests(unittest.IsolatedAsyncioTestCase):
         await self.import_file()
         self.assertEqual(self.core.fingerprint, original)
 
+    async def test_offline_deactivation_survives_restart_and_retries_only_the_release(self):
+        await self.import_file()
+        self.core.online = False
+        pending = await self.client.deactivate()
+        self.assertEqual(pending.state, "deactivation_pending")
+        self.assertFalse(pending.allowed)
+        self.core.requests.clear()
+        self.assertEqual((await self.client.check()).state, "deactivation_pending")
+        self.assertEqual((await self.import_file()).state, "deactivation_pending")
+        self.assertFalse(self.core.requests)
+        self.core.online = True
+        restarted = self.make_client()
+        self.assertEqual((await restarted.check()).state, "deactivated")
+        self.assertEqual([r["method"] for r in self.core.requests], ["GET", "DELETE"])
+        self.assertFalse(self.core.machines)
+        self.assertEqual((await self.client.check(force=True)).state, "unlicensed")
+        self.assertEqual(len(self.core.requests), 2)
+
+    async def test_pending_deactivation_honors_retry_time_and_handles_lost_response(self):
+        await self.import_file()
+        self.core.online = False
+        pending = await self.client.deactivate()
+        self.core.online = True
+        self.core.machines.clear()
+        self.now += 60
+        self.assertEqual(pending.next_check_at, self.now)
+        self.assertEqual((await self.client.check()).state, "deactivated")
+        self.assertFalse(any(r["method"] == "DELETE" for r in self.core.requests))
+
+    async def test_deactivation_rejects_malformed_or_unrelated_machine_without_delete(self):
+        await self.import_file()
+        for data in ({}, {"id": "invalid"}, {"id": MACHINE, "attributes": {"fingerprint": "other"}}):
+            with self.subTest(data=data):
+                self.core.override = FakeResponse(200, {"data": data})
+                self.assertEqual((await self.client.deactivate()).state, "deactivation_failed")
+        self.assertFalse(any(r["method"] == "DELETE" for r in self.core.requests))
+
+    async def test_pending_deactivation_does_not_follow_changed_installation(self):
+        await self.import_file()
+        self.core.online = False
+        await self.client.deactivate()
+        self.mutate_state(lambda state: state.update(installation_id=str(uuid.uuid4())))
+        self.core.requests.clear()
+        with self.assertRaises(LicenseError):
+            await self.client.check(force=True)
+        self.assertFalse(self.core.requests)
+
+    async def test_stale_client_cannot_deactivate_a_different_installation(self):
+        await self.import_file()
+        self.mutate_state(lambda state: state.update(installation_id=str(uuid.uuid4())))
+        self.core.requests.clear()
+        self.assertEqual((await self.client.deactivate()).state, "deactivation_failed")
+        self.assertFalse(self.core.requests)
+
+    async def test_shutdown_during_delete_reconciles_the_missing_machine_on_restart(self):
+        await self.import_file()
+        original_request = self.core.request
+        deleted = asyncio.Event()
+
+        async def interrupted_response(url, **kwargs):
+            response = await original_request(url, **kwargs)
+            if kwargs["method"] == "DELETE":
+                deleted.set()
+                await asyncio.Future()
+            return response
+
+        self.core.request = interrupted_response
+        task = asyncio.create_task(self.client.deactivate())
+        await asyncio.wait_for(deleted.wait(), 2)
+        task.cancel()
+        with self.assertRaises(asyncio.CancelledError):
+            await task
+        self.core.request = original_request
+        self.core.requests.clear()
+        self.assertEqual((await self.make_client().check()).state, "deactivated")
+        self.assertEqual([r["method"] for r in self.core.requests], ["GET"])
+        self.assertFalse(self.core.machines)
+
+    async def test_next_check_matches_daily_renewal_and_retry_without_moving_expiry(self):
+        active = await self.client.import_license("  " + signed_key() + "\n")
+        self.assertEqual(active.next_check_at, NOW + DAY)
+        self.assertEqual(active.expires_at, NOW + WEEK)
+        self.now += DAY
+        self.core.online = False
+        offline = await self.client.check()
+        self.assertEqual(offline.next_check_at, self.now + 60)
+        self.assertEqual(offline.expires_at, active.expires_at)
+        self.core.requests.clear()
+        self.now += 59
+        await self.client.check()
+        self.assertFalse(self.core.requests)
+        self.now += 1
+        self.core.online = True
+        self.core.now = self.now
+        self.assertEqual((await self.client.check()).next_check_at, self.now + DAY)
+
     async def test_lost_machine_create_response_is_reconciled(self):
         self.core.lost_create = True
         self.assertTrue((await self.import_file()).allowed)
         self.assertEqual(sum(r["url"].endswith("/machines") for r in self.core.requests), 1)
+        self.assertEqual(sum(r["url"].endswith("/validate-key") for r in self.core.requests), 2)
 
     def test_production_configuration_and_release_timestamp(self):
         config = json.loads(Path("src/licensing/production.json").read_text())

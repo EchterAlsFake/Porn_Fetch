@@ -15,6 +15,11 @@ The file must be executable on Linux and macOS. For source runs, the same file
 can be placed in the repository root, installed on `PATH`, or selected with the
 `PORN_FETCH_POCKETBASE_BINARY` environment variable.
 
+The CLI installer and packaging scripts check each archive's SHA-256 against
+the release pins in `src/shared/pocketbase_release.py` before extraction.
+The CLI also runs the staged binary to check its version before replacing
+the installed executable. Android uses the native library bundled in the APK.
+
 PocketBase listens only on a random `127.0.0.1` port. Porn Fetch creates the
 schema through an embedded migration, authenticates as a local superuser, and
 stops the child process during application shutdown. The configured data folder

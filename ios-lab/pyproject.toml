@@ -1,0 +1,5 @@
+# Only the iOS kit is pinned here. Application requirements come from the repository root.
+[project]
+name = "porn-fetch-ios-kit"
+version = "1.0.0"
+dependencies = ["PySide6==6.12.1"]

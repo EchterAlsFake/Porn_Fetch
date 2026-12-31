@@ -2,7 +2,7 @@
 
 ## Use Media Library Export
 
-Desktop Settings → Video → **Media Library Export · Premium** enables automatic
+Desktop Settings → Downloads → **Media Library Export · Premium** enables automatic
 NFO, JSON and available primary-artwork export. Choose sidecars beside each video
 or one folder per new video. Export is off by default. Source categories can be
 mapped to genres; mapping credited providers/publishers/channels into the studio
@@ -101,15 +101,15 @@ to buy Premium, with no separate integration subscription. See
 A Jellyfin server plugin is unnecessary for this first release. A separate API
 connection can add convenience later without becoming a requirement for playback.
 
-## Current Porn Fetch capabilities and gaps
+## Porn Fetch capabilities and gaps at the time of the design
 
 | Area | Repository finding | Proposed change |
 | --- | --- | --- |
 | Metadata output | `src/shared/metadata.py` delegates embedded MP4 tags and thumbnail writing to `eaf_base_api`; there is no NFO exporter. | Keep embedded tags and add a separate sidecar exporter. |
 | Shared data | `src/shared/media.py:VideoObject` keeps title, author, rounded duration minutes, tags, thumbnail, URL, ID and publication date. | Preserve description, separate performers/studios/uploader, provider identity and precise duration when available. |
 | Field meaning | `author` can represent uploader, channel or a joined performer list, depending on provider. | Export explicit roles; never infer the cast or studio from `author`. |
-| Stable identity | GUI preparation in `src/backend/clients.py` uses the title as `video_id` for several providers. CLI preparation also has a title fallback. | Use actual provider IDs where available, otherwise a deterministic identity from a canonical public page URL. |
-| Preparation | GUI and CLI prepare metadata separately in `src/backend/clients.py` and `src/cli/media.py`. | Share export normalization so the same source produces equivalent files in both frontends. |
+| Stable identity | Some providers used the title as a fallback ID. | Prefer provider IDs and derive a stable identity from the public page URL when needed. |
+| Preparation | The GUI and CLI originally prepared metadata separately. | Both now use `prepare_video` in `src/shared/media_preparation.py`. |
 | Paths | `src/shared/download_options.py` already sanitizes template values and supports folders. | Add an explicit library preset and collision-safe provider identity; current placeholders lack a provider field. |
 | Completion | GUI and CLI have separate completion/tagging paths. | Call one shared exporter after successful completion; support a metadata-only retry. |
 | Mobile | GUI completion exports one video file through `_save_to_output_folder`; Android uses document trees or MediaStore. | Treat a multi-file library package as additional storage work, not as automatically supported by the current video export. |
@@ -349,19 +349,17 @@ Canonical public profile links may be retained. Do not walk into profiles,
 comments, related scenes, accounts or media manifests just to build the default
 snapshot.
 
-Call `collect_library_metadata(provider, source_video, prepared_video)` from both
-`src/backend/clients.py` and `src/cli/media.py` when Premium export is enabled.
+Both frontends use `prepare_video` in `src/shared/media_preparation.py`. It calls
+`collect_library_metadata` to attach a snapshot to the prepared video. Premium
+export settings determine whether the exporter writes that snapshot to disk.
 Reuse already-loaded sources. Any additional lazy loading uses `load_fields` or
 `load_sources` on the existing core, respecting language and network policy.
 Keep prepared display titles and existing quality calculations authoritative;
 metadata collection must not switch them by fetching a higher-priority source.
 Separate precise duration parsing from the current rounded display minutes.
 
-Attach the result through an optional `VideoObject.library_metadata` field. Update
-GUI resume's metadata refresh assignment to include it. Explicitly exclude this
-nested object from `download_recovery.SAVED_FIELDS` and recollect it on resume;
-the current automatic field enumeration is not a nested-dataclass serializer.
-Do not turn queue checkpoints into a new metadata/history store.
+The GUI refreshes `VideoObject.library_metadata` when a download resumes.
+`download_recovery.SAVED_FIELDS` excludes this snapshot from queue checkpoints.
 
 Maintain a small static capability table for previews: supported-but-empty and
 unsupported fields should be distinguishable without constructing a general

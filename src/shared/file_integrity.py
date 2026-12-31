@@ -8,6 +8,16 @@ import time
 from pathlib import Path
 
 
+class ChecksumMismatch(RuntimeError):
+    """A transfer must not reuse a file that differs from its saved checksum."""
+
+    def __init__(self):
+        super().__init__(
+            "The existing file does not match its saved checksum. Restore the original "
+            "or disable Skip existing files to download a fresh copy."
+        )
+
+
 def stat_fingerprint(info):
     if not stat.S_ISREG(info.st_mode):
         raise OSError("The saved destination is not a regular file")

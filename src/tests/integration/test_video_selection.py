@@ -23,14 +23,10 @@ VIDEO = VideoObject(url="fixture", title="Reise", author="Studio", length=5,
 
 
 class VideoSelectionTests(unittest.TestCase):
-    def setUp(self):
-        self.manager = Mock()
-        self.processor = ProcessVideos(None, "$title", VideoFilters(), self.manager, False, asyncio.Event())
-
     def accepts(self, draft, video):
         result = compile_selection(draft)
         self.assertEqual(result["errors"], {})
-        return self.processor.process_filter(VideoFilters(**result["filters"]), video)
+        return VideoFilters(**result["filters"]).matches(video)
 
     def test_literal_matching_uses_the_production_engine(self):
         literal = ".+(|?[Ä"
@@ -60,6 +56,56 @@ class VideoSelectionTests(unittest.TestCase):
             self.assertFalse(self.accepts(draft, replace(VIDEO, **{key: value})))
         self.assertFalse(self.accepts(from_filters({"quality_maximum": "1080p"}), VIDEO))
         self.assertFalse(self.accepts({"duration": {"op": "max", "hi": "0"}}, VIDEO))
+
+    def test_validated_matcher_is_reused_and_rebuilt_for_edited_filters(self):
+        filters = VideoFilters(title_regex="reise", published_before="2025-03-30", quality_minimum="4k")
+        filters.validate()
+        matcher = filters.matches
+        self.assertTrue(matcher(VIDEO))
+        self.assertIs(filters.matches, matcher)
+        self.assertFalse(replace(filters, title_regex="another").matches(VIDEO))
+
+    def test_legacy_resolution_and_scope_round_trip_without_losing_other_filters(self):
+        directory = self.enterContext(tempfile.TemporaryDirectory())
+        settings = SettingsManager(QSettings(str(Path(directory) / "settings.ini"), QSettings.IniFormat))
+        wire = {"quality_minimum": 250, "quality_maximum": "540p", "start_index": "0",
+                "end_index": "8", "duration_minimum": 0, "title_regex": "Reise"}
+        settings._settings.setValue("VideoSelection/v1", json.dumps(wire))
+        rows = settings.video_selection()
+        self.assertEqual(rows["quality"], {"op": "between", "lo": "250p", "hi": "540p"})
+        for label in ("250p", "540p", "4k"):
+            self.assertIn(label, settings.selection_qualities)
+        self.assertEqual(compile_selection(rows)["filters"],
+                         {"quality_minimum": "250p", "quality_maximum": "540p", "end_index": 8,
+                          "duration_minimum": 0, "title_regex": "Reise"})
+
+    def test_malformed_drafts_produce_field_errors_without_partial_filters(self):
+        self.assertTrue(compile_selection(None)["errors"])
+        draft = from_filters({"quality_minimum": "best", "published_before": 42, "title_regex": "Reise"})
+        draft.update(tags=None, duration={"op": "min", "lo": 1}, author={"op": "regex", "regex": "a{99999999999}"})
+        self.assertEqual(compile_selection(draft), {"filters": {}, "errors": {
+            "quality": "quality", "date": "date", "tags": "invalid", "duration": "invalid", "author": "regex",
+        }})
+        with self.assertRaisesRegex(ValueError, "Author regex"):
+            VideoFilters(author_regex="a{99999999999}").validate()
+
+    def test_bad_saved_regex_remains_editable_without_disabling_other_filters(self):
+        directory = self.enterContext(tempfile.TemporaryDirectory())
+        settings = SettingsManager(QSettings(str(Path(directory) / "settings.ini"), QSettings.IniFormat))
+        stored = json.dumps({"title_regex": "[", "duration_minimum": 0, "tags": 3})
+        settings._settings.setValue("VideoSelection/v1", stored)
+        draft = settings.video_selection()
+        self.assertEqual(set(draft), {"title", "duration"})
+        self.assertEqual(settings.edit_video_selection(draft), {"filters": {}, "errors": {"title": "regex"}})
+        self.assertEqual(settings._settings.value("VideoSelection/v1"), stored)
+        draft["title"]["regex"] = "Reise"
+        self.assertEqual(settings.edit_video_selection(draft)["filters"], {"title_regex": "Reise", "duration_minimum": 0})
+
+    def test_unknown_resolutions_do_not_abort_a_lookup_or_match_a_maximum(self):
+        filters = VideoFilters(quality_maximum="720p")
+        self.assertFalse(filters.matches(replace(VIDEO, qualities=[0])))
+        self.assertTrue(filters.matches(replace(VIDEO, qualities=[0, 540])))
+        self.assertFalse(filters.matches(replace(VIDEO, qualities=[0, 540, 1080])))
 
     def test_invalid_bounds_and_incomplete_rows(self):
         for field, row in (("title", {"op": "regex", "regex": "["}),
@@ -105,16 +151,17 @@ class VideoSelectionTests(unittest.TestCase):
             for value in ("A", "B", "C", "D"):
                 yield value
 
-        self.processor.iterator = sources()
-        self.processor.result_limit = 10
-        self.processor.video_filters = VideoFilters(start_index=2, end_index=3, title_regex="A|C|D")
+        manager = Mock()
+        filters = VideoFilters(start_index=2, end_index=3, title_regex="A|C|D")
         async def load(value):
             return None, replace(VIDEO, title=value)
 
-        with patch.object(self.processor, "process_single_video", AsyncMock(side_effect=load)) as metadata, \
-             patch("src.backend.video_processor.app_settings", processing_delay=0, mappings_quality={0: "best"}, quality=0):
-            asyncio.run(self.processor.start_processing())
+        processor = ProcessVideos(sources(), "$title", filters, manager, asyncio.Event())
+        processor.result_limit = 10
+        with patch.object(processor, "process_single_video", AsyncMock(side_effect=load)) as metadata, \
+             patch("src.backend.video_processor.app_settings", processing_delay=0):
+            asyncio.run(processor.start_processing())
         self.assertEqual([call.args[0] for call in metadata.await_args_list], ["B", "C"])
-        self.manager.add_video.assert_called_once()
-        queued = self.manager.add_video.call_args.args[0]
+        manager.add_video.assert_called_once()
+        queued = manager.add_video.call_args.args[0]
         self.assertEqual((queued.title, queued.index), ("C", 3))

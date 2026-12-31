@@ -3,12 +3,12 @@ import configparser
 import json
 import os
 import plistlib
-from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
 import tomllib
+from pathlib import Path
 
 device = Path(__file__).resolve().parent
 lab = device.parent
@@ -16,10 +16,15 @@ deploy_venv = Path(os.environ.get('IOS_DEPLOY_VENV', lab / '.venv'))
 repo = Path(os.environ.get('PORN_FETCH_SOURCE',
     lab.parent if (lab.parent / 'pyproject.toml').is_file() else lab.parent / 'Porn_Fetch'))
 app = device / "app"
+bridges = [Path("src/backend/native") / name for name in ("ios_notifications.mm", "ios_vault.mm")]
+for bridge in bridges:
+    if not (repo / bridge).is_file():
+        raise SystemExit(f"Missing required iOS bridge: {bridge}")
+
 shutil.rmtree(app / 'src', ignore_errors=True)
 shutil.copytree(repo / "src", app / "src", dirs_exist_ok=True,
     ignore=shutil.ignore_patterns("__pycache__", "tests", "screenshots", "resources.py"))
-requirements = tomllib.loads((repo / "pyproject.toml").read_text())["project"]["optional-dependencies"]["gui"]
+requirements = tomllib.loads((repo / "ios-lab/pyproject.toml").read_text())["project"]["dependencies"]
 qt = next(req.split("==")[1] for req in requirements if req.lower().startswith("pyside6=="))
 wheels = {name: device / f"wheels/{name}-{qt}-{qt}-cp315-cp315-ios_arm64.whl"
           for name in ("pyside6", "shiboken6")}
@@ -103,53 +108,53 @@ script = (f'set -e\nrsync -a --delete --exclude="__pycache__/" "{app}/src/" '
           f'--manifest "{device}/dependencies.json"\n')
 project.write_text(text[:match.start(2)] + json.dumps(script) + text[match.end(2):])
 
-# The notification bridge uses the existing Qt event loop and Apple's local
-# notifications framework. Compile the generated entry point as Objective-C++.
-notification_source = app / "src/backend/native/ios_notifications.mm"
-if notification_source.is_file():
-    candidates = [p for p in output.rglob("main.*") if p.suffix in {".cpp", ".mm"} and "_wheels" not in p.parts]
-    if len(candidates) != 1:
-        raise SystemExit("Cannot locate the generated iOS entry point for notifications")
-    entry = candidates[0]
-    # Qt jumps back to UIKit while Python is inside exec(). UIKit can drain
-    # the launch pool before main returns, making PySide's final pop invalid.
-    # Limit the generated pool to initialization and let Qt own the run loop.
-    original = """    @autoreleasepool {
+# The generated launch pool must end before Qt returns control to UIKit.
+candidates = [p for p in output.rglob("main.*") if p.suffix in {".cpp", ".mm"} and "_wheels" not in p.parts]
+if len(candidates) != 1:
+    raise SystemExit("Cannot locate the generated iOS entry point")
+entry = candidates[0]
+original = """    @autoreleasepool {
         initPython(argc, argv);
         runPythonApp();
         return 0;
     }"""
-    startup = """    @autoreleasepool {
+startup = """    @autoreleasepool {
         initPython(argc, argv);
     }
     runPythonApp();
     return 0;"""
-    source = entry.read_text()
-    if source.count(original) != 1:
-        raise SystemExit("Check the generated iOS main function for a pool spanning Qt's event loop")
-    entry.write_text(source.replace(original, startup) + '\n#include "' + str(notification_source) + '"\n')
-    vault_source = app / "src/backend/native/ios_vault.mm"
-    if vault_source.is_file():
-        entry.write_text(entry.read_text() + '\n#include "' + str(vault_source) + '"\n')
-    if entry.suffix != ".mm":
-        entry.rename(entry.with_suffix(".mm"))
-    text = project.read_text().replace("main.cpp", "main.mm")
-    text = text.replace("sourcecode.cpp.cpp", "sourcecode.cpp.objcpp")
-    # Inherit all deployment link flags while linking the native notification API.
-    def add_notification_framework(match):
-        value = match.group(2).strip()
-        if value.startswith("("):
-            value = '("-framework", "UserNotifications", ' + value[1:]
-        else:
-            value = '("$(inherited)", "-framework", "UserNotifications", ' + value + ')'
-        return match.group(1) + value + ";"
-    text = re.sub(r'(OTHER_LDFLAGS\s*=\s*)(\([^;]*\)|"(?:\\.|[^"\\])*"|[^;]+);',
-                  add_notification_framework, text)
-    if "UserNotifications" not in text:
-        text = text.replace("buildSettings = {", 'buildSettings = {\nOTHER_LDFLAGS = ("$(inherited)", "-framework", "UserNotifications");')
-    if vault_source.is_file():
-        text = text.replace('"-framework", "UserNotifications"',
-            '"-framework", "UserNotifications", "-framework", "Security", "-framework", "LocalAuthentication", '
-            '"-Wl,-u,_pf_vault_key", "-Wl,-export_dynamic"')
-    project.write_text(text)
+source = entry.read_text()
+if source.count(original) != 1:
+    raise SystemExit("Check the generated iOS main function for a pool spanning Qt's event loop")
+includes = "".join(f'\n#include "{app / bridge}"\n' for bridge in bridges)
+entry.write_text(source.replace(original, startup) + includes)
+if entry.suffix != ".mm":
+    entry.rename(entry.with_suffix(".mm"))
+
+text = project.read_text().replace("main.cpp", "main.mm")
+text = text.replace("sourcecode.cpp.cpp", "sourcecode.cpp.objcpp")
+flags = ('"-framework", "UserNotifications", "-framework", "Security", "-framework", "LocalAuthentication", '
+         '"-Wl,-u,_pf_vault_key", "-Wl,-export_dynamic"')
+
+
+def configure_native(match):
+    # Preserve other Qt link flags, including inherited values in scalar settings.
+    settings = match[1]
+    settings = re.sub(r'CLANG_ENABLE_OBJC_ARC\s*=\s*[^;]+;', '', settings)
+    link = re.search(r'OTHER_LDFLAGS\s*=\s*([^;]*);', settings)
+    if link:
+        value = link[1].strip()
+        value = value[1:-1] if value.startswith("(") else '"$(inherited)", ' + value
+        settings = settings[:link.start()] + settings[link.end():]
+    else:
+        value = '"$(inherited)"'
+    return ('buildSettings = {\nCLANG_ENABLE_OBJC_ARC = YES;\n'
+            f'OTHER_LDFLAGS = ({flags}, {value});' + settings + '};')
+
+
+# Paths in quoted settings can use Xcode's ${VARIABLE} syntax.
+text, count = re.subn(r'buildSettings\s*=\s*\{((?:"(?:\\.|[^"\\])*"|[^{}"])*)\};', configure_native, text)
+if not count or count != len(re.findall(r'buildSettings\s*=\s*\{', text)):
+    raise SystemExit("Cannot configure all generated iOS build settings")
+project.write_text(text)
 print(project)

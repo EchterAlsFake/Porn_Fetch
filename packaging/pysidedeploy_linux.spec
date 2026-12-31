@@ -40,8 +40,8 @@ android_packages = buildozer,cython
 # normally all the qml files required by the project are added automatically
 qml_files =
 
-# excluded qml plugin binaries
-excluded_qml_plugins =
+# Automatic QML exclusions also remove libQt6Test, which Python diagnostics use.
+excluded_qml_plugins = QtQuick3D,QtCharts,QtWebEngine,QtSensors
 
 # qt modules used. comma separated
 modules = Network,QuickControls2,Quick,OpenGL,Core,Qml,Gui,Widgets

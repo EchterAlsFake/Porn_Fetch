@@ -4,21 +4,24 @@ from __future__ import annotations
 import asyncio
 import re
 from dataclasses import replace
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+from rich.text import Text
 
 from src.database.installer import (
     DEFAULT_POCKETBASE_VERSION,
     check_system_path,
-    download_and_extract_pocketbase,
+    install_pocketbase_async,
     resolve_platform,
     verify_pocketbase_binary,
 )
 from src.licensing import LicenseStatus
-from src.licensing.service import GUEST_NOTICE, rejection_notice
+from src.licensing.service import GUEST_NOTICE, local_license_date, operation_error, rejection_notice
 from src.shared.dns_providers import DOH_PROVIDERS
+from src.shared.download_options import RESOLUTIONS
 from src.shared.errors import SNILeak
+from src.shared.file_io import run_worker
 from src.shared.media import quality_requires_premium
 from src.shared.tor_transport import ALL_TRAFFIC_NOTICE
 
@@ -97,7 +100,7 @@ SETTINGS_METADATA.update({
     "require_ech": ("Network", "Require ECH and encrypted DNS for media. Unsupported sites and custom proxies fail. All-traffic Tor takes priority."),
     "encrypted_client_hello": ("Network", "Enable encrypted TLS ClientHello when supported"),
     "error_reporting": ("Logging", "Choose Off, Basic or Full private error reports with the full disclosure"),
-    "error_reporting_full_traceback": ("Logging", "Full reports include tracebacks and video URLs; opens consent choices"),
+    "error_reporting_full_traceback": ("Logging", "Full reports include filtered tracebacks without video URLs or messages"),
     "error_reporting_decided": ("Logging", "Read only: whether an explicit reporting choice has been saved"),
     "error_reporting_consent_version": ("Logging", "Read only: disclosure version recorded with the reporting choice"),
     "legacy_database_path": ("Database", "Legacy database path retained for configuration compatibility"),
@@ -117,6 +120,7 @@ SETTING_NAMES = {
     "pocketbase_binary": "PocketBase executable", "pocketbase_data_path": "Database folder",
     "error_reporting": "Automatic error reports", "error_reporting_full_traceback": "Detailed error reports",
 }
+HIDDEN_SETTINGS = {"proxy", "proxy_auth"}
 READ_ONLY_SETTINGS = {"error_reporting_decided", "error_reporting_consent_version"}
 
 
@@ -126,7 +130,7 @@ def setting_name(key: str) -> str:
 
 def setting_value(settings: CliSettings, key: str) -> str:
     value = getattr(settings, key)
-    if key in {"proxy_auth", "proxy"} and value:
+    if key in HIDDEN_SETTINGS and value:
         return "Configured (hidden)"
     if isinstance(value, bool):
         return "On" if value else "Off"
@@ -164,7 +168,7 @@ async def choose_setting(ctx: WizardContext, category: str | None = None, defaul
 
 async def handle_pocketbase_install_flow(ctx: WizardContext) -> Path | None:
     """Check PATH or auto-download PocketBase and update settings."""
-    path_binary = check_system_path()
+    path_binary = await run_worker(check_system_path)
     if path_binary:
         ctx.console.print(f"PocketBase detected: {path_binary}", markup=False)
         choice = await questionary.select(
@@ -182,9 +186,8 @@ async def handle_pocketbase_install_flow(ctx: WizardContext) -> Path | None:
 
         if choice == "use_path":
             try:
-                version_info = verify_pocketbase_binary(path_binary)
-                ctx.settings = ctx.settings.overridden(pocketbase_binary=str(path_binary))
-                ctx.settings_store.save(ctx.settings)
+                version_info = await run_worker(verify_pocketbase_binary, path_binary)
+                await ctx.edit_settings(pocketbase_binary=str(path_binary))
                 print_success(
                     ctx.console,
                     "PocketBase Configured",
@@ -211,28 +214,27 @@ async def handle_pocketbase_install_flow(ctx: WizardContext) -> Path | None:
 
     with ctx.console.status("[bold cyan]Downloading and installing PocketBase...[/]"):
         try:
-            binary_path = await asyncio.to_thread(
-                download_and_extract_pocketbase,
-                version=DEFAULT_POCKETBASE_VERSION,
-            )
-            version_info = verify_pocketbase_binary(binary_path)
+            binary_path, _ = await install_pocketbase_async(force_download=True)
+            version_info = DEFAULT_POCKETBASE_VERSION
         except Exception as exc:
             print_error(ctx.console, "Installation Failed", str(exc))
             return None
 
-    ctx.settings = ctx.settings.overridden(pocketbase_binary=str(binary_path))
-    ctx.settings_store.save(ctx.settings)
+    await ctx.edit_settings(pocketbase_binary=str(binary_path))
     print_success(
         ctx.console,
         "PocketBase Installed",
-        f"Successfully installed at: [bold cyan]{binary_path}[/]\nVersion: [bold green]{version_info}[/]",
+        Text.assemble(
+            "Successfully installed at: ", (str(binary_path), "bold cyan"),
+            "\nVersion: ", (str(version_info), "bold green"),
+        ),
     )
     return binary_path
 
 
 async def confirm_tls_exception(ctx: WizardContext) -> bool:
     from src.shared.proxy_consent import ProxyConsent
-    from src.shared.proxy_probe import probe_proxy
+    from src.shared.proxy_probe import ProxyProbeError, probe_proxy, proxy_error_message, validate_proxy_route
 
     # A route change during confirmation or testing requires a new warning.
     settings = replace(ctx.settings)
@@ -240,13 +242,18 @@ async def confirm_tls_exception(ctx: WizardContext) -> bool:
     if not proxy:
         print_error(ctx.console, "Proxy required", "Configure an explicit proxy first.")
         return False
+    try:
+        validate_proxy_route(settings, proxy)
+    except ProxyProbeError as error:
+        print_error(ctx.console, "Proxy unavailable", str(error))
+        return False
     ctx.console.print(Panel(
         "An unverified proxy or website can impersonate a provider, read your activity, steal cookies "
         "or change downloads. Anyone controlling the connection could do this. Choose a trusted proxy "
         "instead. This exception is saved for public media on this proxy until you turn verification "
         "back on or change the proxy. Account and app services keep verification enabled. "
         "After confirmation Porn Fetch will test this proxy against Cloudflare before saving.",
-        title="Warning • Certificate checks will be disabled", border_style="red",
+        title=Text("Warning • Certificate checks will be disabled", style="bold red"),
     ))
     gate = ProxyConsent()
     gate.begin(proxy)
@@ -260,12 +267,33 @@ async def confirm_tls_exception(ctx: WizardContext) -> bool:
         return False
     try:
         await probe_proxy(settings, proxy, settings.timeout, verify_ssl=False, use_saved_auth=True)
-    except Exception:
-        # A curl exception can contain proxy credentials.
-        print_error(ctx.console, "Proxy test failed", "Certificate verification remains enabled.")
+    except Exception as error:
+        print_error(ctx.console, "Proxy test failed", f"{proxy_error_message(error)} Certificate verification remains enabled.")
         return False
     gate.tested(proxy)
     return ctx.settings == settings and gate.consume(proxy)
+
+
+async def _edit_hidden_setting(key: str, configured: bool) -> str | None:
+    name = setting_name(key)
+    if configured:
+        action = await questionary.select(
+            f"{name} is configured. What would you like to do?",
+            choices=[
+                questionary.Choice("Keep saved value", value="keep"),
+                questionary.Choice("Replace saved value", value="replace"),
+                questionary.Choice("Clear saved value", value="clear"),
+            ],
+            default="keep", style=WIZARD_STYLE,
+        ).ask_async()
+        if action == "clear":
+            return ""
+        if action != "replace":
+            return None
+    raw = await questionary.password(
+        f"Enter {name} (hidden, leave blank to cancel):", style=WIZARD_STYLE,
+    ).ask_async()
+    return raw.strip() if raw and raw.strip() else None
 
 
 async def handle_settings(ctx: WizardContext) -> None:
@@ -301,9 +329,7 @@ async def handle_settings(ctx: WizardContext) -> None:
         if action == "reset":
             confirm = await questionary.confirm("Reset all settings to defaults?", default=False, style=WIZARD_STYLE).ask_async()
             if confirm:
-                defaults = CliSettings()
-                ctx.settings_store.save(defaults)
-                ctx.settings = defaults
+                ctx.settings = await run_worker(ctx.settings_store.reset)
                 await ctx.refresh_pool()
                 print_success(ctx.console, "Reset Settings", "Settings restored to defaults.")
             continue
@@ -416,7 +442,7 @@ async def handle_settings(ctx: WizardContext) -> None:
                 new_val = await questionary.confirm(f"Enable {target_setting}?", default=current_val, style=WIZARD_STYLE).ask_async()
             elif target_setting == "quality":
                 has_premium = ctx.license_service.status.allowed
-                qualities_list = ["best", "2160", "1440", "1080", "720", "480", "360", "worst"]
+                qualities_list = ["best", *map(str, RESOLUTIONS), "worst"]
                 quality_choices = []
                 for q in qualities_list:
                     req_prem = quality_requires_premium(q)
@@ -499,8 +525,10 @@ async def handle_settings(ctx: WizardContext) -> None:
                         new_val = raw.strip()
                 else:
                     continue
+            elif target_setting in HIDDEN_SETTINGS:
+                new_val = await _edit_hidden_setting(target_setting, bool(current_val))
             else:
-                raw = await (questionary.password if target_setting == "proxy_auth" else questionary.text)(
+                raw = await questionary.text(
                     f"Enter new value for {setting_name(target_setting)}:",
                     default=str(current_val),
                     style=WIZARD_STYLE,
@@ -519,6 +547,9 @@ async def handle_settings(ctx: WizardContext) -> None:
                 try:
                     if target_setting == "parallel_downloads" and int(new_val) > 1 and not ctx.license_service.status.allowed:
                         raise ValueError("Parallel downloads require an active premium license. Free use allows one download at a time.")
+                    if target_setting == "proxy" and new_val:
+                        from src.shared.proxy_probe import validate_proxy_url
+                        new_val = validate_proxy_url(str(new_val))
                     if target_setting == "proxy_ca_file" and new_val:
                         from cryptography import x509
                         if not ctx.settings.proxy.lower().startswith("https://"):
@@ -531,17 +562,21 @@ async def handle_settings(ctx: WizardContext) -> None:
                     if target_setting == "verify_ssl" and current_val and not new_val:
                         if not await confirm_tls_exception(ctx):
                             continue
-                    updated = ctx.settings.overridden(**{target_setting: new_val})
-                    updated.validate()
-                    ctx.settings_store.save(updated)
-                    ctx.settings = updated
-                    await ctx.refresh_pool()
-                    print_success(ctx.console, "Setting Updated", f"{setting_name(target_setting)}: {setting_value(ctx.settings, target_setting)}")
-                    if target_setting == "update_channel":
-                        from ..self_update import run_self_update
-                        await asyncio.to_thread(run_self_update, check_only=True, assume_yes=False)
-                except Exception as error:
-                    print_error(ctx.console, "Validation Error", str(error))
+                    await ctx.edit_settings(**{target_setting: new_val})
+                except (ValueError, OSError) as error:
+                    if target_setting in HIDDEN_SETTINGS:
+                        from src.shared.proxy_probe import proxy_error_message
+                        print_error(ctx.console, "Proxy settings", proxy_error_message(error))
+                    elif isinstance(error, OSError):
+                        print_error(ctx.console, "Settings", "Check the selected file and its permissions.")
+                    else:
+                        print_error(ctx.console, "Validation Error", str(error))
+                    continue
+                await ctx.refresh_pool()
+                print_success(ctx.console, "Setting Updated", f"{setting_name(target_setting)}: {setting_value(ctx.settings, target_setting)}")
+                if target_setting == "update_channel":
+                    from ..self_update import run_self_update_async
+                    await run_self_update_async(check_only=True, assume_yes=False)
 
 
 # ---------------------------------------------------------------------------
@@ -605,58 +640,50 @@ async def handle_license_management(ctx: WizardContext) -> None:
                 with ctx.console.status("[bold cyan]Checking license status with server...[/]", spinner="dots"):
                     status = await ctx.check_license(force=True)
 
-            license_expiry_str = "-"
             lic_exp = getattr(status, "license_expires_at", None)
-            if status.allowed:
-                if lic_exp is None:
-                    license_expiry_str = "Lifetime / Never"
-                else:
-                    license_expiry_str = datetime.fromtimestamp(lic_exp, tz=timezone.utc).astimezone().strftime("%Y-%m-%d %H:%M")
-            elif lic_exp is not None:
-                license_expiry_str = datetime.fromtimestamp(lic_exp, tz=timezone.utc).astimezone().strftime("%Y-%m-%d %H:%M")
-
-            next_check_str = "-"
-            check_time = getattr(status, "next_check_at", None) or getattr(status, "expires_at", None)
-            if check_time is not None:
-                next_check_str = datetime.fromtimestamp(check_time, tz=timezone.utc).astimezone().strftime("%Y-%m-%d %H:%M")
+            license_expiry_str = ("Lifetime / Never" if status.allowed and lic_exp is None
+                                  else local_license_date(lic_exp) or "-")
             permit_expiry = getattr(status, "expires_at", None)
-            permit_expiry_str = "-" if permit_expiry is None else datetime.fromtimestamp(
-                permit_expiry, tz=timezone.utc,
-            ).astimezone().strftime("%Y-%m-%d %H:%M")
+            check_time = getattr(status, "next_check_at", None)
+            next_check_str = local_license_date(permit_expiry if check_time is None else check_time) or "-"
+            permit_expiry_str = local_license_date(permit_expiry) or "-"
 
             table = Table(show_header=False, box=None, padding=(0, 1))
-            table.add_row("[bold cyan]State:[/]", f"[bold green]{status.state}[/]" if status.allowed else f"[bold yellow]{status.state}[/]")
-            table.add_row("[bold cyan]Description:[/]", ctx.license_service.reason)
-            table.add_row("[bold cyan]Features:[/]", "[bold green]Premium unlocked (>720p, bulk and parallel downloads)[/]" if status.allowed else "[dim]Standard free tier (<=720p)[/]")
+            state = Text(status.state, style="bold green" if status.allowed else "bold yellow")
+            table.add_row(Text("State:", style="bold cyan"), state)
+            table.add_row(Text("Description:", style="bold cyan"), ctx.license_service.reason)
+            features = (
+                Text("Premium unlocked (>720p, bulk and parallel downloads)", style="bold green")
+                if status.allowed else Text("Standard free tier (<=720p)", style="dim")
+            )
+            table.add_row(Text("Features:", style="bold cyan"), features)
             expiry_display = (
-                f"{license_expiry_str} [dim](all future updates and features included)[/dim]"
+                Text.assemble(license_expiry_str, (" (all future updates and features included)", "dim"))
                 if license_expiry_str == "Lifetime / Never"
                 else license_expiry_str
             )
-            table.add_row("[bold cyan]Premium license expires:[/]", expiry_display)
-            table.add_row("[bold cyan]Machine Limit:[/]", "10 machines (use Deactivate to unlink seats)")
-            table.add_row("[bold cyan]Offline Permit Expires:[/]", permit_expiry_str)
-            table.add_row("[bold cyan]Next Online Check:[/]", next_check_str)
+            table.add_row(Text("Premium license expires:", style="bold cyan"), expiry_display)
+            table.add_row(Text("Machine Limit:", style="bold cyan"), "10 machines (use Deactivate to unlink seats)")
+            table.add_row(Text("Offline Permit Expires:", style="bold cyan"), permit_expiry_str)
+            table.add_row(Text("Next Online Check:", style="bold cyan"), next_check_str)
 
-            border = "green" if status.allowed else "yellow"
-            ctx.console.print(Panel(table, title="[bold #00e5ff]License Information[/]", border_style=border))
+            ctx.console.print(Panel(table, title="License Information"))
 
         elif action == "import":
-            path_or_key = await questionary.text(
-                "Enter license file path, signed key, or JSON license:",
+            path_or_key = await questionary.password(
+                "License file path, signed key or JSON (hidden):",
                 style=WIZARD_STYLE,
             ).ask_async()
             if not path_or_key or not path_or_key.strip():
                 continue
-            path_or_key = path_or_key.strip()
+            selected = path_or_key.strip()
 
             with ctx.console.status("[bold cyan]Importing and verifying license...[/]", spinner="dots"):
                 try:
-                    if len(path_or_key) < 240 and not path_or_key.startswith(("key/", "{")) and Path(path_or_key).is_file():
-                        status = await ctx.license_service.import_file(path_or_key)
+                    if selected.startswith(("key/", "{")):
+                        status = await ctx.license_service.import_license(path_or_key)
                     else:
-                        status = await ctx.license_service.client.import_license(path_or_key)
-                        ctx.license_service.status = status
+                        status = await ctx.license_service.import_file(Path(selected).expanduser())
                     if status.server_rejected:
                         print_error(ctx.console, "License Rejected", rejection_notice(status.state))
                     elif not status.allowed:
@@ -665,10 +692,10 @@ async def handle_license_management(ctx: WizardContext) -> None:
                         print_success(
                             ctx.console,
                             "License Imported",
-                            f"Status: [bold white]{status.state}[/]\n{ctx.license_service.reason}",
+                            Text.assemble("Status: ", (status.state, "bold white"), f"\n{ctx.license_service.reason}"),
                         )
                 except Exception as error:
-                    print_error(ctx.console, "License Import Failed", str(error))
+                    print_error(ctx.console, "License Import Failed", operation_error(error, importing=True))
 
         elif action == "deactivate":
             confirm = await questionary.confirm(
@@ -682,6 +709,9 @@ async def handle_license_management(ctx: WizardContext) -> None:
             with ctx.console.status("[bold cyan]Deactivating license...[/]", spinner="dots"):
                 try:
                     status = await ctx.license_service.deactivate()
-                    print_success(ctx.console, "License Deactivated", f"State: {status.state}\n{ctx.license_service.reason}")
+                    if status.state == "deactivated":
+                        print_success(ctx.console, "License Deactivated", ctx.license_service.reason)
+                    else:
+                        print_error(ctx.console, "Deactivation incomplete", ctx.license_service.reason)
                 except Exception as error:
-                    print_error(ctx.console, "Deactivation Error", str(error))
+                    print_error(ctx.console, "Deactivation Error", operation_error(error))

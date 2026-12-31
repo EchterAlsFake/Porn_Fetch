@@ -1,14 +1,124 @@
-"""Persistent tracked-profile state with ordered URL lists."""
+"""Ordered CLI tracking queues, stored independently of the optional GUI database."""
 from __future__ import annotations
 
 import json
-import os
-import shutil
-import tempfile
+import logging
+from collections.abc import Iterable, Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Iterable
+from typing import NotRequired, TypedDict
 
+from filelock import FileLock, Timeout
+
+from src.shared.creator_urls import identity, source_url
+from src.shared.file_io import atomic_write, private_backup
 from src.shared.paths import data_dir
+from src.shared.provider_routing import ContentKind, route_url
+
+_LOG = logging.getLogger(__name__)
+_MODES = ("videos", "uploads", "both")
+_DATABASE = "model_database.json"
+
+
+class ModelStoreError(ValueError):
+    """A tracking error that can be shown without exposing private URLs."""
+
+
+class ModelState(TypedDict):
+    downloaded: list[str]
+    pending: list[str]
+    mode: NotRequired[str]
+
+
+def _profile(url: str) -> str:
+    if isinstance(url, str):
+        try:
+            return source_url(url)
+        except ValueError:
+            pass
+    raise ModelStoreError("Enter a supported public profile or collection URL.")
+
+
+def tracked_video(url: str) -> tuple[str, str]:
+    """Return the public video identity and the URL to keep for downloads."""
+    if isinstance(url, str):
+        url = url.strip()
+        try:
+            route = route_url(url)
+            if route.kind == ContentKind.VIDEO:
+                return identity(route.provider, url), url
+        except ValueError:
+            pass
+    raise ModelStoreError("A tracked item needs a supported public video URL.")
+
+
+def _videos(urls: Iterable[str]) -> Iterator[tuple[str, str]]:
+    if isinstance(urls, (str, bytes)):
+        raise ModelStoreError("Expected a sequence of video URLs.")
+    for url in urls:
+        yield tracked_video(url)
+
+
+def _unique_fields(pairs: list[tuple[str, object]]) -> dict:
+    # json.loads otherwise silently discards earlier histories for a repeated key.
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("Duplicate tracking database key")
+    return result
+
+
+@dataclass
+class _Profile:
+    # Each dict retains the first URL in discovery order for a provider identity.
+    downloaded: dict[str, str] = field(default_factory=dict)
+    pending: dict[str, str] = field(default_factory=dict)
+    mode: str | None = None
+    extra: dict = field(default_factory=dict)
+
+    def snapshot(self) -> ModelState:
+        row: ModelState = {"downloaded": list(self.downloaded.values()), "pending": list(self.pending.values())}
+        if self.mode is not None:
+            row["mode"] = self.mode
+        return row
+
+
+@dataclass
+class _Database:
+    profiles: dict[str, _Profile] = field(default_factory=dict)
+    damaged: bool = False
+    changed: bool = False
+
+    def load(self, url: str, row: dict) -> None:
+        if not isinstance(row, dict) or not any(isinstance(row.get(k), list) for k in ("downloaded", "pending")):
+            self.damaged = True
+            return
+        profile = self.profiles.setdefault(_profile(url), _Profile())
+        for name, value in row.items():
+            if name in ("downloaded", "pending"):
+                continue
+            if name == "mode":
+                if value not in _MODES or profile.mode not in (None, value):
+                    self.damaged = True
+                else:
+                    profile.mode = value
+            elif profile.extra.setdefault(name, value) != value:
+                self.damaged = True
+        for name, queue in (("downloaded", profile.downloaded), ("pending", profile.pending)):
+            values = row.get(name, [])
+            if not isinstance(values, list):
+                self.damaged = True
+                continue
+            for value in values:
+                try:
+                    key, link = tracked_video(value)
+                except ModelStoreError:
+                    self.damaged = True
+                    continue
+                if queue is profile.downloaded:
+                    profile.pending.pop(key, None)
+                if key not in profile.downloaded:
+                    queue.setdefault(key, link)
 
 
 class ModelStore:
@@ -17,102 +127,124 @@ class ModelStore:
         path: str | Path | None = None,
         legacy_paths: Iterable[str | Path] | None = None,
     ) -> None:
-        self.path = Path(path) if path else data_dir() / "model_database.json"
-        if not self.path.exists():
-            candidates = list(legacy_paths or (Path.cwd() / "model_database.json",))
-            legacy = next((Path(item) for item in candidates if Path(item).is_file()), None)
-            if legacy:
-                self.path.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(legacy, self.path)
+        self.path = Path(path) if path is not None else data_dir() / _DATABASE
+        if legacy_paths is None:
+            legacy_paths = (Path.cwd() / _DATABASE,) if path is None else ()
+        self.legacy_paths = tuple(map(Path, legacy_paths))
 
-    def _read(self) -> dict[str, dict[str, list[str]]]:
-        if not self.path.exists():
-            return {}
-        raw = json.loads(self.path.read_text(encoding="utf-8"))
-        if not isinstance(raw, dict):
-            raise ValueError("model database must contain an object")
-        result: dict[str, dict[str, list[str]]] = {}
-        for model, state in raw.items():
-            if not isinstance(model, str) or not isinstance(state, dict):
-                continue
-            downloaded = _ordered_unique(state.get("downloaded", []))
-            downloaded_set = set(downloaded)
-            pending = [url for url in _ordered_unique(state.get("pending", [])) if url not in downloaded_set]
-            result[model] = {"downloaded": downloaded, "pending": pending}
-        return result
-
-    def _write(self, state: dict[str, dict[str, list[str]]]) -> None:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        descriptor, temporary = tempfile.mkstemp(
-            prefix=f".{self.path.name}.", dir=self.path.parent, text=True,
-        )
+    def _read(self, path: Path) -> _Database:
         try:
-            with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
-                json.dump(state, handle, indent=2, ensure_ascii=False)
-                handle.write("\n")
-                handle.flush()
-                os.fsync(handle.fileno())
-            os.replace(temporary, self.path)
-        finally:
-            if os.path.exists(temporary):
-                os.unlink(temporary)
+            raw = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_unique_fields)
+        except (ValueError, RecursionError):
+            raise ModelStoreError("Invalid tracking database JSON. Restore or repair the file before retrying.") from None
+        if not isinstance(raw, dict) or "schema" in raw:
+            raise ModelStoreError("Expected a tracking database keyed by profile URL.")
+        db = _Database()
+        for url, row in raw.items():
+            try:
+                db.load(url, row)
+            except ModelStoreError:
+                db.damaged = True
+        if raw and not db.profiles:
+            raise ModelStoreError("No readable profiles in the tracking database. The file was left unchanged.")
+        return db
 
-    def models(self) -> list[tuple[str, dict[str, list[str]]]]:
-        return list(self._read().items())
+    def _write(self, db: _Database) -> None:
+        rows = {url: {**profile.extra, **profile.snapshot()} for url, profile in db.profiles.items()}
+        data = json.dumps(rows, indent=2, ensure_ascii=False) + "\n"
+        atomic_write(self.path, data.encode("utf-8"), durable=True)
 
-    def add(self, url: str) -> bool:
-        url = url.strip()
-        if not url:
-            raise ValueError("model URL cannot be blank")
-        state = self._read()
-        if url in state:
-            return False
-        state[url] = {"downloaded": [], "pending": []}
-        self._write(state)
-        return True
+    @contextmanager
+    def _transaction(self) -> Iterator[_Database]:
+        # Lock a stable sidecar because atomic publication replaces the database inode.
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            with FileLock(f"{self.path}.lock", timeout=10, mode=0o600):
+                migrating = False
+                try:
+                    db = self._read(self.path)
+                except FileNotFoundError:
+                    legacy = next((p for p in self.legacy_paths if not p.is_symlink() and p.is_file()), None)
+                    migrating = legacy is not None
+                    db = self._read(legacy) if legacy else _Database()
+                if db.damaged:
+                    if migrating:
+                        raise ModelStoreError("Repair the legacy tracking database before importing it.")
+                    _LOG.warning("Some tracking data is invalid. Only readable entries will be used.")
+                yield db
+                if migrating or db.changed:
+                    if db.damaged:
+                        backup = private_backup(self.path)
+                        _LOG.warning("Saved the original tracking database as %s before repair.", backup.name)
+                    self._write(db)
+        except Timeout:
+            raise ModelStoreError("The tracking database is busy. Retry after the other operation finishes.") from None
+
+    def models(self) -> list[tuple[str, ModelState]]:
+        with self._transaction() as db:
+            return [(url, profile.snapshot()) for url, profile in db.profiles.items()]
+
+    def add(self, url: str, *, mode: str | None = None) -> bool:
+        url = _profile(url)
+        if mode is not None and mode not in _MODES:
+            raise ModelStoreError("Choose videos, uploads or both.")
+        with self._transaction() as db:
+            if url in db.profiles:
+                return False
+            db.profiles[url] = _Profile(mode=mode)
+            db.changed = True
+            return True
 
     def remove(self, url: str) -> bool:
-        state = self._read()
-        if url not in state:
-            return False
-        del state[url]
-        self._write(state)
-        return True
+        url = _profile(url)
+        with self._transaction() as db:
+            db.changed = db.profiles.pop(url, None) is not None
+            return db.changed
+
+    def track(self, model_url: str, discovered: Iterable[str], *, mode: str) -> int:
+        """Explicitly subscribe or change scan mode and merge a preview in one write."""
+        if mode not in _MODES:
+            raise ModelStoreError("Choose videos, uploads or both.")
+        return self._merge(model_url, discovered, mode)
 
     def update_pending(self, model_url: str, discovered: Iterable[str]) -> int:
-        state = self._read()
-        entry = state.setdefault(model_url, {"downloaded": [], "pending": []})
-        known = set(entry["downloaded"]) | set(entry["pending"])
-        added = 0
-        for url in discovered:
-            if url and url not in known:
-                entry["pending"].append(url)
-                known.add(url)
-                added += 1
-        self._write(state)
-        return added
+        """A background scan must never recreate a removed subscription."""
+        return self._merge(model_url, discovered, None)
+
+    def _merge(self, url: str, discovered: Iterable[str], mode: str | None) -> int:
+        url = _profile(url)
+        with self._transaction() as db:
+            if mode is not None:
+                profile = db.profiles.setdefault(url, _Profile())
+                db.changed = profile.mode != mode
+                profile.mode = mode
+            elif (profile := db.profiles.get(url)) is None:
+                return 0
+            before = len(profile.pending)
+            for key, link in _videos(discovered):
+                if key not in profile.downloaded:
+                    profile.pending.setdefault(key, link)
+            added = len(profile.pending) - before
+            db.changed |= added > 0
+            return added
 
     def mark_downloaded(self, model_url: str, video_url: str) -> None:
         self.mark_downloaded_many(model_url, [video_url])
 
     def mark_downloaded_many(self, model_url: str, video_urls: Iterable[str]) -> None:
-        completed = list(dict.fromkeys(video_urls))
+        completed = dict(_videos(video_urls))
         if not completed:
             return
-        state = self._read()
-        entry = state.setdefault(model_url, {"downloaded": [], "pending": []})
-        completed_set = set(completed)
-        entry["pending"] = [url for url in entry["pending"] if url not in completed_set]
-        known = set(entry["downloaded"])
-        entry["downloaded"].extend(url for url in completed if url not in known)
-        self._write(state)
+        url = _profile(model_url)
+        with self._transaction() as db:
+            if profile := db.profiles.get(url):
+                for key in completed:
+                    if link := profile.pending.pop(key, None):
+                        profile.downloaded[key] = link
+                        db.changed = True
 
     def counts(self, model_url: str) -> tuple[int, int]:
-        entry = self._read().get(model_url, {"downloaded": [], "pending": []})
-        return len(entry["downloaded"]), len(entry["pending"])
-
-
-def _ordered_unique(values: object) -> list[str]:
-    if not isinstance(values, list):
-        return []
-    return list(dict.fromkeys(value for value in values if isinstance(value, str)))
+        url = _profile(model_url)
+        with self._transaction() as db:
+            profile = db.profiles.get(url)
+            return (len(profile.downloaded), len(profile.pending)) if profile else (0, 0)

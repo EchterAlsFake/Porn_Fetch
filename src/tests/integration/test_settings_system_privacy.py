@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+from unittest.mock import patch
+
+from PySide6.QtCore import QObject
+
 from src.shared.dns_providers import DOH_PROVIDERS
 from src.tests.integration.settings_support import SettingsGUITestBase
 
@@ -163,6 +167,44 @@ class TestSystemTabGUI(SettingsGUITestBase):
 class TestPrivacyTabGUI(SettingsGUITestBase):
     """Verifies that every change made on the Privacy settings tab modifies the actual settings file."""
 
+    def test_protected_route_warning_follows_proxy_dns_requirements(self):
+        self.root.setProperty("section", 3)
+        settings = self.settings_manager
+        warning = next(item for item in self.root.findChildren(QObject)
+                       if str(item.property("text")).startswith("Connection paused."))
+        settings.dns_over_https = False
+        settings.require_protected_connection = True
+        for proxy, remote, paused in (
+            ("https://proxy.invalid:443", True, True),
+            ("socks5://127.0.0.1:1080", False, True),
+            ("socks5h://127.0.0.1:1080", True, False),
+            ("", False, True),
+        ):
+            with self.subTest(proxy=proxy):
+                settings.proxy = proxy
+                self.assertEqual(self.root.property("remoteDns"), remote)
+                self.assertEqual(warning.property("visible"), paused)
+        settings.interface = "eth0"
+        self.assertTrue(warning.property("visible"))
+        settings.dns_over_https = True
+        self.assertFalse(warning.property("visible"))
+
+    def test_failed_privacy_writes_restore_the_visible_selection(self):
+        with patch.object(self.settings_manager, "_commit", side_effect=OSError):
+            for name in ("requireProtectedConnection", "requireEchCheckBox",
+                         "encryptedCHCheckBox", "dnsOverHTTPSCheckBox"):
+                check = self.find_control(name)
+                old = check.property("checked")
+                self.simulate_checkbox(name, not old)
+                self.assertEqual(check.property("checked"), old, name)
+            for name in ("pqModeCombo", "reportingModeCombo"):
+                combo = self.find_control(name)
+                old = combo.property("currentIndex")
+                self.simulate_combobox(name, 2)
+                self.assertEqual(combo.property("currentIndex"), old, name)
+        self.settings_manager.require_ech = True
+        self.assertTrue(self.find_control("requireEchCheckBox").property("checked"))
+
     def test_anonymous_mode_checkbox(self) -> None:
         self.simulate_checkbox("anonymousModeCheckBox", True)
         self.assertTrue(self.settings_manager.anonymous_mode)
@@ -262,12 +304,13 @@ class TestPrivacyTabGUI(SettingsGUITestBase):
         from PySide6.QtQuick import QQuickWindow
         from PySide6.QtTest import QTest
 
-        window = QQuickWindow()
-        window.resize(900, 700)
-        self.root.setParentItem(window.contentItem())
+        # Keep the overlay alive until the settings page and its dialogs are gone.
+        self.window = QQuickWindow()
+        self.window.resize(900, 700)
+        self.root.setParentItem(self.window.contentItem())
         self.root.setSize(QSizeF(900, 700))
-        window.show()
-        self.addCleanup(window.close)
+        self.window.show()
+        self.addCleanup(self.window.close)
         self.simulate_combobox("torRoutingComboBox", 1)
         self.simulate_combobox("torRoutingComboBox", 2)
         warning = self.find_control("torAllTrafficWarning")

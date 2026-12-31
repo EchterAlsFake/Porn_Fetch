@@ -46,10 +46,23 @@ class ErrorReportFormattingTests(unittest.TestCase):
         )
 
     def test_redaction_covers_proxy_and_account_fields(self) -> None:
-        for field in ("proxy_user", "proxy_username", "proxy_password", "username", "api_token", "account_password"):
+        for field in ("proxy_user", "proxy_username", "proxy_password", "username", "api_token", "account_password",
+                      "session", "session_token", "session_token_auth"):
             with self.subTest(field=field):
                 self.assertNotIn("sensitive", redact_log_text(f"{field}=sensitive"))
                 self.assertNotIn("sensitive", redact_log_text({field: "sensitive value"}))
+
+    def test_public_redaction_removes_entire_urls_and_paths_including_spaces(self):
+        for path in (r"C:\Users\Demo Name\Private Folder\Example.mp4", "/home/demo/Private Folder/Example.mp4",
+                     "/Volumes/External Disk/Example.mp4", "/storage/emulated/0/Folder's Name/Example.mp4",
+                     r"\\server\Private Folder\Example.mp4"):
+            with self.subTest(path=path):
+                self.assertEqual(redact_log_text(f'Failed saving "{path}"'), 'Failed saving "[PATH REDACTED]"')
+        for scheme in ("HTTPS", "http", "socks5h", "ftp", "file", "content"):
+            with self.subTest(scheme=scheme):
+                value = f"{scheme}://example.test/secret?key=fixture"
+                self.assertEqual(redact_log_text(value, hide_urls=True), "[redacted]")
+        self.assertEqual(redact_log_text("file:///Volumes/Demo Disk/Private Title.mp4", hide_urls=True), "[redacted]")
 
     def test_redaction_removes_sensitive_values(self) -> None:
         raw = (
@@ -134,7 +147,8 @@ class ErrorReportDeliveryTests(unittest.IsolatedAsyncioTestCase):
         header, item, event = map(json.loads, kwargs["content"].splitlines())
         self.assertEqual(header["event_id"], event["event_id"])
         self.assertEqual(item["type"], "event")
-        self.assertEqual(event["extra"], {"diagnostic": redact_log_text(message)})
+        self.assertEqual(event["extra"], {"diagnostic": redact_log_text(message, hide_urls=True)})
+        self.assertNotIn("example.com", event["extra"]["diagnostic"])
         self.assertNotIn("token=reproduction", event["extra"]["diagnostic"])
         self.assertFalse(kwargs["allow_redirects"])
         session.close.assert_awaited_once()
@@ -158,11 +172,18 @@ class ErrorReportDeliveryTests(unittest.IsolatedAsyncioTestCase):
             with measure_video_lookup(lambda: enabled):
                 pass
             await asyncio.sleep(0)
+            assert send.await_args is not None
             _, item, event = map(json.loads, send.await_args.args[0].splitlines())
             self.assertEqual(item, {"type": "transaction"})
             self.assertEqual(event["transaction"], "video.metadata")
             self.assertEqual(set(event["tags"]), {"platform"})
             self.assertFalse({"user", "request", "extra", "breadcrumbs"} & event.keys())
+
+    async def test_truthy_non_boolean_cannot_authorize_delivery(self):
+        with patch("src.shared.error_reporting.report_public_error", new_callable=AsyncMock) as send:
+            await report_exception(RuntimeError("test"), operation="test", location="test",
+                                   enabled=json.loads('"false"'))
+            send.assert_not_awaited()
 
     async def test_disabled_reporting_does_not_send(self) -> None:
         with patch(

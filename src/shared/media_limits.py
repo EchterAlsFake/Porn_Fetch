@@ -58,7 +58,7 @@ class HostCooldowns:
     def check(self, url):
         if not self._deadlines:
             return
-        host = urlsplit(url).hostname
+        host = (urlsplit(url).hostname or "").rstrip(".")
         deadline = self._deadlines.get(host)
         if deadline is not None:
             remaining = deadline - time.monotonic()
@@ -66,20 +66,18 @@ class HostCooldowns:
                 _defer(remaining)
             del self._deadlines[host]
 
-    async def observe(self, url, response, max_delay, logger, *, stream):
+    def observe(self, url, response, max_delay, logger):
         if getattr(response, "status_code", None) != 429:
             return
         seconds = parse_retry_after(logger, response)
         if seconds is None or seconds <= max_delay:
             return  # Keep the provider's normal short retry policy.
-        if math.isfinite(seconds):
-            host = urlsplit(url).hostname
-            deadline = time.monotonic() + seconds
-            self._deadlines[host] = max(deadline, self._deadlines.get(host, 0))
-        else:
-            seconds = None
-        if stream:
-            if stop := getattr(response, "quit_now", None):
-                stop.set()
-            await response.aclose()
-        _defer(seconds)
+        if not math.isfinite(seconds):
+            _defer(None)
+        host = (urlsplit(url).hostname or "").rstrip(".")
+        now = time.monotonic()
+        # A CDN can rotate host names. Retire expired hosts even if never requested again.
+        self._deadlines = {name: end for name, end in self._deadlines.items() if end > now}
+        deadline = max(now + seconds, self._deadlines.get(host, 0))
+        self._deadlines[host] = deadline
+        _defer(deadline - now)

@@ -1,18 +1,17 @@
 """Run real native-dependency checks inside embedded iOS Python."""
+import asyncio
 import json
 import os
-from pathlib import Path
 import traceback
-import asyncio
+from pathlib import Path
 
 os.environ.setdefault("QT_QUICK_BACKEND", "rhi")
 os.environ.setdefault("QSG_RHI_BACKEND", "opengl")
 os.environ.setdefault("QSG_RENDER_LOOP", "basic")
 
-from PySide6.QtCore import QTimer
+import PySide6.QtAsyncio as QtAsyncio
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
-import PySide6.QtAsyncio as QtAsyncio
 
 app = QGuiApplication([])
 engine = QQmlApplicationEngine()

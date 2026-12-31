@@ -12,7 +12,8 @@ from PySide6.QtQml import QQmlApplicationEngine, QQmlComponent
 from PySide6.QtQuick import QQuickItem
 from PySide6.QtTest import QTest
 
-from src.backend.android_display import AndroidDisplay
+from src.backend.android_bridge import AndroidDisplay
+from src.backend.qml_lifecycle import destroy_qml_engine
 from src.tests.integration import test_android_download_layout as downloads
 
 UI = Path(__file__).resolve().parents[2] / "frontend/UI"
@@ -56,8 +57,7 @@ ApplicationWindow {
             self.assertEqual(warnings, [])
         finally:
             window.close()
-            engine.deleteLater()
-            downloads._app.processEvents()
+            destroy_qml_engine(engine)
 
 
 class DownloadRemoteTests(downloads.AndroidDownloadLayoutTests):
@@ -108,7 +108,8 @@ class DownloadRemoteTests(downloads.AndroidDownloadLayoutTests):
         focused = self.window.activeFocusItem()
         self.assertTrue(focused.property("activeFocusOnTab"))
         outline = next((item for item in downloads.visual_items(focused) if item.objectName() == "remoteFocusOutline"), None)
-        self.assertIsNotNone(outline)
+        if outline is None:
+            self.fail("Focused control has no remote focus outline")
         self.assertTrue(outline.isVisible())
         self.assertEqual(self.warnings, [])
 
@@ -139,6 +140,7 @@ class DownloadRemoteTests(downloads.AndroidDownloadLayoutTests):
 class RemoteControlTests(unittest.TestCase):
     def setUp(self):
         self.engine = QQmlApplicationEngine()
+        self.addCleanup(destroy_qml_engine, self.engine)
         self.warnings = []
         self.engine.warnings.connect(lambda errors: self.warnings.extend(e.toString() for e in errors))
         self.engine.loadData(b'''import QtQuick
@@ -194,13 +196,11 @@ ApplicationWindow {
         navigator.navigationKeyRequested.connect(lambda key: self.key_dispatcher.sendNavigationKey(self.window, key))
         QTest.qWait(60)
 
-    def tearDown(self):
-        self.window.close()
-        self.engine.deleteLater()
-        downloads._app.processEvents()
-
-    def item(self, name):
-        return next((item for item in downloads.visual_items(self.window.contentItem()) if item.objectName() == name), None)
+    def item(self, name) -> QQuickItem:
+        for item in downloads.visual_items(self.window.contentItem()):
+            if item.objectName() == name:
+                return item
+        self.fail(f"Missing control: {name}")
 
     def key(self, key):
         QTest.keyClick(self.window, key)
@@ -232,6 +232,19 @@ ApplicationWindow {
         self.assertEqual(self.item("choices").property("currentIndex"), 0)
         self.assertEqual(self.warnings, [])
 
+    def test_edit_hint_moves_out_of_the_focused_field(self):
+        editor = self.item("editor")
+        editor.forceActiveFocus(Qt.TabFocusReason)
+        QTest.qWait(20)
+        hint = self.item("remoteEditHint")
+        self.assertTrue(hint.isVisible())
+        self.assertGreater(hint.y(), editor.y() + editor.height())
+        editor.setY(self.window.height() - editor.height() - 12)
+        QTest.qWait(20)
+        self.assertTrue(hint.isVisible())
+        self.assertLess(hint.y() + hint.height(), editor.y())
+        self.assertEqual(self.warnings, [])
+
     def test_combo_popup_selection_and_back(self):
         combo = self.item("choices")
         combo.forceActiveFocus(Qt.TabFocusReason)
@@ -257,7 +270,8 @@ ApplicationWindow {
         scroll = reader.parentItem()
         while scroll is not None and scroll.property("contentY") is None:
             scroll = scroll.parentItem()
-        self.assertIsNotNone(scroll)
+        if scroll is None:
+            self.fail("The document has no scrollable parent")
         before = scroll.property("contentY")
         self.key(Qt.Key_Down)
         self.assertGreater(scroll.property("contentY"), before)

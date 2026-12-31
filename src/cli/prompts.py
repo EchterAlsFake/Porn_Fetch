@@ -1,293 +1,235 @@
 """One keyboard contract for interactive prompts, with a line-oriented fallback."""
 from __future__ import annotations
 
-import asyncio
-import getpass
 import os
-import sys
-from typing import Any
 
 import questionary
 from prompt_toolkit import Application
-from prompt_toolkit.filters import to_filter
 from prompt_toolkit.key_binding import KeyBindings, merge_key_bindings
 from prompt_toolkit.layout import Dimension, HSplit, Layout, Window
 from prompt_toolkit.layout.controls import FormattedTextControl
 from prompt_toolkit.output import ColorDepth
+from rich import get_console
+from rich.text import Text
 
-from .terminal import WIZARD_STYLE, terminal_console
+from .plain_prompts import PlainPrompt
+from .prompt_choices import Selection, enabled, label
+from .terminal import WIZARD_STYLE, plain_mode
 
 Choice = questionary.Choice
 Separator = questionary.Separator
 
 
-def plain_mode() -> bool:
-    return os.environ.get("PORNFETCH_PLAIN", "").lower() in {"1", "true", "yes"} or (
-        os.environ.get("TERM") == "dumb" or not sys.stdin.isatty() or not sys.stdout.isatty()
-    )
+class _Question(questionary.Question):
+    """Treat a closed input stream like Back, leaving task cancellation intact."""
+
+    def ask(self, patch_stdout=False, kbi_msg=""):
+        try:
+            return self.unsafe_ask(patch_stdout)
+        except (EOFError, KeyboardInterrupt):
+            return None
+
+    async def ask_async(self, patch_stdout=False, kbi_msg=""):
+        try:
+            return await self.unsafe_ask_async(patch_stdout)
+        except (EOFError, KeyboardInterrupt):
+            return None
 
 
-class PlainPrompt:
-    """Numbered menus never require cursor control, ANSI, or a Unicode font."""
+def _navigation(back=None) -> KeyBindings:
+    bindings = KeyBindings()
 
-    def __init__(self, kind: str, message: str, choices=(), **kwargs: Any):
-        self.kind, self.message, self.choices, self.kwargs = kind, message, choices, kwargs
+    @bindings.add("c-c", eager=True)
+    @bindings.add("c-d", eager=True)
+    @bindings.add("c-q", eager=True)
+    def cancel(event):
+        event.app.exit(result=None)
 
-    async def ask_async(self):
-        return await asyncio.to_thread(self.ask)
-
-    def ask(self):
-        console = terminal_console()
-        console.print(self.message, markup=False)
-        visible = list(self.choices)
-        while True:
-            options = []
-            if self.kind in {"select", "checkbox"}:
-                for item in visible:
-                    if isinstance(item, Separator):
-                        console.print(str(item.title), markup=False)
-                        continue
-                    choice = item if isinstance(item, Choice) else Choice(item)
-                    options.append(choice)
-                    label = choice.title if isinstance(choice.title, str) else "".join(t[1] for t in choice.title)
-                    suffix = f" (unavailable: {choice.disabled})" if choice.disabled else ""
-                    if choice.value == self.kwargs.get("default") and not choice.disabled:
-                        suffix += " [default]"
-                    if self.kind == "checkbox":
-                        label = ("[x] " if choice.checked else "[ ] ") + label
-                    console.print(f"  {len(options)}. {label}{suffix}", markup=False)
-                    if choice.description:
-                        console.print(f"     {choice.description}", markup=False)
-                hint = "Numbers separated by commas" if self.kind == "checkbox" else "Number"
-                prompt = f"{hint}, /text to filter, b to go back: "
-            elif self.kind == "confirm":
-                prompt = "[Y/n/b] " if self.kwargs.get("default", True) else "[y/N/b] "
-            else:
-                default = self.kwargs.get("default", "")
-                prompt = f"[{default}] (/clear to empty) " if default and self.kind != "password" else "> "
-            try:
-                raw = getpass.getpass(prompt) if self.kind == "password" else input(prompt)
-            except (EOFError, KeyboardInterrupt):
-                return None
-            if raw == "b" and self.kind in {"select", "checkbox", "confirm"}:
-                return None
-            if self.kind in {"select", "checkbox"}:
-                if raw.startswith("/"):
-                    query = raw[1:].casefold()
-                    visible = [item for item in self.choices if not isinstance(item, Separator) and (
-                        query in str(getattr(item, "title", item)).casefold()
-                        or query in str(getattr(item, "description", "")).casefold()
-                    )]
-                    continue
-                try:
-                    if not raw.strip() and self.kind == "select":
-                        default = self.kwargs.get("default")
-                        selected = next((c for c in options if c.value == default and not c.disabled), None)
-                        if selected:
-                            return selected.value
-                    if not raw.strip() and self.kind == "checkbox":
-                        return [c.value for c in options if c.checked and not c.disabled]
-                    indices = [int(value.strip()) for value in raw.split(",")]
-                    if any(i < 1 or i > len(options) for i in indices):
-                        raise ValueError
-                    selected = [options[i - 1] for i in indices]
-                    if not selected or any(c.disabled for c in selected):
-                        raise ValueError
-                    if self.kind == "select" and len(selected) != 1:
-                        raise ValueError
-                except (ValueError, IndexError):
-                    console.print("Choose an available number from the list.", markup=False)
-                    continue
-                return selected[0].value if self.kind == "select" else list(dict.fromkeys(c.value for c in selected))
-            if self.kind == "confirm":
-                answer = raw.strip().lower()
-                if not answer:
-                    return self.kwargs.get("default", True)
-                if answer in {"y", "yes", "n", "no"}:
-                    return answer in {"y", "yes"}
-                console.print("Enter y, n, or b.", markup=False)
-                continue
-            value = "" if raw == "/clear" else raw or self.kwargs.get("default", "")
-            validator = self.kwargs.get("validate")
-            if callable(validator):
-                result = validator(value)
-                if result is not True:
-                    console.print(str(result or "Enter a valid value."), markup=False)
-                    continue
-            return value
+    bindings.add("escape", eager=True)(back or cancel)
+    return bindings
 
 
 def _prompt(kind: str, message: str, **kwargs):
     if plain_mode():
         return PlainPrompt(kind, message, **kwargs)
     kwargs.setdefault("style", WIZARD_STYLE)
-    kwargs.setdefault("qmark", "")
     if "NO_COLOR" in os.environ:
-        kwargs.setdefault("color_depth", ColorDepth.DEPTH_1_BIT)
+        kwargs["color_depth"] = ColorDepth.DEPTH_1_BIT
     if kind in {"select", "checkbox"}:
-        kwargs.setdefault("pointer", ">")
-        kwargs.setdefault("instruction", "Arrows: move | Enter: select | Esc: back")
-    prompt = getattr(questionary, kind)(message, **kwargs)
-    # Questionary uses prompt_toolkit; bind Escape on this prompt only.
-    navigation = KeyBindings()
-
-    @navigation.add("escape", eager=True)
-    def go_back(event):
-        event.app.exit(result=None)
-
-    prompt.application.key_bindings = merge_key_bindings([prompt.application.key_bindings, navigation])
-
-    # Keep long lists scrollable on short terminals, leaving room for the prompt
-    # and the current choice's contextual description. Recomputed on resize.
-    if kind in {"select", "checkbox"}:
-        for window in prompt.application.layout.find_all_windows():
-            if isinstance(window, Window) and hasattr(window.content, "choices"):
-                window.height = lambda: Dimension(max=max(2, prompt.application.output.get_size().rows - 8))
-                window.wrap_lines = to_filter(False)
-    return prompt
+        return _menu(message, multiple=kind == "checkbox", **kwargs)
+    kwargs.setdefault("qmark", "")
+    application = getattr(questionary, kind)(message, **kwargs).application
+    application.key_bindings = merge_key_bindings([application.key_bindings, _navigation()])
+    return _Question(application)
 
 
-class Selection:
-    """Selection state independent of terminal rendering and application services."""
-
-    def __init__(self, choices, default=None):
-        self.choices = [c if isinstance(c, Choice) else Choice(c) for c in choices]
-        self.query = ""
-        self.index = next((i for i, c in enumerate(self.choices) if c.value == default and self.enabled(c)), 0)
-        if self.choices and not self.enabled(self.choices[self.index]):
-            self.move(1)
-
-    @staticmethod
-    def enabled(choice):
-        return not isinstance(choice, Separator) and not choice.disabled
-
-    @property
-    def visible(self):
-        if not self.query:
-            return self.choices
-        return [c for c in self.choices if self.enabled(c) and self.query.casefold() in (
-            f"{c.title} {c.description or ''}"
-        ).casefold()]
-
-    @property
-    def current(self):
-        return self.visible[self.index] if self.visible and self.index < len(self.visible) else None
-
-    def filter(self, query):
-        self.query = query
-        self.index = 0
-
-    def move(self, direction):
-        options = self.visible
-        if not options:
-            return
-        for _ in options:
-            self.index = (self.index + direction) % len(options)
-            if self.enabled(options[self.index]):
-                return
-
-
-def _select_prompt(message, choices, searchable=False, default=None, **kwargs):
-    """Keep help separate from the scrolling list, including on short terminals."""
+def _menu(message, choices, *, multiple, searchable=False, default=None, **kwargs):
     state = Selection(choices, default)
-    bindings = KeyBindings()
+    detail_offset = None
 
     def title():
-        if app.output.get_size().columns < 64:
-            hint = "Type / Arrows / Enter / Esc" if searchable else "Arrows Move / Enter OK / Esc Back"
+        width = app.output.get_size().columns
+        if detail_offset is not None:
+            hint = "Up/Down scroll | F1 or Esc back"
         else:
-            hint = ("Type: filter | " if searchable else "") + "Arrows/Tab: move | Enter: select | Esc: back"
+            action = "Space toggles" if multiple else "Type to filter" if searchable else "Arrows move"
+            hint = f"{action} | Enter confirms | Esc goes back | F1 details"
+            if len(hint) > width:
+                hint = f"{action}  Enter  Esc  F1"
         return [("class:question", message + "\n"), ("class:instruction", hint)]
 
+    def wrap_text(text: str) -> list[str]:
+        width = max(1, app.output.get_size().columns - 1)
+        return [line.plain.rstrip() for line in Text(text).wrap(get_console(), width)]
+
+    def help_lines():
+        choice = state.current
+        if not choice:
+            return []
+        text = label(choice)
+        if choice.description:
+            text += "\n" + choice.description
+        return wrap_text(text)
+
     def rows():
+        if detail_offset is not None:
+            lines = help_lines()
+            start = min(detail_offset, max(0, len(lines) - menu_height()))
+            return [("class:text", "\n".join(lines[start:start + menu_height()]))]
         if not state.visible:
-            return [("class:instruction", "No matches. Backspace to revise the filter.")]
+            return [("class:instruction", "No matches. Ctrl+U clears.")]
         result = []
         for index, choice in enumerate(state.visible):
             current = index == state.index
             if current:
                 result.append(("[SetCursorPosition]", ""))
-            label = choice.title if isinstance(choice.title, str) else "".join(t[1] for t in choice.title)
             style = "class:separator" if isinstance(choice, Separator) else (
                 "class:disabled" if choice.disabled else "class:highlighted" if current else "class:text"
             )
-            suffix = f" ({choice.disabled})" if choice.disabled else ""
-            result.append((style, ("> " if current else "  ") + label + suffix + "\n"))
-        return result[:-1] + [(result[-1][0], result[-1][1].rstrip("\n"))]
+            prefix = "> " if current else "  "
+            if multiple and not isinstance(choice, Separator):
+                prefix += "[x] " if choice in state.checked else "[ ] "
+            suffix = f" ({choice.disabled})" if choice.disabled and not isinstance(choice, Separator) else ""
+            result.append((style, prefix + label(choice) + suffix + "\n"))
+        result[-1] = (result[-1][0], result[-1][1].rstrip("\n"))
+        return result
 
     def details():
         choice = state.current
-        description = (choice.description or str(choice.title)) if choice else ""
-        position = f"{state.index + 1}/{len(state.visible)}" if choice else "0 matches"
-        query = f"Filter: {state.query} | " if searchable else ""
-        return [("class:instruction", f"{query}{position}\n{description}")]
+        if detail_offset is not None:
+            count = len(help_lines())
+            start = min(detail_offset, max(0, count - menu_height()))
+            return [("class:instruction", f"Lines {start + 1}-{min(count, start + menu_height())} of {count}")]
+        description = (choice.description or label(choice)) if choice else ""
+        description = "\n".join(wrap_text(description))
+        position = f"{state.position + 1}/{state.count}" if choice else "0 matches"
+        query = f"Filter: {state.query} | " if state.query else ""
+        checks = f" | {len(state.checked)} checked" if multiple else ""
+        return [("class:instruction", f"{query}{position}{checks}\n{description}")]
 
-    menu = Window(FormattedTextControl(rows, focusable=True), wrap_lines=False,
-                  height=lambda: Dimension(min=1, max=max(1, app.output.get_size().rows - 8)))
+    def footer_height():
+        return 1 if detail_offset is not None else min(4, max(3, app.output.get_size().rows // 5))
+
+    def menu_height():
+        return max(1, app.output.get_size().rows - footer_height() - 3)
+
+    menu = Window(FormattedTextControl(rows, focusable=True), wrap_lines=False, dont_extend_height=True,
+                  height=lambda: Dimension(min=1, max=menu_height()))
     layout = Layout(HSplit([
         Window(FormattedTextControl(title), height=2, wrap_lines=False),
         menu,
-        Window(FormattedTextControl(details), height=lambda: min(4, max(3, app.output.get_size().rows // 5)),
-               wrap_lines=True),
+        Window(FormattedTextControl(details), height=footer_height, wrap_lines=True),
     ]), focused_element=menu)
+
+    def move(offset, *, wrap=True):
+        nonlocal detail_offset
+        if detail_offset is None:
+            state.move(offset, wrap=wrap)
+        else:
+            detail_offset = max(0, min(detail_offset + offset, len(help_lines()) - menu_height()))
+
+    def back(event):
+        nonlocal detail_offset
+        if detail_offset is None:
+            event.app.exit(result=None)
+        else:
+            detail_offset = None
+
+    bindings = _navigation(back)
 
     @bindings.add("up")
     @bindings.add("s-tab")
     @bindings.add("c-p")
     def previous(event):
-        state.move(-1)
+        move(-1)
 
     @bindings.add("down")
     @bindings.add("tab")
     @bindings.add("c-n")
     def following(event):
-        state.move(1)
+        move(1)
 
     @bindings.add("pageup")
     @bindings.add("pagedown")
-    def page(event):
-        direction = -1 if event.key_sequence[0].key == "pageup" else 1
-        for _ in range(max(1, event.app.output.get_size().rows - 8)):
-            state.move(direction)
+    @bindings.add("home")
+    @bindings.add("end")
+    def jump(event):
+        key = event.key_sequence[0].key
+        distance = menu_height()
+        if key in {"home", "end"}:
+            distance = len(state.visible) if detail_offset is None else len(help_lines())
+        move(-distance if key in {"home", "pageup"} else distance, wrap=False)
 
-    @bindings.add("escape", eager=True)
-    @bindings.add("c-c")
-    @bindings.add("c-q")
-    def back(event):
-        event.app.exit(result=None)
+    @bindings.add("f1")
+    def show_help(event):
+        nonlocal detail_offset
+        if state.current:
+            detail_offset = 0 if detail_offset is None else None
 
     @bindings.add("enter")
     def accept(event):
-        if state.current and state.enabled(state.current):
-            event.app.exit(result=state.current.value)
+        if detail_offset is not None:
+            back(event)
+        elif state.current:
+            event.app.exit(result=state.values() if multiple else state.current.value)
 
     @bindings.add("backspace")
     def erase(event):
-        if searchable:
+        if searchable and detail_offset is None:
             state.filter(state.query[:-1])
 
     @bindings.add("c-u")
     def clear(event):
-        state.filter("")
+        if searchable and detail_offset is None:
+            state.filter("")
 
     @bindings.add("<any>")
     def type_query(event):
-        if searchable and event.data.isprintable():
+        if detail_offset is not None:
+            return
+        if multiple and event.data == " " and state.current:
+            state.toggle(state.current)
+        elif searchable and event.data.isprintable():
             state.filter(state.query + event.data)
+        elif multiple and event.data in {"a", "i"}:
+            available = {choice for choice in state.visible if enabled(choice)}
+            if event.data == "a" and not available.issubset(state.checked):
+                state.checked.update(available)
+            else:
+                state.checked.symmetric_difference_update(available)
+        elif multiple and event.data in {"j", "k"}:
+            move(1 if event.data == "j" else -1)
 
     app = Application(layout=layout, key_bindings=bindings, style=kwargs.get("style", WIZARD_STYLE),
-                      color_depth=ColorDepth.DEPTH_1_BIT if "NO_COLOR" in os.environ else None)
-    return questionary.Question(app)
+                      color_depth=kwargs.get("color_depth"))
+    return _Question(app)
 
 
 def select(message: str, choices, **kwargs):
-    if plain_mode():
-        return PlainPrompt("select", message, choices=choices, **kwargs)
-    return _select_prompt(message, choices, **kwargs)
+    return _prompt("select", message, choices=choices, **kwargs)
 
 
 def checkbox(message: str, choices, **kwargs):
-    kwargs.setdefault("instruction", "Arrows: move | Space: toggle | Enter: confirm | Esc: back")
     return _prompt("checkbox", message, choices=choices, **kwargs)
 
 
@@ -296,6 +238,8 @@ def text(message: str, **kwargs):
 
 
 def password(message: str, **kwargs):
+    # A configured secret must never be copied into an editable buffer.
+    kwargs.pop("default", None)
     return _prompt("password", message, **kwargs)
 
 

@@ -61,4 +61,16 @@ class DesktopPin:
         return self.derive(pin, decode(secret))
 
     def forget(self, provider, params):
-        self.store.delete_password(self.entry(provider, params), provider)
+        from keyring.errors import PasswordDeleteError
+
+        try:
+            entry = self.entry(provider, params)
+        except (ValueError, KeyError, TypeError, AttributeError):
+            # A damaged reference cannot identify an entry in the native store.
+            return
+        try:
+            self.store.delete_password(entry, provider)
+        except PasswordDeleteError:
+            # A previous removal may have deleted the key before file cleanup failed.
+            if self.store.get_password(entry, provider) is not None:
+                raise

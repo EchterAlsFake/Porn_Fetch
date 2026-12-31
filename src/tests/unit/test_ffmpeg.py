@@ -3,6 +3,8 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -27,6 +29,22 @@ class MinimalFFmpegTests(unittest.TestCase):
         result = subprocess.run([str(self.binary), "-hide_banner", "-i", str(self.output)],
                                 capture_output=True, text=True)
         return result.stderr
+
+    def test_bad_input_preserves_existing_destination_and_cleans_staging(self):
+        from base_api.modules.config import RuntimeConfig
+
+        from src.shared.remux import RemuxProgress
+        from src.shared.tor_transport import MediaCore
+
+        core = MediaCore(RuntimeConfig())
+        core.configuration.ffmpeg_path = str(self.binary)
+        original = self.output.read_bytes()
+        callback = RemuxProgress(lambda *_: None, lambda: False)
+        with self.assertRaises(RuntimeError):
+            core._convert_ts_to_mp4(self.output.with_name("missing.ts"), self.output, callback,
+                                    metadata={"title": "Invalid"}, thumbnail=FIXTURES / "cover.png")
+        self.assertEqual(self.output.read_bytes(), original)
+        self.assertEqual(list(self.output.parent.iterdir()), [self.output])
 
     @unittest.skipUnless(sys.platform == "win32", "Requires Windows standard handles")
     def test_remux_and_tags_without_an_inherited_console(self):
@@ -153,7 +171,56 @@ print('Windowless remux and metadata passed')
                 self.assertLess(data.index(b"moov"), data.index(b"mdat"))
 
 
+class RemuxDestinationTests(unittest.IsolatedAsyncioTestCase):
+    async def test_external_edit_is_preserved_and_provider_path_is_restored(self):
+        from src.shared.remux import replace_existing_remux
+
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "clip.mp4"
+            target.write_bytes(b"original")
+            configuration = SimpleNamespace(path=str(target))
+
+            async def transfer(config):
+                Path(config.path).write_bytes(b"new")
+                target.write_bytes(b"user edit during remux")
+                return SimpleNamespace(status="completed")
+
+            with self.assertRaisesRegex(ValueError, "changed"):
+                await replace_existing_remux(configuration, transfer)
+            self.assertEqual(configuration.path, str(target))
+            self.assertEqual(target.read_bytes(), b"user edit during remux")
+            self.assertEqual(list(target.parent.iterdir()), [target])
+
+
 class RemuxStatsTests(unittest.TestCase):
+    def test_stop_interrupts_a_silent_process(self):
+        from base_api.modules.errors import DownloadCancelled
+
+        from src.shared.remux import RemuxProgress
+
+        stop = threading.Event()
+        timer = threading.Timer(.15, stop.set)
+        timer.start()
+        self.addCleanup(timer.cancel)
+        start = time.monotonic()
+        with self.assertRaises(DownloadCancelled):
+            RemuxProgress(lambda *_: None, stop.is_set)._run([sys.executable, "-c", "import time; time.sleep(6)"])
+        self.assertLess(time.monotonic() - start, 3)
+
+    def test_progress_does_not_regress_or_finish_before_publication(self):
+        from src.shared.remux import RemuxProgress
+
+        events = []
+        callback = RemuxProgress(lambda *event: events.append(event), lambda: False)
+        with patch("src.shared.remux.subprocess.Popen") as popen:
+            process = popen.return_value.__enter__.return_value
+            process.stderr = iter(["  Duration: 00:00:10.00, start: 0",
+                                   "frame=1 time=00:00:05.00", "frame=2 time=00:00:02.00",
+                                   "frame=3 time=00:00:12.00", "frame=4 time=N/A"])
+            process.wait.return_value = 0
+            callback._run(["ffmpeg"])
+        self.assertEqual(events, [(500, 1000), (990, 1000)])
+
     def test_live_timestamps_and_cancellation_terminate_the_worker(self):
         from base_api.modules.errors import DownloadCancelled
 

@@ -14,15 +14,16 @@ else:
 
 # Trust anchors for executable build inputs. Never silently fall back to
 # another Python release, simulator wheel or unverified deployment helper.
-RUNTIMES = {"3.15.2": "0f9fc7f61ceb8278a69fc7ec6089aad81789a96fa42f31cfe6d2f5f860d20a62"}
-MANIFESTS = {"6.12.0-ios15-cp315": "6b8d8de1e6bd31b2c6e7b8d458eae9c6b4032a58a668f7d12cfb4eed64ca3c56"}
+RUNTIMES = {"3.15.3": "0b397be1701f9a82169a0105fb726ec094b42cf0c8e8e53a0a23eb459481278e"}
+MANIFESTS = {"6.12.1-ios15-cp315": "22fe2fcc55351c885d0584df6bc7272d900716ad74d29b80297469c094099703"}
 
 
-def versions(repo):
+def versions(repo, qt=None):
     python = (repo / ".python-version").read_text().strip()
     project = tomllib.loads((repo / "pyproject.toml").read_text())["project"]
     gui = project.get("dependencies", []) + project.get("optional-dependencies", {}).get("gui", [])
-    qt, = [req.split("==")[1] for req in gui if req.lower().startswith("pyside6==")]
+    if qt is None:
+        qt, = [req.split("==")[1] for req in gui if req.lower().startswith("pyside6==")]
     abi = "cp" + "".join(python.split(".")[:2])
     tag = f"{qt}-ios15-{abi}"
     if tag not in MANIFESTS or python not in RUNTIMES:
@@ -31,8 +32,8 @@ def versions(repo):
     return python, qt, tag, abi
 
 
-def prepare(root, project):
-    python, qt, tag, abi = versions(project)
+def prepare(root, project, *, target="ios_arm64", qt=None):
+    python, qt, tag, abi = versions(project, qt)
     downloads = root / "downloads"
     wheels = root / "wheels"
     wheels.mkdir(exist_ok=True, parents=True)
@@ -41,7 +42,7 @@ def prepare(root, project):
     download(f"{release}/SHA256SUMS", MANIFESTS[tag], sums)
     hashes = {line.split()[1]: line.split()[0] for line in sums.read_text().splitlines() if line.strip()}
     for package in ("pyside6", "shiboken6"):
-        name = f"{package}-{qt}-{qt}-{abi}-{abi}-ios_arm64.whl"
+        name = f"{package}-{qt}-{qt}-{abi}-{abi}-{target}.whl"
         download(f"{release}/{name}", hashes[name], wheels / name)
     scripts = downloads / "PySide6-to-iOS-build-scripts.tar.gz"
     download(f"{release}/{scripts.name}", hashes[scripts.name], scripts)
@@ -53,7 +54,7 @@ def prepare(root, project):
     framework = root / "runtime/Python.xcframework"
     inspector = helpers / "inspect-ios.py"
     for command in ([inspector, "runtime", framework], [helpers / "check-ios-wheels.py", wheels]):
-        subprocess.run([sys.executable, *command, "--target", "ios_arm64", "--max-ios", "15.0"], check=True)
+        subprocess.run([sys.executable, *command, "--target", target, "--max-ios", "15.0"], check=True)
     return {
         "IOS_PYTHON_XCFRAMEWORK": framework, "IOS_INSPECT_SCRIPT": inspector,
         "IOS_DEPLOY_VENV": root / "deploy-venv", "IOS_QT_VERSION": qt,

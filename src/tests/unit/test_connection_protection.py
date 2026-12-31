@@ -20,12 +20,39 @@ from src.shared.errors import SNILeak
 from src.shared.logging_setup import protect_logs
 from src.shared.network_policy import Connection
 from src.shared.proxy_consent import ProxyConsent
+from src.shared.proxy_probe import ProxyProbeError, probe_proxy, validate_proxy_url
 from src.shared.route_guard import ProtectedTransfer, interrupted
 
 PROXY = "https://127.0.0.1:8123"
 
 
 class ConsentTests(unittest.IsolatedAsyncioTestCase):
+    def test_proxy_authority_validation_preserves_encoded_credentials_and_ipv6(self):
+        for url in ("https://u%40mail:p%3Ass%23%25@[2001:db8::1]:443/", "socks5h://localhost:1080",
+                    "http://user:two%20words@host.example:8080"):
+            self.assertEqual(validate_proxy_url(url), url)
+        for authority in ("@host:80", ":secret@host:80", "u:secret@more@host:80", "host:80?", "host:80#",
+                          "host:80/path", "host\\name:80", "host\0.local:80", "host:80\r", "host%00:80",
+                          "[::1]extra:443", "user:secret%3@host:80", "host:65536"):
+            with self.subTest(authority=authority), self.assertRaises(ProxyProbeError) as error:
+                validate_proxy_url("https://" + authority)
+            self.assertNotIn("secret", str(error.exception))
+
+    async def test_conflicting_proxy_routes_stop_before_creating_a_session(self):
+        for options, message in (({"require_ech": True}, "ECH"), ({"pq_mode": "strict"}, "Strict"),
+                                 ({"service_transport": "tor_all"}, "Tor")):
+            with self.subTest(options=options), patch("src.shared.proxy_probe.AsyncSession") as session:
+                with self.assertRaisesRegex(ProxyProbeError, message):
+                    await probe_proxy(CliSettings(**options), PROXY, 3, verify_ssl=True)
+                session.assert_not_called()
+
+    async def test_cli_explains_route_conflict_before_consent_wait(self):
+        ctx = SimpleNamespace(settings=CliSettings(proxy=PROXY, require_ech=True), console=MagicMock())
+        with patch("src.cli.flows.settings.print_error") as explain:
+            self.assertFalse(await confirm_tls_exception(ctx))
+        ctx.console.status.assert_not_called()
+        self.assertIn("ECH", explain.call_args.args[-1])
+
     def test_deadline_is_monotonic_proxy_scoped_and_single_use(self):
         gate = ProxyConsent()
         with patch("src.shared.proxy_consent.time") as clock:
@@ -90,7 +117,7 @@ class ConsentTests(unittest.IsolatedAsyncioTestCase):
             self.assertFalse(store.load().verify_ssl)
             self.assertTrue(settings.overridden(proxy="").verify_ssl)
             self.assertTrue(settings.overridden(proxy_auth="new:credentials").verify_ssl)
-            store.path.write_text(store.path.read_text().replace(PROXY, PROXY + "0"))
+            store.path.write_text(store.path.read_text().replace(PROXY, "https://127.0.0.1:8124"))
             self.assertTrue(store.load().verify_ssl)
 
 

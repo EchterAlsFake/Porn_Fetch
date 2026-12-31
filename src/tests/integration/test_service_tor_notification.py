@@ -11,6 +11,7 @@ from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtTest import QSignalSpy
 
 from src.backend.config import SettingsManager
+from src.backend.qml_lifecycle import destroy_qml_engine
 from src.backend.tor_status import TorStatus
 from src.shared import service_transport
 from src.shared.tor_runtime import TorBinaryMissing, TorRuntime, runtime
@@ -26,14 +27,9 @@ class ServiceTorNotificationTests(unittest.TestCase):
         self.settings = SettingsManager(QSettings(str(Path(self.temporary.name) / "settings.ini"), QSettings.Format.IniFormat))
         self.settings.service_transport = "tor"
         self.settings.proxy = "socks5h://127.0.0.1:9999"
-        self.previous_progress = runtime.progress
-        self.previous_listener = service_transport.failure_listener
         self.adapter = TorStatus()
-        self.addCleanup(self.restore_callbacks)
-
-    def restore_callbacks(self):
-        service_transport.failure_listener = self.previous_listener
-        runtime.progress = self.previous_progress
+        self.addCleanup(self.dispose_backend, self.adapter)
+        self.policy = service_transport.ServicePolicy(self.settings)
 
     @staticmethod
     def dispose_backend(backend):
@@ -42,12 +38,27 @@ class ServiceTorNotificationTests(unittest.TestCase):
         backend.deleteLater()
         QCoreApplication.sendPostedEvents(backend, QEvent.Type.DeferredDelete)
 
+    def test_only_the_runtime_stops_tor_on_a_change_to_direct(self):
+        from src.backend import application
+        from src.tests.support.backend import make_account_backend
+
+        backend = make_account_backend(self.temporary.name)
+        self.addCleanup(self.dispose_backend, backend)
+        with patch.object(application, "app_settings", self.settings), patch.object(runtime, "stop") as stop:
+            self.settings.service_transport = "direct"
+            stop.assert_not_called()
+            self.settings.service_transport = "tor"
+            with patch.object(backend, "load_clients"), patch("PySide6.QtNetwork.QNetworkInformation"):
+                backend.bind_runtime_settings()
+                self.settings.service_transport = "direct"
+                self.settings.service_transport = "direct"
+            stop.assert_called_once()
+
     def test_android_without_marker_still_handles_tor_changes_from_qt(self):
         from src.backend import application
-        from src.backend.account_diagnostics import make_account_backend
+        from src.tests.support.backend import make_account_backend
 
-        backend = make_account_backend()
-        self.addCleanup(backend._test_vault_directory.cleanup)
+        backend = make_account_backend(self.temporary.name)
         self.addCleanup(self.dispose_backend, backend)
         with patch.dict(os.environ, ANDROID_PRIVATE=self.temporary.name), \
                 patch.object(application, "_native_android", True), \
@@ -61,10 +72,9 @@ class ServiceTorNotificationTests(unittest.TestCase):
 
     def test_android_default_network_change_invalidates_tor_and_protected_media(self):
         from src.backend import application
-        from src.backend.account_diagnostics import make_account_backend
+        from src.tests.support.backend import make_account_backend
 
-        backend = make_account_backend()
-        self.addCleanup(backend._test_vault_directory.cleanup)
+        backend = make_account_backend(self.temporary.name)
         self.addCleanup(self.dispose_backend, backend)
         marker = Path(self.temporary.name) / "default-network.signal"
         with patch.dict(os.environ, ANDROID_PRIVATE=self.temporary.name), \
@@ -93,10 +103,9 @@ class ServiceTorNotificationTests(unittest.TestCase):
 
     def test_ios_network_change_and_wake_reconnect_only_selected_routes(self):
         from src.backend import application
-        from src.backend.account_diagnostics import make_account_backend
+        from src.tests.support.backend import make_account_backend
 
-        backend = make_account_backend()
-        self.addCleanup(backend._test_vault_directory.cleanup)
+        backend = make_account_backend(self.temporary.name)
         self.addCleanup(self.dispose_backend, backend)
         self.settings.require_protected_connection = False
         with patch.object(application, "is_ios", True), \
@@ -120,16 +129,9 @@ class ServiceTorNotificationTests(unittest.TestCase):
             reconnect.assert_not_called()
             refresh.assert_not_called()
 
-    def close_engine(self, engine):
-        for window in engine.rootObjects():
-            window.close()
-        engine.deleteLater()
-        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-        _app.processEvents()
-
-    def test_mobile_dialog_opens_from_worker_and_disables_only_service_tor(self):
+    def make_dialog(self):
         engine = QQmlApplicationEngine()
-        self.addCleanup(self.close_engine, engine)
+        self.addCleanup(destroy_qml_engine, engine)
         engine.rootContext().setContextProperty("torStatus", self.adapter)
         engine.rootContext().setContextProperty("appSettings", self.settings)
         engine.loadData(b"""
@@ -143,12 +145,15 @@ class ServiceTorNotificationTests(unittest.TestCase):
         self.assertTrue(engine.rootObjects())
         window = engine.rootObjects()[0]
         dialog = window.findChild(QObject, "serviceTorFailureDialog")
+        return window, dialog
+
+    def test_mobile_dialog_opens_from_worker_and_disables_only_service_tor(self):
+        window, dialog = self.make_dialog()
         button = window.findChild(QObject, "disableServiceTorButton")
         opened = QSignalSpy(dialog, SIGNAL("opened()"))
         closed = QSignalSpy(dialog, SIGNAL("closed()"))
         self.assertFalse(dialog.property("visible"))
-        message = service_transport.service_failure_message("connection")
-        asyncio.run(asyncio.to_thread(self.adapter.failureReceived.emit, message))
+        asyncio.run(asyncio.to_thread(self.policy.failed, "connection"))
         self.assertTrue(opened.count() or opened.wait(2000), "Tor failure dialog did not finish opening")
         self.assertTrue(dialog.property("visible"))
         self.assertIn("third-party websites", dialog.property("message"))
@@ -160,7 +165,7 @@ class ServiceTorNotificationTests(unittest.TestCase):
         self.assertEqual(self.settings.service_transport, "direct")
         self.assertEqual(self.settings.proxy, "socks5h://127.0.0.1:9999")
         self.assertFalse(dialog.property("visible"))
-        self.adapter.failureReceived.emit(message)
+        self.policy.failed("connection")
         _app.processEvents()
         self.assertFalse(dialog.property("visible"))
 
@@ -168,30 +173,16 @@ class ServiceTorNotificationTests(unittest.TestCase):
         messages = []
         self.adapter.failure.connect(messages.append)
         with patch("src.backend.tor_status.time.monotonic", return_value=10):
-            self.adapter.failureReceived.emit("service unreachable")
-            self.adapter.failureReceived.emit("service unreachable")
-        self.assertEqual(messages, ["service unreachable"])
+            self.policy.failed("connection")
+            self.policy.failed("connection")
+        self.assertEqual(messages, [service_transport.service_failure_message("connection")])
         with patch("src.backend.tor_status.time.monotonic", return_value=71):
-            self.adapter.failureReceived.emit("service unreachable")
+            self.policy.failed("connection")
         self.assertEqual(len(messages), 2)
 
     def test_missing_runtime_notifies_without_a_service_request(self):
         self.settings.service_transport = "tor_all"
-        engine = QQmlApplicationEngine()
-        self.addCleanup(self.close_engine, engine)
-        engine.rootContext().setContextProperty("torStatus", self.adapter)
-        engine.rootContext().setContextProperty("appSettings", self.settings)
-        engine.loadData(b"""
-            import QtQuick
-            import QtQuick.Controls
-            ApplicationWindow {
-                width: 375; height: 667; visible: true
-                ServiceTorFailureDialog {}
-            }
-        """, QUrl.fromLocalFile(str(UI_DIR / "MissingTorTest.qml")))
-        self.assertTrue(engine.rootObjects())
-        window = engine.rootObjects()[0]
-        dialog = window.findChild(QObject, "serviceTorFailureDialog")
+        window, dialog = self.make_dialog()
         opened = QSignalSpy(dialog, SIGNAL("opened()"))
         missing = TorRuntime(binary=Path(self.temporary.name) / "missing-tor", progress=self.adapter.received.emit)
         with self.assertRaises(TorBinaryMissing):
@@ -201,3 +192,79 @@ class ServiceTorNotificationTests(unittest.TestCase):
         self.assertIn("Tor executable could not be found", dialog.property("message"))
         self.assertIn("PORNFETCH_TOR_BINARY", self.adapter.text)
         self.assertIn("No direct connection was attempted", dialog.property("message"))
+
+    def test_server_error_leaves_tor_ready_and_only_its_own_recovery_closes_dialog(self):
+        window, dialog = self.make_dialog()
+        self.adapter.received.emit("ready", 100)
+        changed = QSignalSpy(self.adapter.changed)
+        opened = QSignalSpy(dialog, SIGNAL("opened()"))
+        closed = QSignalSpy(dialog, SIGNAL("closed()"))
+        other = service_transport.ServicePolicy(self.settings)
+        other.response_received(503, via_tor=True)
+        self.policy.response_received(503, via_tor=True)
+        self.assertTrue(opened.count() or opened.wait(2000))
+        self.assertEqual(self.adapter.state, "ready")
+        self.assertIn("Connected through Tor", self.adapter.text)
+        self.assertIn("temporary error", dialog.property("message"))
+        other.response_received(200, via_tor=True)
+        self.policy.response_received(200, via_tor=False)
+        self.assertTrue(dialog.property("visible"))
+        self.policy.response_received(200, via_tor=True)
+        self.assertTrue(closed.count() or closed.wait(2000))
+        self.assertFalse(dialog.property("visible"))
+        self.assertEqual(changed.count(), 0)
+        self.policy.response_received(503, via_tor=True)
+        self.assertTrue(opened.wait(2000))
+
+    def test_pending_notice_is_cancelled_on_recovery_or_mode_change(self):
+        window, dialog = self.make_dialog()
+        dialog.setProperty("presentationBlocked", True)
+        self.policy.failed("metadata")
+        self.policy.response_received(200, via_tor=True)
+        self.assertTrue(dialog.property("pendingNotice"))
+        self.policy.metadata_verified()
+        self.assertFalse(dialog.property("pendingNotice"))
+        self.policy.failed("bootstrap")
+        self.adapter.received.emit("ready", 100)
+        self.assertFalse(dialog.property("pendingNotice"))
+        self.policy.failed("connection")
+        self.assertTrue(dialog.property("pendingNotice"))
+        self.settings.service_transport = "direct"
+        self.settings.service_transport = "tor"
+        dialog.setProperty("presentationBlocked", False)
+        self.assertFalse(dialog.property("pendingNotice"))
+        self.assertFalse(dialog.property("visible"))
+        self.assertEqual(dialog.property("message"), "")
+
+    def test_progress_only_reports_visible_changes(self):
+        changed = QSignalSpy(self.adapter.changed)
+        for _ in range(100):
+            self.adapter.received.emit("connecting", 35)
+        self.assertEqual(changed.count(), 1)
+        self.adapter.received.emit("unknown", 0)
+        self.assertEqual(self.adapter.state, "connecting")
+        self.assertIn("35%", self.adapter.text)
+        self.adapter.received.emit("connecting", -20)
+        self.assertTrue(self.adapter.text.endswith(" 0%"))
+        self.adapter.received.emit("connecting", 130)
+        self.assertTrue(self.adapter.text.endswith(" 100%"))
+        self.assertEqual(changed.count(), 3)
+
+    def test_runtime_state_is_seeded_and_hooks_are_restored_on_destruction(self):
+        progress, listener = runtime.progress, service_transport.failure_listener
+        with patch.object(runtime, "state", "ready"):
+            adapter = TorStatus()
+        self.assertEqual(adapter.state, "ready")
+        self.dispose_backend(adapter)
+        self.assertIs(runtime.progress, progress)
+        self.assertIs(service_transport.failure_listener, listener)
+
+    def test_destroying_older_adapter_does_not_leave_stale_hooks(self):
+        progress, listener = runtime.progress, service_transport.failure_listener
+        older, newer = TorStatus(), TorStatus()
+        self.dispose_backend(older)
+        runtime.progress("connecting", 19)
+        self.assertIn("19%", newer.text)
+        self.dispose_backend(newer)
+        self.assertIs(runtime.progress, progress)
+        self.assertIs(service_transport.failure_listener, listener)

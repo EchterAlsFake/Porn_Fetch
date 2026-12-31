@@ -79,15 +79,16 @@ def isolated_settings(directory):
 class DownloadWindow:
     """Render the production page and send actual mouse/keyboard events to it."""
 
-    def __init__(self, timeout, *, parallel=1, premium=False, application_close=False):
+    def __init__(self, timeout, directory, *, parallel=1, premium=False, application_close=False):
         from PySide6.QtCore import QUrl
         from PySide6.QtQml import QQmlApplicationEngine
 
-        from src.backend.account_diagnostics import UI, make_account_backend
         from src.backend.config import app_settings
         from src.frontend.UI import resources  # noqa: F401 - registers the QML resources on import
+        from src.tests.support.backend import make_account_backend
+        from src.tests.support.qml_helpers import UI
 
-        self.backend = make_account_backend(premium=premium)
+        self.backend = make_account_backend(directory, premium=premium)
         self.backend.logger = logging.getLogger("desktop-download-test")
         self.backend._download_semaphore = asyncio.Semaphore(parallel)
         self.timeout = timeout
@@ -102,7 +103,7 @@ class DownloadWindow:
         self.engine.rootContext().setContextProperty("backend", self.backend)
         self.engine.rootContext().setContextProperty("appSettings", app_settings)
         self.engine.rootContext().setContextProperty("applicationClose", application_close)
-        self.engine.rootContext().setContextProperty("diagnosticPremium", premium)
+        self.engine.rootContext().setContextProperty("diagnosticPremium", self.backend.has_premium_access())
         self.engine.loadData(b'''
 import QtQuick
 import QtQuick.Controls
@@ -134,7 +135,7 @@ ApplicationWindow {
         return editor.property("valid")
 
     def controls(self, name, job=None):
-        from src.backend.account_diagnostics import visual_items
+        from src.tests.support.qml_helpers import visual_items
         root = self.window.contentItem()
         if job is not None:
             rows = [item for item in visual_items(root)
@@ -253,7 +254,7 @@ ApplicationWindow {
                 f"model {video.selected_quality}, displayed {combo.property('currentText')}")
 
     def visual_row(self, job=None):
-        from src.backend.account_diagnostics import visual_items
+        from src.tests.support.qml_helpers import visual_items
         return list(visual_items(self.control("downloadRow", job)))
 
     def set_cleanup(self, enabled):
@@ -274,6 +275,9 @@ ApplicationWindow {
 
     async def shutdown(self):
         from PySide6.QtCore import QCoreApplication, QEvent
+
+        from src.backend.qml_lifecycle import destroy_qml_engine
+
         if self.closed:
             return
         self.closed = True
@@ -289,14 +293,11 @@ ApplicationWindow {
                     task.cancel()
                 await asyncio.gather(*tasks, return_exceptions=True)
         self.window.close()
-        self.window.deleteLater()
-        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-        self.engine.deleteLater()
-        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        destroy_qml_engine(self.engine)
         # A batch creates a new backend per window. Dispose of its child
         # timers on the Qt thread before starting another provider.
         self.backend.deleteLater()
-        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        QCoreApplication.sendPostedEvents(self.backend, QEvent.Type.DeferredDelete)
 
 
 def artifacts(directory, video, job):
@@ -314,16 +315,16 @@ async def check_case(args, provider, transport, url, scenario, directory, ffmpeg
     from PySide6.QtTest import QSignalSpy
 
     from src.backend import application, clients
-    from src.backend.account_diagnostics import AccountAccessGuard, extend_timeout_for_wait
     from src.cli.providers import ClientPool
     from src.cli.settings import CliSettings
     from src.tests.smoke.download_lifecycle import ObservedCore
+    from src.tests.support.access_guard import AccountAccessGuard, extend_timeout_for_wait
 
     runtime = CliSettings(download_workers=1, request_attempts=2, timeout=25,
                           response_cache_mb=0, segment_cache_mb=0).to_runtime_config()
     runtime.ffmpeg_path = str(ffmpeg)
     with isolated_settings(directory):
-        gui = DownloadWindow(args.timeout)
+        gui = DownloadWindow(args.timeout, directory)
         guard = AccountAccessGuard(max_rate_wait=args.timeout,
                                    on_wait=lambda seconds: extend_timeout_for_wait(gui.active_timeout, seconds))
         gui.check_access = guard.raise_if_blocked
@@ -342,7 +343,7 @@ async def check_case(args, provider, transport, url, scenario, directory, ffmpeg
                 # Only inject real isolated native clients. GUI URL routing,
                 # preparation, downloads, callbacks and controls stay unchanged.
                 with (patch.object(clients, "client_for", pool.client),
-                      patch.object(application, "report_exception", observed_error), guard):
+                      patch.object(application, "report_exception", observed_error), guard.monitor()):
                     result["stage"] = "prepare"
                     job, video = await gui.load(url, args.quality)
                     result["quality"] = video.selected_quality

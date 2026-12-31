@@ -14,7 +14,11 @@ ColumnLayout {
         Layout.minimumHeight: 48
         text: qsTr("Require a protected connection")
         checked: appSettings.require_protected_connection
-        onToggled: appSettings.require_protected_connection = checked
+        onToggled: {
+            appSettings.require_protected_connection = checked
+            if (checked !== appSettings.require_protected_connection)
+                checked = Qt.binding(() => appSettings.require_protected_connection)
+        }
         Accessible.description: routeHelp.text
     }
     Label {
@@ -27,10 +31,8 @@ ColumnLayout {
         Layout.fillWidth: true
         wrapMode: Text.Wrap
         font.bold: true
-        visible: appSettings.require_protected_connection && appSettings.service_transport !== "tor_all"
-                 && ((!appSettings.proxy && !appSettings.interface) ||
-                     (!appSettings.dns_over_https && !appSettings.require_ech && appSettings.pq_mode !== "strict" && !appSettings.proxy))
-        text: qsTr("Connection paused. Choose a route above or bind an interface with encrypted DNS.")
+        visible: appSettings.protected_route_paused
+        text: qsTr("Connection paused. Use Tor for all traffic, a proxy or a network interface. Enable encrypted DNS unless your proxy resolves names and uses an IP address.")
     }
     Label {
         Layout.fillWidth: true

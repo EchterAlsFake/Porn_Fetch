@@ -1,14 +1,14 @@
 """Protocol fixtures exercise the real BaseCore handler without provider HTTP."""
 import unittest
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock
 
 from base_api import BaseCore
 from base_api.modules.config import RuntimeConfig
 from curl_cffi.requests import Cookies, Response
 from curl_cffi.requests.headers import Headers
 
-from src.backend.account_diagnostics import AccountAccessGuard, AccountAccessStopped
+from src.tests.support.access_guard import AccountAccessGuard, AccountAccessStopped
 
 URL = "https://www.pornhub.com/protocol-fixture"
 MATH = (b'<body onload="go()"><script>function go(){'
@@ -34,10 +34,10 @@ class NativeChallengeGuardTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_native_pornhub_math_handler_receives_response_and_retries(self):
         transport = AsyncMock(side_effect=[response(MATH), response(b"Protocol fixture completed")])
-        core = self.core(transport)
+        guard = AccountAccessGuard()
+        core = self.core(guard.wrap_request(transport))
         try:
-            with patch.object(BaseCore, "initialize_session", lambda _core: None), AccountAccessGuard() as guard:
-                text = await core.fetch_text(URL)
+            text = await core.fetch_text(URL)
             self.assertEqual(text, "Protocol fixture completed")
             self.assertEqual(transport.await_count, 2)
             self.assertEqual(core._challenge_generation, 1)
@@ -62,11 +62,11 @@ class NativeChallengeGuardTests(unittest.IsolatedAsyncioTestCase):
         for url, item in cases:
             with self.subTest(url=url, status=item.status_code):
                 transport = AsyncMock(return_value=item)
-                core = self.core(transport)
+                guard = AccountAccessGuard()
+                core = self.core(guard.wrap_request(transport))
                 try:
-                    with patch.object(BaseCore, "initialize_session", lambda _core: None), AccountAccessGuard() as guard:
-                        with self.assertRaises(AccountAccessStopped):
-                            await core.fetch_text(url)
+                    with self.assertRaises(AccountAccessStopped):
+                        await core.fetch_text(url)
                     self.assertEqual(transport.await_count, 1)
                     self.assertEqual(core._challenge_generation, 0)
                     self.assertIsNotNone(guard.blocked)

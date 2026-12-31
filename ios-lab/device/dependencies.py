@@ -93,7 +93,7 @@ def prepare(work, check_only, wheel):
 
     kit = None if check_only else Path(os.environ["IOS_WORK_ROOT"])
     versions = stage.stage(REPO, work, smoke_code=provider_imports(REPO), patch=patch, kit=kit,
-                           cache=DEVICE / "native-cache")
+                           cache=DEVICE / "native-cache", version_file=REPO / "ios-lab/.python-version")
     print(f"Checked provider imports against {len(versions)} freshly resolved iOS dependencies")
     if kit:
         vendor = work / "vendor"

@@ -13,7 +13,7 @@ bug reports and ideas.
 | --- | --- |
 | Application | [Python 3.15](https://www.python.org/), [PySide6 and Qt Quick](https://doc.qt.io/qtforpython-6/), Qt Quick Controls, QtAsyncio, Qt Linguist |
 | Terminal | [Rich](https://github.com/Textualize/rich), [rich-argparse](https://github.com/hamdanal/rich-argparse), [Questionary](https://github.com/tmbo/questionary) |
-| Websites and networking | [eaf-base-api](https://pypi.org/project/eaf-base-api/), [curl-cffi](https://github.com/lexiforest/curl_cffi), curl, [certifi](https://pypi.org/project/certifi/), [truststore](https://pypi.org/project/truststore/), [Tor](https://www.torproject.org/) |
+| Websites and networking | [eaf-base-api](https://pypi.org/project/eaf-base-api/), [curl-cffi](https://github.com/lexiforest/curl_cffi), curl, [certifi](https://pypi.org/project/certifi/), [Tor](https://www.torproject.org/) |
 | Account sessions | [browser-cookie3](https://pypi.org/project/browser-cookie3/), [chromium-reader](https://pypi.org/project/chromium-reader/), [cryptography](https://cryptography.io/), [keyring](https://pypi.org/project/keyring/), [python-fido2](https://github.com/Yubico/python-fido2) |
 | Media and libraries | [FFmpeg](https://ffmpeg.org/) for remuxing and tags, [zlib](https://zlib.net/), optional [Jellyfin](https://jellyfin.org/) library notifications |
 | History and creator subscriptions | [PocketBase](https://pocketbase.io/), [dbx](https://github.com/pocketbase/dbx), [SQLite](https://sqlite.org/), [go-sqlite3](https://github.com/mattn/go-sqlite3) in the embedded Android runtime |
@@ -90,4 +90,5 @@ helped with macOS development.
 
 Earlier releases also used requests, hqporner_api, hue_shift, colorama,
 Python-Markdown, pypresence, ffmpeg-progress-yield, Mutagen, missav_api,
-HTTPX, pywin32, PyAV, porngo_api and Chaquopy. Thank you to their authors.
+HTTPX, [truststore](https://pypi.org/project/truststore/), pywin32, PyAV,
+porngo_api and Chaquopy. Thank you to their authors.

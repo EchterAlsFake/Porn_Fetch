@@ -39,7 +39,6 @@ public final class PornFetchNotifications {
         try {
             org.json.JSONObject command = new org.json.JSONObject(new String(
                     java.nio.file.Files.readAllBytes(path.toPath()), java.nio.charset.StandardCharsets.UTF_8));
-            path.delete();
             android.app.NotificationManager manager = activity.getSystemService(android.app.NotificationManager.class);
             String action = command.getString("action");
             if ("enable".equals(action)) {
@@ -78,9 +77,11 @@ public final class PornFetchNotifications {
                 manager.notify(3310, notification);
             }
         } catch (Exception ignored) {
-            path.delete();
             android.util.Log.w("PornFetchNotifications", "Notification command unavailable");
+        } finally {
+            // Deletion releases the Python writer to publish the next command.
+            if (!path.delete()) android.util.Log.w("PornFetchNotifications", "Cannot acknowledge command");
+            publishStatus(activity);
         }
-        publishStatus(activity);
     }
 }

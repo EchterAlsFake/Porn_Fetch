@@ -5,7 +5,13 @@ import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 
-from src.shared.download_recovery import discard_changed_hls_quality, queue_record, read_queue, write_queue
+from src.shared.download_recovery import (
+    discard_changed_hls_quality,
+    has_range_validator,
+    queue_record,
+    read_queue,
+    write_queue,
+)
 from src.shared.media import VideoObject
 
 
@@ -18,6 +24,7 @@ class QueueRecoveryTests(unittest.TestCase):
             segments.mkdir()
             (segments / "0.ts").write_bytes(b"explicit checkpoint fixture")
             self.assertFalse(discard_changed_hls_quality(checkpoint, segments, "1080"))
+            self.assertFalse(discard_changed_hls_quality(checkpoint, segments, "1080p"))
             self.assertTrue(checkpoint.is_file())
             self.assertTrue(discard_changed_hls_quality(checkpoint, segments, "720"))
             self.assertFalse(checkpoint.exists())
@@ -77,3 +84,22 @@ class QueueRecoveryTests(unittest.TestCase):
             path.write_text("[]")
             with self.assertRaises(ValueError):
                 read_queue(path)
+
+    def test_bad_optional_fields_do_not_prevent_later_recovery(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "queue.json"
+            row = queue_record(self.video(path.parent / "movie.mp4"))
+            broken = [{"is_hls": "false"}, {"missing_segments": [True]}, {"file_fingerprint": "bad"}]
+            write_queue(path, [row | fields for fields in broken] + [row])
+            rejected = []
+            self.assertEqual(len(read_queue(path, rejected=rejected)), 1)
+            self.assertEqual(rejected, [1, 2, 3])
+
+    def test_only_usable_http_validators_reuse_a_signed_url(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "state"
+            for fields, expected in (({"etag": '"abc"'}, True), ({"etag": 'W/"abc"'}, False),
+                                     ({"last_modified": True}, False), ({"etag": '"abc\n"'}, False),
+                                     ({"last_modified": "Tue, 15 Dec 2026 08:00:00 GMT"}, True)):
+                path.write_text(json.dumps(fields))
+                self.assertEqual(has_range_validator(path), expected)

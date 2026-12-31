@@ -1,88 +1,47 @@
 """PocketBase automated platform detection, download, and installation."""
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
 import platform
+import re
 import shutil
 import subprocess
 import sys
-import tempfile
-import urllib.request
+import threading
 import zipfile
 from collections.abc import Callable
 from contextlib import contextmanager
 from pathlib import Path
+from urllib.parse import urljoin
+
+from src.shared.android_platform import is_android_device
+from src.shared.file_io import run_worker
+from src.shared.paths import shared_data_dir
+from src.shared.pocketbase_release import DEFAULT_POCKETBASE_VERSION, Release, install_archive, platform_asset, release
+from src.shared.update_channels import version_parts
 
 from .errors import PocketBaseError
 
 logger = logging.getLogger(__name__)
-
-DEFAULT_POCKETBASE_VERSION = "0.40.4"
-
-
-@contextmanager
-def _download_response(request):
-    from curl_cffi import requests
-    from curl_cffi.const import CurlOpt
-
-    from src.shared.network_policy import require_https
-    from src.shared.tor_transport import auxiliary_connection
-
-    require_https(request.full_url)
-    connection = auxiliary_connection()
-    options = connection.session_options()
-    options["curl_options"][CurlOpt.PROTOCOLS_STR] = b"https"
-    options["curl_options"][CurlOpt.REDIR_PROTOCOLS_STR] = b"https"
-    with (requests.Session(**options, verify=True) as session,
-          connection.resolve(request.full_url, session) as resolver):
-        with session.stream("GET", request.full_url, headers=dict(request.header_items()),
-                            timeout=30, **resolver) as response:
-            response.raise_for_status()
-            def chunks():
-                for chunk in response.iter_content():
-                    if connection.guard:
-                        connection.guard.check()
-                    yield chunk
-
-            yield response.headers, chunks()
 
 
 def resolve_platform(
     os_name: str | None = None,
     machine: str | None = None,
 ) -> tuple[str, str, str]:
-    """Map system platform and architecture to PocketBase release asset identifiers.
+    try:
+        return platform_asset(os_name or platform.system(), machine or platform.machine())
+    except ValueError as error:
+        raise PocketBaseError(str(error)) from error
 
-    Returns:
-        (os_label, arch_label, binary_name)
-        e.g. ("linux", "amd64", "pocketbase") or ("windows", "amd64", "pocketbase.exe")
-    """
-    raw_os = (os_name or platform.system()).lower()
-    raw_machine = (machine or platform.machine()).lower()
 
-    if raw_os in {"windows", "win32"}:
-        os_label = "windows"
-        binary_name = "pocketbase.exe"
-    elif raw_os in {"darwin", "macos"}:
-        os_label = "darwin"
-        binary_name = "pocketbase"
-    elif raw_os.startswith("linux"):
-        os_label = "linux"
-        binary_name = "pocketbase"
-    else:
-        raise PocketBaseError(f"Unsupported operating system for PocketBase: {raw_os}")
-
-    if raw_machine in {"x86_64", "amd64", "x64"}:
-        arch_label = "amd64"
-    elif raw_machine in {"aarch64", "arm64"}:
-        arch_label = "arm64"
-    elif raw_machine in {"armv7l", "armv7"}:
-        arch_label = "armv7"
-    else:
-        raise PocketBaseError(f"Unsupported architecture for PocketBase: {raw_machine}")
-
-    return os_label, arch_label, binary_name
+def _release(version, os_name, machine) -> Release:
+    try:
+        return release(os_name or platform.system(), machine or platform.machine(), version)
+    except ValueError as error:
+        raise PocketBaseError(str(error)) from error
 
 
 def get_pocketbase_download_url(
@@ -90,16 +49,15 @@ def get_pocketbase_download_url(
     os_name: str | None = None,
     machine: str | None = None,
 ) -> tuple[str, str]:
-    """Return the GitHub release download URL and expected executable name."""
-    clean_version = version.lstrip("v")
-    os_label, arch_label, binary_name = resolve_platform(os_name, machine)
-    asset_name = f"pocketbase_{clean_version}_{os_label}_{arch_label}.zip"
-    url = f"https://github.com/pocketbase/pocketbase/releases/download/v{clean_version}/{asset_name}"
-    return url, binary_name
+    """Return a release URL only when the application knows its checksum."""
+    asset = _release(version, os_name, machine)
+    return asset.url, asset.binary
 
 
 def check_system_path() -> Path | None:
     """Return the path to a PocketBase binary found on PATH, or None."""
+    if is_android_device():
+        return None
     binary_name = "pocketbase.exe" if sys.platform == "win32" else "pocketbase"
     which = shutil.which(binary_name) or shutil.which("pocketbase")
     if which:
@@ -111,20 +69,21 @@ def check_system_path() -> Path | None:
 
 def get_default_bin_dir() -> Path:
     """Return the platform-appropriate directory for user-installed binaries."""
-    try:
-        from src.cli.paths import shared_data_dir
-        return shared_data_dir() / "bin"
-    except Exception:
-        if sys.platform == "win32":
-            base = Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming"))
-        elif sys.platform == "darwin":
-            base = Path.home() / "Library" / "Application Support"
-        else:
-            base = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share"))
-        return base / "Porn Fetch" / "bin"
+    return shared_data_dir() / "bin"
 
 
-def verify_pocketbase_binary(binary_path: Path) -> str:
+def legacy_bin_dir() -> Path:
+    """Search the previous install location without moving an existing binary."""
+    if sys.platform == "win32":
+        base = Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming"))
+    elif sys.platform == "darwin":
+        base = Path.home() / "Library" / "Application Support"
+    else:
+        base = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share"))
+    return base / "Porn Fetch" / "bin"
+
+
+def verify_pocketbase_binary(binary_path: Path, *, expected_version: str | None = None) -> str:
     """Run `pocketbase --version` to ensure the binary is functional and compatible."""
     if not binary_path.is_file():
         raise PocketBaseError(f"PocketBase binary file does not exist: {binary_path}")
@@ -134,7 +93,7 @@ def verify_pocketbase_binary(binary_path: Path) -> str:
     try:
         creation_flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
         proc = subprocess.run(
-            [str(binary_path), "--version"],
+            [str(binary_path.absolute()), "--version"],
             stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
@@ -143,16 +102,56 @@ def verify_pocketbase_binary(binary_path: Path) -> str:
             check=False,
             creationflags=creation_flags,
         )
-        if proc.returncode != 0:
-            error_output = (proc.stderr or proc.stdout).strip()
-            raise PocketBaseError(f"PocketBase check failed with code {proc.returncode}: {error_output}")
-        output = (proc.stdout or "").strip()
-        logger.info("Verified PocketBase binary at %s (%s)", binary_path, output)
-        return output
-    except Exception as exc:
-        if isinstance(exc, PocketBaseError):
-            raise
-        raise PocketBaseError(f"Failed to execute PocketBase binary at {binary_path}: {exc}") from exc
+    except (OSError, UnicodeError, subprocess.SubprocessError) as error:
+        raise PocketBaseError("Could not run the PocketBase version check.") from error
+    if proc.returncode != 0:
+        raise PocketBaseError(f"PocketBase check failed with code {proc.returncode}.")
+    output = proc.stdout.strip()
+    match = re.fullmatch(r"pocketbase(?:\.exe)? version v?([0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6})", output, re.I)
+    if not match or version_parts(match[1]) < (0, 40):
+        raise PocketBaseError("Expected PocketBase version 0.40 or newer.")
+    if expected_version and match[1] != expected_version:
+        raise PocketBaseError("PocketBase executable version differs from the requested release.")
+    return output
+
+
+@contextmanager
+def _download_response(url: str, *, stop: threading.Event | None = None):
+    """Keep the selected route active through streaming and the final installation check."""
+    from curl_cffi import requests
+
+    from src.shared.network_policy import require_https
+    from src.shared.tor_transport import auxiliary_connection
+
+    connection = auxiliary_connection()
+
+    def check():
+        if stop is not None and stop.is_set():
+            raise asyncio.CancelledError
+        if connection.guard:
+            connection.guard.check()
+
+    headers = {"User-Agent": "Porn-Fetch-Installer", "Accept-Encoding": "identity"}
+    try:
+        with requests.Session(**connection.session_options(), verify=True) as session:
+            for _ in range(6):
+                check()
+                require_https(url)
+                # Reapply DNS and proxy policy to the GitHub asset redirect too.
+                with connection.resolve(url, session) as resolver, session.stream(
+                    "GET", url, headers=headers, allow_redirects=False, proxy=connection.request_proxy,
+                    timeout=30, **resolver,
+                ) as response:
+                    if response.status_code in {301, 302, 303, 307, 308} and response.headers.get("Location"):
+                        url = urljoin(url, response.headers["Location"])
+                        continue
+                    if response.status_code != 200:
+                        raise PocketBaseError(f"PocketBase download failed (HTTP {response.status_code}).")
+                    yield response, check
+                    return
+        raise PocketBaseError("Too many redirects downloading PocketBase.")
+    except requests.exceptions.RequestException:
+        raise PocketBaseError("Could not download PocketBase. Check your connection settings.") from None
 
 
 def download_and_extract_pocketbase(
@@ -161,66 +160,23 @@ def download_and_extract_pocketbase(
     os_name: str | None = None,
     machine: str | None = None,
     progress_callback: Callable[[int, int], None] | None = None,
+    *,
+    stop: threading.Event | None = None,
 ) -> Path:
-    """Download the official PocketBase zip archive and extract the binary into target_dir."""
-    dest_dir = (target_dir or get_default_bin_dir()).resolve()
-    dest_dir.mkdir(parents=True, exist_ok=True)
-
-    url, binary_name = get_pocketbase_download_url(version, os_name, machine)
-    target_binary = dest_dir / binary_name
-
-    logger.info("Downloading PocketBase from %s to %s", url, target_binary)
-
-    req = urllib.request.Request(
-        url,
-        headers={"User-Agent": "Porn-Fetch-Installer/3.9"},
-    )
-
-    with tempfile.NamedTemporaryFile(suffix=".zip", delete=False) as tmp_file:
-        tmp_path = Path(tmp_file.name)
-        try:
-            with _download_response(req) as (headers, chunks):
-                total_size = int(headers.get("Content-Length", 0))
-                bytes_downloaded = 0
-                for chunk in chunks:
-                    tmp_file.write(chunk)
-                    bytes_downloaded += len(chunk)
-                    if progress_callback:
-                        progress_callback(bytes_downloaded, total_size)
-
-            tmp_file.flush()
-            tmp_file.close()
-
-            # Extract executable from zip
-            with zipfile.ZipFile(tmp_path, "r") as archive:
-                member_names = archive.namelist()
-                matched_name = None
-                for name in member_names:
-                    if Path(name).name.lower() == binary_name.lower():
-                        matched_name = name
-                        break
-                if not matched_name:
-                    raise PocketBaseError(
-                        f"PocketBase archive did not contain expected binary '{binary_name}'. "
-                        f"Found: {member_names}"
-                    )
-
-                extracted_path = archive.extract(matched_name, path=dest_dir)
-                final_path = Path(extracted_path)
-                if final_path != target_binary:
-                    shutil.move(str(final_path), str(target_binary))
-
-        finally:
-            if tmp_path.exists():
-                tmp_path.unlink(missing_ok=True)
-
-    # Ensure executable permissions on Unix
-    if sys.platform != "win32":
-        current_mode = target_binary.stat().st_mode
-        target_binary.chmod(current_mode | 0o755)
-
-    verify_pocketbase_binary(target_binary)
-    return target_binary.resolve()
+    """Download via the selected route. Validate the archive and binary before replacement."""
+    if is_android_device():
+        raise PocketBaseError("Android uses the embedded PocketBase runtime from the APK.")
+    asset = _release(version, os_name, machine)
+    destination = (target_dir or get_default_bin_dir()).resolve()
+    try:
+        with _download_response(asset.url, stop=stop) as (response, check):
+            return install_archive(
+                asset, destination, response.iter_content(chunk_size=65536),
+                length=response.headers.get("Content-Length"), progress=progress_callback,
+                verify=verify_pocketbase_binary, check=check,
+            )
+    except (ValueError, zipfile.BadZipFile, OSError) as error:
+        raise PocketBaseError(f"Could not install PocketBase: {error}") from error
 
 
 def install_pocketbase(
@@ -228,6 +184,8 @@ def install_pocketbase(
     target_dir: Path | None = None,
     version: str = DEFAULT_POCKETBASE_VERSION,
     progress_callback: Callable[[int, int], None] | None = None,
+    *,
+    stop: threading.Event | None = None,
 ) -> tuple[Path, str]:
     """Check PATH first (unless force_download=True); otherwise download and install.
 
@@ -239,12 +197,19 @@ def install_pocketbase(
             try:
                 verify_pocketbase_binary(path_binary)
                 return path_binary, "path"
-            except Exception as exc:
+            except PocketBaseError as exc:
                 logger.warning("PocketBase on PATH was found at %s but failed verification: %s", path_binary, exc)
 
     installed_binary = download_and_extract_pocketbase(
         target_dir=target_dir,
         version=version,
         progress_callback=progress_callback,
+        stop=stop,
     )
     return installed_binary, "downloaded"
+
+
+async def install_pocketbase_async(*, force_download: bool = False) -> tuple[Path, str]:
+    """Keep terminal interaction responsive and join the installer on cancellation."""
+    stop = threading.Event()
+    return await run_worker(install_pocketbase, force_download=force_download, stop=stop, on_cancel=stop.set)

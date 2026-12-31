@@ -10,8 +10,19 @@ from urllib.parse import urlsplit
 from curl_cffi.requests import Headers
 
 from .errors import SNILeak
+from .network_policy import require_https
 
 _download = ContextVar("media_download", default=None)
+_probe: ContextVar[tuple[object, str, int] | None] = ContextVar("metadata_probe", default=None)
+
+
+async def metadata_range(core, url, start, end):
+    """Keep provider retries while limiting the actual body at the curl session."""
+    token = _probe.set((core, url, end - start + 1))
+    try:
+        return await core.request(url, headers={"Range": f"bytes={start}-{end}"})
+    finally:
+        _probe.reset(token)
 
 
 def _origin(url):
@@ -38,6 +49,29 @@ def _cdn_options(options):
         allow_redirects=False,
         **{key: options[key] for key in ("timeout", "stream", "max_recv_speed") if key in options},
     )
+
+
+async def discard_stream(response):
+    """Stop curl before waiting for a body that the caller will never consume."""
+    if stop := getattr(response, "quit_now", None):
+        stop.set()
+    await response.aclose()
+
+
+async def _read_probe(response, limit):
+    data = bytearray()
+    try:
+        # A server ignoring Range may be sending the whole movie.
+        if response.status_code == 206:
+            async for chunk in response.aiter_content():
+                if len(data) + len(chunk) > limit:
+                    data.clear()
+                    break
+                data.extend(chunk)
+        response.content = bytes(data)
+        return response
+    finally:
+        await discard_stream(response)
 
 
 def install_media_redirects(core, session, send):
@@ -89,9 +123,7 @@ def install_media_redirects(core, session, send):
                     response.redirect_count = len(history)
                 return response
             if kwargs.get("stream"):
-                if stop := getattr(response, "quit_now", None):
-                    stop.set()
-                await response.aclose()
+                await discard_stream(response)
             if len(history) >= limit:
                 raise SNILeak("Too many redirects on the selected media route.")
             if method.upper() not in ("GET", "HEAD") or any(
@@ -99,10 +131,8 @@ def install_media_redirects(core, session, send):
             ):
                 raise SNILeak("Cannot automatically resend a request body after a media redirect.")
             # REDIRECT_URL is the absolute URL resolved by curl, including for relative locations.
-            target = urlsplit(response.redirect_url)
+            require_https(response.redirect_url)
             origin = _origin(response.url)
-            if not target.hostname or target.username is not None or target.scheme != "https":
-                raise SNILeak("Blocked an unsafe media redirect.")
             kwargs.pop("params", None)
             history.append(response)
             url = response.redirect_url
@@ -111,6 +141,14 @@ def install_media_redirects(core, session, send):
     async def request(*args, **kwargs):
         scope = _download.get()
         origin = scope[1] if scope and scope[0] is core else None
+        probe = _probe.get()
+        if probe and probe[0] is core and not kwargs.get("stream"):
+            _, target, limit = probe
+            url = kwargs.get("url") or (args[1] if len(args) > 1 else "")
+            if target == url:
+                kwargs["stream"] = True
+                response = await follow_hops(origin, *args, **kwargs)
+                return await _read_probe(response, limit)
         if origin is None and kwargs.get("allow_redirects") is False:
             return await send(*args, **kwargs)
         return await follow_hops(origin, *args, **kwargs)

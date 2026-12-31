@@ -14,7 +14,7 @@ from PySide6.QtCore import QBuffer, QIODevice, Qt
 from PySide6.QtGui import QColor, QFont, QGuiApplication, QImage, QPainter
 
 GRAPHICS = Path(__file__).resolve().parents[1] / "src/frontend/graphics"
-WINDOWS_SIZES = (16, 20, 24, 32, 40, 48, 64, 96, 128, 256)
+WINDOWS_SIZES = (16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 96, 128, 256)
 MAC_SIZES = {
     b"icp4": 16, b"icp5": 32, b"icp6": 64, b"ic07": 128,
     b"ic08": 256, b"ic09": 512, b"ic10": 1024,
@@ -39,7 +39,7 @@ def alpha_bounds(image: QImage) -> tuple[int, int, int, int]:
     return left, top, right - left + 1, bottom - top + 1
 
 
-def render(artwork: QImage, size: int, extent: float = 0.92, background=Qt.GlobalColor.transparent) -> QImage:
+def render_mobile(artwork: QImage, size: int, extent: float = 0.92, background=Qt.GlobalColor.transparent) -> QImage:
     image = QImage(size, size, QImage.Format.Format_ARGB32)
     image.fill(background)
     side = round(size * extent)
@@ -49,6 +49,34 @@ def render(artwork: QImage, size: int, extent: float = 0.92, background=Qt.Globa
     painter.drawImage((size - scaled.width()) // 2, (size - scaled.height()) // 2, scaled)
     painter.end()
     return image
+
+
+def desktop_artwork(artwork: QImage, *, small: bool) -> QImage:
+    """Center at source resolution so even tiny icons have balanced margins."""
+    longest = max(artwork.width(), artwork.height())
+    side = round(longest / (0.98 if small else 0.96))
+    # QImage.copy fills the area outside the original bounds with transparent pixels.
+    canvas = artwork.copy((artwork.width() - side) // 2, (artwork.height() - side) // 2, side, side)
+    canvas = canvas.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
+
+    # Intersect shifted alpha masks to isolate the interior. Tint only the outer
+    # edge of the navy stroke, leaving the internal lines and silhouette intact.
+    radius = max(1, round(longest * (0.021 if small else 0.012)))
+    diagonal = round(radius / math.sqrt(2))
+    interior = canvas.copy()
+    painter = QPainter(interior)
+    painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationIn)
+    for dx, dy in ((radius, 0), (0, radius), (diagonal, diagonal), (diagonal, -diagonal)):
+        for sign in (-1, 1):
+            painter.drawImage(0, 0, canvas.copy(sign * dx, sign * dy, side, side))
+    painter.end()
+
+    painter = QPainter(canvas)
+    painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceAtop)
+    painter.fillRect(canvas.rect(), QColor("#94a4c4"))
+    painter.drawImage(0, 0, interior)
+    painter.end()
+    return canvas
 
 
 def png(image: QImage) -> bytes:
@@ -77,31 +105,42 @@ def render_tv_banner(artwork: QImage) -> QImage:
     return image
 
 
+def generate_desktop(artwork: QImage, graphics: Path) -> None:
+    small = desktop_artwork(artwork, small=True)
+    large = desktop_artwork(artwork, small=False)
+    frames = {}
+    for size in set(WINDOWS_SIZES).union(MAC_SIZES.values()):
+        master = small if size <= 48 else large
+        frames[size] = png(master.scaledToWidth(size, Qt.TransformationMode.SmoothTransformation))
+    (graphics / "logo_transparent.png").write_bytes(frames[1024])
+
+    # ICO directory dimensions are limited to 256; zero represents 256, not 512.
+    offset = 6 + 16 * len(WINDOWS_SIZES)
+    entries = []
+    for size in WINDOWS_SIZES:
+        frame = frames[size]
+        entries.append(struct.pack("<BBBBHHII", size % 256, size % 256, 0, 0, 1, 32, len(frame), offset))
+        offset += len(frame)
+    (graphics / "logo_transparent.ico").write_bytes(
+        struct.pack("<HHH", 0, 1, len(entries)) + b"".join(entries) + b"".join(frames[n] for n in WINDOWS_SIZES))
+
+    chunks = []
+    for kind, size in MAC_SIZES.items():
+        frame = frames[size]
+        chunks.append(kind + struct.pack(">I", len(frame) + 8) + frame)
+    payload = b"".join(chunks)
+    (graphics / "logo_transparent.icns").write_bytes(b"icns" + struct.pack(">I", len(payload) + 8) + payload)
+
+
 def generate(graphics: Path = GRAPHICS) -> None:
     source = QImage(str(graphics / "logo_artwork.png"))
     if source.isNull():
         raise ValueError("Cannot read logo_artwork.png")
     artwork = source.copy(*alpha_bounds(source))
+    generate_desktop(artwork, graphics)
     (graphics / "android_tv_banner.png").write_bytes(png(render_tv_banner(artwork)))
-    for name, size in (("logo.png", 1024), ("logo_transparent.png", 1024), ("logo_square.png", 512)):
-        (graphics / name).write_bytes(png(render(artwork, size)))
-
-    # ICO directory dimensions are limited to 256; zero represents 256, not 512.
-    frames = [png(render(artwork, size)) for size in WINDOWS_SIZES]
-    offset = 6 + 16 * len(frames)
-    entries = []
-    for size, frame in zip(WINDOWS_SIZES, frames):
-        entries.append(struct.pack("<BBBBHHII", size % 256, size % 256, 0, 0, 1, 32, len(frame), offset))
-        offset += len(frame)
-    (graphics / "logo_transparent.ico").write_bytes(
-        struct.pack("<HHH", 0, 1, len(frames)) + b"".join(entries) + b"".join(frames))
-
-    chunks = []
-    for kind, size in MAC_SIZES.items():
-        frame = png(render(artwork, size))
-        chunks.append(kind + struct.pack(">I", len(frame) + 8) + frame)
-    payload = b"".join(chunks)
-    (graphics / "logo_transparent.icns").write_bytes(b"icns" + struct.pack(">I", len(payload) + 8) + payload)
+    for name, size in (("logo.png", 1024), ("logo_square.png", 512)):
+        (graphics / name).write_bytes(png(render_mobile(artwork, size)))
 
     # Android's 108dp layers have a central 66dp safe circle. Fit the actual
     # artwork inside that circle; desktop padding must not be used here.
@@ -111,7 +150,7 @@ def generate(graphics: Path = GRAPHICS) -> None:
                  for y in range(artwork.height()) for x in range(artwork.width())
                  if alpha[y * artwork.width() + x])
     extent = (64 / 108) * max(artwork.width(), artwork.height()) / (2 * radius)
-    (graphics / "icon_foreground.png").write_bytes(png(render(artwork, 512, extent)))
+    (graphics / "icon_foreground.png").write_bytes(png(render_mobile(artwork, 512, extent)))
 
     # iOS masks its own corners and requires opaque artwork.
     catalog = graphics / "ios/Assets.xcassets"
@@ -122,7 +161,7 @@ def generate(graphics: Path = GRAPHICS) -> None:
     (icons / "Contents.json").write_text(json.dumps({"images": [{
         "filename": "AppIcon.png", "idiom": "universal", "platform": "ios", "size": "1024x1024",
     }], "info": info}, indent=2) + "\n")
-    (icons / "AppIcon.png").write_bytes(png(render(artwork, 1024, background=Qt.GlobalColor.black).convertToFormat(
+    (icons / "AppIcon.png").write_bytes(png(render_mobile(artwork, 1024, background=Qt.GlobalColor.black).convertToFormat(
         QImage.Format.Format_RGB32)))
 
 

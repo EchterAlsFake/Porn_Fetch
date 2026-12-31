@@ -17,8 +17,8 @@ Dialog {
 
     parent: Overlay.overlay
     anchors.centerIn: parent
-    width: Math.min(640, parent.width - 32)
-    height: Math.min(740, parent.height - 32)
+    width: parent ? Math.max(0, Math.min(640, parent.width - 32)) : 0
+    height: parent ? Math.max(0, Math.min(740, parent.height - 32)) : 0
     modal: true
     closePolicy: Popup.CloseOnEscape
     property var previousFocus: null
@@ -81,6 +81,18 @@ Dialog {
     readonly property string proxyUrl: buildProxyUrl()
     readonly property bool inputValid: validationMessage() === ""
 
+    Connections {
+        target: appSettings
+        enabled: root.visible
+        function onReloadClients() {
+            if (root.testState === "testing" || root.testState === "success" || root.testState === "sslWarning") {
+                root.invalidateTest()
+                root.testState = "ready"
+                root.statusMessage = qsTr("Connection settings changed. Test the proxy again.")
+            }
+        }
+    }
+
     function buildProxyUrl() {
         var host = hostField.text.trim()
         if (host.indexOf(":") !== -1 && host.charAt(0) !== "[")
@@ -105,6 +117,8 @@ Dialog {
             return qsTr("Enter a proxy host.")
         if (/\s/.test(host))
             return qsTr("The host cannot contain whitespace.")
+        if (/[\\/@?#]/.test(host))
+            return qsTr("Enter only a hostname or IP address in the host field.")
         if (portField.text.length === 0 || !Number.isInteger(port) || port < 1 || port > 65535)
             return qsTr("Enter a port between 1 and 65535.")
         if (authenticationCheck.checked && usernameField.text.length === 0)
@@ -112,12 +126,18 @@ Dialog {
         return ""
     }
 
+    function invalidateTest() {
+        backend.cancelProxyTest()
+        lastRequestedProxy = ""
+        resetWarning()
+        stats = ({})
+    }
+
     function fieldsChanged() {
         if (loadingFields)
             return
 
-        resetWarning()
-        stats = ({})
+        invalidateTest()
         if (inputValid) {
             testState = "ready"
             statusMessage = qsTr("Format looks valid. Waiting to test…")
@@ -394,30 +414,42 @@ Dialog {
         background: Rectangle { color: Theme.surface }
 
         ScrollView {
+            id: proxyScroll
             anchors.fill: parent
             clip: true
             contentWidth: availableWidth
         ColumnLayout {
-            width: parent.width
+            width: proxyScroll.availableWidth
             spacing: 14
 
-            Label {
+            RowLayout {
                 Layout.fillWidth: true
-                text: qsTr("Configure proxy")
-                font.pixelSize: 22 * appSettings.font_size / 12
-                font.bold: true
-            }
-
-            Label {
-                Layout.fillWidth: true
-                text: qsTr("Connection details are checked as you type. The connection test runs after a short pause.")
-                wrapMode: Text.WordWrap
-                opacity: 0.75
+                Label {
+                    Layout.fillWidth: true
+                    text: root.testState === "success" ? root.statusMessage
+                        : root.testState === "sslWarning" ? qsTr("Certificate verification failed.")
+                        : root.testState === "error" ? qsTr("Proxy test failed.")
+                        : root.testState === "testing" ? root.statusMessage
+                        : qsTr("The connection test runs automatically after a short pause.")
+                    color: Theme.ink
+                    wrapMode: Text.Wrap
+                }
+                AppButton {
+                    objectName: "viewProxyResult"
+                    visible: root.testState === "success" || root.testState === "error" || root.testState === "sslWarning"
+                    text: qsTr("View result")
+                    onClicked: {
+                        const scroll = proxyScroll.contentItem
+                        scroll.contentY = Math.max(0, Math.min(scroll.contentHeight - scroll.height,
+                                                             resultFrame.mapToItem(scroll.contentItem, 0, 0).y))
+                        resultMessage.forceActiveFocus(Qt.TabFocusReason)
+                    }
+                }
             }
 
             GridLayout {
                 Layout.fillWidth: true
-                columns: root.width < 700 ? 1 : 2
+                columns: root.width < 500 ? 1 : 2
                 columnSpacing: 12
                 rowSpacing: 10
 
@@ -462,7 +494,7 @@ Dialog {
 
             GridLayout {
                 Layout.fillWidth: true
-                columns: root.width < 700 ? 1 : 2
+                columns: root.width < 500 ? 1 : 2
                 columnSpacing: 12
                 rowSpacing: 10
                 visible: authenticationCheck.checked
@@ -517,6 +549,7 @@ Dialog {
             }
 
             Frame {
+                id: resultFrame
                 Layout.fillWidth: true
                 padding: 14
 
@@ -534,34 +567,54 @@ Dialog {
                         }
 
                         Label {
+                            id: resultMessage
                             Layout.fillWidth: true
                             text: root.statusMessage
                             textFormat: Text.PlainText
                             wrapMode: Text.WordWrap
                             font.bold: root.testState === "success"
-                            color: palette.text
+                            color: Theme.ink
                         }
                     }
 
-                    GridLayout {
+                    ColumnLayout {
                         Layout.fillWidth: true
-                        columns: root.width < 700 ? 1 : 2
-                        columnSpacing: 24
-                        rowSpacing: 7
+                        spacing: 7
                         visible: root.testState === "success"
 
-                        Label { text: qsTr("Response time") }
-                        Label { text: (root.stats.responseTimeMs || 0) + " ms"; font.bold: true }
-                        Label { text: qsTr("Connection time") }
-                        Label { text: (root.stats.connectionTimeMs || 0) + " ms"; font.bold: true }
-                        Label { text: qsTr("Transfer speed") }
-                        Label { text: Number(root.stats.connectionSpeedMbps || 0).toFixed(2) + " Mbps"; font.bold: true }
-                        Label { text: qsTr("SSL status") }
-                        Label { text: root.stats.sslStatus || qsTr("Unknown"); font.bold: true }
-                        Label { text: qsTr("HTTP status") }
-                        Label { text: root.stats.statusCode || "-"; font.bold: true }
-                        Label { text: qsTr("Remote IP") }
-                        Label { text: root.stats.remoteIp || "-"; font.bold: true }
+                        Repeater {
+                            model: [
+                                [qsTr("Time to first byte"), (root.stats.responseTimeMs || 0) + " ms"],
+                                [qsTr("Connection time"), (root.stats.connectionTimeMs || 0) + " ms"],
+                                [qsTr("Download speed (estimate)"), root.stats.connectionSpeedMbps == null
+                                    ? qsTr("Unavailable") : Number(root.stats.connectionSpeedMbps).toLocaleString(Qt.locale(), "f", 2) + " Mbps"],
+                                [qsTr("Certificate checks"), !root.stats.sslVerificationEnabled ? qsTr("Verification disabled")
+                                    : root.stats.sslVerified ? qsTr("Verified") : qsTr("Not verified")],
+                                [qsTr("HTTP status"), root.stats.statusCode || "–"],
+                                [qsTr("Proxy server IP"), root.stats.remoteIp || "–"]
+                            ]
+                            delegate: RowLayout {
+                                required property var modelData
+                                Layout.fillWidth: true
+                                spacing: 12
+                                Label {
+                                    Layout.fillWidth: true
+                                    Layout.preferredWidth: 1
+                                    text: modelData[0]
+                                    wrapMode: Text.Wrap
+                                    color: Theme.muted
+                                }
+                                Label {
+                                    Layout.fillWidth: true
+                                    Layout.preferredWidth: 1
+                                    text: modelData[1]
+                                    textFormat: Text.PlainText
+                                    horizontalAlignment: Text.AlignRight
+                                    wrapMode: Text.Wrap
+                                    font.bold: true
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -570,9 +623,19 @@ Dialog {
 
             GridLayout {
                 Layout.fillWidth: true
-                columns: 1
+                columns: root.width < 500 ? 1 : 2
 
                 AppButton {
+                    objectName: "reviewCertificateWarning"
+                    Layout.columnSpan: parent.columns
+                    Layout.fillWidth: true
+                    visible: root.testState === "sslWarning"
+                    text: qsTr("Review certificate risks…")
+                    onClicked: warning.open()
+                }
+
+                AppButton {
+                    Layout.fillWidth: true
                     Accessible.name: qsTr("Disable proxy")
                     text: qsTr("Disable proxy")
                     onClicked: {
@@ -581,16 +644,8 @@ Dialog {
                     }
                 }
 
-                Item { Layout.fillWidth: true }
-
                 AppButton {
-                    objectName: "reviewCertificateWarning"
-                    visible: root.testState === "sslWarning"
-                    text: qsTr("Review certificate risks…")
-                    onClicked: warning.open()
-                }
-
-                AppButton {
+                    Layout.fillWidth: true
                     Accessible.name: qsTr("Test again")
                     text: qsTr("Test again")
                     enabled: root.inputValid && root.testState !== "testing"
@@ -599,13 +654,16 @@ Dialog {
 
                 AppButton {
                     objectName: "useTestedProxy"
+                    Layout.columnSpan: parent.columns
                     text: root.lastTestVerifiedSsl ? qsTr("Use proxy") : qsTr("Save unverified proxy")
                     enabled: root.testState === "success" && root.lastRequestedProxy === root.proxyUrl
                     Layout.fillWidth: true
                     highlighted: true
                     onClicked: {
                         root.proxyAccepted(root.proxyUrl, root.lastTestVerifiedSsl)
-                        root.close()
+                        // The backend reports a rejected save synchronously.
+                        if (root.testState !== "error")
+                            root.close()
                     }
                 }
             }

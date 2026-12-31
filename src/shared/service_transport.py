@@ -3,10 +3,12 @@ from __future__ import annotations
 
 import asyncio
 import re
+import tempfile
 import time
 from collections.abc import Callable
 from contextlib import nullcontext
 from dataclasses import replace
+from pathlib import Path
 from urllib.parse import urlsplit
 
 from base_api import BaseCore
@@ -16,7 +18,7 @@ from curl_cffi.const import CurlECode
 from tuf.ngclient.fetcher import FetcherInterface
 
 from .errors import SNILeak
-from .network_policy import Connection, remote_dns, require_network_choice
+from .network_policy import Connection, remote_dns, request_sender, require_network_choice
 from .post_quantum import PostQuantumError, mode_for
 from .route_guard import guard_for
 from .tor_runtime import (
@@ -29,11 +31,29 @@ from .tor_runtime import (
     checked_proxy,
     runtime,
 )
+from .translation_markers import QT_TRANSLATE_NOOP
+from .update_io import run_worker
 
 ONION_ORIGIN = "http://pornfetchc5ct7s7uiervf4ziymmus5gy33gyqc6vkdtqyr5pbxrxmid.onion"
 SERVICE_ORIGINS = {"https://api.pornfetch.to": "", "https://pornfetch.to": "", "https://licenses.pornfetch.to": "/licensing"}
-failure_listener: Callable[[str], None] | None = None
+# An empty message clears a notice from the same service. Runtime notices
+# have no service token and are cleared when Tor itself becomes ready.
+failure_listener: Callable[[str, object | None], None] | None = None
 NETWORK_ERRORS = (ConnectionError, TimeoutError, requests.exceptions.RequestException)
+
+
+def _write_chunk(destination, data):
+    remaining = memoryview(data)
+    while remaining:
+        written = destination.write(remaining)
+        if not written:
+            raise OSError("Could not write the update file")
+        remaining = remaining[written:]
+
+
+def _verify_download(path, target):
+    with path.open("rb") as source:
+        target.verify_length_and_hashes(source)
 
 
 def _check_download_route(original: Connection | None, current: Connection) -> None:
@@ -53,16 +73,19 @@ def service_failure_message(kind, *, detail=""):
     if kind == "launch":
         return TOR_LAUNCH_MESSAGE
     message = {
-        "bootstrap": "Tor could not start or connect for Porn Fetch updates and licensing.",
-        "connection": "Porn Fetch's update or licensing server could not be reached through Tor. The onion service or Tor connection may be unavailable.",
-        "server": "Porn Fetch's update or licensing server returned a temporary error over Tor. Tor itself may still be connected.",
-        "metadata": "Porn Fetch's update server did not return readable signed update metadata over Tor. The onion gateway or update repository may be misconfigured. No update was installed.",
+        "bootstrap": QT_TRANSLATE_NOOP("TorStatus", "Tor could not start or connect for Porn Fetch updates and licensing."),
+        "connection": QT_TRANSLATE_NOOP("TorStatus", "Porn Fetch's update or licensing server could not be reached through Tor. The onion service or Tor connection may be unavailable."),
+        "server": QT_TRANSLATE_NOOP("TorStatus", "Porn Fetch's update or licensing server returned a temporary error over Tor. Tor itself may still be connected."),
+        "metadata": QT_TRANSLATE_NOOP("TorStatus", "Porn Fetch's update server did not return readable signed update metadata over Tor. The onion gateway or update repository may be misconfigured. No update was installed."),
     }[kind]
     if detail:
         message += "\n\n" + detail
-    return (message + "\n\nNo direct connection was attempted. Retry, or turn off Tor by selecting Off under "
-            "Tor routing in Privacy settings and retry using a direct connection.\n\n"
-            "If All app traffic is selected, video downloads and third-party websites also require Tor.")
+    return "\n\n".join((
+        message,
+        QT_TRANSLATE_NOOP("TorStatus", "No direct connection was attempted. Retry, or turn off Tor by selecting Off under "
+                          "Tor routing in Privacy settings and retry using a direct connection."),
+        QT_TRANSLATE_NOOP("TorStatus", "If All app traffic is selected, video downloads and third-party websites also require Tor."),
+    ))
 
 
 def service_mode(settings=None):
@@ -79,6 +102,8 @@ class ServicePolicy:
         self.settings = settings
         self.manager = manager or runtime
         self.last_failure = ""
+        self._notice_source = object()
+        self._failure_kind = ""
         self._qt_mode = None
         changed = getattr(settings, "serviceTransportChanged", None)
         if changed is not None and hasattr(changed, "connect"):
@@ -88,17 +113,35 @@ class ServicePolicy:
     def _set_mode(self, value):
         self._qt_mode = "tor" if value == "tor_all" else value
         self.last_failure = ""
+        self._failure_kind = ""
+
+    def _notify(self, message):
+        listener = failure_listener
+        if listener is not None:
+            source = None if self._failure_kind in {"missing", "launch", "bootstrap"} else self._notice_source
+            try:
+                listener(message, source)
+            except RuntimeError:
+                # A queued GUI adapter may already have been destroyed on exit.
+                pass
 
     def failed(self, kind, *, detail=""):
         message = service_failure_message(kind, detail=detail)
         self.last_failure = message
-        if failure_listener is not None:
-            try:
-                failure_listener(message)
-            except RuntimeError:
-                # A queued GUI adapter may already have been destroyed on exit.
-                pass
+        self._failure_kind = kind
+        self._notify(message)
         return TorServiceFailure(message)
+
+    def _recovered(self):
+        self.last_failure = ""
+        self._failure_kind = ""
+        self._notify("")
+
+    def metadata_verified(self):
+        # A successful HTTP response alone doesn't establish that its contents
+        # are readable signed metadata.
+        if self._failure_kind == "metadata":
+            self._recovered()
 
     def ready(self):
         require_network_choice(self.settings)
@@ -116,8 +159,8 @@ class ServicePolicy:
     def response_received(self, status, *, via_tor):
         if via_tor and status >= 500:
             self.failed("server")
-        elif 200 <= status < 300:
-            self.last_failure = ""
+        elif via_tor and 200 <= status < 300 and self.last_failure and self._failure_kind != "metadata":
+            self._recovered()
 
     @property
     def tor_enabled(self):
@@ -148,7 +191,8 @@ class ServicePolicy:
         require_network_choice(self.settings)
         parsed = urlsplit(url)
         origin = f"{parsed.scheme}://{parsed.netloc}"
-        if parsed.username or parsed.password or parsed.fragment:
+        if (not parsed.hostname or parsed.username is not None or parsed.port == 0 or parsed.fragment
+                or not url.isprintable() or "\\" in parsed.netloc or any(c.isspace() for c in parsed.netloc)):
             raise ValueError("Invalid service URL")
         if not self.tor_enabled:
             if parsed.scheme != "https":
@@ -195,11 +239,15 @@ class ServiceCore(BaseCore):
         return connection
 
     def initialize_session(self):
+        # BaseCore enters the context before we select a route. curl_cffi
+        # reads environment CA bundles at construction, so wait for the route.
+        if self._connection is None:
+            return
+        self.configuration.trust_env = self._connection.trust_env
         super().initialize_session()
-        if self.session is not None and self._connection is not None:
+        if self.session is not None:
             options = self._connection.session_options()
             self.session.curl_options.update(options["curl_options"])
-            self.session.trust_env = self._connection.trust_env
             self.session.interface = self._connection.interface
             self.session.proxy_auth = self._connection.auth
 
@@ -213,7 +261,7 @@ class ServiceCore(BaseCore):
 
     async def _send(self, connection, session, url, **options):
         with connection.resolve(url, session) as resolver:
-            return await session.request(url=url, **options, **resolver)
+            return await request_sender(session.request)(url=url, **options, **resolver)
 
     def _backup_session(self, connection):
         # Keep negative DNS caches and native DoH bootstrap addresses isolated.
@@ -290,6 +338,7 @@ class ServiceCore(BaseCore):
     async def _download_verified(self, routed, target, path, *, session, on_progress, connection, via_tor, notify_failure):
         assert session is not None
         total = 0
+        temporary = None
         try:
             with connection.resolve(routed, session) as resolver:
                 async with session.stream(
@@ -300,24 +349,38 @@ class ServiceCore(BaseCore):
                     self.policy.response_received(response.status_code, via_tor=via_tor)
                     if response.status_code != 200:
                         raise ValueError(f"Update download failed (HTTP {response.status_code})")
-                    with path.open("wb") as destination:
+                    # Batch small network chunks to avoid a thread dispatch for
+                    # every packet. Unbuffered close cannot flush on the UI thread.
+                    with tempfile.NamedTemporaryFile(dir=path.parent, prefix=".update-", buffering=0,
+                                                     delete=False) as destination:
+                        temporary = Path(destination.name)
+                        pending = bytearray()
                         async for chunk in response.aiter_content(chunk_size=65536):
+                            if connection.guard:
+                                connection.guard.check()
                             total += len(chunk)
                             if total > target.length:
                                 raise ValueError("Update download exceeds signed length")
-                            destination.write(chunk)
+                            pending.extend(chunk)
+                            if len(pending) >= 1024 * 1024:
+                                await run_worker(_write_chunk, destination, pending)
+                                pending.clear()
                             if on_progress:
                                 on_progress(total)
-            with path.open("rb") as source:
-                target.verify_length_and_hashes(source)
+                        if pending:
+                            await run_worker(_write_chunk, destination, pending)
+            await run_worker(_verify_download, temporary, target)
+            if connection.guard:
+                connection.guard.check()
+            temporary.replace(path)
+            temporary = None
         except NETWORK_ERRORS as error:
-            path.unlink(missing_ok=True)
             if via_tor and notify_failure:
                 raise self.policy.failed("connection") from error
             raise
-        except BaseException:
-            path.unlink(missing_ok=True)
-            raise
+        finally:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
 
 
 class ServiceFetcher(FetcherInterface):
@@ -330,6 +393,7 @@ class ServiceFetcher(FetcherInterface):
         from tuf.api.exceptions import DownloadHTTPError
 
         received = 0
+        expected_size = None
         via_tor = self.policy.tor_enabled
         original = None
         fallback = getattr(self.policy.settings, "fallback_dns", None)
@@ -357,16 +421,22 @@ class ServiceFetcher(FetcherInterface):
                         if response.status_code != (206 if received else 200):
                             raise DownloadHTTPError("Update download failed", response.status_code)
                         if received:
-                            match = re.fullmatch(r"bytes (\d+)-(\d+)/(\d+)", response.headers.get("Content-Range", ""))
-                            if not match or int(match[1]) != received or not received <= int(match[2]) < int(match[3]):
+                            match = re.fullmatch(r"bytes ([0-9]{1,20})-([0-9]{1,20})/([0-9]{1,20})", response.headers.get("Content-Range", ""))
+                            if (not match or int(match[1]) != received or not received <= int(match[2]) == int(match[3]) - 1
+                                    or expected_size not in (None, int(match[3]))):
                                 raise DownloadHTTPError("Invalid resumed update response", response.status_code)
+                            expected_size = int(match[3])
                         for chunk in response.iter_content(chunk_size=65536):
                             if connection.guard:
                                 connection.guard.check()
                             received += len(chunk)
+                            if expected_size is not None and received > expected_size:
+                                raise DownloadHTTPError("Overlong resumed update", response.status_code)
                             if self.on_chunk:
                                 self.on_chunk(len(chunk))
                             yield chunk
+                        if expected_size is not None and received < expected_size:
+                            raise ConnectionError("Incomplete resumed update")
                 return
             except NETWORK_ERRORS as error:
                 if attempt < 2 and not isinstance(error, requests.exceptions.SSLError):

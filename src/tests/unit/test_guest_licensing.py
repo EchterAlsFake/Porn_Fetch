@@ -105,6 +105,13 @@ class GuestLicenseTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(await self.service.check_as_guest(consent=True))
         self.assertFalse(self.guest.requests)
 
+    async def test_guest_consent_cannot_retry_another_frontends_pending_release(self):
+        self.assertTrue(self.service.status.can_check_as_guest)
+        pending = await self.client.deactivate()
+        self.assertEqual(pending.state, "deactivation_pending")
+        self.assertIsNone(await self.service.check_as_guest(consent=True))
+        self.assertFalse(self.guest.requests)
+
     async def test_cancel_closes_guest_without_exposing_normal_requests(self):
         started = asyncio.Event()
 

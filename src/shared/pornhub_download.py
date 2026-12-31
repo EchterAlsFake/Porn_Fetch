@@ -1,6 +1,9 @@
 """Porn Fetch presentation for the PornHub API's download recovery."""
 from base_api import DownloadConfigHLS, DownloadConfigRAW
-from pornhub_api.modules.errors import SourcesUnavailable
+from base_api.modules.errors import RateLimitError
+from pornhub_api.modules.errors import DownloadFailed, SourcesUnavailable
+
+from .public_media import RestrictedMediaError
 
 UNAVAILABLE_MESSAGE = "None of the available PornHub streams worked. Please try again later."
 
@@ -19,3 +22,10 @@ async def download(video, hls: DownloadConfigHLS | None, raw: DownloadConfigRAW,
         return await video.download(hls, backup_configuration=raw, on_raw=on_raw)
     except SourcesUnavailable as error:
         raise PornHubSourcesUnavailable() from error
+    except DownloadFailed as error:
+        # The provider adds watch-page context around errors from our media core.
+        original = error.__cause__
+        if not isinstance(original, (RestrictedMediaError, RateLimitError)):
+            raise
+    # Raise outside the handler so the wrapper cannot become its cause's context.
+    raise original

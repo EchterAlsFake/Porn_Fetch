@@ -2,43 +2,36 @@
 from __future__ import annotations
 
 import asyncio
-import json
-import os
-from datetime import datetime
-from pathlib import Path
+import logging
 
-from PySide6.QtCore import Property, QCoreApplication, QFile, QIODevice, QObject, QStandardPaths, QUrl, Signal, Slot
+from PySide6.QtCore import Property, QCoreApplication, QFile, QIODevice, QObject, QUrl, Signal, Slot
 
-from src.licensing.service import GUEST_NOTICE, LicenseService, rejection_notice
+from src.licensing.client import MAX_LICENSE_BYTES, LicenseStatus
+from src.licensing.config import load_production_config as read_config
+from src.licensing.service import GUEST_NOTICE, LicenseService, local_license_date, operation_error, rejection_notice
+from src.shared.file_io import run_worker
 
-MAX_LICENSE_BYTES = 32 * 1024
+logger = logging.getLogger(__name__)
 
 
 def load_production_config() -> dict[str, str]:
     resource = QFile(":/licensing/production.json")
-    if resource.exists():
-        if not resource.open(QIODevice.OpenModeFlag.ReadOnly | QIODevice.OpenModeFlag.Text):
-            raise OSError("Could not open the bundled license configuration")
-        try:
-            raw = bytes(resource.readAll()).decode("utf-8")
-        finally:
-            resource.close()
-    else:
-        path = Path(__file__).resolve().parents[1] / "licensing" / "production.json"
-        raw = path.read_text(encoding="utf-8")
-
-    data = json.loads(raw)
-    allowed = {"public_key", "account_id", "product_id", "policy_id", "base_url", "emergency_public_key"}
-    if not isinstance(data, dict) or set(data) != allowed or not all(
-        isinstance(value, str) and value for value in data.values()
-    ):
-        raise ValueError("The bundled license configuration contains unexpected fields")
-    return data
+    if not resource.exists():
+        return read_config()
+    if not resource.open(QIODevice.OpenModeFlag.ReadOnly):
+        raise OSError("Could not open the bundled license configuration")
+    try:
+        return read_config(bytes(resource.readAll()))
+    finally:
+        resource.close()
 
 
 class LicenseBridge(QObject):
     importFinished = Signal(bool, str)
     statusChanged = Signal()
+    busyChanged = Signal()
+    guestCheckStateChanged = Signal()
+    operationFailed = Signal(str)
     entitlementChanged = Signal()
     firstActivation = Signal()
     licenseRejected = Signal(str)
@@ -46,7 +39,8 @@ class LicenseBridge(QObject):
     def __init__(self, service, parent: QObject | None = None):
         super().__init__(parent)
         self._service = service if isinstance(service, LicenseService) else LicenseService(service)
-        self._entitlement = (False, None)
+        self._published = self._service.status
+        self._closed = False
         self._busy = False
         self._guest_state = ""
         self._task: asyncio.Task[None] | None = None
@@ -74,31 +68,29 @@ class LicenseBridge(QObject):
 
     @Property(str, notify=statusChanged)
     def licenseExpiresAt(self) -> str:
-        if not self._service.status.allowed and self._service.status.state in ("unlicensed", "deactivated"):
+        status = self._service.status
+        if status.state in ("unlicensed", "deactivated"):
             return ""
-        expiry = self._service.status.license_expires_at
-        if expiry is None:
-            return self.tr("Lifetime / Never") if self._service.status.allowed else ""
-        return datetime.fromtimestamp(expiry).astimezone().strftime("%Y-%m-%d %H:%M")
+        if status.license_expires_at is None and status.allowed:
+            return self.tr("Lifetime / Never")
+        return local_license_date(status.license_expires_at)
 
     @Property(str, notify=statusChanged)
     def nextCheckAt(self) -> str:
-        if not self._service.status.allowed and self._service.status.state in ("unlicensed", "deactivated"):
+        status = self._service.status
+        if status.state in ("unlicensed", "deactivated"):
             return ""
-        check_time = self._service.status.next_check_at or self._service.status.expires_at
-        return "" if check_time is None else datetime.fromtimestamp(check_time).astimezone().strftime("%Y-%m-%d %H:%M")
+        return local_license_date(status.next_check_at if status.next_check_at is not None else status.expires_at)
 
     @Property(str, notify=statusChanged)
     def permitExpiresAt(self) -> str:
-        expiry = self._service.status.expires_at
-        return "" if expiry is None else datetime.fromtimestamp(expiry).astimezone().strftime("%Y-%m-%d %H:%M")
+        return local_license_date(self._service.status.expires_at)
 
     @Property(str, notify=statusChanged)
     def expiresAt(self) -> str:
-        expiry = self._service.status.expires_at
-        return "" if expiry is None else datetime.fromtimestamp(expiry).astimezone().isoformat(timespec="minutes")
+        return local_license_date(self._service.status.expires_at, iso=True)
 
-    @Property(bool, notify=statusChanged)
+    @Property(bool, notify=busyChanged)
     def busy(self) -> bool:
         return self._busy
 
@@ -106,7 +98,7 @@ class LicenseBridge(QObject):
     def canCheckAsGuest(self) -> bool:
         return self._service.status.can_check_as_guest
 
-    @Property(str, notify=statusChanged)
+    @Property(str, notify=guestCheckStateChanged)
     def guestCheckState(self) -> str:
         return self._guest_state
 
@@ -114,155 +106,124 @@ class LicenseBridge(QObject):
     def guestNotice(self) -> str:
         return self._translate_status(GUEST_NOTICE)
 
-    def _set_status(self, status) -> None:
+    def _set_guest_state(self, value: str) -> None:
+        if self._guest_state != value:
+            self._guest_state = value
+            self.guestCheckStateChanged.emit()
+
+    def _set_status(self, status: LicenseStatus) -> None:
         self._service.status = status
+        self._sync_status()
+
+    def _sync_status(self) -> None:
+        # The service can change status before raising, or expire a permit
+        # between checks. Compare with what Qt last saw, not a second live read.
+        status = self._service.status
+        previous = self._published
+        if status == previous:
+            return
+        self._published = status
         self.statusChanged.emit()
-        entitlement = (status.allowed, status.license_expires_at)
-        if entitlement != self._entitlement:
-            self._entitlement = entitlement
+        if (status.allowed, status.license_expires_at) != (previous.allowed, previous.license_expires_at):
             self.entitlementChanged.emit()
         if status.server_rejected:
             self.licenseRejected.emit(rejection_notice(status.state, self._translate_status))
+        if status.state == "deactivation_failed":
+            self.operationFailed.emit(self.reason)
 
-    async def _run_check(self, *, force: bool = False):
-        previous = self._service.status
+    async def _run_check(self, *, force: bool = False) -> LicenseStatus:
         try:
-            status = await self._service.check(force=force)
+            return await self._service.check(force=force)
         finally:
-            if force or self._service.status != previous:
-                self._guest_state = ""
-            self.statusChanged.emit()
-        self._set_status(status)
-        return status
+            if force or self._service.status != self._published:
+                self._set_guest_state("")
+            self._sync_status()
 
-    async def _read_license_payload(self, file_url: str) -> bytes:
-        if not file_url or not file_url.strip():
-            raise ValueError("No file selected")
+    @staticmethod
+    def _read_content_uri(file_url: str) -> bytes:
+        # Create, use and close the Android document handle on the same worker.
+        source = QFile(file_url)
+        if not source.open(QIODevice.OpenModeFlag.ReadOnly):
+            raise OSError("License document unavailable")
+        try:
+            data = bytes(source.read(MAX_LICENSE_BYTES + 1))
+            if source.error() != QFile.FileError.NoError:
+                raise OSError("License document read failed")
+            return data
+        finally:
+            source.close()
+
+    async def _import_license_file(self, file_url: str) -> LicenseStatus:
         url = QUrl(file_url)
         if url.scheme() == "content":
-            for candidate_dir in (
-                os.environ.get("ANDROID_PRIVATE", ""),
-                QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppDataLocation),
-            ):
-                if candidate_dir:
-                    candidate = Path(candidate_dir) / "last_selected_license.dat"
-                    if candidate.is_file() and candidate.stat().st_size > 0:
-                        try:
-                            data = candidate.read_bytes()
-                            candidate.unlink(missing_ok=True)
-                            return data
-                        except Exception:
-                            pass
+            data = await run_worker(self._read_content_uri, file_url)
+            return await self._service.import_license(data)
+        return await self._service.import_file(url.toLocalFile() if url.isLocalFile() else file_url)
 
-            source = QFile(file_url)
-            if not source.open(QIODevice.OpenModeFlag.ReadOnly):
-                raise OSError(f"Could not open content URI: {source.errorString()}")
-            try:
-                data = bytes(source.read(MAX_LICENSE_BYTES + 1))
-            finally:
-                source.close()
-            return data
-
-        local = Path(url.toLocalFile() if url.isLocalFile() else file_url)
-        try:
-            if local.stat().st_size > MAX_LICENSE_BYTES:
-                raise ValueError("License files may not exceed 32 KiB")
-            return local.read_bytes()
-        except (PermissionError, OSError):
-            source = QFile(str(local))
-            if source.open(QIODevice.OpenModeFlag.ReadOnly):
-                try:
-                    return bytes(source.read(MAX_LICENSE_BYTES + 1))
-                finally:
-                    source.close()
-            raise
-
-    async def _import_license_file(self, file_url: str):
-        self._guest_state = ""
-        previous = self._service.status
-        try:
-            blob = await self._read_license_payload(file_url)
-            if len(blob) > MAX_LICENSE_BYTES:
-                raise ValueError("License files may not exceed 32 KiB")
-            status = await self._service.client.import_license(blob)
-            self._set_status(status)
-            self.importFinished.emit(status.allowed, self.reason)
-            if not previous.allowed and status.allowed:
-                self.firstActivation.emit()
-            return status
-        except Exception as error:
-            self._service.status = previous
-            self.statusChanged.emit()
-            self.importFinished.emit(False, str(error))
-            return previous
-
-    async def _import_from_path(self, path: Path):
-        return await self._import_license_file(str(path))
-
-    async def _import_from_content_uri(self, file_url: str):
-        return await self._import_license_file(file_url)
+    def _finish_task(self, task: asyncio.Task) -> None:
+        # A task cancelled before its first instruction never enters finally.
+        if self._task is task:
+            self._task = None
+            self._busy = False
+            self.busyChanged.emit()
 
     def _start(self, operation_factory, *, imported: bool = False) -> asyncio.Task[None] | None:
-        if self._busy:
+        if self._busy or self._closed:
             return None
-
-        # Resolve the loop before changing state or constructing a coroutine.
-        # Qt timers may run while QML is loading, before QtAsyncio.run() has
-        # installed a running asyncio loop.
         loop = asyncio.get_running_loop()
-        self._busy = True
-        self.statusChanged.emit()
 
         async def run() -> None:
-            success = False
+            previous = self._service.status
             message = ""
             try:
-                await operation_factory()
-                success = self.isValid
-                message = self.reason
-            except Exception as error:
-                message = str(error)
-            finally:
-                self._busy = False
-                self.statusChanged.emit()
                 if imported:
-                    self.importFinished.emit(success, message)
+                    self._set_guest_state("")
+                await operation_factory()
+            except Exception as error:
+                logger.warning("License operation failed (%s)", type(error).__name__)
+                message = operation_error(error, importing=imported, translate=self._translate_status)
+            finally:
+                self._sync_status()
+                self._finish_task(task)
+
+            if imported:
+                success = not message and self.isValid
+                self.importFinished.emit(success, message or self.reason)
+                if success and not previous.allowed:
+                    self.firstActivation.emit()
+            elif message:
+                self.operationFailed.emit(self.reason if self.state == "local_state_invalid" else message)
 
         task = loop.create_task(run(), name="license-operation")
         self._task = task
-
-        def clear_task(completed: asyncio.Task[None]) -> None:
-            if self._task is completed:
-                self._task = None
-
-        task.add_done_callback(clear_task)
+        self._busy = True
+        task.add_done_callback(self._finish_task)
+        self.busyChanged.emit()
         return task
 
     def start(self) -> asyncio.Task[None] | None:
         """Start the initial license check from the running QtAsyncio loop."""
+        if self._closed:
+            return None
         if self._monitor_task is None:
+            loop = asyncio.get_running_loop()
+
             async def monitor():
                 while True:
                     await asyncio.sleep(60)
-                    if not self._busy:
-                        self._start(lambda: self._run_check())
-            self._monitor_task = asyncio.create_task(monitor(), name="license-refresh")
+                    self._sync_status()
+                    self._start(self._run_check)
+
+            self._monitor_task = loop.create_task(monitor(), name="license-refresh")
         return self._start(lambda: self._run_check(force=True))
 
     @Slot(str)
     def installFromPath(self, file_url: str) -> None:
-        self._start(lambda: self._import_license_file(file_url))
+        self._start(lambda: self._import_license_file(file_url), imported=True)
 
     @Slot(str)
     def installFromText(self, text: str) -> None:
-        async def install():
-            self._guest_state = ""
-            previous = self._service.status
-            status = await self._service.client.import_license(text)
-            self._set_status(status)
-            if status.allowed and not previous.allowed:
-                self.firstActivation.emit()
-        self._start(install, imported=True)
+        self._start(lambda: self._service.import_license(text), imported=True)
 
     @Slot()
     def refresh(self) -> None:
@@ -270,25 +231,23 @@ class LicenseBridge(QObject):
 
     @Slot(bool)
     def verifyAsGuest(self, consent: bool) -> None:
-        if not consent or self._busy or not self.canCheckAsGuest:
-            return
-        self._start(self._verify_as_guest)
+        if consent and self.canCheckAsGuest:
+            self._start(self._verify_as_guest)
 
     async def _verify_as_guest(self):
-        self._guest_state = "checking"
-        self.statusChanged.emit()
+        self._set_guest_state("checking")
         try:
             status = await self._service.check_as_guest(consent=True)
         except asyncio.CancelledError:
-            self._guest_state = ""
+            self._set_guest_state("")
             raise
-        except Exception:
-            # Keep raw connection and license details out of the UI.
+        except Exception as error:
+            logger.warning("Guest license check failed (%s)", type(error).__name__)
             status = None
         if status is None:
-            self._guest_state = "failed"
+            self._set_guest_state("failed")
         else:
-            self._guest_state = "verified" if status.allowed else ""
+            self._set_guest_state("verified" if status.allowed else "")
             self._set_status(status)
 
     @Slot()
@@ -299,21 +258,20 @@ class LicenseBridge(QObject):
     def deactivate(self) -> None:
         self._start(self._deactivate)
 
-    async def _deactivate(self):
-        self._guest_state = ""
-        status = await self._service.deactivate()
-        self._set_status(status)
-        return status
+    async def _deactivate(self) -> LicenseStatus:
+        self._set_guest_state("")
+        return await self._service.deactivate()
 
     async def close(self) -> None:
-        if self._monitor_task is not None:
-            self._monitor_task.cancel()
-            await asyncio.gather(self._monitor_task, return_exceptions=True)
-            self._monitor_task = None
-        if self._task is not None and not self._task.done():
-            self._task.cancel()
-            await asyncio.gather(self._task, return_exceptions=True)
-        self._task = None
+        if self._closed:
+            return
+        self._closed = True
+        tasks = [task for task in (self._monitor_task, self._task) if task is not None]
+        for task in tasks:
+            task.cancel()
+        if tasks:
+            await asyncio.gather(*tasks, return_exceptions=True)
+        self._monitor_task = None
         await self._service.close()
 
     async def shutdown(self) -> None:

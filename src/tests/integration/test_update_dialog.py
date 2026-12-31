@@ -26,11 +26,12 @@ mobile = '--android' in sys.argv
 sys.argv = ['main.py', '--smoke-test']
 if mobile:
     sys.argv.append('--android')
-from src.backend import application
+from src.backend import application_startup as application
+gui = application.initialize_gui()
 from PySide6.QtCore import QMetaObject, QObject, QTimer
 from PySide6.QtGui import QFont
 from PySide6.QtQuick import QQuickTextDocument
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 errors = []
 state = {}
@@ -40,11 +41,11 @@ def checked(callback):
             callback()
         except Exception as error:
             errors.append(traceback.format_exc())
-            application.app.quit()
+            gui.app.quit()
     return run
 
 def offer(window):
-    backend = application.engine.rootContext().contextProperty('backend')
+    backend = gui.engine.rootContext().contextProperty('backend')
     verify_startup(window, backend)
     details = dict(version='999.0.0', automatic=True, install_allowed=True,
                    download_size=500_000_000,
@@ -60,22 +61,24 @@ def offer(window):
 
 def verify_startup(window, backend):
     # Exercise the real startup function with network and services disconnected.
+    startup = window.findChild(QObject, 'applicationStartup')
+    assert startup is not None
     sys.argv.remove('--smoke-test')
     backend._services_started = True
     try:
         with patch.object(backend, '_request_update_check') as check:
             app_settings.update_checks = True
-            QMetaObject.invokeMethod(window, 'continueStartup')
+            QMetaObject.invokeMethod(startup, 'continueStartup')
             check.assert_not_called()  # First-use setup is still incomplete.
             app_settings._settings.setValue('Onboarding/license_accepted_sha256', 'test')
             app_settings._settings.setValue('Onboarding/setup_completed', True)
             app_settings.setupChanged.emit()
-            QMetaObject.invokeMethod(window, 'continueStartup')
-            QMetaObject.invokeMethod(window, 'continueStartup')
+            QMetaObject.invokeMethod(startup, 'continueStartup')
+            QMetaObject.invokeMethod(startup, 'continueStartup')
             check.assert_called_once()
-            window.setProperty('startupContinued', False)
+            startup.setProperty('startupContinued', False)
             app_settings.update_checks = False
-            QMetaObject.invokeMethod(window, 'continueStartup')
+            QMetaObject.invokeMethod(startup, 'continueStartup')
             check.assert_called_once()  # The saved opt-out skips future startup checks.
     finally:
         sys.argv.append('--smoke-test')
@@ -90,6 +93,9 @@ def suppress():
     if mobile:
         dialog.setProperty('busy', True)
         state['backend'].updateProgress.emit(125_000_000, 500_000_000)
+        state['backend'].updateCheckStarted.emit()
+        state['backend'].updateAvailable.emit(dict(state['details'], version='late'))
+        assert dialog.property('busy') and dialog.property('details')['version'] == '999.0.0'
         bar = dialog.findChild(QObject, 'androidUpdateProgressBar')
         assert bar.property('visible') and not bar.property('indeterminate')
         assert bar.property('value') / bar.property('to') == 0.25
@@ -107,7 +113,28 @@ def suppress():
     link = document.find('development checklist').charFormat()
     assert link.isAnchor() and link.anchorHref() == 'https://pornfetch.to/checklist', 'Markdown link was lost'
     if not mobile:
-        assert dialog.findChild(QObject, 'installUpdateButton').property('text') == 'Update now'
+        install = dialog.findChild(QObject, 'installUpdateButton')
+        cancel = dialog.findChild(QObject, 'cancelUpdateButton')
+        assert install.property('text') == 'Update now' and not cancel.property('visible')
+        backend = state['backend']
+        task = Mock()
+        task.done.return_value = False
+        backend._auto_update_task = task
+        dialog.setProperty('updateInProgress', True)
+        backend.updateProgress.emit(125_000_000, 500_000_000)
+        assert cancel.property('visible') and cancel.property('enabled')
+        assert not install.property('visible')
+        cancel.clicked.emit()
+        task.cancel.assert_called_once_with()
+        assert not cancel.property('enabled')
+        assert dialog.findChild(QObject, 'updateStatusText').property('text') == 'Cancelling…'
+        backend.updateFinished.emit()
+        assert install.property('enabled') and not cancel.property('visible')
+        dialog.setProperty('updateInProgress', True)
+        backend.updateHandoffStarted.emit()
+        assert not cancel.property('visible') and not install.property('enabled')
+        backend._auto_update_task = None
+        backend.updateFinished.emit()
     assert not dialog.findChild(QObject, 'updateReleasesButton')
     app_settings.update_prompts = False
     restored = SettingsManager(QSettings(app_settings._settings.fileName(), QSettings.IniFormat))
@@ -170,17 +197,15 @@ def verify_manual_download():
     assert button.property('text') == 'Open release page ↗', 'Manual updates need a download link'
     assert button.property('enabled'), 'Manual updates must remain actionable'
     print('Update dialog verified', flush=True)
-    application.app.quit()
+    gui.app.quit()
 
-single_shot = QTimer.singleShot
 def window_created(window, url):
     if url.fileName() in ("Main.qml", "AndroidMain.qml"):
-        single_shot(100, checked(lambda: offer(window)))
-application.engine.objectCreated.connect(window_created)
-def delay_smoke_exit(delay, *args):
-    return single_shot(10000 if delay == 250 else delay, *args)
-with patch.object(QTimer, 'singleShot', side_effect=delay_smoke_exit):
-    application.main()
+        QTimer.singleShot(100, checked(lambda: offer(window)))
+gui.engine.objectCreated.connect(window_created)
+# This interactive test drives the offline window until the last assertion.
+with patch.object(application, '_run_smoke_loop', lambda app: app.exec()):
+    application.main(gui)
 assert not errors, errors
 '''
         root = Path(__file__).resolve().parents[3]

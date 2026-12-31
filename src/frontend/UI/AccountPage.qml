@@ -30,7 +30,7 @@ Pane {
     function openSelected() {
         if (!selectedKey) return
         selectProvider(selectedKey)
-        detail.focusFirst()
+        if (!narrow) detail.focusFirst()
     }
 
     function matches(p) { return !query || (p.name || "").toLocaleLowerCase().includes(query) }
@@ -39,6 +39,7 @@ Pane {
         switch (s.phase) {
         case "locked": return qsTr("Session locked")
         case "saving": return qsTr("Protecting session")
+        case "removing": return qsTr("Removing session")
         case "unlocking": return qsTr("Unlocking session")
         case "connected": return qsTr("Connected")
         case "authenticating": return qsTr("Signing in")
@@ -52,7 +53,7 @@ Pane {
     function statusIcon(phase) {
         switch (phase) {
         case "connected": return "qrc:/images/graphics/accounts/connected.svg"
-        case "pending": case "authenticating": case "checking": case "saving": case "unlocking": return "qrc:/images/graphics/accounts/clock.svg"
+        case "pending": case "authenticating": case "checking": case "saving": case "unlocking": case "removing": return "qrc:/images/graphics/accounts/clock.svg"
         case "locked": return "qrc:/images/graphics/settings/shield.svg"
         case "expired": case "unknown": return "qrc:/images/graphics/accounts/attention.svg"
         default: return ""
@@ -84,7 +85,7 @@ Pane {
         selectedKey = key
         backendController.select_account_provider(key)
         showDetail = true
-        if (narrow) Qt.callLater(() => detail.focusFirst())
+        if (narrow) Qt.callLater(detail.focusFirst)
     }
     function restoreProvider(key) {
         if (!key) { if (narrow && showDetail) backToList(); return }
@@ -93,6 +94,7 @@ Pane {
     function backToList() {
         showDetail = false
         Qt.callLater(() => {
+            if (!visible || !narrow || showDetail) return
             for (const button of providerRows.visibleChildren) {
                 if (button.providerKey === selectedKey) { button.forceActiveFocus(); return }
             }
@@ -149,17 +151,37 @@ Pane {
     ColumnLayout {
         anchors.fill: parent
         spacing: 12
-        RowLayout {
+        GridLayout {
             Layout.fillWidth: true
-            Heading { Layout.fillWidth: true; text: qsTr("Accounts"); font.pixelSize: Math.round(26 * root.scale) }
+            columnSpacing: 0
+            columns: back.visible && riskButton.visible
+                     && back.implicitWidth + riskButton.implicitWidth + columnSpacing > root.availableWidth ? 1 : 2
+            Heading {
+                visible: !back.visible
+                text: qsTr("Accounts"); font.pixelSize: Math.round(26 * root.scale)
+            }
+            Item {
+                visible: root.narrow && root.showDetail
+                Layout.fillWidth: true
+                implicitWidth: back.implicitWidth
+                implicitHeight: back.implicitHeight
+                AppButton {
+                    id: back
+                    objectName: "accountBack"
+                    flat: true; text: qsTr("Back to providers")
+                    onClicked: root.backToList()
+                }
+            }
             AppButton {
+                id: riskButton
+                Layout.alignment: Qt.AlignRight
                 visible: !riskNotice.visible
                 text: qsTr("Account ban risk")
                 onClicked: riskNotice.expanded = true
             }
         }
         Label {
-            visible: !root.narrow || !root.showDetail
+            visible: !back.visible && root.availableHeight > 440 * root.scale
             text: qsTr("Connect your accounts to load videos and images from your lists.")
             Layout.fillWidth: true; color: Theme.muted; wrapMode: Text.Wrap
         }
@@ -197,6 +219,7 @@ Pane {
                     id: listScroll
                     Layout.fillWidth: true; Layout.fillHeight: true
                     clip: true; contentWidth: availableWidth; contentHeight: providerRows.implicitHeight
+                    ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
                     ScrollBar.vertical.policy: contentHeight > availableHeight ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
                     onActiveFocusChanged: if (!activeFocus) Qt.callLater(root.regroup)
                     HoverHandler { id: listHover; onHoveredChanged: if (!hovered) Qt.callLater(root.regroup) }
@@ -238,12 +261,6 @@ Pane {
                 visible: !root.narrow || root.showDetail
                 Layout.fillWidth: true; Layout.fillHeight: true
                 Layout.minimumWidth: 0
-                AppButton {
-                    id: back
-                    visible: root.narrow
-                    flat: true; text: qsTr("Back to providers")
-                    onClicked: root.backToList()
-                }
                 Label {
                     visible: !root.selectedKey
                     Layout.fillWidth: true; Layout.fillHeight: true

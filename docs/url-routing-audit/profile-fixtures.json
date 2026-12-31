@@ -189,30 +189,26 @@
       "provider": "pornhub",
       "profile_type": "user",
       "tier": "primary",
-      "url": "https://www.pornhub.com/users/chappy1918",
+      "url": "https://www.pornhub.com/users/daniel10031003",
       "sources": [
         {
-          "kind": "upstream_network_test",
-          "repository": "unofficial-api-for-pornhub",
-          "path": "pornhub_api/tests/test_user.py",
-          "line": 88,
-          "function": "test_user",
-          "factory_in_test": "get_user"
+          "kind": "current_website",
+          "location": "https://www.pornhub.com/users/daniel10031003"
         }
       ],
-      "note": "",
+      "note": "The previous test user returned HTTP 404. This public profile returned two rows in the GUI.",
       "http": {
-        "checked_at_utc": "2026-10-17T14:40:19.265033+00:00",
+        "checked_at_utc": "2026-12-31T17:40:19.247177+00:00",
         "curl_exit": 0,
         "status": 200,
-        "final_url": "https://www.pornhub.com/users/chappy1918",
+        "final_url": "https://www.pornhub.com/users/daniel10031003",
         "redirects": 0,
         "response_chain": [
           200
         ],
         "content_type": "text/html; charset=UTF-8",
-        "canonical_url": "https://www.pornhub.com/users/chappy1918",
-        "bytes": 850519,
+        "canonical_url": "https://www.pornhub.com/users/daniel10031003",
+        "bytes": 1009367,
         "title_indicates_missing": false,
         "challenge_hint": false,
         "error": null
@@ -231,23 +227,23 @@
       },
       "expected_factory": "get_user",
       "last_gui_check": {
-        "checked_at_utc": "2026-10-17T18:20:31.334643+00:00",
+        "checked_at_utc": "2026-12-31T17:39:43.115494+00:00",
         "outcome": "passed",
         "profile": "User",
-        "profile_name": "Chappy1918",
+        "profile_name": "Daniel10031003",
         "profile_metadata": {},
         "rows": 2,
         "streams": [
           {
             "kind": "hls",
-            "segments": 41
+            "segments": 220
           },
           {
             "kind": "hls",
-            "segments": 67
+            "segments": 49
           }
         ],
-        "metadata_requests": 8
+        "metadata_requests": 9
       }
     },
     {
@@ -4969,32 +4965,32 @@
       "provider": "pornhub",
       "profile_type": "user",
       "tier": "replacement",
-      "url": "https://www.pornhub.com/users/chappy1918",
+      "url": "https://www.pornhub.com/users/daniel10031003",
       "replaces": [
         "pornhub.user_numeric"
       ],
       "expected_factory": "get_user",
       "sources": [
         {
-          "kind": "upstream_tests_and_current_website",
-          "location": "https://www.pornhub.com/users/chappy1918"
+          "kind": "current_website",
+          "location": "https://www.pornhub.com/users/daniel10031003"
         }
       ],
-      "note": "Fresh curl GET returned 200. Uses a current canonical resource path; does not imply the unavailable alias format exists.",
+      "note": "The previous test user returned HTTP 404. This public profile returned two rows in the GUI.",
       "disposition": "http_available",
       "positive_smoke_candidate": true,
       "http": {
-        "checked_at_utc": "2026-10-17T14:54:08.504390+00:00",
+        "checked_at_utc": "2026-12-31T17:40:19.247177+00:00",
         "curl_exit": 0,
         "status": 200,
-        "final_url": "https://www.pornhub.com/users/chappy1918",
+        "final_url": "https://www.pornhub.com/users/daniel10031003",
         "redirects": 0,
         "response_chain": [
           200
         ],
         "content_type": "text/html; charset=UTF-8",
-        "canonical_url": "https://www.pornhub.com/users/chappy1918",
-        "bytes": 854604,
+        "canonical_url": "https://www.pornhub.com/users/daniel10031003",
+        "bytes": 1009367,
         "title_indicates_missing": false,
         "challenge_hint": false,
         "error": null
@@ -5010,23 +5006,23 @@
         "profile_mode": null
       },
       "last_gui_check": {
-        "checked_at_utc": "2026-10-17T18:20:31.334643+00:00",
+        "checked_at_utc": "2026-12-31T17:39:43.115494+00:00",
         "outcome": "passed",
         "profile": "User",
-        "profile_name": "Chappy1918",
+        "profile_name": "Daniel10031003",
         "profile_metadata": {},
         "rows": 2,
         "streams": [
           {
             "kind": "hls",
-            "segments": 41
+            "segments": 220
           },
           {
             "kind": "hls",
-            "segments": 67
+            "segments": 49
           }
         ],
-        "metadata_requests": 8
+        "metadata_requests": 9
       }
     },
     {

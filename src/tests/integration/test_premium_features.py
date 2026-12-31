@@ -83,7 +83,9 @@ class GuiPremiumFeatures(unittest.IsolatedAsyncioTestCase):
                 backend.video_added_signal(item)
                 self.assertEqual(item.selected_quality, "720")
 
-                await bridge.start()
+                startup = bridge.start()
+                assert startup is not None
+                await startup
                 self.assertEqual(settings.quality, 0)
                 self.assertEqual(item.selected_quality, "1080")
 
@@ -106,9 +108,11 @@ class GuiPremiumFeatures(unittest.IsolatedAsyncioTestCase):
 
         app = QGuiApplication.instance() or QGuiApplication([])
         for premium in (False, True):
-            gui = DownloadWindow(5, premium=premium)
+            gui = DownloadWindow(5, self.enterContext(tempfile.TemporaryDirectory()), premium=premium)
             try:
                 self.assertEqual(gui.backend.has_premium_access(), premium)
+                self.assertEqual(gui.backend.downloads.has_premium_access(), premium)
+                assert gui.backend._license_bridge is not None
                 self.assertFalse(gui.backend._license_bridge.busy)
                 await gui.backend._license_bridge.close()
                 self.assertEqual(gui.window.property("bridge").property("isPremium"), premium)
@@ -129,7 +133,7 @@ class GuiPremiumFeatures(unittest.IsolatedAsyncioTestCase):
                                       tr=lambda text: text, process_videos=process, showMessage=Mock(),
                                       _iterator_display_name=lambda *args: "source", logger=Mock(),
                                       accountFetchStateChanged=Mock(), _account_fetch_in_progress=False,
-                                      _account_entries=Backend._account_entries, _account_generation={}, _account_jobs={},
+                                      _fetch_stop=asyncio.Event(), _account_generation={}, _account_jobs={},
                                       _preparation_had_errors=False, _prepared_items=0)
             for kind, method in ((ContentKind.PROFILE, Backend._process_model_url),
                                  (ContentKind.COLLECTION, Backend._process_playlist_url)):
@@ -141,7 +145,7 @@ class GuiPremiumFeatures(unittest.IsolatedAsyncioTestCase):
                     await method(backend, "https://example.test/collection", "", VideoFilters())
                 self.assertEqual(fetched, list(range(12 if premium else 5)))
             fetched.clear()
-            with patch("src.backend.application.get_account_video_iterator", return_value=(source(), "Account playlist")):
+            with patch("src.backend.account_controller.get_account_video_iterator", return_value=(source(), "Account playlist")):
                 await Backend._run_fetch_account_videos(backend, "PornHub", "playlist", "account-playlist")
             self.assertEqual(fetched, list(range(12)))
 
@@ -164,7 +168,7 @@ class GuiPremiumFeatures(unittest.IsolatedAsyncioTestCase):
             with patch("src.backend.video_processor.app_settings", settings):
                 manager = Mock()
                 processor = ProcessVideos(public_collection_items(source(), False), "$title",
-                                          VideoFilters(start_index=6), manager, False, asyncio.Event())
+                                          VideoFilters(start_index=6), manager, asyncio.Event())
                 processor.process_single_video = AsyncMock()
                 await processor.start_processing()
                 processor.process_single_video.assert_not_awaited()
@@ -175,21 +179,43 @@ class GuiPremiumFeatures(unittest.IsolatedAsyncioTestCase):
             settings = SettingsManager(QSettings(str(Path(directory) / "settings.ini"), QSettings.IniFormat))
             backend = Backend.__new__(Backend)
             QObject.__init__(backend)
-            backend._license_bridge = SimpleNamespace(isPremium=False)
+            client = FakeLicenseClient()
+            client.status = LicenseStatus("valid", True)
+            bridge = LicenseBridge(client)
+            self.addAsyncCleanup(bridge.close)
             backend._download_tasks = {}
+            backend._downloads_model = Mock()
+            backend.creator_bridge = Mock()
+            backend._update_activity = Mock()
             backend.notifications = Mock()
             with patch("src.backend.application.app_settings", settings):
                 settings.parallel_downloads = 4
-                backend.update_parallel_downloads(4)
+                settings.parallelDownloadsChanged.connect(backend.update_parallel_downloads)
+                backend.set_license_bridge(bridge)
                 self.assertEqual(settings.parallel_downloads, 1)
                 self.assertEqual(backend._download_semaphore._value, 1)
                 backend.set_parallel_downloads(2)
                 self.assertEqual(settings.parallel_downloads, 1)
-                backend._license_bridge.isPremium = True
+                self.assertEqual(settings.get_int("Performance/semaphore"), 4)
+                startup = bridge.start()
+                assert startup is not None
+                await startup
+                self.assertEqual(settings.parallel_downloads, 4)
+                self.assertEqual(backend._download_semaphore._value, 4)
+                backend._downloads_model.reset_mock()
+                backend.creator_bridge.reset_mock()
+                check = bridge._start(bridge._run_check)
+                assert check is not None
+                await check
+                backend._downloads_model.enforce_quality_access.assert_not_called()
+                backend.creator_bridge.refreshAccess.assert_not_called()
                 backend.set_parallel_downloads(3)
-                backend.update_parallel_downloads(3)
                 self.assertEqual(settings.parallel_downloads, 3)
                 self.assertEqual(backend._download_semaphore._value, 3)
-                backend._license_bridge.isPremium = False
-                backend._enforce_parallel_access()
+                client.status = LicenseStatus("expired_grace", False)
+                await bridge._run_check()
                 self.assertEqual(settings.parallel_downloads, 1)
+                self.assertEqual(backend._download_semaphore._value, 1)
+                settings.sync()
+                reloaded = SettingsManager(QSettings(str(Path(directory) / "settings.ini"), QSettings.IniFormat))
+                self.assertEqual(reloaded.parallel_downloads, 3)

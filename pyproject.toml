@@ -20,33 +20,35 @@ dependencies = [
     "cryptography",
     "PyJWT>=2.10.1,<3",
     "curl-cffi>=0.17.0",
-    "eaf-base-api[hls]==5.0.0",
+    "eaf-base-api[hls]==5.1.0",
+    "filelock>=3.20",
     "platformdirs>=4.3",
+    "prompt-toolkit>=3.0.48,<4",
     "python-dateutil",
     "questionary>=2.1.1",
     "rich",
     "tuf>=7,<8",
-    "unofficial-api-for-beeg==1.8.0",
-    "unofficial-api-for-bellesa>=1.1.0",
-    "unofficial-api-for-empflix==2.1.0",
-    "unofficial-api-for-eporner==3.1.0",
-    "unofficial-api-for-porn>=0.2.1",
-    "unofficial-api-for-porndoe>=2.0.0",
-    "unofficial-api-for-pornhat>=0.2.0",
-    "unofficial-api-for-pornhub>=6.0.3",
-    "unofficial-api-for-porntrex==2.1.0",
-    "unofficial-api-for-redgifs==1.2.0",
-    "unofficial-api-for-redtube==2.1.0",
-    "unofficial-api-for-spankbang>=3.0.0",
-    "unofficial-api-for-thumbzilla>=2.0.0",
-    "unofficial-api-for-tnaflix==2.1.0",
-    "unofficial-api-for-tube8==2.1.0",
-    "unofficial-api-for-xfreehd>=2.0.1",
-    "unofficial-api-for-xhamster>=3.0.0",
-    "unofficial-api-for-xnxx==3.1.0",
-    "unofficial-api-for-xvideos>=3.0.0",
-    "unofficial-api-for-youporn==2.1.0",
-    "unofficial-api-for-youjizz==0.3.0",
+    "unofficial-api-for-beeg==1.9.0",
+    "unofficial-api-for-bellesa>=1.2.0",
+    "unofficial-api-for-empflix==2.2.0",
+    "unofficial-api-for-eporner==3.2.0",
+    "unofficial-api-for-porn>=0.3.0",
+    "unofficial-api-for-porndoe>=2.1.0",
+    "unofficial-api-for-pornhat>=0.3.0",
+    "unofficial-api-for-pornhub>=6.1.0",
+    "unofficial-api-for-porntrex==2.2.0",
+    "unofficial-api-for-redgifs==1.3.0",
+    "unofficial-api-for-redtube==2.2.0",
+    "unofficial-api-for-spankbang>=3.1.0",
+    "unofficial-api-for-thumbzilla>=2.1.0",
+    "unofficial-api-for-tnaflix==2.2.0",
+    "unofficial-api-for-tube8==2.2.0",
+    "unofficial-api-for-xfreehd>=2.1.0",
+    "unofficial-api-for-xhamster>=3.1.0",
+    "unofficial-api-for-xnxx==3.2.0",
+    "unofficial-api-for-xvideos>=3.1.0",
+    "unofficial-api-for-youporn==2.2.0",
+    "unofficial-api-for-youjizz==0.4.0",
 ]
 
 [project.scripts]
@@ -62,7 +64,6 @@ gui = [
     "fido2>=2.0,<3 ; sys_platform == 'darwin' or sys_platform == 'linux' or sys_platform == 'win32'",
     "keyring>=25,<26 ; sys_platform == 'darwin' or sys_platform == 'linux' or sys_platform == 'win32'",
     "rich-argparse>=1.8.0",
-    "truststore",
 ]
 build = [
     "pip",
@@ -95,6 +96,19 @@ path = "src/shared/version.py"
 [tool.hatch.metadata]
 allow-direct-references = true
 
+[tool.hatch.build.targets.sdist]
+# Keep local files beside the checkout out of published source archives.
+include = [
+    "/src", "/docs", "/LICENSES", "/scripts", "/packaging", "/native",
+    "/deploy", "/deployment", "/p4a-recipes", "/ios-lab", "/.github",
+    "/.gitignore", "/.python-version", "/pyproject.toml",
+    "/main.py", "/Porn_Fetch_CLI.py", "/android_wrapper.py",
+    "/build_android.sh", "/buildozer.spec",
+    "/pornfetch_license_probe.py", "/pornfetch_tls_compare.py",
+    "/README.md", "/CONTRIBUTING.md", "/CHANGELOG_STATIC.md", "/SECURITY.md",
+    "/LICENSE", "/THIRD_PARTY_NOTICES.md",
+]
+
 [tool.hatch.build.targets.wheel]
 packages = ["src"]
 exclude = ["src/tests/**"]
@@ -122,7 +136,7 @@ typeCheckingMode = "basic"
 include = [
     "src/shared",
     "src/database",
-    "src/licensing/service.py",
+    "src/licensing",
     "src/cli/providers.py",
     "src/cli/settings.py",
 ]
@@ -147,7 +161,6 @@ omit = [
     "src/frontend/UI/resources.py",
     "src/tests/*",
     "src/cli/selftest/*",
-    "src/backend/diagnostics.py",
 ]
 
 [tool.coverage.report]

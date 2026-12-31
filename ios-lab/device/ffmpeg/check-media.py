@@ -1,11 +1,11 @@
 """Read-only container and full audio/video decode check on a simulator download."""
 import argparse
-from collections import Counter
 import hashlib
 import json
-from pathlib import Path
 import struct
 import time
+from collections import Counter
+from pathlib import Path
 
 import av
 

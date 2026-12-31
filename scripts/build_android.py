@@ -547,7 +547,7 @@ def update_pysidedeploy_spec(
             "wheel_pyside": wheel_pyside.resolve(),
             "wheel_shiboken": wheel_shiboken.resolve(),
             "extra_recipes_dir": project_root / "p4a-recipes",
-            "presplash": project_root / "src/frontend/graphics/logo_transparent.png",
+            "presplash": project_root / "src/frontend/graphics/logo.png",
         },
         "buildozer": {
             "sdk_path": sdk_path,

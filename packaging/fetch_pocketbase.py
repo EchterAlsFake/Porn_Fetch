@@ -10,16 +10,13 @@ import sys
 import tempfile
 from pathlib import Path
 
-# Add project root to sys.path so we can import src.database
+# Allow direct execution from outside the repository.
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from scripts.fetch_pocketbase import download_pocketbase  # noqa: E402
-from src.database.installer import (  # noqa: E402
-    DEFAULT_POCKETBASE_VERSION,
-    resolve_platform,
-)
+from src.shared.pocketbase_release import DEFAULT_POCKETBASE_VERSION, platform_asset  # noqa: E402
 
 
 def download_and_extract_pocketbase(*, target_dir, version, os_name, machine):
@@ -41,7 +38,8 @@ def create_macos_universal_binary(
     if sys.platform != "darwin" and not shutil.which("lipo"):
         raise RuntimeError("Creating a macOS Universal2 binary requires the 'lipo' utility.")
 
-    with tempfile.TemporaryDirectory() as tmp_dir:
+    dest_path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=dest_path.parent) as tmp_dir:
         tmp = Path(tmp_dir)
         intel_dir = tmp / "intel"
         arm_dir = tmp / "arm"
@@ -64,11 +62,12 @@ def create_macos_universal_binary(
             machine="arm64",
         )
 
-        dest_path.parent.mkdir(parents=True, exist_ok=True)
-        cmd = ["lipo", "-create", "-output", str(dest_path), str(intel_bin), str(arm_bin)]
+        staged = tmp / "pocketbase"
+        cmd = ["lipo", "-create", "-output", str(staged), str(intel_bin), str(arm_bin)]
         logger.info("Running lipo to create universal binary: %s", " ".join(cmd))
         subprocess.run(cmd, check=True)
-        dest_path.chmod(0o755)
+        staged.chmod(0o755)
+        staged.replace(dest_path)
 
     logger.info("Successfully created macOS Universal binary at: %s", dest_path)
     return dest_path
@@ -115,7 +114,13 @@ def main(argv: list[str] | None = None) -> int:
     target_os = args.target_platform or platform.system().lower()
     target_arch = args.target_arch or platform.machine().lower()
 
-    os_label, arch_label, binary_name = resolve_platform(target_os, target_arch)
+    universal = args.universal or target_arch in {"universal", "universal2"}
+    if universal:
+        if target_os not in {"darwin", "macos"}:
+            parser.error("Universal2 binaries require a macOS target.")
+        os_label, arch_label, binary_name = "darwin", "universal2", "pocketbase"
+    else:
+        os_label, arch_label, binary_name = platform_asset(target_os, target_arch)
 
     # Default destination: packaging/pocketbase/{os_label}
     dest_dir = args.dest_dir or (PROJECT_ROOT / "packaging" / "pocketbase" / os_label)
@@ -125,7 +130,7 @@ def main(argv: list[str] | None = None) -> int:
     logger.info("Target: %s (%s)", os_label, arch_label)
     logger.info("Output: %s", target_binary)
 
-    if args.universal or (target_os in {"darwin", "macos"} and target_arch in {"universal", "universal2"}):
+    if universal:
         create_macos_universal_binary(target_binary, version=args.version)
     else:
         download_and_extract_pocketbase(

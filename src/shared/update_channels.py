@@ -33,3 +33,17 @@ def validate_release(release, channel):
 
 def newest(releases):
     return max(releases, key=lambda item: (version_parts(item["version"]), item["channel"] == "stable"), default=None)
+
+
+class UpdateUnavailable(Exception):
+    """A required feed was missing or unavailable for this platform."""
+
+
+def select_offer(offers, failure=None):
+    """Keep verified offers from reachable channels without reporting false success."""
+    selected = newest(offers)
+    if failure is None:
+        return selected
+    if selected is None:
+        raise failure
+    return {**selected, "partial_check": True}

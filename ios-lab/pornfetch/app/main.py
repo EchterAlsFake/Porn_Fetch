@@ -1,8 +1,8 @@
 """Experimental iOS entry point for the real Porn Fetch backend."""
 import os
-from pathlib import Path
 import sys
 import traceback
+from pathlib import Path
 
 os.environ.setdefault('QT_QUICK_BACKEND', 'rhi')
 os.environ.setdefault('QSG_RHI_BACKEND', 'opengl')

@@ -1,9 +1,10 @@
 """Exercise first-run choices against real QML and persistent, isolated settings."""
 import hashlib
 from pathlib import Path
+from unittest.mock import patch
 
-from PySide6.QtCore import QMetaObject, QObject, QPointF, QSettings, Qt, QUrl
-from PySide6.QtTest import QTest
+from PySide6.QtCore import QMetaObject, QObject, QPointF, QSettings, Qt, QTranslator, QUrl
+from PySide6.QtTest import QSignalSpy, QTest
 
 from src.backend.config import SettingsManager
 from src.shared.error_reporting import ERROR_REPORT_DISCLOSURE
@@ -12,11 +13,7 @@ from src.tests.integration import test_mobile_onboarding as mobile
 UI = mobile.UI
 
 
-class FirstRunSetupTests(mobile.MobileOnboardingTests):
-    # The parent supplies isolated Qt/settings infrastructure, not extra test cases.
-    test_mobile_message_fills_window_in_both_orientations = None
-    test_folder_setup_survives_cancellation_and_saves_selection = None
-
+class FirstRunSetupTests(mobile.OnboardingFixture):
     def open_setup(self, android=False, keyboard_navigation=True):
         self.license = Path('LICENSE').read_text()
         self.engine.rootContext().setContextProperty('applicationLicenseText', self.license)
@@ -60,6 +57,20 @@ class FirstRunSetupTests(mobile.MobileOnboardingTests):
         QTest.keyClick(self.window, Qt.Key_Space)
         self.assertTrue(self.control('setupAcceptLicenseCheckBox').property('checked'))
         self.advance()
+
+    def test_failed_save_keeps_the_current_step_and_explains_how_to_retry(self):
+        Path(self.path).touch()
+        self.settings.set_settings_storage(QSettings(str(Path(self.path) / "blocked.ini"), QSettings.IniFormat))
+        dialog = self.open_setup(android=True)
+        self.accept()
+        self.assertEqual(dialog.property("step"), "license")
+        self.assertFalse(self.settings.license_accepted)
+        self.assertTrue(self.control("setupSaveError").property("visible"))
+        Path(self.path).unlink()
+        Path(self.path).mkdir()
+        self.advance()
+        self.assertEqual(dialog.property("step"), "offer")
+        self.assertFalse(self.control("setupSaveError").property("visible"))
 
     def test_explicit_choices_complete_once_and_survive_reset(self):
         dialog = self.open_setup()
@@ -131,6 +142,84 @@ class FirstRunSetupTests(mobile.MobileOnboardingTests):
         self.assertTrue(dialog.property('visible'))
         self.assertEqual(self.warnings, [])
 
+    def test_interrupted_final_save_retries_only_the_completion_marker(self):
+        self.settings.accept_application_license(Path("LICENSE").read_text())
+        self.settings.mark_license_offer_seen()
+        self.settings.set_error_reporting_options(False, False)
+        with patch.object(self.settings, "_commit", side_effect=OSError("read-only")):
+            dialog = self.open_setup()
+        self.assertEqual(dialog.property("step"), "finish")
+        self.assertTrue(self.control("setupSaveError").property("visible"))
+        self.assertFalse(self.control("setupOwnerButton").property("visible"))
+        self.assertFalse(self.settings.setup_completed)
+        finished = QSignalSpy(dialog.finished)
+        self.advance()
+        dialog.advance()
+        self.assertEqual(finished.count(), 1)
+        self.assertTrue(SettingsManager(QSettings(self.path, QSettings.IniFormat)).setup_completed)
+        self.assertFalse(self.settings.enable_logging)
+        self.assertEqual(self.warnings, [])
+
+    def test_invalid_picker_result_cannot_complete_setup_or_erase_the_previous_choice(self):
+        from src.backend import application
+        from src.tests.support.backend import make_test_backend
+
+        self.settings.accept_application_license(Path("LICENSE").read_text())
+        self.settings.mark_license_offer_seen()
+        self.settings.set_error_reporting_options(False, False)
+        self.settings.mark_ukraine_message_seen()
+        self.settings._settings.setValue("Video/android_output_folder", "content://")
+        backend = make_test_backend()
+        self.engine.rootContext().setContextProperty("backend", backend)
+        with patch.object(application, "app_settings", self.settings):
+            dialog = self.open_setup(android=True)
+            self.assertEqual(dialog.property("step"), "folder")
+            self.assertFalse(self.settings.finish_setup(True))
+            picker = self.control("setupFolderPicker")
+            picker.setProperty("selectedFolder", QUrl("https://example.invalid/secret"))
+            picker.accepted.emit()
+            self.assertTrue(dialog.property("saveError"))
+            self.assertNotIn("secret", dialog.property("saveError"))
+            self.assertFalse(dialog.property("canContinue"))
+            folder = "content://com.android.externalstorage.documents/tree/primary%3AMy%20Folder"
+            self.assertEqual(backend.set_android_output_folder(folder), "")
+            self.assertTrue(backend.set_android_output_folder("file:relative"))
+            self.assertEqual(self.settings.android_output_folder, folder)
+            self.assertTrue(dialog.property("canContinue"))
+            self.advance()
+            self.assertTrue(self.settings.setup_completed)
+        self.assertEqual(self.warnings, [])
+
+    def test_translated_setup_keeps_reading_area_and_actions_reachable(self):
+        catalog = QTranslator()
+        self.assertTrue(catalog.load(":/translations/de_DE.qm"))
+        self.assertTrue(mobile._app.installTranslator(catalog))
+        self.addCleanup(mobile._app.removeTranslator, catalog)
+        self.settings.font_size = 16
+        self.backend.shared_downloads = True
+        dialog = self.open_setup(android=True)
+        scroll = self.control("setupPageScroll")
+        for step in ("license", "folder"):
+            dialog.setProperty("currentIndex", 0 if step == "license" else 4)
+            for width, height in ((320, 600), (640, 320)):
+                with self.subTest(step=step, width=width):
+                    self.window.resize(width, height)
+                    QTest.qWait(70)
+                    self.assertEqual(dialog.property("step"), step)
+                    self.assertGreater(scroll.property("availableHeight"), 90)
+                    for name in ("setupBackButton", "setupContinueButton"):
+                        action = self.control(name)
+                        self.assertFalse(action.property("contentItem").property("truncated"))
+                        edge = action.mapToScene(QPointF(action.width(), action.height()))
+                        self.assertLessEqual(edge.x(), width)
+                        self.assertLessEqual(edge.y(), height)
+                    target = self.control("setupAcceptLicenseCheckBox" if step == "license" else "setupSharedDownloadsButton")
+                    target.forceActiveFocus(Qt.TabFocusReason)
+                    QTest.qWait(50)
+                    self.assertGreaterEqual(target.mapToScene(QPointF()).y(), 0)
+                    self.assertLessEqual(target.mapToScene(QPointF(0, target.height())).y(), height)
+        self.assertEqual(self.warnings, [])
+
     def test_android_requires_accessible_folder_and_fits_both_orientations(self):
         dialog = self.open_setup(android=True)
         self.assertEqual(self.control('setupStepCounter').property('text'), 'Setup 1 of 5')
@@ -157,6 +246,7 @@ class FirstRunSetupTests(mobile.MobileOnboardingTests):
         QMetaObject.invokeMethod(picker, 'reject')
         self.assertTrue(dialog.property('visible'))
         self.assertFalse(self.settings.setup_completed)
+        self.assertEqual(self.settings.android_output_folder, "")
         folder = QUrl.fromLocalFile(self.temporary.name)
         QMetaObject.invokeMethod(picker, 'open')
         QTest.qWait(50)
@@ -167,7 +257,9 @@ class FirstRunSetupTests(mobile.MobileOnboardingTests):
         QTest.qWait(50)
         self.advance()
         self.assertTrue(self.settings.setup_completed)
-        self.assertEqual(QUrl(self.settings.android_output_folder), folder)
+        saved = SettingsManager(QSettings(self.path, QSettings.IniFormat))
+        self.assertEqual(QUrl(saved.android_output_folder), folder)
+        self.assertEqual(len(self.backend.selections), 1)
         self.assertEqual(self.warnings, [])
 
     def key(self, key, focus=None, modifiers=Qt.NoModifier):

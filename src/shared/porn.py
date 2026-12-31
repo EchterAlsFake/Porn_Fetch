@@ -45,7 +45,9 @@ async def available_qualities(video: Any) -> list[int]:
 
 
 def author_name(video: Any) -> str:
-    return video.author_name or ", ".join(video.pornstars_names or ()) or "N/A"
+    from .provider_metadata import labels, text, value
+
+    return text(value(video, "author_name")) or ", ".join(labels(value(video, "pornstars_names"))) or "N/A"
 
 
 async def playable_videos(stream: AsyncIterator[Any]) -> AsyncIterator[Any]:

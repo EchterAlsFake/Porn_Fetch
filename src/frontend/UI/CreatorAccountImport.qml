@@ -19,13 +19,14 @@ ColumnLayout {
     }
 
     CreatorButton {
+        Layout.maximumWidth: root.width
         objectName: "creatorImportFrom-" + root.provider.key
         text: root.loading ? qsTr("Importing…") : root.onAccountPage
             ? qsTr("Import subscriptions into Creators") : qsTr("Import from %1").arg(root.provider.name)
         Accessible.description: root.provider.key === "tnaflix"
             ? qsTr("Follow subscribed creators and categories using your default download folder.")
             : qsTr("Follow all creators from this account using your default download folder.")
-        enabled: root.library && root.library.available && !root.library.saving && !root.library.transferBusy
+        enabled: !!root.library && root.library.available && !root.library.saving && !root.library.transferBusy && !root.loading
         onClicked: root.library.importSubscriptions(root.provider.key)
     }
     Label {

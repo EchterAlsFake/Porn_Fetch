@@ -36,6 +36,8 @@ dist/
 /PornFetch_*/
 /PornFetch_*.zip
 /PornFetch_*.tar.gz
+/Porn-Fetch-*-macOS-QA/
+/Porn-Fetch-*-macOS-QA.zip
 
 # IDE and editor state
 .idea/
@@ -48,6 +50,12 @@ dist/
 *.log
 *.log.*
 crash-*.txt
+/bash_history
+/.bash_history
+/.zsh_history
+.env
+.env.*
+!.env.example
 
 # Runtime databases and application state
 downloads.db

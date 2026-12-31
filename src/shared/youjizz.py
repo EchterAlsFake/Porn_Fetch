@@ -69,19 +69,7 @@ async def rendition_labels(video: Any) -> dict[int, int]:
     Inspect each real master: Auto omits legacy 288p/368p variants, and a
     portrait encoding labelled 1920 can measure 1080x1920 (a 1080p tier).
     """
-    from youjizz_api.modules.errors import VideoUnavailable
-
-    await video.load_fields('hls_urls')
-    labels = {}
-    for label, url in (video.hls_urls or {}).items():
-        qualities = await video.core.list_available_qualities(url)
-        if not qualities:
-            raise VideoUnavailable("A YouJizz HLS rendition has no measurable video quality")
-        for quality in qualities:
-            labels[int(quality)] = int(label)
-    if not labels:
-        raise VideoUnavailable("This YouJizz video has no public HLS renditions")
-    return labels
+    return await video.rendition_labels()
 
 
 async def available_qualities(video: Any) -> list[int]:

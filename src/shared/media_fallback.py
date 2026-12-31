@@ -1,7 +1,6 @@
 """Use the same public item's MP4 when its HLS segments have gone away."""
 from __future__ import annotations
 
-import asyncio
 import json
 import shutil
 from contextlib import contextmanager
@@ -13,6 +12,9 @@ from urllib.parse import urljoin, urlsplit
 from base_api import CachePolicy, DownloadConfigRAW
 from base_api.modules.errors import DownloadCancelled, DownloadFailed, HTTPStatusError, ResourceGone
 
+from .download_transfer import check_stop, completed_download
+from .file_integrity import file_fingerprint
+from .file_io import run_worker
 from .media_limits import report_rate_limit
 from .public_media import account_media, check_public_host, require_public_media
 
@@ -57,14 +59,10 @@ def check_hls_source(core):
         raise
 
 
-def _check_stop(config):
-    if config.stop_event is not None and config.stop_event.is_set():
-        raise DownloadCancelled("Download stopped")
-
-
 async def _public_mp4(video, config):
     """Resolve the selected rendition from the player's own public definitions."""
     await video.load_fields("media_definitions")
+    check_stop(config.stop_event)
     require_public_media(video)
     origin = urlsplit(video.url)
     for definition in video.media_definitions or ():
@@ -79,9 +77,13 @@ async def _public_mp4(video, config):
             if parsed.scheme != "https" or parsed.netloc != origin.netloc:
                 continue
             check_public_host(endpoint)
-            _check_stop(config)
+            check_stop(config.stop_event)
             payload = await video.core.fetch_text(endpoint, cache_policy=CachePolicy.BYPASS)
-            candidates = json.loads(payload)
+            check_stop(config.stop_event)
+            try:
+                candidates = json.loads(payload)
+            except (TypeError, ValueError, RecursionError) as error:
+                raise DownloadFailed("The public MP4 listing was invalid") from error
             if not isinstance(candidates, list):
                 raise DownloadFailed("The public MP4 listing was invalid")
         for item in candidates:
@@ -106,7 +108,7 @@ async def download(video, hls, raw, *, on_raw=None):
     from .pornhub_download import download as download_pornhub
 
     require_public_media(video)
-    _check_stop(hls)
+    check_stop(hls.stop_event)
     checkpoint = Path(raw.resume_state_path or f"{raw.path}.raw-state.json")
     if not checkpoint.is_file():
         token = recovering_core.set(video.core)
@@ -122,20 +124,24 @@ async def download(video, hls, raw, *, on_raw=None):
         finally:
             recovering_core.reset(token)
 
-    _check_stop(raw)
+    check_stop(raw.stop_event)
     require_public_media(video)
+    output = Path(raw.path)
+    original = file_fingerprint(output) if not checkpoint.exists() and output.is_file() else None
     if isinstance(video, PornHubVideo):
         # The provider refreshes the public page and validates playback again.
         result = await download_pornhub(video, None, raw, on_raw=on_raw)
     else:
         url = await _public_mp4(video, raw)
-        _check_stop(raw)
+        check_stop(raw.stop_event)
         if on_raw:
             on_raw()
         result = await video.core.legacy_download(url=url, configuration=raw)
-    if result is True and Path(raw.path).is_file():
+    if result is True:
+        if not completed_download(result, output, original=original, raw_state=checkpoint):
+            raise DownloadFailed("The MP4 transfer did not produce a finished file")
         if hls.segment_state_path:
             Path(hls.segment_state_path).unlink(missing_ok=True)
         if hls.segment_dir:
-            await asyncio.to_thread(shutil.rmtree, hls.segment_dir, True)
+            await run_worker(shutil.rmtree, hls.segment_dir, True)
     return result

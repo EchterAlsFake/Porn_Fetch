@@ -7,7 +7,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QSettings
 
-from src.backend.profile_defaults import initialize_profile
+from src.backend.profile_migrations import initialize_profile
 
 
 class ProfileDefaultsTests(unittest.TestCase):
@@ -45,6 +45,25 @@ class ProfileDefaultsTests(unittest.TestCase):
         self.assertEqual(self.store.value("UI/language_locale"), "fr")
         self.assertTrue(self.store.value("Privacy/network_choice_pending"))
         self.assertFalse(self.store.contains("Privacy/sni_obfuscation"))
+
+    def test_string_switches_use_the_same_conversions_as_current_settings(self):
+        for enabled, services, expected in (("off", "yes", "direct"), ("on", " NO ", "direct"),
+                                            ("yes", "1", "tor"), ("true", None, "tor")):
+            with self.subTest(enabled=enabled, services=services):
+                self.store.clear()
+                self.store.setValue("Privacy/enable_tor", enabled)
+                if services is not None:
+                    self.store.setValue("Privacy/enable_tor_server_routing", services)
+                initialize_profile(self.store)
+                self.assertEqual(self.store.value("Privacy/service_transport"), expected)
+
+    def test_invalid_language_indexes_leave_the_default_unset(self):
+        for index in (True, 2.7, float("inf"), float("nan"), -1, 999, "bad"):
+            with self.subTest(index=index):
+                self.store.setValue("UI/language", index)
+                initialize_profile(self.store)
+                self.assertFalse(self.store.contains("UI/language"))
+                self.assertFalse(self.store.contains("UI/language_locale"))
 
     @unittest.skipUnless(sys.platform == "darwin", "Requires native Apple preferences")
     def test_native_apple_settings(self):

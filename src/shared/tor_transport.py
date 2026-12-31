@@ -5,7 +5,7 @@ import asyncio
 import secrets
 from contextvars import ContextVar
 from copy import copy
-from functools import wraps
+from functools import partial, wraps
 from pathlib import Path
 
 from base_api import BaseCore
@@ -16,13 +16,13 @@ from curl_cffi.const import CurlOpt
 from .curl_ca import curl_ca_path
 from .errors import SNILeak
 from .media_limits import HostCooldowns, report_rate_limit
-from .media_redirects import download_origin, install_media_redirects
+from .media_redirects import discard_stream, download_origin, install_media_redirects
 from .media_routing import FAIL_CLOSED_PROXY as FAIL_CLOSED_PROXY
 from .media_routing import configure_session, enforce_media_route, media_preferences, remote_dns, require_network_choice
-from .network_policy import Connection, require_https, trusted_ca_options
+from .network_policy import Connection, request_sender, require_https, trusted_ca_options
 from .post_quantum import PostQuantumError, mode_for, require_backend
 from .public_media import RestrictedMediaError, check_public_host
-from .remux import RemuxProgress
+from .remux import RemuxProgress, replace_existing_remux
 from .route_guard import guard_for, interrupted
 from .tor_runtime import TorUnavailable, checked_proxy, runtime
 from .transfer_activity import measured_request
@@ -37,6 +37,24 @@ ALL_TRAFFIC_NOTICE = (
 
 _settings = None
 _segment_target = ContextVar("media_segment_target", default=None)
+_segment_progress = ContextVar("media_segment_progress", default=None)
+
+
+class _SegmentProgress:
+    """BaseCore counts attempts, including failed segments, in its callback."""
+
+    def __init__(self, callback):
+        self.callback = callback
+        self.failed = 0
+        self.reported = 0
+
+    def __call__(self, position, total):
+        # A resume starts with the count of previously saved segments. Workers
+        # can finish together, so only advance once we know a segment succeeded.
+        completed = position - self.failed
+        if completed > self.reported:
+            self.reported = completed
+            self.callback(completed, total)
 
 
 def configure(settings):
@@ -94,6 +112,14 @@ class MediaCore(BaseCore):
         self._cooldowns = HostCooldowns()
 
     def reset_identity(self):
+        """Clear per-identity state held outside curl, retaining host rate limits."""
+        self.latest_key = None
+        self.latest_key_time = 0.0
+        self._challenge_generation += 1
+        self._challenge_ready_at = 0.0
+        self._raw_heads.clear()
+        self._inflight_text_requests.clear()
+        self.cache.clear()
         self._paused_files.clear()
         self._isolation = (secrets.token_hex(16), "media")
         self.default_headers.clear()
@@ -120,7 +146,6 @@ class MediaCore(BaseCore):
                 return callback.convert(input_path, output_path, binary, metadata, thumbnail)
             except (ImportError, OSError, RuntimeError, ValueError):
                 self.logger.warning("Remux with metadata failed, retrying without tags")
-                self._safe_remove(output_path)
         return callback.convert(input_path, output_path, binary, None, None)
 
     def validate_playback(self, url, *, is_premium=None):
@@ -130,6 +155,8 @@ class MediaCore(BaseCore):
                 raise RestrictedMediaError()
 
     async def request(self, *args, **kwargs):
+        if self.session is None and (guard := guard_for(self.configuration)):
+            guard.check()
         with report_rate_limit():
             return await super().request(*args, **kwargs)
 
@@ -184,7 +211,16 @@ class MediaCore(BaseCore):
     async def download_segment(self, url, timeout, stop_event=None):
         # BaseCore owns the segment retry budget, stall detection and cancellation.
         with _segment_target.set((self, url)):
-            return await super().download_segment(url, timeout, stop_event)
+            progress = _segment_progress.get()
+            try:
+                result = await super().download_segment(url, timeout, stop_event)
+            except Exception:
+                if progress is not None:
+                    progress.failed += 1
+                raise
+            if progress is not None and not (result[1] and result[2]):
+                progress.failed += 1
+            return result
 
     async def fetch_bytes(self, url, **kwargs):
         from .media_fallback import check_hls_source
@@ -197,16 +233,33 @@ class MediaCore(BaseCore):
             return await super().fetch_bytes(url, **kwargs)
 
     async def threaded_download(self, timeout, max_workers, pre_resolved_m3u8, configuration):
-        with download_origin(self, pre_resolved_m3u8), report_rate_limit():
-            return await super().threaded_download(timeout, max_workers, pre_resolved_m3u8, configuration)
+        callback = configuration.callback
+        progress = _SegmentProgress(callback) if callback else None
+        with download_origin(self, pre_resolved_m3u8), report_rate_limit(), _segment_progress.set(progress):
+            configuration.callback = progress
+            try:
+                transfer = partial(super().threaded_download, timeout, max_workers, pre_resolved_m3u8)
+                if getattr(configuration, "remux", False) and Path(configuration.path).exists():
+                    return await replace_existing_remux(configuration, transfer)
+                return await transfer(configuration)
+            finally:
+                configuration.callback = callback
+
+    def detach_dns_fallback(self):
+        """Transfer ownership of the old session's resolver to the cleanup task."""
+        fallback = self._dns_fallback_core
+        self._dns_fallback_core = None
+        self._dns_fallback_session = None
+        return fallback
 
     async def close(self):
         self._paused_files.clear()
-        if self._dns_fallback_core is not None:
-            await self._dns_fallback_core.close()
-            self._dns_fallback_core = None
-            self._dns_fallback_session = None
-        await super().close()
+        fallback = self.detach_dns_fallback()
+        try:
+            if fallback is not None:
+                await fallback.close()
+        finally:
+            await super().close()
 
     async def _fallback_dns_request(self, session, args, kwargs):
         async with self._dns_fallback_lock:
@@ -295,16 +348,19 @@ class MediaCore(BaseCore):
                     raise TorUnavailable("Tor routing changed. Retry with a fresh connection.")
                 if preferences != media_preferences(self.routing_settings):
                     raise SNILeak("Connection settings changed. Retry with a fresh session.")
-                enforce_media_route(selected, self.routing_settings, kwargs, proxy=selected_proxy, required=required)
-                route = Connection.from_settings(selected)
+                route = enforce_media_route(
+                    selected, self.routing_settings, kwargs, proxy=selected_proxy, required=required,
+                )
                 if route.proxy_ca_file and selected_proxy and selected_proxy.lower().startswith("https://"):
                     session.curl_options[CurlOpt.PROXY_CAINFO] = curl_ca_path(route.proxy_ca_file)
                 if route.interface:
                     kwargs["interface"] = route.interface
             try:
                 with route.resolve(url, session) as resolver:
-                    response = await measured_request(request, *args, **kwargs, **resolver)
+                    response = await measured_request(request_sender(request), *args, **kwargs, **resolver)
             except CurlError as error:
+                if guard:
+                    guard.check()
                 # With hard ECH, Android curl can return a generic TLS error
                 # before it sends a ClientHello. It cannot identify which
                 # requirement failed when both protections are mandatory.
@@ -327,18 +383,20 @@ class MediaCore(BaseCore):
                     raise
                 self.logger.info("Primary DNS over HTTPS failed; trying the configured fallback")
                 response = await self._fallback_dns_request(session, args, kwargs)
-            if not self.account_only:
-                await self._cooldowns.observe(
-                    str(url), response, selected.request_retry_max_delay, self.logger, stream=kwargs.get("stream"),
-                )
-                try:
+            try:
+                if guard:
+                    guard.check()
+                if not self.account_only:
+                    self._cooldowns.observe(str(url), response, selected.request_retry_max_delay, self.logger)
                     check_public_host(str(getattr(response, "url", "")))
-                except RestrictedMediaError:
-                    if kwargs.get("stream"):
-                        if stop := getattr(response, "quit_now", None):
-                            stop.set()
-                        await response.aclose()
-                    raise
+            except Exception:
+                # Until the response reaches the caller, we own its streaming task.
+                if kwargs.get("stream"):
+                    try:
+                        await discard_stream(response)
+                    except Exception:
+                        self.logger.debug("Could not close a rejected media stream")
+                raise
             return response
 
         @wraps(routed_request)

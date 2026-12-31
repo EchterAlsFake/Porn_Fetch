@@ -1,11 +1,15 @@
 """Public playback rules shared by the GUI and CLI."""
 
+import inspect
 import re
+from copy import deepcopy
+from dataclasses import replace
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from base_api import is_resource_gone
 from base_api.modules.errors import AccessDeniedError, RegionBlocked
 
+from .errors import provider_errors
 from .media import VideoObject
 from .provider_parsing import parse_length
 
@@ -45,6 +49,23 @@ def check_public_host(url: str) -> None:
         raise RestrictedMediaError()
 
 
+def page_url_parts(url: str):
+    """Check page addresses independently of provider and guest access rules."""
+    parts = urlsplit(url)
+    if (parts.scheme not in {"http", "https"} or not parts.hostname or parts.port not in (None, 80, 443)
+            or not url.isprintable() or "\\" in parts.netloc or any(c.isspace() for c in parts.netloc)):
+        raise ValueError("Invalid public media URL.")
+    if parts.username is not None:
+        raise RestrictedMediaError()
+    return parts
+
+
+def public_url_parts(url: str):
+    parts = page_url_parts(url)
+    check_public_host(url)
+    return parts
+
+
 def account_media(media) -> bool:
     return getattr(getattr(media, "core", None), "account_only", False) is True
 
@@ -58,7 +79,19 @@ def listed_value(media, name, default=None):
     if check is not None and not check(media, name):
         return default
     value = getattr(media, name, default)
-    return default if value is None else value
+    if inspect.iscoroutine(value):
+        value.close()
+        return default
+    return default if value is None or callable(value) or inspect.isawaitable(value) else value
+
+
+def first_media_value(media, *names, read=listed_value):
+    """Read aliases lazily, preserving real zero durations and timestamps."""
+    for name in names:
+        value = read(media, name)
+        if value is not None and value != "":
+            return value
+    return None
 
 
 def restricted_media(media) -> bool:
@@ -82,20 +115,39 @@ def porntrex_image_fragment(parts) -> str:
     return ""
 
 
-def guest_account_url(url: str) -> str:
-    """Keep the watch identifier while discarding account query data."""
-    parts = urlsplit(url)
+def public_media_query(parts) -> str:
+    """Keep watch IDs only on the provider that requires them."""
     host = parts.hostname or ""
     pornhub = any(host == domain or host.endswith("." + domain)
                   for domain in ("pornhub.com", "pornhubpremium.com"))
-    query = urlencode([(key, val) for key, val in parse_qsl(parts.query) if key == "viewkey"]) if pornhub else ""
-    return urlunsplit(("https", host, parts.path, query, porntrex_image_fragment(parts)))
+    if pornhub and parts.path.rstrip("/") in {"/view_video.php", "/video/show"}:
+        for key, val in parse_qsl(parts.query):
+            if key == "viewkey":
+                return urlencode({key: val})
+    return ""
+
+
+def guest_account_url(url: str) -> str:
+    """Keep the watch identifier while discarding account query data."""
+    parts = urlsplit(url)
+    return urlunsplit(("https", parts.hostname or "", parts.path, public_media_query(parts), porntrex_image_fragment(parts)))
+
+
+def persistence_snapshot(video: VideoObject) -> VideoObject:
+    """Detach mutable queue metadata and strip account URL parameters before storage."""
+    url = guest_account_url(video.url) if video.is_from_account else video.url
+    return replace(
+        video, url=url, video_id=url if video.video_id == video.url else video.video_id,
+        tags=deepcopy(video.tags), qualities=deepcopy(video.qualities),
+        missing_segments=deepcopy(video.missing_segments), file_fingerprint=deepcopy(video.file_fingerprint),
+        source_video=None, thumbnail_data=None,
+    )
 
 
 def account_video_row(media, provider: str) -> VideoObject:
     url = guest_account_url(str(listed_value(media, "url", "")))
     video_id = str(listed_value(media, "video_id") or listed_value(media, "image_id", ""))
-    length = listed_value(media, "length_seconds") or listed_value(media, "duration") or listed_value(media, "length")
+    length = first_media_value(media, "length_seconds", "duration", "length")
     return VideoObject(
         url=url, title=str(listed_value(media, "title", video_id or "Untitled video")),
         author=str(listed_value(media, "author_name", "")), length=parse_length(length, video_source=provider),
@@ -105,13 +157,7 @@ def account_video_row(media, provider: str) -> VideoObject:
 
 
 def rejected_public_media(error: BaseException) -> bool:
-    seen = set()
-    pending = [error]
-    while pending:
-        current = pending.pop()
-        if id(current) in seen:
-            continue
-        seen.add(id(current))
+    for current in provider_errors(error, include_context=True):
         if isinstance(current, (RestrictedMediaError, PublicMediaUnavailableError, AccessDeniedError, RegionBlocked)):
             return True
         if is_resource_gone(current):
@@ -119,9 +165,4 @@ def rejected_public_media(error: BaseException) -> bool:
         status = getattr(current, "status_code", None) or getattr(getattr(current, "response", None), "status_code", None)
         if status in {401, 403, 404, 410, 451}:
             return True
-        pending.extend(item for item in (current.__cause__, current.__context__) if item is not None)
-        original = getattr(current, "original_error", None)
-        if isinstance(original, BaseException):
-            pending.append(original)
-        pending.extend(item for item in getattr(current, "errors", ()) or () if isinstance(item, BaseException))
     return False

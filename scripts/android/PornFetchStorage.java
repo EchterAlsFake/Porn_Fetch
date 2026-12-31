@@ -11,15 +11,18 @@ public final class PornFetchStorage {
         java.io.File directory = new java.io.File(activity.getFilesDir(), "storage-requests");
         directory.mkdirs();
         if (observer != null) observer.stopWatching();
-        observer = new android.os.FileObserver(directory.getAbsolutePath(),
-                android.os.FileObserver.MOVED_TO | android.os.FileObserver.CLOSE_WRITE) {
-            @Override public void onEvent(int event, String path) {
-                if (path != null && path.endsWith(".request.json")) {
-                    worker.execute(() -> export(activity, new java.io.File(directory, path)));
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            worker.execute(() -> removeAbandonedRequests(directory));
+            observer = new android.os.FileObserver(directory,
+                    android.os.FileObserver.MOVED_TO | android.os.FileObserver.CLOSE_WRITE) {
+                @Override public void onEvent(int event, String path) {
+                    if (path != null && path.endsWith(".request.json")) {
+                        worker.execute(() -> export(activity, new java.io.File(directory, path)));
+                    }
                 }
-            }
-        };
-        observer.startWatching();
+            };
+            observer.startWatching();
+        }
         try {
             org.json.JSONObject capabilities = new org.json.JSONObject();
             capabilities.put("sharedDownloads", android.os.Build.VERSION.SDK_INT >= 29
@@ -27,6 +30,19 @@ public final class PornFetchStorage {
             write(new java.io.File(activity.getFilesDir(), "storage-capabilities.json"), capabilities);
         } catch (Exception error) {
             android.util.Log.w("PornFetchStorage", "Could not publish storage capabilities", error);
+        }
+    }
+
+    private static void removeAbandonedRequests(java.io.File directory) {
+        // An activity can restart during an export. Only reap protocol files
+        // well beyond the one-hour export timeout after a process was killed.
+        long cutoff = System.currentTimeMillis() - java.util.concurrent.TimeUnit.DAYS.toMillis(1);
+        java.io.File[] files = directory.listFiles();
+        if (files == null) return;
+        for (java.io.File file : files) {
+            if (!file.getName().matches("[0-9a-f]{32}\\.(tmp|request\\.json|result\\.json(\\.new|\\.bak)?)")) continue;
+            long modified = file.lastModified();
+            if (modified > 0 && modified < cutoff && file.isFile()) file.delete();
         }
     }
 
@@ -71,6 +87,7 @@ public final class PornFetchStorage {
                 }
             }
             if (command.optBoolean("lookupOnly")) throw new java.io.IOException("No matching export.");
+            if (!request.exists()) throw new java.io.IOException("Export cancelled.");
             android.content.ContentValues values = new android.content.ContentValues();
             values.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, source.getName());
             values.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, LOCATION);
@@ -109,11 +126,16 @@ public final class PornFetchStorage {
                 try { resolver.delete(destination, null, null); }
                 catch (Exception error) { android.util.Log.w("PornFetchStorage", "Could not remove incomplete export", error); }
             }
-            try {
-                write(new java.io.File(request.getParentFile(),
-                        request.getName().replace(".request.json", ".result.json")), result);
-            } catch (Exception error) {
-                android.util.Log.w("PornFetchStorage", "Could not report export result", error);
+            if (request.exists()) {
+                java.io.File response = new java.io.File(request.getParentFile(),
+                        request.getName().replace(".request.json", ".result.json"));
+                try {
+                    write(response, result);
+                    // Cancellation can race with the atomic result publication.
+                    if (!request.exists()) response.delete();
+                } catch (Exception error) {
+                    android.util.Log.w("PornFetchStorage", "Could not report export result", error);
+                }
             }
             request.delete();
         }

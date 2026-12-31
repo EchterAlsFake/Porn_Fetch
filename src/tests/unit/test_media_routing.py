@@ -10,23 +10,72 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
+from base_api.modules.errors import RateLimitError
 from curl_cffi import CurlError
 from curl_cffi.const import CurlOpt
 from curl_cffi.requests import AsyncSession
 
 from src.cli.settings import CliSettings
 from src.shared.errors import SNILeak
+from src.shared.media_limits import HostCooldowns
 from src.shared.media_redirects import download_origin
 from src.shared.media_routing import FAIL_CLOSED_PROXY
+from src.shared.route_guard import RouteGuard
 from src.shared.service_transport import ServiceFetcher, ServicePolicy, TorServiceFailure
 from src.shared.tor_runtime import TorRuntime, TorUnavailable
 from src.shared.tor_transport import MediaCore
+from src.shared.transfer_activity import Activity, observe
 
 ORIGIN = "https://provider.invalid/page"
 TOR = "socks5h://127.0.0.1:9050"
 
 
 class MediaPolicyTests(unittest.IsolatedAsyncioTestCase):
+    async def test_revocation_after_headers_closes_unclaimed_stream(self):
+        config = CliSettings().to_runtime_config()
+        config.route_guard = guard = RouteGuard()
+        response = SimpleNamespace(quit_now=asyncio.Event(), aclose=AsyncMock())
+
+        async def send(*args, **kwargs):
+            guard.revoke()
+            return response
+
+        counts = Activity()
+        with patch.object(AsyncSession, "request", send), observe(counts):
+            async with MediaCore(config) as core:
+                with self.assertRaises(SNILeak):
+                    await core.session.get(ORIGIN, stream=True)
+        self.assertTrue(response.quit_now.is_set())
+        response.aclose.assert_awaited_once()
+        self.assertEqual(counts, Activity(started=1, finished=1))
+
+    async def test_stream_close_failure_does_not_hide_rate_limit(self):
+        response = SimpleNamespace(status_code=429, headers={"Retry-After": "600"},
+                                   quit_now=asyncio.Event(), aclose=AsyncMock(side_effect=OSError("closed")))
+        with patch.object(AsyncSession, "request", AsyncMock(return_value=response)) as send:
+            async with MediaCore(CliSettings().to_runtime_config()) as core:
+                for url in (ORIGIN, "https://provider.invalid./other"):
+                    with self.assertRaises(RateLimitError):
+                        await core.session.get(url, stream=True)
+        self.assertTrue(response.quit_now.is_set())
+        response.aclose.assert_awaited_once()
+        send.assert_awaited_once()
+
+    def test_overlapping_cooldowns_keep_longer_delay_and_expire_rotating_hosts(self):
+        limits = HostCooldowns()
+        with patch("src.shared.media_limits.time") as clock:
+            clock.monotonic.return_value = 10
+            for delay in ("600", "120"):
+                response = SimpleNamespace(status_code=429, headers={"Retry-After": delay})
+                with self.assertRaises(RateLimitError) as error:
+                    limits.observe(ORIGIN, response, 10, MagicMock())
+                self.assertEqual(error.exception.retry_after, 600)
+            clock.monotonic.return_value = 611
+            with self.assertRaises(RateLimitError):
+                limits.observe("https://cdn.invalid/file", response, 10, MagicMock())
+            self.assertEqual(set(limits._deadlines), {"cdn.invalid"})
+            limits.check(ORIGIN)
+
     async def test_unavailable_proxy_cannot_fall_back_to_a_reachable_origin(self):
         reached = []
 
@@ -117,11 +166,12 @@ class MediaPolicyTests(unittest.IsolatedAsyncioTestCase):
                     await core.session.get(ORIGIN, max_redirects=1)
                 with self.assertRaises(SNILeak):
                     await core.session.post(ORIGIN, data={"example": "test"})
-                for url in ("http://cdn.invalid/", "https://user@cdn.invalid/", "file:///test"):
+                for url in ("http://cdn.invalid/", "https://user@cdn.invalid/", "file:///test",
+                            "https://cdn.invalid:bad/", "https://[broken/"):
                     redirect.redirect_url = url
                     with self.assertRaises(SNILeak):
                         await core.session.get(ORIGIN)
-                self.assertEqual(send.await_count, 7)
+                self.assertEqual(send.await_count, 9)
 
     async def test_cross_origin_ranges_and_segments_do_not_inherit_credentials(self):
         edge = "https://cdn.invalid/file"
@@ -151,8 +201,13 @@ class MediaPolicyTests(unittest.IsolatedAsyncioTestCase):
                 self.assertTrue(chunk.args[0]._closed)
 
     async def test_required_ech_prevents_custom_proxy_or_plain_resolver(self):
-        for opts in (dict(proxy="https://proxy.invalid:443"), dict(doh_endpoint="http://resolver.invalid")):
-            cfg = CliSettings(require_ech=True, **opts).to_runtime_config()
+        with self.assertRaisesRegex(ValueError, "doh_endpoint"):
+            CliSettings(require_ech=True, doh_endpoint="http://resolver.invalid").to_runtime_config()
+        # Exercise the request-time guard too, even if a runtime is modified after validation.
+        for proxy in ("https://proxy.invalid:443", ""):
+            cfg = CliSettings(require_ech=True, proxy=proxy).to_runtime_config()
+            if not proxy:
+                cfg.dns_over_https = "http://resolver.invalid"
             with patch.object(AsyncSession, "request", new_callable=AsyncMock) as send:
                 with self.assertRaises(SNILeak):
                     async with MediaCore(cfg) as core:
@@ -196,6 +251,7 @@ class MediaPolicyTests(unittest.IsolatedAsyncioTestCase):
                     self.assertNotIn(CurlOpt.DOH_URL, core.session.curl_options)
                     self.assertEqual(core.session.curl_options[CurlOpt.ECH], b"false")
                     self.assertEqual(core.session.curl_options[CurlOpt.NOPROXY], b"")
+                assert send.await_args is not None
                 self.assertNotIn("proxies", send.await_args.kwargs)
                 self.assertEqual(send.await_args.kwargs["proxy"], proxy)
                 self.assertEqual(send.await_args.kwargs["http_version"], "v2")
@@ -210,6 +266,7 @@ class MediaPolicyTests(unittest.IsolatedAsyncioTestCase):
                     await core.session.get(ORIGIN)
                     self.assertEqual(core.session.curl_options[CurlOpt.IPRESOLVE], family)
                     self.assertNotIn(CurlOpt.DOH_URL, core.session.curl_options)
+                    assert send.await_args is not None
                     self.assertRegex(send.await_args.kwargs["dns"], r"^127\.0\.0\.1:\d+$")
                     self.assertEqual(core.session.curl_options[CurlOpt.ECH], b"true")
                     self.assertEqual(send.await_args.kwargs["proxy"], cfg.proxy)
@@ -239,6 +296,7 @@ class MediaPolicyTests(unittest.IsolatedAsyncioTestCase):
                     await core.session.get(ORIGIN)
                 self.assertEqual(core.session.curl_options[CurlOpt.RESOLVE],
                                  [b"doh.applied-privacy.net:443:146.255.56.98,[2a02:1b8:10:234::2]"])
+                assert send.await_args is not None
                 self.assertEqual(send.await_args.kwargs["doh_url"], "https://doh.applied-privacy.net/query")
                 self.assertEqual(send.await_count, 1)
                 self.assertIsNone(core._dns_fallback_core)
@@ -286,6 +344,7 @@ class MediaPolicyTests(unittest.IsolatedAsyncioTestCase):
                     MediaCore(cfg, manager=manager) as other:
                 for client in (core, retry, other):
                     await client.session.get(ORIGIN, proxy="", verify=False, proxy_auth=("wrong", "pass"))
+                    assert send.await_args is not None
                     self.assertTrue(send.await_args.kwargs["verify"])
                     self.assertEqual(send.await_args.kwargs["proxy"], TOR)
                     self.assertEqual(client.session.curl_options[CurlOpt.ECH], b"false")

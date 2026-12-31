@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 from curl_cffi.const import CurlOpt
 
 from .errors import SNILeak
-from .network_policy import FAIL_CLOSED_PROXY, remote_dns, trusted_ca_options
+from .network_policy import FAIL_CLOSED_PROXY, Connection, remote_dns, trusted_ca_options
 from .network_policy import require_network_choice as require_network_choice
 from .post_quantum import mode_for, tls_options
 
@@ -123,7 +123,18 @@ def configure_session(config, session):
         options[CurlOpt.ECH] = b"true" if enabled else b"false"
 
 
-def enforce_media_route(config, settings, kwargs, *, proxy, required):
+def media_connection(config) -> Connection:
+    """Validate the applied non-Tor media settings without opening a connection."""
+    if getattr(config, "require_ech", False):
+        if config.proxy:
+            raise SNILeak("Required ECH cannot use a custom proxy. Choose Tor for all app traffic or remove the proxy.")
+        resolver = getattr(config, "dns_over_https", None)
+        if not resolver or urlsplit(str(resolver)).scheme != "https":
+            raise SNILeak("Required ECH needs an HTTPS DNS resolver.")
+    return Connection.from_settings(config)
+
+
+def enforce_media_route(config, settings, kwargs, *, proxy, required) -> Connection:
     """Reject stale or unavailable routes before curl can issue any requests."""
     if proxy == FAIL_CLOSED_PROXY:
         raise SNILeak("The selected privacy route is unavailable. Check your network settings and retry.")
@@ -139,8 +150,5 @@ def enforce_media_route(config, settings, kwargs, *, proxy, required):
         kwargs["proxy"] = proxy or ""
         kwargs["http_version"] = "v1" if config.http_version == "v1" else "v2"
     if required:
-        if proxy:
-            raise SNILeak("Required ECH cannot use a custom proxy. Choose Tor for all app traffic or remove the proxy.")
-        if not config.dns_over_https or urlsplit(str(config.dns_over_https)).scheme != "https":
-            raise SNILeak("Required ECH needs an HTTPS DNS resolver.")
         kwargs["verify"] = True
+    return media_connection(config)

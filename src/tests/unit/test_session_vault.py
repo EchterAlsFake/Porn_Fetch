@@ -12,11 +12,93 @@ from cryptography.exceptions import InvalidTag
 from curl_cffi.requests import Cookies
 
 from src.backend.account_session_vault import restore, snapshot
+from src.shared.account_capabilities import ACCOUNT_PROVIDERS
 from src.shared.session_vault import Passphrase, SessionVault
 from src.shared.session_vault.hardware import FidoKey
 
 
 class VaultTests(unittest.TestCase):
+    def test_invalid_envelope_never_prompts_for_unlock(self):
+        protector = MagicMock()
+        with tempfile.TemporaryDirectory() as work:
+            vault = SessionVault(Path(work), {"test": protector})
+            header = {"provider": "pornhub", "version": 1, "method": "test", "parameters": {}}
+            for record in ([], {"header": header}, {"header": header, "nonce": "AA==", "data": "bad"},
+                           {"header": dict(header, method="")}, {"header": dict(header, version=True)}):
+                vault.path("pornhub").write_text(json.dumps(record))
+                self.assertEqual(vault.method("pornhub"), "unavailable")
+                with self.assertRaises(ValueError):
+                    vault.open("pornhub", "")
+            protector.unlock.assert_not_called()
+
+    def test_failed_staging_cleanup_does_not_invalidate_published_key(self):
+        protector = MagicMock()
+        key = os.urandom(32)
+        protector.enroll.return_value = key, {}
+        protector.unlock.return_value = key
+        with tempfile.TemporaryDirectory() as work:
+            vault = SessionVault(Path(work), {"test": protector})
+            record = vault.prepare("pornhub", "test", "", ["fixture"])
+            with (patch.object(Path, "unlink", side_effect=PermissionError("private-path")),
+                  self.assertLogs("src.shared.session_vault", level="WARNING") as logs):
+                vault.publish("pornhub", record)
+            self.assertNotIn("private-path", str(logs.output))
+            self.assertEqual(vault.open("pornhub", ""), ["fixture"])
+            protector.forget.assert_not_called()
+
+    def test_prepare_failure_after_native_enrollment_releases_key(self):
+        protector = MagicMock()
+        protector.enroll.return_value = os.urandom(32), {"id": "test"}
+        with tempfile.TemporaryDirectory() as work:
+            vault = SessionVault(Path(work), {"test": protector})
+            with patch("src.shared.session_vault.os.urandom", side_effect=OSError()), self.assertRaises(OSError):
+                vault.prepare("pornhub", "test", "", [])
+            protector.forget.assert_called_once_with("pornhub", {"id": "test"})
+
+    def test_native_key_removal_is_retryable_on_desktop(self):
+        protector = MagicMock()
+        protector.enroll.return_value = os.urandom(32), {"id": "test"}
+        protector.forget.side_effect = [OSError("locked"), None]
+        with tempfile.TemporaryDirectory() as work:
+            vault = SessionVault(Path(work), {"pin": protector})
+            record = vault.prepare("pornhub", "pin", "", ["test"])
+            vault.publish("pornhub", record)
+            with self.assertRaises(OSError):
+                vault.forget("pornhub")
+            self.assertEqual(vault.path("pornhub").read_bytes(), record)
+            vault.forget("pornhub")
+            self.assertFalse(vault.path("pornhub").exists())
+            self.assertEqual(protector.forget.call_count, 2)
+
+    def test_android_can_forget_a_session_while_enrollment_is_unavailable(self):
+        from src.shared.session_vault.mobile import MobileKey
+
+        with tempfile.TemporaryDirectory() as work, patch("sys.platform", "android"), \
+                patch.object(MobileKey, "call", return_value=bytes(60)) as call:
+            vault = SessionVault(Path(work), {"biometric": MobileKey()})
+            vault.publish("pornhub", vault.prepare("pornhub", "biometric", "", ["fixture"]))
+            name = call.call_args.args[1]
+            cold = SessionVault(Path(work), {})
+            cold.forget("pornhub")
+            call.assert_called_with("forget", name)
+            self.assertFalse(cold.path("pornhub").exists())
+
+    def test_pin_retry_distinguishes_deleted_entry_from_locked_store(self):
+        from keyring.errors import PasswordDeleteError
+
+        from src.shared.session_vault.desktop_pin import DesktopPin
+
+        store = MagicMock()
+        store.delete_password.side_effect = PasswordDeleteError("test")
+        store.get_password.side_effect = ["present", None]
+        protector = DesktopPin(store)
+        params = {"id": "a" * 32}
+        with self.assertRaises(PasswordDeleteError):
+            protector.forget("pornhub", params)
+        protector.forget("pornhub", params)
+        protector.forget("pornhub", {"id": "broken"})
+        self.assertEqual(store.delete_password.call_count, 2)
+
     def test_restart_authentication_tamper_and_create_only(self):
         phrase = "violet maple sample fixture"
         payload = [["fixture", "private-test-value"]]
@@ -104,6 +186,19 @@ class VaultTests(unittest.TestCase):
 
 
 class SessionSnapshotTests(unittest.IsolatedAsyncioTestCase):
+    def test_every_account_provider_declares_a_cookie_host(self):
+        for key, provider in ACCOUNT_PROVIDERS.items():
+            with self.subTest(provider=key):
+                self.assertTrue(provider.cookie_host)
+
+    def test_beeg_session_is_scoped_to_the_auth_host(self):
+        cookies = Cookies()
+        cookies.set("session", "fixture", domain="auth.beeg.com")
+        cookies.set("unrelated", "fixture", domain="beeg.com")
+        client = SimpleNamespace(account=SimpleNamespace(copy_session_cookies=lambda: cookies.jar))
+        rows = snapshot(client, "beeg")
+        self.assertEqual([(row[0], row[2]) for row in rows], [("session", "auth.beeg.com")])
+
     async def test_only_provider_cookies_restored_and_verified_in_fresh_client(self):
         cookies = Cookies(CookieJar())
         cookies.set("session", "sample", domain="www.pornhub.com", path="/private")

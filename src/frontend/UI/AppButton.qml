@@ -7,12 +7,15 @@ Controls.Button {
     Layout.minimumHeight: Theme.carMode ? 64 : 0
     Layout.minimumWidth: Theme.carMode ? 64 : 0
 
-    // Keep the platform style and its sizing. Override only the rendered colors
-    // while high contrast is active; disabling it restores the style's bindings.
+    // Keep native style bindings for flat buttons and custom surfaces. Material
+    // otherwise uses white text even on a bright orange filled button.
     Binding {
         target: control.contentItem
         property: "color"
-        when: Theme.highContrast && control.contentItem
+        when: !!control.contentItem && (Theme.highContrast
+              || (control.enabled && control.highlighted && !control.flat
+                  && control.background && control.background.color !== undefined
+                  && Qt.colorEqual(control.background.color, Theme.accent)))
         value: !control.enabled ? Theme.disabledInk : control.highlighted ? Theme.selectionInk : Theme.ink
         restoreMode: Binding.RestoreBindingOrValue
     }

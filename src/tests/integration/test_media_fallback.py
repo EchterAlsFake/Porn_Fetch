@@ -1,6 +1,7 @@
 """Loopback HTTPS tests for public playback recovery and signed-link resume."""
 import asyncio
 import json
+import os
 import re
 import tempfile
 import unittest
@@ -13,6 +14,7 @@ from base_api import DownloadConfigHLS
 from base_api.modules.errors import DownloadCancelled, DownloadFailed, HTTPStatusError, RateLimitError
 from tube8_api import Video
 
+from src.cli.downloads import DownloadController, download_video, has_resume_state
 from src.cli.settings import CliSettings
 from src.shared.download_recovery import prepare_public_checkpoint
 from src.shared.media_fallback import PublicFileConfig, download, recovering_core
@@ -115,6 +117,88 @@ class MediaRecoveryTests(unittest.IsolatedAsyncioTestCase):
         raw = PublicFileConfig(**args, checkpoint_key=key, max_workers=1, max_retries=0)
         return hls, raw
 
+    async def test_metadata_probe_is_scoped_to_one_request(self):
+        from src.shared.redgifs import _range
+
+        url = self.origin + "/file?probe"
+        data, total = await _range(self.core, url, 10, 79)
+        self.assertEqual(total, len(self.body))
+        self.assertEqual(data, self.body[10:80])
+        self.assertEqual((await self.core.request(url)).content, self.body)
+        self.assertEqual(self.requests, [("GET", "/file?probe", 10), ("GET", "/file?probe", 0)])
+
+    async def test_cli_raw_pause_resume_and_purge_over_https(self):
+        class Clip:
+            __module__ = "xfreehd_api.api"
+
+            @staticmethod
+            async def download(config):
+                return await self.core.legacy_download(self.origin + "/file?old", config)
+
+        clip = Clip()
+        clip.url = self.item.url
+        settings = CliSettings(download_workers=1, timeout=3, write_metadata=False)
+
+        for purge in (True, False):
+            controller = DownloadController(url=clip.url, target=self.file, state_directory=self.root)
+
+            def pause(position, total, unit):
+                if unit == "bytes" and 0 < position < total and not controller.is_paused:
+                    controller.pause()
+
+            async def transfer(progress=None):
+                return await download_video(clip, self.file, 240, settings, has_premium=False, controller=controller,
+                                            available_qualities=[240], progress=progress)
+
+            self.assertEqual((await transfer(pause)).status, "paused")
+            checkpoint = Path(f"{self.file}.raw-state.json")
+            retained = sum(json.loads(checkpoint.read_text())["progress"])
+            self.assertGreater(retained, 0)
+            if purge:
+                self.assertTrue(controller.paused_store.purge(controller.paused_store.load()[0]))
+                self.assertFalse(self.file.exists())
+            else:
+                self.requests.clear()
+                controller.resume()
+                self.assertEqual((await transfer()).status, "completed")
+                self.assertIn(("GET", "/file?old", retained), self.requests)
+                self.assertEqual(self.file.read_bytes(), self.body)
+            self.assertFalse(has_resume_state(self.file, state_directory=self.root))
+            self.assertEqual(controller.paused_store.load(), [])
+
+    async def test_cli_hls_completion_over_https(self):
+        controller = DownloadController(url=self.item.url, target=self.file, state_directory=self.root)
+        with patch("src.shared.ffmpeg.has_ffmpeg", return_value=False):
+            outcome = await download_video(self.item, self.file, 240, CliSettings(write_metadata=False),
+                                           has_premium=False, controller=controller, available_qualities=[240])
+        self.assertEqual(outcome.status, "completed")
+        self.assertEqual(self.file.read_bytes(), self.segment)
+        self.assertFalse(has_resume_state(self.file, state_directory=self.root))
+
+    @unittest.skipUnless(os.environ.get("PORN_FETCH_TEST_FFMPEG"), "Requires an FFmpeg executable")
+    async def test_cli_remux_replaces_existing_file_only_after_success(self):
+        self.core.configuration.ffmpeg_path = os.environ["PORN_FETCH_TEST_FFMPEG"]
+        self.file.write_bytes(b"previous")
+        settings = CliSettings(skip_existing=False, write_metadata=False)
+
+        async def transfer():
+            controller = DownloadController(url=self.item.url, target=self.file, state_directory=self.root)
+            with patch("src.shared.ffmpeg.has_ffmpeg", return_value=True):
+                return await download_video(self.item, self.file, 240, settings, has_premium=False,
+                                            controller=controller, available_qualities=[240])
+
+        # A nonempty segment can still be invalid MPEG-TS. The real provider
+        # removes its output on FFmpeg errors, so it must only see a staged path.
+        with self.assertRaises(DownloadFailed):
+            await transfer()
+        self.assertEqual(self.file.read_bytes(), b"previous")
+        from src.cli.download_state import clear_resume_state
+        clear_resume_state(self.file, state_directory=self.root, completed=True)
+        self.segment = (Path(__file__).parents[1] / "fixtures/ffmpeg/sample.ts").read_bytes()
+        self.assertEqual((await transfer()).status, "completed")
+        self.assertIn(b"ftyp", self.file.read_bytes()[:32])
+        self.assertFalse(has_resume_state(self.file, state_directory=self.root))
+
     async def test_real_missing_segment_and_expired_manifest_select_exact_mp4(self):
         for path, code in (("/part.ts", 404), ("/part.ts", 410), ("/video.m3u8", 412)):
             with self.subTest(path=path, code=code):
@@ -130,6 +214,48 @@ class MediaRecoveryTests(unittest.IsolatedAsyncioTestCase):
                 self.assertIsNone(recovering_core.get())
                 self.assertFalse(self.state.exists())
                 self.assertFalse(self.segments.exists())
+
+    async def test_incomplete_mp4_keeps_hls_recovery_files(self):
+        from src.shared.media_fallback import SegmentUnavailable
+
+        hls, raw = self.configs()
+        self.item.download = AsyncMock(side_effect=SegmentUnavailable("expired"))
+        self.item.media_definitions = [{"format": "mp4", "quality": 240, "videoUrl": self.origin + "/file?old"}]
+        self.segments.mkdir()
+        (self.segments / "part.ts").write_bytes(self.segment)
+        self.state.write_text("{}")
+        checkpoint = self.root / "custom-checkpoint"
+        raw.resume_state_path = str(checkpoint)
+        for case in ("unchanged", "empty", "unfinished"):
+            self.file.write_bytes(b"old")
+
+            async def incomplete(**kwargs):
+                if case == "empty":
+                    self.file.write_bytes(b"")
+                elif case == "unfinished":
+                    self.file.write_bytes(b"partial")
+                    checkpoint.write_text("{}")
+                return True
+
+            with self.subTest(case=case), patch.object(self.core, "legacy_download", incomplete):
+                with self.assertRaisesRegex(DownloadFailed, "finished file"):
+                    await download(self.item, hls, raw)
+                self.assertEqual(self.state.read_text(), "{}")
+                self.assertEqual((self.segments / "part.ts").read_bytes(), self.segment)
+
+    async def test_cancel_after_mp4_listing_does_not_parse_or_fetch_the_file(self):
+        from src.shared.media_fallback import SegmentUnavailable
+
+        hls, raw = self.configs()
+        self.item.download = AsyncMock(side_effect=SegmentUnavailable("expired"))
+
+        async def fetch(*args, **kwargs):
+            raw.stop_event.set()
+            return "invalid listing"
+
+        with patch.object(self.core, "fetch_text", fetch), self.assertRaises(DownloadCancelled):
+            await download(self.item, hls, raw)
+        self.assertFalse(self.requests)
 
     async def test_healthy_hls_never_requests_mp4(self):
         result = await download(self.item, *self.configs())

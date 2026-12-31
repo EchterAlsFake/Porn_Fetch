@@ -7,12 +7,13 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 os.environ.setdefault("QT_QUICK_BACKEND", "software")
 os.environ["QML_DISABLE_DISK_CACHE"] = "1"
 
-import shiboken6
-from PySide6.QtCore import QObject, QPoint, Qt, QUrl
+from PySide6.QtCore import QObject, QPoint, QPointF, Qt, QUrl
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine, QQmlComponent, QQmlExpression
 from PySide6.QtQuick import QQuickWindow  # noqa: F401 - register the concrete QML window wrapper
 from PySide6.QtTest import QTest
+
+from src.backend.qml_lifecycle import destroy_qml_engine
 
 _app = QGuiApplication.instance() or QGuiApplication([])
 UI = Path(__file__).resolve().parents[2] / "frontend/UI"
@@ -21,6 +22,7 @@ UI = Path(__file__).resolve().parents[2] / "frontend/UI"
 class CreatorsPreviewTests(unittest.TestCase):
     def setUp(self):
         self.engine = QQmlApplicationEngine()
+        self.addCleanup(destroy_qml_engine, self.engine)
         self.warnings = []
         self.engine.warnings.connect(lambda errors: self.warnings.extend(e.toString() for e in errors))
         component = QQmlComponent(self.engine)
@@ -39,10 +41,6 @@ QtObject {
         self.page = self.window.findChild(QObject, "creatorsPage")
         self.dialog = self.page.findChild(QObject, "creatorSubscriptionDialog")
         QTest.qWait(30)
-
-    def tearDown(self):
-        self.window.close()
-        shiboken6.delete(self.engine)
 
     def evaluate(self, code, scope=None):
         expression = QQmlExpression(self.engine.contextForObject(scope or self.page), scope or self.page, code)
@@ -107,6 +105,74 @@ QtObject {
         self.control("creatorNameInput").setProperty("text", "Updated performer")
         self.click(self.control("creatorSaveButton"))
         self.assertEqual(self.evaluate('previewModel.source("s10").name'), "Updated performer")
+        self.assertEqual(self.warnings, [])
+
+    def test_small_form_masks_new_input_and_reveals_the_invalid_field(self):
+        self.settings.setProperty("anonymous_mode", True)
+        self.window.resize(320, 530)
+        self.click(self.control("creatorAddButton"))
+        url = self.control("creatorUrlInput")
+        url.setProperty("text", "https://www.bellesa.co/performers/sample")
+        self.assertTrue(url.hasActiveFocus())
+        self.assertNotEqual(url.property("text"), url.property("displayText"))
+        self.evaluate("save()", self.dialog)
+        QTest.qWait(50)
+        name = self.control("creatorNameInput")
+        self.assertTrue(name.hasActiveFocus())
+        name.setProperty("text", "Private name")
+        self.assertNotEqual(name.property("text"), name.property("displayText"))
+        self.control("creatorRevealButton").clicked.emit()
+        folder = self.control("creatorFolderInput")
+        folder.setProperty("text", "")
+        self.evaluate("save()", self.dialog)
+        self.window.resize(350, 425)
+        QTest.qWait(70)
+        self.assertTrue(folder.hasActiveFocus())
+        view = self.control("creatorFormScroll")
+        self.assertGreaterEqual(folder.mapToItem(view, QPointF()).y(), 0)
+        self.assertLessEqual(folder.mapToItem(view, QPointF(0, folder.height())).y(), view.height())
+        message = self.control("creatorValidationError")
+        self.assertIn("destination", message.property("text"))
+        self.assertLessEqual(message.mapToItem(view, QPointF(0, message.height())).y(), view.height())
+        self.evaluate("close()", self.dialog)
+        for field in (url, name, folder):
+            self.assertEqual(field.property("text"), "")
+            self.assertFalse(field.property("canUndo"))
+        self.assertEqual(self.warnings, [])
+
+    def test_queue_action_and_remove_confirmation_stay_on_the_right_subscription(self):
+        self.evaluate("openSource('s1')")
+        QTest.qWait(30)
+        self.assertFalse(self.control("creatorVideoAction-v3").isVisible())
+        ignore = self.control("creatorIgnore-v3")
+        self.assertTrue(ignore.isVisible())
+        self.click(ignore)
+        QTest.qWait(30)
+        restore = self.control("creatorVideoAction-v3")
+        self.assertTrue(restore.isVisible())
+        self.assertEqual(restore.property("text"), "Restore")
+        self.assertTrue(restore.hasActiveFocus())
+        self.control("creatorRemoveButton").clicked.emit()
+        dialog = self.control("creatorRemoveDialog")
+        self.assertTrue(dialog.property("opened"))
+        self.evaluate("restoreSource('s2')")
+        self.evaluate("accept()", dialog)
+        self.assertEqual(self.evaluate("previewModel.sources.length"), 4)
+        self.assertEqual(self.page.property("selectedId"), "s2")
+        self.assertEqual(self.warnings, [])
+
+    def test_filter_changes_reset_pagination_and_focus_returns_to_visible_detail(self):
+        self.evaluate("openSource('s1')")
+        self.page.setProperty("videoPage", 3)
+        self.assertEqual(self.evaluate("pageVideos[0].id"), "v36")
+        self.page.setProperty("videoFilter", 5)
+        self.assertEqual(self.page.property("videoPage"), 0)
+        self.assertEqual(self.evaluate("pageVideos[0].id"), "v8")
+        self.evaluate("focusInitial()")
+        self.assertTrue(self.control("creatorBackButton").hasActiveFocus())
+        self.page.setProperty("showBackButton", False)
+        self.evaluate("focusInitial()")
+        self.assertTrue(self.control("creatorVideoFilter").hasActiveFocus())
         self.assertEqual(self.warnings, [])
 
     def test_detail_scan_download_and_filter_bindings(self):
@@ -174,9 +240,34 @@ QtObject {
         self.assertEqual(label.property("text"), "131 of 137 videos downloaded")
         self.assertEqual(self.warnings, [])
 
-    def test_storage_dialog_location_preview_import_choices_and_focus(self):
+    def storage_dialog(self):
         dialog = self.control("libraryStorageDialog")
-        self.evaluate("""storageBridge = Qt.createQmlObject('import QtQuick; QtObject { property bool transferBusy: false; property bool transferSupported: true; property real transferProgress: -1; property string transferStage: "Copying files"; property string chosen: ""; signal transferPreview(string kind, var details); signal transferFinished(string message); function cancelTransfer() {} function confirmTransfer(mode) { chosen = mode } function previewRelocation(oldFolder, newFolder, mode) { transferPreview("relocate", {videos: 3, folders: 1, mode: mode}) } }', this)""", dialog)
+        self.evaluate("""storageBridge = Qt.createQmlObject(`
+            import QtQuick
+            QtObject {
+                property bool transferBusy: false
+                property bool transferSupported: true
+                property real transferProgress: -1
+                property string transferStage: "Copying files"
+                property string chosen: ""
+                property int cancelled: 0
+                signal transferPreview(string kind, var details)
+                signal transferFinished(string message)
+                function cancelTransfer() { cancelled++ }
+                function confirmTransfer(mode) { chosen = mode || "relocate" }
+                function previewImport(filename) {
+                    transferPreview("import", {subscriptions: 4, videos: 30, existing: 2,
+                        existingVideos: 12, history: 7, existingRecords: 46})
+                }
+                function previewRelocation(oldFolder, newFolder, mode) {
+                    transferPreview("relocate", {videos: 3, folders: 1, mode: mode,
+                        old: oldFolder, new: newFolder, changesDefault: true, missing: mode === "move" ? 2 : 0})
+                }
+            }`, this)""", dialog)
+        return dialog
+
+    def test_storage_dialog_location_preview_import_choices_and_focus(self):
+        dialog = self.storage_dialog()
         self.evaluate('openSource("s1", null)')
         _app.processEvents()
         button = self.control("creatorMoveLocationButton")
@@ -193,17 +284,26 @@ QtObject {
         self.assertIn("40%", self.control("storageProgressLabel").property("text"))
         self.evaluate('storageBridge.transferFinished("Move failed before copying")', dialog)
         self.evaluate('storageBridge.transferBusy = false', dialog)
-        self.assertTrue(self.control("storageProgressBar").property("visible"))
+        self.assertFalse(self.control("storageProgressBar").property("visible"))
         self.assertEqual(self.control("storageStatus").property("text"), "Move failed before copying")
         self.control("storageNewFolder").setProperty("text", "/new-library")
         self.control("storageMoveButton").forceActiveFocus(Qt.TabFocusReason)
         QTest.keyClick(self.window, Qt.Key_Return)
         QTest.qWait(30)
-        self.assertTrue(self.control("storageConfirmDialog").property("opened"))
+        self.assertTrue(self.control("storageConfirmation").property("visible"))
         self.assertEqual(self.window.activeFocusItem().objectName(), "storageConfirmCancel")
         QTest.keyClick(self.window, Qt.Key_Return)
         QTest.qWait(30)
-        self.evaluate('storageBridge.transferPreview("import", {subscriptions: 4, videos: 30, existing: 2, history: 7})', dialog)
+        self.assertEqual(self.window.activeFocusItem().objectName(), "storageMoveButton")
+        self.assertEqual(self.evaluate("storageBridge.cancelled", dialog), 1)
+        self.assertFalse(self.control("storageStatus").property("visible"))
+        # Late feedback from another operation cannot reopen the review.
+        self.evaluate('storageBridge.transferPreview("import", {existing: 2})', dialog)
+        self.assertFalse(self.control("storageConfirmation").property("visible"))
+        QTest.keyClick(self.window, Qt.Key_Escape)
+        QTest.qWait(30)
+        self.assertEqual(self.window.activeFocusItem().objectName(), "creatorMoveLocationButton")
+        self.evaluate('migrationAction = "import"; startMigration("/example.zip")', dialog)
         QTest.qWait(30)
         self.assertTrue(self.control("storageConfirmMerge").property("visible"))
         self.assertTrue(self.control("storageConfirmReplace").property("visible"))
@@ -214,7 +314,84 @@ QtObject {
         QTest.keyClick(self.window, Qt.Key_Escape)
         QTest.qWait(30)
         self.assertFalse(self.control("libraryStorageDialog").property("opened"))
-        self.assertEqual(self.window.activeFocusItem().objectName(), "creatorMoveLocationButton")
+        self.assertEqual(self.evaluate("storageBridge.cancelled", dialog), 1)
+        self.assertEqual(self.warnings, [])
+
+    def test_storage_replace_requires_explicit_review_with_safe_keyboard_default(self):
+        dialog = self.storage_dialog()
+        self.window.resize(320, 480)
+        self.settings.setProperty("font_size", 16)
+        self.evaluate('migrationAction = "import"; startMigration("/example.zip")', dialog)
+        QTest.qWait(40)
+        replace = self.control("storageConfirmReplace")
+        for _ in range(2):
+            replace.forceActiveFocus(Qt.TabFocusReason)
+            QTest.keyClick(self.window, Qt.Key_Return)
+            QTest.qWait(40)
+            self.assertEqual(self.evaluate("storageBridge.chosen", dialog), "")
+            self.assertTrue(self.control("storageReplaceWarning").property("visible"))
+            self.assertIn("46", self.control("storageReplaceWarning").property("text"))
+            self.assertEqual(self.window.activeFocusItem().objectName(), "storageConfirmCancel")
+            if _ == 0:
+                QTest.keyClick(self.window, Qt.Key_Return)
+                self.assertFalse(dialog.property("replacing"))
+        apply = self.control("storageApplyReplace")
+        self.assertLessEqual(apply.mapToScene(QPointF(apply.width(), 0)).x(), self.window.width() - 12)
+        apply.forceActiveFocus(Qt.TabFocusReason)
+        QTest.keyClick(self.window, Qt.Key_Return)
+        self.assertEqual(self.evaluate("storageBridge.chosen", dialog), "replace")
+        self.assertEqual(self.evaluate("storageBridge.cancelled", dialog), 0)
+        self.assertEqual(self.warnings, [])
+
+    def test_storage_masks_paths_errors_and_clears_form_on_close(self):
+        dialog = self.storage_dialog()
+        self.settings.setProperty("anonymous_mode", True)
+        self.evaluate('present("/private/old", null)', dialog)
+        old = self.control("storageOldFolder")
+        new = self.control("storageNewFolder")
+        self.assertNotEqual(old.property("displayText"), old.property("text"))
+        self.evaluate('storageBridge.transferFinished("Conflict with sensitive.mp4")', dialog)
+        self.assertNotIn("sensitive", self.control("storageStatus").property("text"))
+        self.control("storageReveal").clicked.emit()
+        self.assertIn("sensitive", self.control("storageStatus").property("text"))
+        self.assertEqual(old.property("displayText"), old.property("text"))
+        new.setProperty("text", "/private/new")
+        self.control("storageLocateButton").clicked.emit()
+        QTest.qWait(30)
+        self.assertIn("No files", self.control("storageReviewEffect").property("text"))
+        self.assertFalse(self.control("storageMissingWarning").property("visible"))
+        self.assertTrue(self.control("storageDefaultWarning").property("visible"))
+        self.evaluate("close()", dialog)
+        self.assertFalse(old.property("text") or new.property("text") or dialog.property("statusText"))
+        self.assertEqual(self.evaluate("storageBridge.cancelled", dialog), 1)
+        self.assertFalse(dialog.property("detailsRevealed"))
+        self.assertEqual(self.warnings, [])
+
+    def test_storage_move_review_fits_narrow_layout_and_scrolls_with_keyboard(self):
+        dialog = self.storage_dialog()
+        self.settings.setProperty("font_size", 16)
+        self.evaluate('present("/old", null)', dialog)
+        new = self.control("storageNewFolder")
+        new.setProperty("text", "/new")
+        new.forceActiveFocus(Qt.TabFocusReason)
+        self.window.resize(320, 500)
+        QTest.qWait(60)
+        close = self.control("storageCloseButton")
+        self.assertLess(new.mapToScene(QPointF(0, new.height())).y(), close.mapToScene(QPointF()).y())
+        self.control("storageMoveButton").clicked.emit()
+        QTest.qWait(50)
+        apply = self.control("storageConfirmRelocate")
+        self.assertLessEqual(apply.mapToScene(QPointF(apply.width(), 0)).x(), self.window.width() - 12)
+        warning = self.control("storageMissingWarning")
+        self.assertTrue(warning.property("visible"))
+        start = warning.mapToScene(QPointF()).y()
+        QTest.keyClick(self.window, Qt.Key_PageDown)
+        QTest.qWait(30)
+        self.assertLess(warning.mapToScene(QPointF()).y(), start)
+        QTest.keyClick(self.window, Qt.Key_Escape)
+        QTest.qWait(30)
+        self.assertTrue(dialog.property("opened"))
+        self.assertEqual(self.evaluate("storageBridge.cancelled", dialog), 1)
         self.assertEqual(self.warnings, [])
 
     def test_import_and_export_share_the_header_actions_with_add_subscription(self):

@@ -1,17 +1,24 @@
 """Shared schema-2 licensing service used by both frontends."""
 from __future__ import annotations
 
-import json
+import asyncio
 import time
 from collections.abc import Mapping
+from contextlib import asynccontextmanager
 from dataclasses import replace
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from src.shared.async_utils import wait_for_completion
+from src.shared.file_io import run_worker
 from src.shared.paths import shared_data_dir
 from src.shared.translation_markers import QT_TRANSLATE_NOOP
 
-from .client import LicenseClient, LicenseError, LicenseStatus
+from .client import MAX_LICENSE_BYTES, LicenseClient, LicenseError, LicenseStatus, LicenseTooLarge, license_bytes
+from .config import load_production_config
+from .crypto import BetaLicenseError
+from .state import LicenseStateError
 
 GUEST_NOTICE = QT_TRANSLATE_NOOP(
     "LicenseStatus",
@@ -40,7 +47,7 @@ REASONS = {
     "rejected": QT_TRANSLATE_NOOP("LicenseStatus", "The licensing server rejected this license."),
     "not_found": QT_TRANSLATE_NOOP("LicenseStatus", "The licensing server could not find this license or machine."),
     "deactivated": QT_TRANSLATE_NOOP("LicenseStatus", "This installation has been deactivated."),
-    "deactivation_pending": QT_TRANSLATE_NOOP("LicenseStatus", "Deactivation is pending network access."),
+    "deactivation_pending": QT_TRANSLATE_NOOP("LicenseStatus", "Deactivation is pending. Reconnect and refresh to confirm the seat is free before uninstalling or importing another license."),
     "deactivation_failed": QT_TRANSLATE_NOOP("LicenseStatus", "Deactivation failed. Please try again."),
     "clock_invalid": QT_TRANSLATE_NOOP("LicenseStatus", "Please correct the system clock and validate again."),
     "clock_mismatch": QT_TRANSLATE_NOOP("LicenseStatus", "The signed license validation is dated in the future. Check your date, time and time zone, enable automatic time synchronization, then refresh. If your clock is correct, the licensing server clock may be incorrect; please contact support."),
@@ -53,15 +60,43 @@ REASONS = {
 }
 
 
+def operation_error(error: Exception, *, importing: bool = False, translate=str) -> str:
+    """Keep arbitrary file, transport and credential details out of both frontends."""
+    if isinstance(error, LicenseStateError):
+        return translate(REASONS["local_state_invalid"])
+    if isinstance(error, BetaLicenseError):
+        return translate(REASONS["beta_license"])
+    if isinstance(error, LicenseTooLarge):
+        return translate(QT_TRANSLATE_NOOP("LicenseStatus", "License files may not exceed 32 KiB."))
+    if importing and isinstance(error, OSError):
+        return translate(QT_TRANSLATE_NOOP("LicenseStatus", "Could not read the selected license file."))
+    if importing and isinstance(error, LicenseError):
+        return translate(QT_TRANSLATE_NOOP("LicenseStatus", "Import a valid production license file or signed key."))
+    return translate(QT_TRANSLATE_NOOP("LicenseStatus", "The license operation could not be completed. Please try again."))
+
+
 def rejection_notice(state: str, translate=str) -> str:
     support = QT_TRANSLATE_NOOP("LicenseStatus", "For help, contact support@echteralsfake.me.")
     return translate(REASONS.get(state, REASONS["rejected"])) + "\n\n" + translate(support)
+
+
+def local_license_date(timestamp: float | None, *, iso: bool = False) -> str:
+    """Format the same local deadline for CLI and GUI, including legacy cache dates."""
+    if timestamp is None:
+        return ""
+    try:
+        local = datetime.fromtimestamp(timestamp).astimezone()
+    except (OverflowError, OSError, TypeError, ValueError):
+        return ""
+    return local.isoformat(timespec="minutes") if iso else local.strftime("%Y-%m-%d %H:%M")
 
 
 class LicenseService:
     def __init__(self, client: LicenseClient, core: Any | None = None) -> None:
         self.client = client
         self.core = core
+        self._lock = asyncio.Lock()
+        self._closing: asyncio.Task | None = None
         self.status = LicenseStatus("unlicensed", False)
 
     @property
@@ -71,8 +106,9 @@ class LicenseService:
         status = self._status
         clock = getattr(self.client, "clock", time.time)
         if status.allowed and status.expires_at is not None and clock() >= status.expires_at:
-            return replace(status, state="initial_grace_expired" if status.state == "initial_offline_grace" else "expired_grace", allowed=False)
-        return status
+            expired = "initial_grace_expired" if status.state == "initial_offline_grace" else "expired_grace"
+            self._status = replace(status, state=expired, allowed=False)
+        return self._status
 
     @status.setter
     def status(self, status: LicenseStatus) -> None:
@@ -83,55 +119,99 @@ class LicenseService:
         return self.describe_status()
 
     def describe_status(self, translate=str) -> str:
-        reason = translate(REASONS.get(self.status.state, self.status.state.replace("_", " ").capitalize()))
-        if self.status.state != "emergency_access" and getattr(self.core, "tor_enabled", False) is True:
+        status = self.status
+        reason = translate(REASONS.get(status.state, status.state.replace("_", " ").capitalize()))
+        if status.state != "emergency_access" and getattr(self.core, "tor_enabled", False) is True:
             if (getattr(self.client, "emergency_public_key", None) is not None
-                    and self.status.failure in {"network_unavailable", "server_unavailable"}):
+                    and status.failure in {"network_unavailable", "server_unavailable"}):
                 fallback = QT_TRANSLATE_NOOP(
                     "LicenseStatus", "The backup at fallback.echteralsfake.me can only be reached without Tor. "
                     "A guest check connects directly once.")
                 reason += "\n\n" + translate(fallback)
             failure = getattr(getattr(self.core, "policy", None), "last_failure", "")
             if isinstance(failure, str) and failure and (
-                self.status.failure in {"network_unavailable", "server_unavailable"}
-                or self.status.state in {"network_unavailable", "server_unavailable"}
+                status.failure in {"network_unavailable", "server_unavailable"}
+                or status.state in {"network_unavailable", "server_unavailable"}
             ):
                 reason += "\n\n" + failure
         return reason
 
+    @asynccontextmanager
+    async def _operation(self):
+        # Serialize the state transition and publication of its result together.
+        async with self._lock:
+            if self._closing is not None:
+                raise LicenseError("The licensing service is closed")
+            try:
+                yield
+            except LicenseStateError:
+                self.status = LicenseStatus("local_state_invalid", False)
+                raise
+
     async def check(self, *, force: bool = False) -> LicenseStatus:
-        try:
-            self.status = await self.client.check(force=force)
-        except LicenseError:
-            self.status = LicenseStatus("local_state_invalid", False)
-            raise
-        return self.status
+        async with self._operation():
+            try:
+                self.status = await self.client.check(force=force)
+            except LicenseError:
+                self.status = LicenseStatus("local_state_invalid", False)
+                raise
+            return self.status
 
     async def check_as_guest(self, *, consent: bool) -> LicenseStatus | None:
-        if consent is not True or not self.status.can_check_as_guest:
-            return None
-        result = await self.client.check_as_guest(consent=consent)
-        if result is not None:
+        async with self._operation():
+            if consent is not True or not self.status.can_check_as_guest:
+                return None
+            result = await self.client.check_as_guest(consent=consent)
+            if result is None:
+                return None
             self.status = result
             return self.status
-        return None
+
+    async def import_license(self, blob: str | bytes) -> LicenseStatus:
+        async with self._operation():
+            try:
+                self.status = await self.client.import_license(license_bytes(blob))
+            except asyncio.CancelledError:
+                # The replacement may already have been persisted before validation.
+                self.status = LicenseStatus("activation_required", False)
+                raise
+            return self.status
 
     async def import_file(self, path: str | Path) -> LicenseStatus:
-        source = Path(path)
-        if source.stat().st_size > 32 * 1024:
-            raise ValueError("License files may not exceed 32 KiB")
-        blob = source.read_bytes()
-        self.status = await self.client.import_license(blob)
-        return self.status
+        def read() -> bytes:
+            source = Path(path)
+            if not source.is_file():
+                raise OSError("License file unavailable")
+            with source.open("rb") as stream:
+                return stream.read(MAX_LICENSE_BYTES + 1)
+
+        return await self.import_license(await run_worker(read))
 
     async def deactivate(self) -> LicenseStatus:
-        self.status = await self.client.deactivate()
-        return self.status
+        async with self._operation():
+            try:
+                self.status = await self.client.deactivate()
+            except asyncio.CancelledError:
+                self.status = LicenseStatus("deactivation_pending", False)
+                raise
+            except LicenseError:
+                self.status = LicenseStatus("deactivation_failed", False)
+                raise
+            return self.status
 
     async def close(self) -> None:
-        await self.client.close()
-        if self.core is not None:
-            await self.core.close()
+        if self._closing is None:
+            self._closing = asyncio.create_task(self._close(), name="licensing-close")
+        await wait_for_completion(self._closing)
+
+    async def _close(self) -> None:
+        async with self._lock:
+            self.status = LicenseStatus("unlicensed", False)
+            try:
+                await self.client.close()
+            finally:
+                if self.core is not None:
+                    await self.core.close()
 
 
 def create_license_service(
@@ -143,8 +223,7 @@ def create_license_service(
     from .transport import LicensingCore
 
     if production_config is None:
-        production_path = Path(__file__).with_name("production.json")
-        production = json.loads(production_path.read_text(encoding="utf-8"))
+        production = load_production_config()
     else:
         production = dict(production_config)
     core = LicensingCore(runtime_config)

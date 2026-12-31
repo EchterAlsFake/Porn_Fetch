@@ -9,6 +9,7 @@ import asyncio
 from types import SimpleNamespace
 
 from curl_cffi.requests import AsyncSession
+
 from src.licensing.transport import LicensingCore
 
 URL = "https://licenses.pornfetch.to/"

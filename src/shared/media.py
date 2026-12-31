@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
+from functools import cached_property
 from pathlib import Path
 
 from .library_metadata import LibraryMetadata
@@ -49,12 +51,7 @@ def select_allowed_quality(
 ) -> str:
     """Select the requested quality or the highest permitted concrete stream."""
     available = [str(quality) for quality in available_qualities]
-    preferred = str(preferred_quality or "")
-    if preferred in available and (
-        has_premium or not quality_requires_premium(preferred)
-    ):
-        return preferred
-
+    preferred = str(preferred_quality or "").strip().casefold()
     allowed = available if has_premium else [
         quality for quality in available if not quality_requires_premium(quality)
     ]
@@ -67,14 +64,24 @@ def select_allowed_quality(
         except (TypeError, ValueError):
             return 0, 0
 
-    if preferred.casefold() in {"worst", "half"}:
+    if preferred in allowed:
+        return preferred
+    requested = rank(preferred)
+    if requested[0]:
+        for quality in allowed:
+            if rank(quality) == requested:
+                return quality
+
+    if preferred in {"worst", "half"}:
         ordered = sorted(allowed, key=rank)
-        return ordered[0 if preferred.casefold() == "worst" else len(ordered) // 2]
+        return ordered[0 if preferred == "worst" else len(ordered) // 2]
     return max(allowed, key=rank)
 
 
-@dataclass(slots=True)
+@dataclass(frozen=True)
 class VideoFilters:
+    """Immutable selection with one reusable matcher per lookup."""
+
     duration_minimum: int | None = None
     duration_maximum: int | None = None
     author_regex: str | None = None
@@ -87,22 +94,39 @@ class VideoFilters:
     start_index: int = 0
     end_index: int = 0
 
+    @property
+    def needs_metadata(self) -> bool:
+        # Listing durations may be rounded and names truncated. Apply the same
+        # provider values as before whenever an actual field affects inclusion.
+        return (self.duration_minimum is not None or self.duration_maximum is not None
+                or any((self.author_regex, self.tags_regex, self.title_regex,
+                        self.quality_minimum, self.quality_maximum, self.published_before, self.published_after)))
+
     @staticmethod
     def quality_value(value: str | int) -> int:
         return 2160 if str(value).strip().casefold() == "4k" else normalize_quality(value)
 
+    @staticmethod
+    def compile_pattern(label: str, value: str) -> re.Pattern[str]:
+        try:
+            return re.compile(value, re.IGNORECASE)
+        except (re.error, ValueError, OverflowError, RecursionError, TypeError) as error:
+            raise ValueError(f"{label} regex is invalid: {error}") from error
+
     def validate(self) -> None:
-        for label, pattern in (("Title", self.title_regex), ("Author", self.author_regex), ("Tags", self.tags_regex)):
-            if pattern:
-                try:
-                    re.compile(pattern, re.IGNORECASE)
-                except re.error as error:
-                    raise ValueError(f"{label} regex is invalid: {error.msg}") from error
-        for label, minimum, maximum in (
-            ("Duration", self.duration_minimum, self.duration_maximum),
-            ("Quality", self.quality_value(self.quality_minimum) if self.quality_minimum else None,
-             self.quality_value(self.quality_maximum) if self.quality_maximum else None),
-        ):
+        # Validate before contacting the provider, reusing the prepared predicate later.
+        _ = self.matches
+
+    @cached_property
+    def matches(self) -> Callable[[VideoObject], bool]:
+        """Validate the scope and prepare a reusable predicate for one lookup."""
+        title = self.compile_pattern("Title", self.title_regex) if self.title_regex else None
+        author = self.compile_pattern("Author", self.author_regex) if self.author_regex else None
+        tags = self.compile_pattern("Tags", self.tags_regex) if self.tags_regex else None
+        min_length, max_length = self.duration_minimum, self.duration_maximum
+        min_quality = self.quality_value(self.quality_minimum) if self.quality_minimum else None
+        max_quality = self.quality_value(self.quality_maximum) if self.quality_maximum else None
+        for label, minimum, maximum in (("Duration", min_length, max_length), ("Quality", min_quality, max_quality)):
             if (minimum is not None and minimum < 0) or (maximum is not None and maximum < 0):
                 raise ValueError(f"{label} limits must not be negative.")
             if minimum is not None and maximum is not None and minimum > maximum:
@@ -115,6 +139,40 @@ class VideoFilters:
             raise ValueError("Start and End must not be negative.")
         if self.end_index and max(1, self.start_index) > self.end_index:
             raise ValueError("Start must not exceed End. Use 0 for no End limit.")
+
+        def matches(video: VideoObject) -> bool:
+            if min_length is not None and (video.length is None or video.length < min_length):
+                return False
+            if max_length is not None and (video.length is None or video.length > max_length):
+                return False
+            if author and not author.search(video.author):
+                return False
+            if title and not title.search(video.title):
+                return False
+            if tags and not any(tags.search(tag) for tag in video.tags or ()):
+                return False
+            if min_quality is not None or max_quality is not None:
+                highest = 0
+                for quality in video.qualities or ():
+                    try:
+                        highest = max(highest, self.quality_value(quality))
+                    except (TypeError, ValueError):
+                        continue
+                if not highest:
+                    return False
+                if min_quality is not None and highest < min_quality:
+                    return False
+                if max_quality is not None and highest > max_quality:
+                    return False
+            if after or before:
+                if video.publish_date is None:
+                    return False
+                day = video.publish_date.date()
+                if (after and day < after) or (before and day > before):
+                    return False
+            return True
+
+        return matches
 
 
 @dataclass(slots=True)
@@ -145,5 +203,9 @@ class VideoObject:
     export_destination: str | None = None
     sha256: str = ""
     file_fingerprint: dict | None = None
+    # Keep the original naming choices until a public listing row has been
+    # resolved. An empty set of verified qualities is a different state.
+    pending_template: str | None = None
+    pending_directory: str | None = None
 
 

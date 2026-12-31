@@ -135,6 +135,36 @@ need FFmpeg. Account checks read a browser session only when explicitly selected
 Use `--help` for each runner's current options; not every runner shares the same
 filters. Reports distinguish failed, skipped, blocked and manual checks.
 
+### GUI provider diagnostics
+
+Choose a connection in the app first. These commands use the saved network
+route and the GUI preparation pipeline. They skip saved account discovery and
+queue recovery, use temporary output folders and block media downloads. Playlist
+lookups are allowed. Each metadata range request is limited to the requested
+byte count (up to 2 MiB) during transfer.
+
+```sh
+uv run --no-sync python main.py --test
+uv run --no-sync python main.py --test-videos --test-provider xvideos --test-timeout 30
+uv run --no-sync python main.py --test-profiles --test-provider eporner --test-report profiles.json
+uv run --no-sync python main.py --test --test-profile-variants
+```
+
+`--test` runs single videos and primary profiles. Using
+`--test-profile-variants` alone runs profiles including aliases. Provider names
+match exactly, ignoring case. Timeouts apply per case and default to 60 seconds
+for videos and 90 for profiles. The app atomically replaces the optional JSON
+report after each case. If interrupted, compare `total` (completed cases) with
+`planned` and check `complete` before using the results. The report includes
+timings and pass, failure and skip counts. Exit code 1 indicates a failure and 2 indicates invalid
+options or an empty selection. A restricted profile feed counts as skipped.
+For an offline check of the packaged interface, start a fresh process with
+`main.py --smoke-test`. The only compatible option is `--android`, which loads
+the mobile layout. The check fails if Qt exits before the startup timer fires,
+even when Qt returns zero.
+
+### Standalone smoke checks
+
 Run with `uv run --no-sync python -m src.tests.smoke.NAME`:
 
 | NAME | What it checks |
@@ -296,12 +326,16 @@ Use the actual release artifact on each supported OS:
 Use the live website checklist for release status rather than adding another
 local checklist.
 
-## Fake update display
+## Offline update checks
 
-In one terminal run `uv run --no-sync python src/tests/smoke/fake_update_server.py`.
-In another, set `PORNFETCH_UPDATE_URL=http://127.0.0.1:8765/update` and start the GUI.
-The server provides fake notes and harmless links, not an installable binary.
-Automatic installation still requires valid signed update metadata.
+Run `uv run --no-sync python -m unittest src.tests.integration.test_update_dialog`
+to exercise the desktop and mobile dialogs with synthetic offers. This includes
+startup preferences, Activity review, release notes and download controls.
+No update server or installer is required.
+
+Run `uv run --no-sync python -m unittest src.tests.unit.test_update_service src.tests.unit.test_update_lifecycle src.tests.unit.test_release_entitlement src.tests.unit.test_android_updates`
+for the signed update and installer handoff checks. The GUI uses the signed
+repositories for desktop and Android updates. iOS releases are manual downloads.
 
 ## RedGIFs integration
 

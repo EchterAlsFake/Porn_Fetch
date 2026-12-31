@@ -33,8 +33,7 @@ class DownloadCleanupTests(unittest.IsolatedAsyncioTestCase):
         queue.write_text("[]")
         backend = SimpleNamespace(notifications=Mock(), cleanupChanged=Mock(), tr=lambda text: text)
         with patch.object(application, "TEMP_DIRECTORY", self.cache), \
-                patch.object(application, "app_settings", SimpleNamespace(output_path=self.output, android_output_folder="")), \
-                patch.object(application, "ui_popup") as popup:
+                patch.object(application, "app_settings", SimpleNamespace(output_path=self.output, android_output_folder="")):
             await application.Backend._cleanup(backend, False)
             backend.notifications.request_decision.assert_called_once()
             self.assertTrue(self.segment.exists())
@@ -44,7 +43,8 @@ class DownloadCleanupTests(unittest.IsolatedAsyncioTestCase):
             self.assertFalse(self.segment.exists())
             self.assertTrue(other.exists())
             self.assertTrue(queue.exists())
-            popup.assert_called_once()
+            backend.notifications.publish.assert_called_once_with(
+                "Space freed: " + application.QLocale().formattedDataSize(4), "Cleanup complete", key="cleanup")
 
     async def test_old_raw_and_hls_parts_only(self):
         suffix = ".unverified-" + "a" * 32

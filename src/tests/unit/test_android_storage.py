@@ -5,10 +5,11 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from threading import Event
 from types import SimpleNamespace
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 
-from PySide6.QtCore import QUrl
+from PySide6.QtCore import QIODevice, QSaveFile, QUrl
 
 from scripts.android_storage_hook import (
     before_apk_assemble,
@@ -19,7 +20,8 @@ from scripts.android_storage_hook import (
     stage_cached_qt_plugins,
     stage_pocketbase,
 )
-from src.backend.android_storage import copy_download_file, folder_destination, save_shared_download
+from src.backend import android_storage
+from src.backend.android_storage import copy_download_file, copy_to_folder, folder_destination, save_shared_download
 
 ACTIVITY = '''public class PythonActivity extends QtActivity {
     public void onCreate(Bundle savedInstanceState) { super.onCreate(savedInstanceState); }
@@ -163,6 +165,17 @@ class AndroidActivityTests(unittest.TestCase):
 
 
 class StorageCopyTests(unittest.TestCase):
+    def test_picker_preserves_document_ids_and_rejects_malformed_destinations(self):
+        for value in ("", "content://", "content://provider", "content:///tree/id", "content://provider/tree/%broken",
+                      "https://example.test/other", "file:relative", "content://provider/tree/id?query=1"):
+            with self.subTest(value=value):
+                self.assertEqual(android_storage.picker_folder(value), "")
+        folder = "content://10@provider/tree/primary%3AA%2FB%20C%23"
+        self.assertEqual(android_storage.picker_folder(folder.replace("%20", " ")), folder)
+        with tempfile.TemporaryDirectory() as directory:
+            local = QUrl.fromLocalFile(directory).toString()
+            self.assertEqual(QUrl(android_storage.picker_folder(local)), QUrl.fromLocalFile(directory))
+
     def test_uri_preserves_tree_id_and_encodes_filename(self):
         tree = 'content://com.android.externalstorage.documents/tree/primary%3AMovies%2FTest'
         destination = folder_destination(QUrl(tree), '100% #é.mp4')
@@ -192,31 +205,202 @@ class StorageCopyTests(unittest.TestCase):
                     copy_download_file(source, 'content://provider/document/1')
                 target.close.assert_called_once()
 
+    def test_hard_link_to_source_is_not_truncated_or_replaced(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        source, alias = root / "source.mp4", root / "alias.mp4"
+        source.write_bytes(b"finished")
+        alias.hardlink_to(source)
+        copy_download_file(source, str(alias))
+        self.assertTrue(source.samefile(alias))
+        self.assertEqual(source.read_bytes(), b"finished")
+
+    def test_interrupted_document_copy_closes_writer_and_only_removes_new_file(self):
+        source = Path(self.enterContext(tempfile.TemporaryDirectory())) / "video.mp4"
+        source.write_bytes(b"finished")
+        for existed in (False, True):
+            with self.subTest(existed=existed), patch.object(android_storage, "QFile") as file_type:
+                stop = Event()
+                file_type.exists.return_value = existed
+                target = file_type.return_value
+                target.open.return_value = True
+
+                def partial_write(data):
+                    stop.set()
+                    return 2
+
+                target.write.side_effect = partial_write
+                with self.assertRaises(InterruptedError):
+                    copy_download_file(source, "content://provider/document/1", stop=stop)
+                target.write.assert_called_once()
+                target.close.assert_called_once()
+                self.assertEqual(bool(target.open.call_args.args[0] & QIODevice.OpenModeFlag.NewOnly), not existed)
+                self.assertEqual(target.remove.call_count, int(not existed))
+
+    def test_document_provider_without_exclusive_create_never_deletes_unverified_target(self):
+        source = Path(self.enterContext(tempfile.TemporaryDirectory())) / "video.mp4"
+        source.write_bytes(b"finished")
+        with patch.object(android_storage, "QFile") as file_type:
+            file_type.exists.return_value = False
+            target = file_type.return_value
+            target.open.side_effect = [False, True]
+            target.write.return_value = -1
+            target.errorString.return_value = "interrupted"
+            with self.assertRaisesRegex(OSError, "interrupted"):
+                copy_download_file(source, "content://provider/document/1")
+            self.assertFalse(target.open.call_args.args[0] & QIODevice.OpenModeFlag.NewOnly)
+            target.close.assert_called_once()
+            target.remove.assert_not_called()
+
+    def test_interrupted_local_write_preserves_destination_and_removes_staging_file(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        source, destination = root / "source.mp4", root / "output.mp4"
+        source.write_bytes(b"x" * (1024 * 1024 + 1))
+        destination.write_bytes(b"previous")
+        stop = Event()
+
+        class InterruptedCopy(QSaveFile):
+            def write(self, data):
+                result = super().write(data)
+                stop.set()
+                return result
+
+        with patch.object(android_storage, "QSaveFile", InterruptedCopy), self.assertRaises(InterruptedError):
+            copy_download_file(source, str(destination), stop=stop)
+        self.assertEqual(destination.read_bytes(), b"previous")
+        self.assertEqual(set(root.iterdir()), {source, destination})
+        copy_download_file(source, str(destination), skip_existing=True)
+        self.assertEqual(destination.read_bytes(), b"previous")
+        copy_download_file(source, str(destination))
+        self.assertEqual(destination.read_bytes(), source.read_bytes())
+
+    def test_failed_flush_discards_local_staging_file(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        source = root / "source.mp4"
+        source.write_bytes(b"finished")
+
+        class FailedFlush(QSaveFile):
+            def flush(self):
+                return False
+
+        with patch.object(android_storage, "QSaveFile", FailedFlush), self.assertRaises(OSError):
+            copy_download_file(source, str(root / "output.mp4"))
+        self.assertEqual(list(root.iterdir()), [source])
+
+
+class CopyCancellationTests(unittest.IsolatedAsyncioTestCase):
+    async def test_stop_and_task_cancellation_wait_for_writer_exit(self):
+        loop = asyncio.get_running_loop()
+        for cancel_task in (False, True):
+            started, exited = asyncio.Event(), Event()
+            stop_event = asyncio.Event()
+
+            def copy(*args, stop, **kwargs):
+                loop.call_soon_threadsafe(started.set)
+                if stop.wait(3):
+                    exited.set()
+
+            with self.subTest(cancel_task=cancel_task), patch.object(android_storage, "copy_download_file", copy):
+                task = asyncio.create_task(copy_to_folder(Path("source"), "target", False, stop_event))
+                await asyncio.wait_for(started.wait(), 2)
+                if cancel_task:
+                    task.cancel()
+                else:
+                    stop_event.set()
+                with self.assertRaises(asyncio.CancelledError):
+                    await task
+                self.assertTrue(exited.is_set())
+
 
 class SharedDownloadsTests(unittest.IsolatedAsyncioTestCase):
+    uri = "content://media/external_primary/downloads/7"
+
+    def setUp(self):
+        private = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        (private / "storage-capabilities.json").write_text('{"sharedDownloads": true}')
+        self.source = private / "video.mp4"
+        self.source.write_bytes(b"completed download")
+        self.directory = private / "storage-requests"
+        self.enterContext(patch.dict(os.environ, {"ANDROID_PRIVATE": str(private)}))
+        self.watcher_type = self.enterContext(patch.object(android_storage, "QFileSystemWatcher"))
+        self.watcher = self.watcher_type.return_value
+
+    def tearDown(self):
+        self.assertFalse(android_storage._ResultWatcher.active)
+        self.assertEqual(list(self.directory.iterdir()), [])
+        self.assertEqual(self.source.read_bytes(), b"completed download")
+
+    def reply(self, request, data):
+        response = request.with_name(request.name.replace(".request.json", ".result.json"))
+        response.write_bytes(data)
+        self.watcher.directoryChanged.connect.call_args.args[0]()
+
     async def test_native_result_is_awaited_and_export_errors_propagate(self):
-        for result in ({"ok": True, "uri": "content://media/external_primary/downloads/7"},
-                       {"ok": False, "error": "Storage unavailable"}):
-            with self.subTest(result=result), tempfile.TemporaryDirectory() as directory:
-                private = Path(directory)
-                (private / "storage-capabilities.json").write_text('{"sharedDownloads": true}')
-                source = private / "video.mp4"
-                source.write_bytes(b"completed download")
-                watcher = Mock()
-                with patch.dict(os.environ, {"ANDROID_PRIVATE": directory}), \
-                     patch("src.backend.android_storage.QFileSystemWatcher", return_value=watcher):
-                    task = asyncio.create_task(save_shared_download(source, True))
-                    await asyncio.sleep(0)
-                    request, = (private / "storage-requests").glob("*.request.json")
-                    self.assertEqual(json.loads(request.read_text()), {"source": str(source), "skipExisting": True})
-                    response = request.with_name(request.name.replace('.request.json', '.result.json'))
-                    response.write_text(json.dumps(result))
-                    watcher.directoryChanged.connect.call_args.args[0]()
-                    if result['ok']:
-                        self.assertEqual(await task, result['uri'])
-                    else:
-                        with self.assertRaisesRegex(OSError, 'Storage unavailable'):
-                            await task
-                    self.assertFalse(request.exists())
-                    self.assertFalse(response.exists())
-                    self.assertEqual(source.read_bytes(), b"completed download")
+        for result in ({"ok": True, "uri": self.uri}, {"ok": False, "error": "Storage unavailable"}):
+            with self.subTest(result=result):
+                task = asyncio.create_task(save_shared_download(self.source, True))
+                await asyncio.sleep(0)
+                request, = self.directory.glob("*.request.json")
+                self.assertEqual(json.loads(request.read_text()), {"source": str(self.source), "skipExisting": True})
+                self.reply(request, json.dumps(result).encode())
+                if result["ok"]:
+                    self.assertEqual(await task, self.uri)
+                else:
+                    with self.assertRaisesRegex(OSError, "Storage unavailable"):
+                        await task
+                self.assertEqual(list(self.directory.iterdir()), [])
+
+    async def test_malformed_results_fail_immediately_and_release_the_watcher(self):
+        invalid = [b"{", b"[]", b"null", b'{"ok":true}', b'{"ok":1}', b'{"ok":false,"error":2}']
+        for uri in (None, "file:///tmp/a", "content://", "content:///x", "content://media/", "content://bad host/id"):
+            invalid.append(json.dumps({"ok": True, "uri": uri}).encode())
+        for data in invalid:
+            with self.subTest(data=data):
+                task = asyncio.create_task(save_shared_download(self.source, False))
+                await asyncio.sleep(0)
+                request, = self.directory.glob("*.request.json")
+                self.reply(request, data)
+                with self.assertRaises(OSError) as raised:
+                    await asyncio.wait_for(task, 1)
+                self.assertNotIsInstance(raised.exception, TimeoutError)
+                self.assertEqual(list(self.directory.iterdir()), [])
+
+    async def test_lookup_and_copy_timeouts_are_independent(self):
+        self.assertLess(android_storage.LOOKUP_TIMEOUT_SECONDS, android_storage.EXPORT_TIMEOUT_SECONDS)
+        for lookup, name in ((True, "LOOKUP_TIMEOUT_SECONDS"), (False, "EXPORT_TIMEOUT_SECONDS")):
+            with self.subTest(lookup=lookup), patch.object(android_storage, name, 0):
+                async with asyncio.timeout(1):
+                    with self.assertRaises(TimeoutError):
+                        await save_shared_download(self.source, True, lookup_only=lookup)
+                self.assertEqual(list(self.directory.iterdir()), [])
+
+    async def test_parallel_requests_share_watcher_and_one_can_be_cancelled(self):
+        stop = asyncio.Event()
+        export = asyncio.create_task(save_shared_download(self.source, False, stop_event=stop))
+        lookup = asyncio.create_task(save_shared_download(self.source, True, lookup_only=True))
+        await asyncio.sleep(0)
+        self.watcher_type.assert_called_once()
+        requests = {json.loads(p.read_bytes()).get("lookupOnly", False): p for p in self.directory.glob("*.request.json")}
+        self.assertEqual(len(requests), 2)
+        stop.set()
+        with self.assertRaises(asyncio.CancelledError):
+            await asyncio.wait_for(export, 1)
+        self.assertFalse(requests[False].exists())
+        self.watcher.deleteLater.assert_not_called()
+        self.reply(requests[True], json.dumps({"ok": True, "uri": self.uri}).encode())
+        self.assertEqual(await lookup, self.uri)
+        self.watcher.deleteLater.assert_called_once()
+
+    async def test_task_cancellation_removes_pending_native_request(self):
+        task = asyncio.create_task(save_shared_download(self.source, False))
+        await asyncio.sleep(0)
+        self.assertTrue(list(self.directory.glob("*.request.json")))
+        task.cancel()
+        with self.assertRaises(asyncio.CancelledError):
+            await task
+        self.watcher.deleteLater.assert_called_once()
+
+    async def test_unavailable_watcher_fails_before_submitting_request(self):
+        self.watcher.directories.return_value = []
+        with self.assertRaisesRegex(OSError, "monitor"):
+            await save_shared_download(self.source, False)
+        self.watcher.deleteLater.assert_called_once()

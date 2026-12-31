@@ -1,17 +1,17 @@
 """Interactive tracked-model and queue management flow."""
 from __future__ import annotations
 
-import asyncio
-from contextlib import aclosing
+from rich.text import Text
 
-from src.shared.access import public_collection_items
+from src.shared.file_io import run_worker
 from src.shared.media import select_allowed_quality
+from src.shared.media_preparation import prepare_video
 
 from .. import prompts as questionary
 from ..downloads import download_video
-from ..media import prepare_video
-from ..output import output_path_for
-from ..terminal import Panel, Table
+from ..listing import scan_model, set_position
+from ..output import OutputTargets
+from ..terminal import Panel, Table, literal, print_queue_summary
 from ..tracker import record_cli_download
 from .context import WizardContext
 from .ui import WIZARD_STYLE, make_download_progress, print_screen, print_success
@@ -40,11 +40,11 @@ async def handle_batch_management(ctx: WizardContext) -> None:
             break
 
         if action == "view":
-            models = ctx.model_store.models()
+            models = await run_worker(ctx.model_store.models)
             if not models:
-                ctx.console.print(Panel("[yellow]No models are currently tracked.[/]", border_style="yellow"))
+                ctx.console.print(Panel(Text("No models are currently tracked.", style="yellow")))
                 continue
-            table = Table(title="Tracked Profiles & Models", border_style="#00e5ff", header_style="bold cyan")
+            table = Table(title="Tracked Profiles & Models")
             table.add_column("Profile / Model URL", style="white", overflow="ellipsis")
             table.add_column("Downloaded", style="green", justify="center")
             table.add_column("Pending", style="bold yellow", justify="center")
@@ -58,13 +58,13 @@ async def handle_batch_management(ctx: WizardContext) -> None:
         elif action == "add":
             url = await questionary.text("Enter model / profile URL to track:", style=WIZARD_STYLE).ask_async()
             if url and url.strip():
-                if ctx.model_store.add(url.strip()):
+                if await run_worker(ctx.model_store.add, url, mode=ctx.settings.profile_video_mode):
                     print_success(ctx.console, "Added", f"Added {url.strip()} to tracked database.")
                 else:
-                    ctx.console.print(f"[yellow]{url.strip()} is already being tracked.[/]")
+                    ctx.console.print(literal(f"{url.strip()} is already being tracked.", style="yellow"))
 
         elif action == "remove":
-            models = ctx.model_store.models()
+            models = await run_worker(ctx.model_store.models)
             if not models:
                 ctx.console.print("[yellow]No models available to remove.[/]")
                 continue
@@ -72,46 +72,41 @@ async def handle_batch_management(ctx: WizardContext) -> None:
             choices.append(questionary.Choice("Cancel", value="__cancel__"))
             target = await questionary.select("Select model to remove:", choices=choices, style=WIZARD_STYLE).ask_async()
             if target and target != "__cancel__":
-                ctx.model_store.remove(target)
-                print_success(ctx.console, "Removed", f"Removed {target} from tracked database.")
+                if await run_worker(ctx.model_store.remove, target):
+                    print_success(ctx.console, "Removed", f"Removed {target} from tracked database.")
 
         elif action == "scan":
-            models = ctx.model_store.models()
+            models = await run_worker(ctx.model_store.models)
             if not models:
                 ctx.console.print("[yellow]No tracked models found to scan.[/]")
                 continue
-            scan_table = Table(title="Scan Results", border_style="#00e5ff", header_style="bold cyan")
+            scan_table = Table(title="Scan Results")
             scan_table.add_column("Model URL", style="white")
             scan_table.add_column("New Pending Discovered", style="bold green", justify="center")
 
             with ctx.console.status("[bold cyan]Scanning tracked models for new videos...[/]", spinner="dots"):
-                for model_url, _ in models:
-                    found_urls: list[str] = []
+                for model_url, state in models:
                     try:
-                        stream = public_collection_items(ctx.pool.media_stream(model_url, pages=5), ctx.license_service.status.allowed)
-                        async with aclosing(stream):
-                            async for video in stream:
-                                v_url = getattr(video, "url", None)
-                                if v_url:
-                                    found_urls.append(str(v_url))
-                        added = ctx.model_store.update_pending(model_url, found_urls)
+                        added = await scan_model(ctx.pool, ctx.model_store, model_url,
+                                                 ctx.license_service.status.allowed, ctx.settings.result_limit,
+                                                 profile_mode=state.get("mode"))
                         scan_table.add_row(model_url, str(added))
                     except Exception as error:
                         await ctx.report(
                             error, "scan tracked model", "src.cli.wizard.handle_batch_management",
                             model_url=model_url,
                         )
-                        scan_table.add_row(model_url, f"[red]Error: {error}[/]")
+                        scan_table.add_row(model_url, Text("Scan failed", style="red"))
             ctx.console.print(scan_table)
 
         elif action == "download":
             if not ctx.license_service.status.allowed:
                 ctx.console.print("[yellow]Downloading tracked-model queues requires an active premium license. Use a public profile or playlist URL for a free 5-video preview.[/]")
                 continue
-            models = ctx.model_store.models()
+            models = await run_worker(ctx.model_store.models)
             total_pending = sum(len(state["pending"]) for _, state in models)
             if total_pending == 0:
-                ctx.console.print(Panel("[yellow]No pending videos to download.[/]", border_style="yellow"))
+                ctx.console.print(Panel(Text("No pending videos to download.", style="yellow")))
                 continue
             confirm = await questionary.confirm(
                 f"Download all {total_pending} pending videos across {len(models)} tracked models?",
@@ -122,25 +117,26 @@ async def handle_batch_management(ctx: WizardContext) -> None:
                 continue
 
             has_premium = ctx.license_service.status.allowed
+            targets = OutputTargets()
             success_count = 0
             fail_count = 0
 
             with make_download_progress(ctx.console) as progress:
-                overall_task = progress.add_task("[bold cyan]Downloading Pending...[/]", total=total_pending)
+                overall_task = progress.add_task("Pending downloads", total=total_pending, unit="items")
                 for model_url, state in models:
                     completed_urls = []
                     try:
-                        for pending_url in list(state["pending"]):
-                            task_id = progress.add_task(f"Downloading {pending_url[:30]}...", total=None)
-
-                            def on_pending_progress(completed: int, total: int, unit: str = "items") -> None:
-                                progress.update(task_id, completed=completed, total=total if total > 0 else None, unit=unit)
+                        for index, pending_url in enumerate(state["pending"], 1):
+                            media = None
+                            task_id = progress.add_task(f"Pending item {index}", total=None)
+                            on_pending_progress = progress.callback(task_id)
 
                             try:
                                 route, source = await ctx.pool.resolve(pending_url)
                                 media = await prepare_video(source, route.provider)
+                                set_position(media, index, model_url)
                                 eff_q = select_allowed_quality(ctx.settings.quality, media.qualities, has_premium) or ctx.settings.quality
-                                target = output_path_for(media, ctx.settings, premium=has_premium)
+                                target = await run_worker(targets.video, media, ctx.settings, has_premium)
                                 outcome = await download_video(
                                     source,
                                     target,
@@ -150,7 +146,7 @@ async def handle_batch_management(ctx: WizardContext) -> None:
                                     has_premium=has_premium,
                                     progress=on_pending_progress,
                                     available_qualities=media.qualities,
-                                    metadata=media,
+                                    metadata=media, destination_ready=True,
                                 )
                                 if outcome.status == "completed":
                                     success_count += 1
@@ -161,10 +157,7 @@ async def handle_batch_management(ctx: WizardContext) -> None:
                                     ctx.settings,
                                     video=media,
                                     outcome=outcome,
-                                    target=target,
                                     quality=eff_q,
-                                    origin_url=model_url,
-                                    origin_name=model_url,
                                 )
                             except Exception as error:
                                 fail_count += 1
@@ -175,24 +168,19 @@ async def handle_batch_management(ctx: WizardContext) -> None:
                                     video_url=pending_url,
                                     model_url=model_url,
                                 )
-                                if "media" in locals() and media is not None:
+                                if media is not None:
                                     await record_cli_download(
                                         ctx.settings,
                                         video=media,
                                         outcome="failed",
-                                        origin_url=model_url,
-                                        origin_name=model_url,
                                     )
                             finally:
                                 progress.remove_task(task_id)
                                 progress.advance(overall_task)
                     finally:
-                        await asyncio.to_thread(ctx.model_store.mark_downloaded_many, model_url, completed_urls)
+                        await run_worker(ctx.model_store.mark_downloaded_many, model_url, completed_urls)
 
-            ctx.console.print(Panel(
-                f"[bold green]Completed:[/] {success_count}\n"
-                f"[bold red]Failed:[/] {fail_count}\n"
-                f"[bold cyan]Total Pending Processed:[/] {total_pending}",
-                title="Batch Download Summary",
-                border_style="#00e5ff",
-            ))
+            print_queue_summary(
+                ctx.console, "Batch Download Summary",
+                completed=success_count, failed=fail_count, total=total_pending,
+            )

@@ -8,8 +8,20 @@ from contextlib import ExitStack
 from pathlib import Path
 
 
+def read_manifest(manifest):
+    if not manifest.is_file():
+        raise ValueError(f"Missing {manifest}. Keep dependencies.json beside the app or pass --manifest.")
+    try:
+        data = json.loads(manifest.read_text())
+    except json.JSONDecodeError as error:
+        raise ValueError(f"Invalid JSON in {manifest}. {error}") from None
+    if not isinstance(data, dict) or not isinstance(data.get("files"), dict):
+        raise TypeError(f"Expected a dependency file inventory in {manifest}. Use the matching dependencies.json.")
+    return data
+
+
 def check_packages(files, read, manifest):
-    inventory = json.loads(manifest.read_text())["files"]
+    inventory = read_manifest(manifest)["files"]
     for path, digest in inventory.items():
         name = f"packages/{path}"
         if name not in files:
@@ -30,6 +42,8 @@ def check_packages(files, read, manifest):
 
 
 def check_app(path: Path, manifest: Path | None = None, extra_check=None) -> None:
+    if not path.exists():
+        raise ValueError(f"Cannot find {path}. Unzip the build artifact and pass the .ipa file or .app directory.")
     with ExitStack() as stack:
         if path.is_dir():
             files = {p.relative_to(path).as_posix() for p in path.rglob("*") if p.is_file()}
@@ -50,6 +64,8 @@ def check_app(path: Path, manifest: Path | None = None, extra_check=None) -> Non
             def read(name):
                 return archive.read(root + name)
 
+        if "Info.plist" not in files:
+            raise ValueError(f"Expected an iOS application with an Info.plist at {path}")
         if extra_check:
             extra_check(files, read)
         if manifest is not None:

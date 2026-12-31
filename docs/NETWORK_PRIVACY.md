@@ -177,6 +177,18 @@ after the same wait. The CLI then tests that proxy against Cloudflare's
 speed test endpoint. Declining or failing the test keeps verification on.
 Older saved exceptions without this consent are reset on upgrade.
 
+The proxy editor checks the address after a short pause. It requests a
+256 KiB sample from Cloudflare through the proposed proxy. The test stops
+oversized transfers and rejects redirects, HTML sign-in pages and incomplete
+samples. Required ECH, Strict post-quantum mode and Tor for all app traffic
+prevent custom proxy tests.
+
+**Connection time** measures how long it took to connect to the proxy.
+**Time to first byte** also includes the tunnel setup and the wait for the
+server to respond. **Download speed** estimates throughput for this short
+sample after the first byte arrives. **Proxy server IP** identifies the
+server the app connected to. Websites may see a different exit address.
+
 The saved exception applies to public media over that proxy. Account
 clients, updates, licensing, reports, the connection check, all-traffic Tor
 and required ECH retain certificate verification. Use **Restore certificate

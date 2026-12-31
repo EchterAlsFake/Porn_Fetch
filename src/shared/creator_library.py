@@ -2,14 +2,13 @@
 from __future__ import annotations
 
 import asyncio
-import re
 from contextlib import aclosing
 from pathlib import Path
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from src.database.creators import (
     COUNTS,
     MEMBERSHIPS,
+    SCAN_BATCH_SIZE,
     SCANS,
     SUBSCRIPTIONS,
     VIDEOS,
@@ -17,102 +16,41 @@ from src.database.creators import (
     now,
     quoted,
 )
-from src.shared.provider_routing import ContentKind, route_url
+from src.shared.async_utils import wait_for_completion
+from src.shared.creator_urls import identity, source_url
+from src.shared.download_options import RESOLUTIONS
+from src.shared.provider_parsing import parse_duration_seconds
+from src.shared.public_media import first_media_value
+from src.shared.public_media import listed_value as loaded
 
 ACTIVE = {"pending", "preparing", "queued", "downloading"}
-
-
-def source_url(value):
-    value = value.strip()
-    route = route_url(value)
-    if route.kind not in {ContentKind.PROFILE, ContentKind.COLLECTION}:
-        raise ValueError("Enter a creator, channel, playlist or collection URL.")
-    p = urlsplit(value)
-    path = p.path.rstrip("/")
-    if route.provider in {"xhamster", "eporner"} and len(path.strip("/").split("/")) > 2:
-        path = re.sub(r"(?<=/)[0-9]+$", "", path).rstrip("/")
-    if route.provider == "youjizz":
-        path = re.sub(r"(?<=[/-])[1-9][0-9]*(?=\.html$)", "1", path)
-    # Provider resolvers normalize their own zero-based path/feed positions.
-    query = [(k, v) for k, v in parse_qsl(p.query) if k.lower() not in {"page", "p", "pg", "from"}]
-    return urlunsplit(("https", p.netloc.lower(), path, urlencode(sorted(query)), ""))
-
-
-def loaded(video, field, default=None):
-    fields = getattr(type(video), "__dataclass_fields__", None)
-    if fields is not None and field not in fields:
-        return default
-    check = getattr(video, "is_field_loaded", None)
-    if check is not None and not check(field):
-        return default
-    value = getattr(video, field, default)
-    return value if value is not None else default
-
-
-def identity(provider, url, video_id=None):
-    p = urlsplit(url)
-    query = dict(parse_qsl(p.query))
-    path = p.path.rstrip("/")
-    key = None
-    if provider == "pornhub":
-        key = query.get("viewkey")
-    elif provider in {"xvideos", "xnxx"}:
-        match = re.search(r"/video(?:[.-])?([^/]+)", path)
-        key = match[1] if match else None
-    elif provider in {"porn", "bellesa", "porndoe", "redgifs"}:
-        match = re.search(r"/(?:scene|videos|watch|embed)/([^/]+)", path)
-        key = match[1].lower() if match else None
-    elif provider == "beeg":
-        from beeg_api import extract_key
-
-        key = extract_key(url)
-    elif provider == "eporner":
-        match = re.search(r"/(?:hd-porn/|video-)([^/]+)", path)
-        key = match[1] if match else None
-    elif provider in {"youporn", "thumbzilla", "tube8", "porntrex", "xfreehd"}:
-        match = re.search(r"/(?:watch|porn-video|video)/(\d+)", path)
-        key = match[1] if match else None
-    elif provider == "redtube":
-        key = path.strip("/") if path.strip("/").isdigit() else None
-    elif provider == "spankbang":
-        match = re.search(r"/([^/]+)/video(?:/|$)", path)
-        key = match[1] if match else None
-    elif provider in {"empflix", "tnaflix"}:
-        match = re.search(r"/video(\d+)", path)
-        key = match[1] if match else None
-    elif provider == "youjizz":
-        match = re.search(r"-(\d+)\.html$", path)
-        key = match[1] if match else None
-    elif provider == "xhamster":
-        match = re.search(r"/videos/[^/]*-([^- /]+)$", path)
-        key = match[1] if match else None
-    elif provider == "pornhat":
-        # Pornhat's public identity is its slug, including after detail loading.
-        key = path
-    key = key or video_id or path + ("?" + urlencode(sorted(parse_qsl(p.query))) if p.query else "")
-    return f"{provider}:video:{key}"
+DOWNLOADABLE = {"new", "paused", "failed"}
+CREATOR_QUALITIES = ("best", "half", "worst", *map(str, RESOLUTIONS))
 
 
 def listing_item(route, video):
     url = str(video.url)
     title = str(loaded(video, "title", "") or "")
-    duration = loaded(video, "duration", loaded(video, "length", ""))
-    if isinstance(duration, (int, float)):
-        seconds = max(0, round(duration))
-        duration = f"{seconds // 60}:{seconds % 60:02d}"
+    raw_duration = first_media_value(video, "length_seconds", "duration", "length")
+    parsed = parse_duration_seconds(raw_duration, route.provider)
+    duration = ""
+    if parsed is not None:
+        minutes, seconds = divmod(round(parsed), 60)
+        duration = f"{minutes}:{seconds:02d}"
     published = loaded(video, "publish_date", "")
-    if hasattr(published, "isoformat"):
+    if published is not None and hasattr(published, "isoformat"):
         published = published.isoformat()[:10]
     return {"identity": identity(route.provider, url, loaded(video, "video_id")),
             "provider": route.provider, "url": url, "title": title,
-            "duration": str(duration or ""), "published": str(published or "")}
+            "duration": duration, "published": str(published or "")}
 
 
 class CreatorLibrary:
-    def __init__(self, repository: CreatorRepository, scan_source, *, changed=lambda: None, premium=lambda: True, mobile=False):
+    def __init__(self, repository: CreatorRepository, scan_source, *, changed=lambda: None, queued=lambda: None, premium=lambda: True, mobile=False):
         self.repo = repository
         self.scan_source = scan_source
         self.changed = changed
+        self.queued = queued
         self.premium = premium
         self.mobile = mobile
         self.scan_tasks = {}
@@ -121,21 +59,21 @@ class CreatorLibrary:
         self.closing = False
 
     async def recover(self):
-        async for video in self.repo.all(VIDEOS, filter='status = "pending" || status = "preparing" || status = "queued" || status = "downloading"'):
-            await self.repo.put(VIDEOS, video["id"], {"status": "paused"})
-        async for source in self.repo.all(SUBSCRIPTIONS, filter='status = "scanning"'):
-            await self.repo.put(SUBSCRIPTIONS, source["id"], {"status": "stopped"})
-        async for scan in self.repo.all(SCANS, filter='status = "running"'):
-            await self.repo.put(SCANS, scan["id"], {"status": "cancelled", "finished": now()})
+        active = " || ".join(f"status = {quoted(status)}" for status in sorted(ACTIVE))
+        async with self.write_lock:
+            await self.repo.update_matching(VIDEOS, active, {"status": "paused"})
+            await self.repo.update_matching(SUBSCRIPTIONS, 'status = "scanning"', {"status": "stopped"})
+            await self.repo.update_matching(SCANS, 'status = "running"', {"status": "cancelled", "finished": now()})
 
     async def subscriptions(self):
         premium = self.premium()
         counts = {r["id"]: r async for r in self.repo.all(COUNTS)} if premium else {}
+        previews = {} if premium else await self.repo.preview_groups()
         result = []
         async for row in self.repo.all(SUBSCRIPTIONS):
             count = counts.get(row["id"], {})
             if not premium:
-                members = await self.repo.preview_memberships(row["id"])
+                members = previews.get(row["id"], [])
                 count = dict.fromkeys(["new_count", "pending", "downloading", "paused", "failed", "completed", "ignored"], 0)
                 count["total"] = len(members)
                 for member in members:
@@ -163,7 +101,7 @@ class CreatorLibrary:
         else:
             folder = str(Path(folder).expanduser().resolve())
         quality = str(values.get("quality", "best")).removesuffix("p")
-        if quality not in {"144", "240", "250", "360", "480", "540", "720", "1080", "1440", "2160", "best", "half", "worst"}:
+        if quality not in CREATOR_QUALITIES:
             raise ValueError("Choose a supported download quality.")
         url = source_url(str(values.get("url", "")))
         data = {"name": name, "folder": folder, "quality": quality,
@@ -173,14 +111,17 @@ class CreatorLibrary:
         async with self.write_lock:
             if id:
                 existing = await self.repo.get(SUBSCRIPTIONS, id)
-                if url != existing["url"]:
+                if url != source_url(existing["url"]):
                     raise ValueError("Add a new subscription to follow a different URL.")
                 await self.repo.put(SUBSCRIPTIONS, id, data)
             else:
-                if skip_existing and await self.repo.find(SUBSCRIPTIONS, f"url = {quoted(url)}"):
-                    return None
+                # Check the normalized input before opening a provider session.
+                if await self.repo.find(SUBSCRIPTIONS, f"url = {quoted(url)}"):
+                    if skip_existing:
+                        return None
+                    raise ValueError("That source is already in your subscriptions.")
                 route, canonical, kind = await resolve(url)
-                if await self.repo.find(SUBSCRIPTIONS, f"url = {quoted(canonical)}"):
+                if canonical != url and await self.repo.find(SUBSCRIPTIONS, f"url = {quoted(canonical)}"):
                     if skip_existing:
                         return None
                     raise ValueError("That source is already in your subscriptions.")
@@ -212,63 +153,79 @@ class CreatorLibrary:
             stamp = now()
             premium_mode = bool(self.premium())
             progress = {"pages": 0}
-            run = await self.repo.create(SCANS, {"subscription": id, "trigger": trigger, "started": stamp, "status": "running", "premium": premium_mode})
-            await self.repo.put(SUBSCRIPTIONS, id, {"status": "scanning", "error": "", "last_scan": stamp, "scan_pages": 0, "scan_discovered": 0})
-            self.changed()
-            count = 0
+            run_id = ""
             batch = []
-            last_update = asyncio.get_running_loop().time()
-            outcome, error = "complete", ""
+            committed = 0
+
+            async def begin():
+                nonlocal run_id
+                run = await self.repo.create(SCANS, {
+                    "subscription": id, "trigger": trigger, "started": stamp,
+                    "status": "running", "premium": premium_mode,
+                })
+                run_id = run["id"]
+                await self.repo.put(SUBSCRIPTIONS, id, {
+                    "status": "scanning", "error": "", "last_scan": stamp, "scan_pages": 0, "scan_discovered": 0,
+                })
+
+            async def flush():
+                # Detach the batch before writing. Cancellation must never submit it twice.
+                nonlocal batch, committed
+                items, batch = batch, []
+                async with self.write_lock:
+                    await self.repo.remember_many(source, items, stamp)
+                committed += len(items)
+
+            outcome, error = ("complete" if premium_mode else "preview"), ""
             try:
-                # Streaming writes are the checkpoint. A restarted traversal replays safely.
+                await wait_for_completion(asyncio.create_task(begin()))
+                self.changed()
+                last_update = asyncio.get_running_loop().time()
                 stream = self.scan_source(dict(source, _progress=progress), premium_mode)
                 async with aclosing(stream):
                     async for item in stream:
                         batch.append(item)
-                        count += 1
-                        if len(batch) >= 25 or asyncio.get_running_loop().time() - last_update >= .5:
-                            await self._flush(source, batch, stamp)
-                            batch = []
-                            await self.repo.put(SCANS, run["id"], {"discovered": count, "pages": progress["pages"]})
-                            await self.repo.put(SUBSCRIPTIONS, id, {"scan_discovered": count, "scan_pages": progress["pages"]})
+                        if len(batch) >= SCAN_BATCH_SIZE or asyncio.get_running_loop().time() - last_update >= .5:
+                            await wait_for_completion(asyncio.create_task(flush()))
+                            await self.repo.put(SCANS, run_id, {"discovered": committed, "pages": progress["pages"]})
+                            await self.repo.put(SUBSCRIPTIONS, id, {"scan_discovered": committed, "scan_pages": progress["pages"]})
                             last_update = asyncio.get_running_loop().time()
                             self.changed()
-                if not premium_mode:
-                    outcome = "preview"
             except asyncio.CancelledError:
                 outcome = "stopped"
-            except Exception as exc:
-                outcome, error = "incomplete", str(exc)
-            finally:
-                if batch:
-                    await self._flush(source, batch, stamp)
-                await self.repo.put(SCANS, run["id"], {"status": outcome, "error": error, "finished": now(), "discovered": count, "pages": progress["pages"]})
-                data = {"status": outcome, "error": error, "scan_pages": progress["pages"], "scan_discovered": count}
-                if outcome == "complete":
-                    data.update(baseline=True, last_success=now())
-                    # Only additions after a successful baseline are automatic candidates.
-                    current = await self.repo.get(SUBSCRIPTIONS, id)
-                    if source.get("baseline") and current.get("automatic") and self.premium() and not self.closing:
-                        await self.queue(id, "automatic", since=source.get("last_success", ""))
-                await self.repo.put(SUBSCRIPTIONS, id, data)
-                self.changed()
+            except Exception:
+                # Provider and storage errors can include signed links and local paths.
+                outcome, error = "incomplete", "Could not finish scanning this source. Retry the scan."
 
-    async def _flush(self, source, batch, stamp):
-        async def write():
-            async with self.write_lock:
-                await self.repo.remember_many(source, batch, stamp)
-        task = asyncio.create_task(write())
-        try:
-            await asyncio.shield(task)
-        except asyncio.CancelledError:
-            await task  # A page committed before cancellation must finish checkpointing.
-            raise
+            if not run_id:
+                if outcome == "stopped":
+                    return
+                raise RuntimeError("Could not start the creator scan. Check the local database.")
+
+            try:
+                if batch:
+                    await wait_for_completion(asyncio.create_task(flush()))
+                if outcome == "complete" and source.get("baseline") and not self.closing:
+                    current = await self.repo.get(SUBSCRIPTIONS, id)
+                    if current.get("automatic") and self.premium() and not self.closing:
+                        await self.queue(id, "automatic", since=source.get("last_success", ""))
+            except asyncio.CancelledError:
+                outcome, error = "stopped", ""
+            except Exception:
+                outcome, error = "incomplete", "Could not save or queue all discoveries. Retry the scan."
+
+            try:
+                finish = self.repo.finish_scan(id, run_id, status=outcome, error=error,
+                                               pages=progress["pages"], discovered=committed)
+                await wait_for_completion(asyncio.create_task(finish))
+            finally:
+                self.changed()
 
     async def queue(self, id, action, *, since=""):
         premium = self.premium()
         if not premium and action == "automatic":
             raise PermissionError("Automatic creator downloads require Premium. Try five videos manually at up to 720p.")
-        states = {"new", "paused", "failed"} if action == "download" else {"failed"} if action == "retry" else {"new"}
+        states = DOWNLOADABLE if action == "download" else {"failed"} if action == "retry" else {"new"}
         filter = f"subscription = {quoted(id)} && ignored = false"
         if not premium:
             preview = await self.repo.preview_memberships(id)
@@ -276,10 +233,18 @@ class CreatorLibrary:
         if since:
             filter += f" && first_seen > {quoted(since)}"
         async with self.write_lock:
-            async for member in self.repo.all(MEMBERSHIPS, filter=filter):
-                video = await self.repo.get(VIDEOS, member["video"])
+            updates = {}
+            async for member in self.repo.all(MEMBERSHIPS, filter=filter, expand="video"):
+                video = member["expand"]["video"]
                 if video["status"] in states:
-                    await self.repo.put(VIDEOS, video["id"], {"status": "pending", "owner": (video.get("owner") or id) if premium else id, "error": ""})
+                    updates[video["id"]] = {"status": "pending", "owner": id, "error": ""}
+                    if len(updates) == 50:
+                        await self.repo.update_videos(updates)
+                        updates.clear()
+                        self.queued()
+            if updates:
+                await self.repo.update_videos(updates)
+                self.queued()
         self.changed()
 
     async def download_index(self, subscription, video_id):
@@ -291,10 +256,14 @@ class CreatorLibrary:
                 return index
         raise PermissionError("The free creator preview includes five videos per subscription at up to 720p. Downloading the full library requires Premium.")
 
-    async def remove(self, id):
+    async def remove(self, id, *, release_owner=None):
         await self.cancel_scan(id)
-        # Relations remove membership/scan records. Shared jobs and history remain.
-        await self.repo.delete(SUBSCRIPTIONS, id)
+        async with self.write_lock:
+            if release_owner is not None:
+                async for member in self.repo.all(MEMBERSHIPS, filter=f"subscription = {quoted(id)}", expand="video"):
+                    await release_owner(id, member["expand"]["video"])
+            # Relations remove membership/scan records. Shared jobs and history remain.
+            await self.repo.delete(SUBSCRIPTIONS, id)
         self.changed()
 
     async def close(self):

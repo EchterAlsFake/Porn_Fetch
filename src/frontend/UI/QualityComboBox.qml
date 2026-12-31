@@ -10,8 +10,7 @@ AppComboBox {
     property var availableHeights: []
     property var preferredQuality: "best"
     property bool hasLicense: false
-    readonly property bool materialStyle: (typeof appSettings !== "undefined" && appSettings)
-                                          && appSettings.core_style === "Material"
+    readonly property bool materialStyle: Theme.materialStyle
 
     // Equivalent to your FREE_MAX_HEIGHT and LOCKED_LABELS
     readonly property int freeMaxHeight: 720

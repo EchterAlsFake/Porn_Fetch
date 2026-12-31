@@ -3,6 +3,9 @@ import QtQuick
 
 QtObject {
     readonly property bool carMode: typeof androidDisplay !== "undefined" && androidDisplay.carMode === true
+    // Standalone previews without the application controller use Material.
+    readonly property bool materialStyle: typeof themeManager === "undefined" || !themeManager
+                                          || themeManager.activeStyle === "Material"
     property real globalPointSize: 14
     readonly property bool highContrast: typeof appSettings !== "undefined" && appSettings && appSettings.high_contrast === true
     readonly property bool dark: typeof appSettings === "undefined" || !appSettings || appSettings.dark_mode !== false
@@ -27,5 +30,18 @@ QtObject {
     readonly property color accent: highContrast ? (dark ? "#ffff00" : "#000080")
                                                 : (typeof appSettings !== "undefined" && appSettings && appSettings.accent_color
                                                    ? appSettings.accent_color : "#6366f1")
-    readonly property color selectionInk: highContrast && dark ? "#000000" : "#ffffff"
+    function luminance(color) {
+        function linear(c) { return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4) }
+        return 0.2126 * linear(color.r) + 0.7152 * linear(color.g) + 0.0722 * linear(color.b)
+    }
+    function readableInk(color) {
+        const level = luminance(color) + 0.05
+        return level / 0.05 >= 1.05 / level ? "#000000" : "#ffffff"
+    }
+    function accentText(onColor) {
+        const a = luminance(accent) + 0.05
+        const b = luminance(onColor) + 0.05
+        return Math.max(a, b) / Math.min(a, b) >= 4.5 ? accent : ink
+    }
+    readonly property color selectionInk: readableInk(accent)
 }

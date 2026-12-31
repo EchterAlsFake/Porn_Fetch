@@ -21,6 +21,9 @@ QtObject {
     readonly property bool premium: bridge && bridge.premium
     readonly property var sources: bridge ? bridge.sources : []
     readonly property var videos: bridge ? bridge.videos : []
+    readonly property string viewState: bridge ? bridge.viewState : "ready"
+    readonly property int videoPageSize: bridge ? bridge.videoPageSize : 1
+    readonly property var qualityValues: bridge ? bridge.qualityValues : []
     readonly property var scanHistory: bridge ? bridge.scanHistory : []
     readonly property bool mobileStorage: bridge && bridge.mobileStorage
     readonly property int videoTotal: bridge ? bridge.videoTotal : 0

@@ -20,6 +20,13 @@ from src.shared.version import BUILD_VERSION  # noqa: E402
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 CONTROL_STYLES = ("Basic", "Fusion", "Material", "Universal", "Windows", "macOS")
+# pyside6-deploy adds top-level directories as data when QML is enabled.
+# Local state, previous builds and mobile build inputs must stay out of the app.
+EXCLUDED_DATA_DIRS = (
+    "pocketbase_data", "brag-output", ".idea", ".ruff_cache", ".temp",
+    "Porn-Fetch-*-macOS-QA", "PornFetch_*", "IFW_installer_*", "*.dist",
+    "ios-lab", "native", "deploy",
+)
 
 
 def find_qmlimportscanner(pyside: Path) -> Path:
@@ -104,6 +111,7 @@ def prepare_spec(template: Path, output: Path, project: Path, pyside: Path) -> N
         arguments = ["--lto=no" if argument.startswith("--lto=") else argument for argument in arguments]
     arguments.extend(["--nofollow-import-to=src.frontend.UI.resources",
                       "--report=deployment/compilation-report.xml"])
+    arguments.extend(f"--noinclude-data-files={directory}/**" for directory in EXCLUDED_DATA_DIRS)
     for module in excluded:
         relative = module.as_posix()
         arguments.extend([

@@ -2,27 +2,22 @@
 from __future__ import annotations
 
 import os
+import sys
 from contextlib import contextmanager
+from time import monotonic
 
 import questionary
-from rich.console import Console
-from rich.panel import Panel as RichPanel
-from rich.progress import (
-    BarColumn,
-    Progress,
-    ProgressColumn,
-    Task,
-    TaskProgressColumn,
-    TextColumn,
-    TimeRemainingColumn,
-    TransferSpeedColumn,
-)
-from rich.table import Column
+from rich.console import Console, Group
 from rich.table import Table as RichTable
 from rich.text import Text
 from rich.theme import Theme
 
+from src.shared.error_reporting import strip_control_characters
 from src.shared.version import __version__
+
+from .terminal_progress import DownloadSpeedColumn as DownloadSpeedColumn
+from .terminal_progress import SmartUnitsColumn as SmartUnitsColumn
+from .terminal_progress import make_download_progress as make_download_progress
 
 # Cyan indicates interaction; pink is reserved for the application wordmark.
 WIZARD_STYLE = questionary.Style([
@@ -40,48 +35,33 @@ WIZARD_STYLE = questionary.Style([
 ])
 
 
-class SmartUnitsColumn(ProgressColumn):
-    """Render download totals according to their explicit progress unit."""
-
-    def render(self, task: Task) -> Text:
-        if task.total is None:
-            return Text("...", style="dim")
-        unit = getattr(task, "fields", {}).get("unit")
-        if unit == "bytes" or (unit is None and task.total > 50_000):
-            completed_mb = task.completed / (1024 * 1024)
-            total_mb = task.total / (1024 * 1024)
-            return Text(f"{completed_mb:.1f} / {total_mb:.1f} MB", style="cyan")
-        if unit == "segments":
-            return Text(f"{int(task.completed)} / {int(task.total)} segments", style="cyan")
-        return Text(f"{int(task.completed)} / {int(task.total)} items", style="cyan")
-
-
-class DownloadSpeedColumn(ProgressColumn):
-    """Render byte rates for RAW downloads and segment rates for HLS downloads."""
-
-    def __init__(self) -> None:
-        super().__init__()
-        self._transfer_speed = TransferSpeedColumn()
-
-    def render(self, task: Task) -> Text:
-        unit = getattr(task, "fields", {}).get("unit")
-        if unit in {None, "bytes"}:
-            return self._transfer_speed.render(task)
-
-        label = "segments" if unit == "segments" else "items"
-        speed = task.finished_speed or task.speed
-        if speed is None:
-            return Text(f"? {label}/sec", style="dim")
-        return Text(f"{speed:.1f} {label}/sec", style="green")
+def plain_mode() -> bool:
+    """Use line input and plain output together on limited terminals."""
+    return (os.environ.get("PORNFETCH_PLAIN", "").strip().lower() in {"1", "true", "yes"}
+            or os.environ.get("TERM") == "dumb"
+            or not all(stream and stream.isatty() for stream in (sys.stdin, sys.stdout)))
 
 
 def terminal_console(**kwargs) -> Console:
-    """Respect standard color preferences and offer an explicit ASCII mode."""
-    plain = os.environ.get("PORNFETCH_PLAIN", "").lower() in {"1", "true", "yes"} or os.environ.get("TERM") == "dumb"
+    """Respect standard color preferences and offer a line-oriented mode."""
     kwargs.setdefault("theme", Theme({"progress.description": "cyan", "progress.percentage": "cyan"}))
-    if plain:
+    if plain_mode():
         kwargs.update(color_system=None, force_terminal=False)
     return TerminalConsole(**kwargs)
+
+
+class _PlainStatus:
+    """A line-oriented status that accepts the same countdown updates as Rich."""
+
+    def __init__(self, console: Console):
+        self.console = console
+        self.next_update = 0.0
+
+    def update(self, status) -> None:
+        now = monotonic()
+        if now >= self.next_update:
+            self.console.print(status)
+            self.next_update = now + 5
 
 
 class TerminalConsole(Console):
@@ -94,72 +74,71 @@ class TerminalConsole(Console):
         @contextmanager
         def plain_status():
             self.print(status)
-            yield
+            yield _PlainStatus(self)
 
         return plain_status()
 
 
-class Panel(RichPanel):
-    """Content sections share typography instead of surrounding every state in a box."""
+def literal(value: str | Text, *, style: str = "") -> Text:
+    """Render untrusted text without interpreting markup or terminal escapes."""
+    if isinstance(value, str):
+        return Text(strip_control_characters(value, "�"), style=style)
+    clean = strip_control_characters(value.plain, "�")
+    if clean == value.plain:
+        return value
+    # One replacement per character keeps the caller's style spans aligned.
+    result = value.copy()
+    result.plain = clean
+    return result
 
-    def __rich_console__(self, console, options):
-        if self.title:
-            yield self.title if isinstance(self.title, Text) else Text.from_markup(str(self.title), style="bold")
-        yield self.renderable
-        if self.subtitle:
-            yield self.subtitle if isinstance(self.subtitle, Text) else Text.from_markup(str(self.subtitle), style="dim")
+
+class Panel(Group):
+    """A borderless section. Pass styled Text for intentional formatting."""
+
+    def __init__(self, renderable, *, title=None, subtitle=None):
+        parts = []
+        if title:
+            parts.append(literal(title, style="bold cyan"))
+        parts.append(literal(renderable) if isinstance(renderable, (str, Text)) else renderable)
+        if subtitle:
+            parts.append(literal(subtitle, style="dim"))
+        super().__init__(*parts)
 
 
 class Table(RichTable):
-    """Quiet tables on desktop; labeled records when columns would be cramped."""
+    """Quiet tables on desktop and labeled records when columns would be cramped."""
 
-    def __init__(self, *args, **kwargs):
-        self._records = []
-        kwargs.update(box=None, border_style="dim", header_style="bold cyan", title_style="bold")
+    MIN_TABLE_WIDTH = 64
+
+    def __init__(self, *args, title=None, **kwargs):
+        kwargs.update(box=None, header_style="bold cyan", title_style="bold")
         kwargs.setdefault("padding", (0, 1))
-        super().__init__(*args, **kwargs)
+        super().__init__(*args, title=literal(title) if title else None, **kwargs)
 
     def add_row(self, *renderables, **kwargs):
-        self._records.append(renderables)
-        super().add_row(*renderables, **kwargs)
+        # Raw cell strings are frequently filenames, URLs or provider metadata.
+        cells = (literal(value) if isinstance(value, (str, Text)) else value for value in renderables)
+        super().add_row(*cells, **kwargs)
 
     def __rich_console__(self, console, options):
-        if options.max_width >= 64 or len(self.columns) <= 1:
+        if options.max_width >= self.MIN_TABLE_WIDTH or len(self.columns) <= 1:
             yield from super().__rich_console__(console, options)
             return
         if self.title:
-            yield Text.from_markup(str(self.title), style="bold")
-        for index, row in enumerate(self._records, 1):
+            yield self.title
+        labels = [str(column.header) for column in self.columns]
+        indexed = labels[0] in {"#", "Index"}
+        rows = zip(*(column.cells for column in self.columns))
+        for index, row in enumerate(rows, 1):
             if not self.show_header:
                 for offset in range(0, len(row), 2):
-                    value = row[offset + 1] if offset + 1 < len(row) else ""
-                    yield Text.from_markup(f"{row[offset]} {value}")
+                    yield Text(" ").join(row[offset:offset + 2])
                 continue
-            yield Text(f"{index}.", style="cyan")
-            for column, value in zip(self.columns, row):
-                if value is None:
-                    continue
-                label = Text.from_markup(str(column.header)).plain
-                yield Text(f"{label}: ", style="bold") + (
-                    value if isinstance(value, Text) else Text.from_markup(str(value))
-                )
-
-
-def make_download_progress(console: Console) -> Progress:
-    """Use fewer columns on narrow screens without changing progress units."""
-    columns = [TextColumn("{task.description}", table_column=Column(
-        max_width=max(8, console.width // 3), overflow="ellipsis", no_wrap=True,
-    ))]
-    if console.width >= 40:
-        columns.append(TaskProgressColumn())
-    if console.width >= 64:
-        columns.insert(1, BarColumn(bar_width=None, complete_style="cyan", finished_style="green"))
-    columns.append(SmartUnitsColumn())
-    if console.width >= 90:
-        columns.extend([DownloadSpeedColumn(), TimeRemainingColumn()])
-    # Non-interactive consoles get a final snapshot, without animated escape output.
-    return Progress(*columns, console=console, auto_refresh=console.is_terminal,
-                    disable=False, expand=False)
+            number = str(row[0]) if indexed else str(index)
+            yield Text(f"{number}.", style="cyan")
+            start = int(indexed)
+            for label, value in zip(labels[start:], row[start:]):
+                yield Text.assemble((f"{label}: ", "bold"), value)
 
 
 def print_banner(console: Console, license_state: str | None = None) -> None:
@@ -168,10 +147,11 @@ def print_banner(console: Console, license_state: str | None = None) -> None:
     banner.append(f"  v{__version__}", style="dim")
     if license_state:
         state = license_state.replace("_", " ").title()
+        separator = "\n" if console.width < 42 else "  |  "
         if license_state.lower() in {"valid", "active"}:
-            banner.append("  |  Premium: Active", style="green")
+            banner.append(separator + "Premium: Active", style="green")
         else:
-            banner.append(f"  |  License: {state}", style="yellow" if license_state in {
+            banner.append(f"{separator}License: {state}", style="yellow" if license_state in {
                 "offline_grace", "emergency_access"
             } else "dim")
     console.print(banner)
@@ -187,10 +167,19 @@ def print_screen(console: Console, *path: str) -> None:
 
 
 def print_error(console: Console, title: str, message: str) -> None:
-    console.print(Text(f"Error: {title}", style="bold red"))
-    console.print(Text(message))
+    console.print(literal(f"Error: {title}", style="bold red"))
+    console.print(literal(message))
 
 
-def print_success(console: Console, title: str, message: str) -> None:
-    console.print(Text(f"Success: {title}", style="bold green"))
-    console.print(Text.from_markup(message))
+def print_success(console: Console, title: str, message: str | Text) -> None:
+    console.print(literal(f"Success: {title}", style="bold green"))
+    console.print(literal(message))
+
+
+def print_queue_summary(console: Console, title: str, *, completed: int, failed: int, total: int) -> None:
+    summary = Text.assemble(
+        ("Completed: ", "bold green"), f"{completed}\n",
+        ("Failed: ", "bold red"), f"{failed}\n",
+        ("Total processed: ", "bold cyan"), str(total),
+    )
+    console.print(Panel(summary, title=title))

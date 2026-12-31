@@ -132,7 +132,8 @@ class MediaRoutingTests(unittest.IsolatedAsyncioTestCase):
                                            curl_options={}, proxy_auth=("custom", "secret"))
             core.initialize_session()
             await core.session.request("GET", "https://cdn.invalid/video.mp4", proxy="http://bypass.invalid", stream=True)
-        options = request.await_args.kwargs
+        request.assert_awaited_once()
+        options = request.await_args_list[0].kwargs
         self.assertEqual(options["proxy"], manager.ensure_ready.return_value)
         self.assertEqual(options["http_version"], "v2")
         self.assertTrue(options["verify"])
@@ -167,8 +168,6 @@ class MediaRoutingTests(unittest.IsolatedAsyncioTestCase):
 
 class InstallerRoutingTests(unittest.TestCase):
     def test_pocketbase_download_uses_tor_and_never_urllib(self):
-        from urllib.request import Request
-
         from src.database.installer import _download_response
         settings = SimpleNamespace(service_transport="tor_all")
         with patch("src.shared.tor_transport._settings", settings), \
@@ -176,15 +175,17 @@ class InstallerRoutingTests(unittest.TestCase):
              patch("curl_cffi.requests.Session") as factory, \
              patch("urllib.request.urlopen") as direct:
             response = factory.return_value.__enter__.return_value.stream.return_value.__enter__.return_value
+            response.status_code = 200
             response.headers = {"Content-Length": "7"}
             response.iter_content.return_value = iter([b"fixture"])
-            with _download_response(Request("https://github.com/pocketbase/archive.zip")) as (headers, chunks):
-                self.assertEqual(headers["Content-Length"], "7")
-                self.assertEqual(b"".join(chunks), b"fixture")
+            with _download_response("https://github.com/pocketbase/archive.zip") as (stream, check):
+                check()
+                self.assertEqual(stream.headers["Content-Length"], "7")
+                self.assertEqual(b"".join(stream.iter_content()), b"fixture")
             self.assertEqual(factory.call_args.kwargs["proxy"], ready.return_value)
             factory.reset_mock()
             ready.side_effect = TorUnavailable("offline")
-            with self.assertRaises(TorUnavailable), _download_response(Request("https://github.com/pocketbase/archive.zip")):
+            with self.assertRaises(TorUnavailable), _download_response("https://github.com/pocketbase/archive.zip"):
                 self.fail("Tor startup failure must stop installation")
             factory.assert_not_called()
             direct.assert_not_called()

@@ -3,11 +3,11 @@ import configparser
 import importlib.util
 import json
 import os
-from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 
 port = Path(__file__).resolve().parent
 lab = port.parent

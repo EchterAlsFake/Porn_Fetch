@@ -51,6 +51,69 @@ raise SystemExit(run_isolated_smoke())
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertIn("GUI smoke test passed", result.stdout)
 
+    def test_early_qt_exit_fails_and_releases_only_smoke_state(self):
+        root = Path(__file__).resolve().parents[3]
+        command = """
+import logging, os, sys
+from pathlib import Path
+from PySide6.QtCore import QSettings, QTimer
+
+code = int(sys.argv[1])
+sys.argv = ["main.py", "--smoke-test", *sys.argv[2:]]
+from src.backend import application_startup as startup
+from src.backend.packaging_smoke import run_isolated_smoke
+
+caller_log = logging.FileHandler("caller.log")
+logging.getLogger("caller").addHandler(caller_log)
+default_format = QSettings.defaultFormat()
+keys = ("PORN_FETCH_TEST_ENV", "PORN_FETCH_LOG_DIR", "XDG_DATA_HOME", "XDG_CACHE_HOME",
+        "XDG_CONFIG_HOME", "XDG_STATE_HOME", "QT_QUICK_BACKEND", "QML_DISK_CACHE_PATH",
+        "QML_DISABLE_DISK_CACHE", "QT_WAYLAND_DISABLED_INTERFACES")
+before = {key: os.environ.get(key) for key in keys}
+vault_paths = []
+def audit(event, args):
+    if event == "open" and isinstance(args[0], str) and args[0].endswith(".vault"):
+        vault_paths.append(Path(args[0]).resolve())
+sys.addaudithook(audit)
+
+run_loop = startup._run_smoke_loop
+def exit_early(app):
+    from src.backend.config import TEMP_DIRECTORY, app_settings
+    workspace = TEMP_DIRECTORY.resolve().parent
+    assert Path(os.environ["PORN_FETCH_LOG_DIR"]) == workspace / "logs"
+    assert Path(app_settings._settings.fileName()).resolve().parent == workspace
+    assert vault_paths and all(p.parent == workspace / "account-sessions" for p in vault_paths)
+    QTimer.singleShot(0, lambda: app.exit(code))
+    run_loop(app)
+startup._run_smoke_loop = exit_early
+
+try:
+    raise SystemExit(run_isolated_smoke())
+finally:
+    from src.backend.config import TEMP_DIRECTORY
+    assert not TEMP_DIRECTORY.parent.exists()
+    assert {key: os.environ.get(key) for key in keys} == before
+    assert QSettings.defaultFormat() == default_format
+    assert caller_log.stream is not None and not caller_log.stream.closed
+    caller_log.close()
+    print("Cleanup verified")
+"""
+        for code, flags in ((17, []), (0, ["--android"])):
+            with self.subTest(code=code), tempfile.TemporaryDirectory() as directory:
+                env = dict(os.environ, HOME=directory, QT_QPA_PLATFORM="offscreen", PYTHONPATH=str(root),
+                           PORN_FETCH_TEST_ENV="1", PORN_FETCH_LOG_DIR=directory, XDG_DATA_HOME=directory,
+                           XDG_CONFIG_HOME=directory, XDG_CACHE_HOME=directory, XDG_STATE_HOME=directory)
+                env.pop("QT_QUICK_BACKEND", None)
+                result = subprocess.run([sys.executable, "-c", command, str(code), *flags], cwd=directory,
+                                        env=env, capture_output=True, text=True, timeout=30)
+                self.assertIn("Cleanup verified", result.stdout, result.stderr)
+                self.assertNotIn("GUI smoke test passed", result.stdout)
+                if code:
+                    self.assertEqual(result.returncode, code, result.stderr)
+                else:
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("exited before the startup timer completed", result.stderr)
+
     def test_desktop_and_mobile_smoke_leave_real_settings_and_download_cache_untouched(self):
         root = Path(__file__).resolve().parents[3]
         with tempfile.TemporaryDirectory() as directory:

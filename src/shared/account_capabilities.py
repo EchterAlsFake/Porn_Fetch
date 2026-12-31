@@ -1,6 +1,6 @@
 """Account controls available in Porn Fetch, independent of provider transport."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Literal
 
 import youporn_api
@@ -15,6 +15,9 @@ class AccountCollection:
     label: str
     url_hint: str = ""
     choose_list: bool = False
+    local_input: Literal["history_ids", "video_ids"] | None = None
+    # A linked browser can supply these IDs. Some lists also work with server data alone.
+    requires_local_input: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,6 +30,16 @@ class AccountProvider:
     collections: tuple[AccountCollection, ...] = ()
     icon: str = ""
     creator_import: bool = False
+    cookie_host: str = ""
+    browser_cookie_parent: str = ""
+
+    def accepts_cookie_domain(self, domain: str, *, browser: bool = False) -> bool:
+        """A browser may supply a parent-domain cookie that the SDK later scopes."""
+        host = domain.removeprefix(".").casefold()
+        if not host or not self.cookie_host:
+            return False
+        return (host == self.cookie_host or host.endswith("." + self.cookie_host)
+                or (browser and host == self.browser_cookie_parent))
 
 
 _HISTORY = AccountCollection("history", QT_TRANSLATE_NOOP("AccountPage", "Watch history"))
@@ -45,7 +58,7 @@ _EMPFLIX_TNAFLIX_COLLECTIONS = (
 # account flow needs. Sites outside this mapping use the same unavailable state.
 ACCOUNT_PROVIDERS = {
     "pornhub": AccountProvider(
-        "pornhub", "PornHub", "password", "cookies", creator_import=True,
+        "pornhub", "PornHub", "password", "cookies", cookie_host="pornhub.com", creator_import=True,
         collections=(
             _HISTORY,
             AccountCollection("recommended", QT_TRANSLATE_NOOP("AccountPage", "Recommendations")),
@@ -54,7 +67,8 @@ ACCOUNT_PROVIDERS = {
         ),
     ),
     "beeg": AccountProvider(
-        "beeg", "Beeg", "cookie_header", "cookies", creator_import=True,
+        "beeg", "Beeg", "cookie_header", "cookies", cookie_host="auth.beeg.com", creator_import=True,
+        browser_cookie_parent="beeg.com",
         collections=(
             AccountCollection("following", QT_TRANSLATE_NOOP("AccountPage", "Following feed")),
             AccountCollection("subscriptions", QT_TRANSLATE_NOOP("AccountPage", "Followed creators"), choose_list=True),
@@ -65,15 +79,15 @@ ACCOUNT_PROVIDERS = {
         ),
     ),
     "empflix": AccountProvider(
-        "empflix", "EMPFlix", "cookie_header", "cookies", creator_import=True,
+        "empflix", "EMPFlix", "cookie_header", "cookies", cookie_host="empflix.com", creator_import=True,
         collections=_EMPFLIX_TNAFLIX_COLLECTIONS,
     ),
     "tnaflix": AccountProvider(
-        "tnaflix", "TNAFlix", "cookie_header", "cookies", creator_import=True,
+        "tnaflix", "TNAFlix", "cookie_header", "cookies", cookie_host="tnaflix.com", creator_import=True,
         collections=_EMPFLIX_TNAFLIX_COLLECTIONS,
     ),
     "eporner": AccountProvider(
-        "eporner", "EPorner", "cookie_header", "cookies", creator_import=True,
+        "eporner", "EPorner", "cookie_header", "cookies", cookie_host="eporner.com", creator_import=True,
         collections=(
             AccountCollection("subscriptions", QT_TRANSLATE_NOOP("AccountPage", "Subscriptions"), choose_list=True),
             AccountCollection("watch_later", QT_TRANSLATE_NOOP("AccountPage", "Watch later")),
@@ -83,7 +97,7 @@ ACCOUNT_PROVIDERS = {
         ),
     ),
     "porntrex": AccountProvider(
-        "porntrex", "PornTrex", "cookie_header", "cookies", creator_import=True,
+        "porntrex", "PornTrex", "cookie_header", "cookies", cookie_host="porntrex.com", creator_import=True,
         collections=(
             AccountCollection("playlists", QT_TRANSLATE_NOOP("AccountPage", "Playlists"), choose_list=True),
             AccountCollection("favorites", QT_TRANSLATE_NOOP("AccountPage", "Favorite videos")),
@@ -94,7 +108,7 @@ ACCOUNT_PROVIDERS = {
         ),
     ),
     "redgifs": AccountProvider(
-        "redgifs", "RedGIFs", "cookie_header", "cookies", creator_import=True,
+        "redgifs", "RedGIFs", "cookie_header", "cookies", cookie_host="redgifs.com", creator_import=True,
         collections=(
             AccountCollection("liked_gifs", QT_TRANSLATE_NOOP("AccountPage", "Liked GIFs")),
             AccountCollection("liked_images", QT_TRANSLATE_NOOP("AccountPage", "Liked images")),
@@ -103,7 +117,7 @@ ACCOUNT_PROVIDERS = {
         ),
     ),
     "redtube": AccountProvider(
-        "redtube", "RedTube", "cookie_header", "cookies", creator_import=True,
+        "redtube", "RedTube", "cookie_header", "cookies", cookie_host="redtube.com", creator_import=True,
         collections=(
             _HISTORY, _LIKED,
             AccountCollection("favorites", QT_TRANSLATE_NOOP("AccountPage", "Favorites")),
@@ -112,7 +126,7 @@ ACCOUNT_PROVIDERS = {
         ),
     ),
     "tube8": AccountProvider(
-        "tube8", "Tube8", "cookie_header", "cookies", creator_import=True,
+        "tube8", "Tube8", "cookie_header", "cookies", cookie_host="tube8.com", creator_import=True,
         collections=(
             AccountCollection("favorites", QT_TRANSLATE_NOOP("AccountPage", "Favorites")),
             AccountCollection("subscriptions", QT_TRANSLATE_NOOP("AccountPage", "Subscriptions"), choose_list=True),
@@ -120,14 +134,21 @@ ACCOUNT_PROVIDERS = {
         ),
     ),
     "xnxx": AccountProvider(
-        "xnxx", "XNXX", "cookie_header", "cookies", collections=(_LIKED, _HISTORY),
+        "xnxx", "XNXX", "cookie_header", "cookies", cookie_host="xnxx.com",
+        collections=(
+            replace(_LIKED, local_input="video_ids", requires_local_input=True),
+            replace(_HISTORY, local_input="video_ids"),
+        ),
     ),
     "youjizz": AccountProvider(
-        "youjizz", "YouJizz", "cookie_header", "cookies",
-        collections=(_HISTORY, AccountCollection("favorites", QT_TRANSLATE_NOOP("AccountPage", "Favorites"))),
+        "youjizz", "YouJizz", "cookie_header", "cookies", cookie_host="youjizz.com",
+        collections=(
+            replace(_HISTORY, local_input="history_ids", requires_local_input=True),
+            AccountCollection("favorites", QT_TRANSLATE_NOOP("AccountPage", "Favorites")),
+        ),
     ),
     "xhamster": AccountProvider(
-        "xhamster", "XHamster", "password", "cookies", email_required=True,
+        "xhamster", "XHamster", "password", "cookies", cookie_host="xhamster.com", email_required=True,
         collections=(
             _LIKED,
             AccountCollection(
@@ -137,7 +158,7 @@ ACCOUNT_PROVIDERS = {
         ),
     ),
     "xvideos": AccountProvider(
-        "xvideos", "XVideos", "tokens", "cookies",
+        "xvideos", "XVideos", "tokens", "cookies", cookie_host="xvideos.com",
         collections=(
             AccountCollection("watch_later", QT_TRANSLATE_NOOP("AccountPage", "Watch later")),
             _HISTORY,
@@ -150,7 +171,7 @@ ACCOUNT_PROVIDERS = {
 # Older public YouPorn wheels still support anonymous browsing.
 if hasattr(youporn_api.Client, "get_account") and hasattr(getattr(youporn_api, "Account", None), "copy_session_cookies"):
     ACCOUNT_PROVIDERS["youporn"] = AccountProvider(
-        "youporn", "YouPorn", "cookie_header", "cookies", creator_import=True,
+        "youporn", "YouPorn", "cookie_header", "cookies", cookie_host="youporn.com", creator_import=True,
         collections=(
             AccountCollection("collections", QT_TRANSLATE_NOOP("AccountPage", "Collections"), choose_list=True),
             AccountCollection("favorites", QT_TRANSLATE_NOOP("AccountPage", "Favorites")),
@@ -170,6 +191,14 @@ def account_provider_key(value: str) -> str:
     key = value.strip().casefold()
     return next((provider.key for provider in ACCOUNT_PROVIDERS.values()
                  if provider.name.casefold() == key), key)
+
+
+def account_collection(provider: str, source: str) -> AccountCollection | None:
+    definition = ACCOUNT_PROVIDERS.get(provider)
+    if definition is None:
+        return None
+    name = source.strip().casefold()
+    return next((entry for entry in definition.collections if entry.key == name), None)
 
 
 def account_providers() -> tuple[AccountProvider, ...]:

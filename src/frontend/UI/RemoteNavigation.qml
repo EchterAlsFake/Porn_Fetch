@@ -410,12 +410,23 @@ Item {
     }
 
     Label {
+        objectName: "remoteEditHint"
         readonly property var item: remote.controlFor(remote.targetWindow.activeFocusItem)
-        visible: !remote.suspended && remote.automaticFocus && remote.usable(item)
+        readonly property bool showHint: !remote.suspended && remote.automaticFocus && remote.usable(item)
             && (remote.textEditor(item) && !item.readOnly || remote.adjustable(item))
+        // Follow the field as its form scrolls or resizes under a virtual keyboard.
+        readonly property real fieldTop: {
+            if (!showHint) return 0
+            let top = 0
+            for (let node = item; node && node !== remote.overlay; node = node.parent)
+                top += node.y
+            return top
+        }
+        readonly property real bottomPosition: parent.height - height - 24
+        readonly property bool fitsBelow: showHint && fieldTop + item.height + 6 <= bottomPosition
+        visible: showHint && (fitsBelow || fieldTop >= height + 18)
         anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: 24
+        y: fitsBelow ? bottomPosition : 12
         width: Math.min(implicitWidth, parent.width - 48)
         padding: 12
         wrapMode: Text.WordWrap

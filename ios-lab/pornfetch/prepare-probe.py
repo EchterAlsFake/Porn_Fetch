@@ -1,10 +1,10 @@
 """Generate an isolated native probe using the already unpacked Qt kit."""
 import json
 import os
-from pathlib import Path
 import re
 import shutil
 import subprocess
+from pathlib import Path
 
 port = Path(__file__).resolve().parent
 lab = port.parent

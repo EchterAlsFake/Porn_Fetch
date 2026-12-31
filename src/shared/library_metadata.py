@@ -1,6 +1,7 @@
 """Portable, Qt-free metadata. Network-only artwork references are never serialized."""
 from __future__ import annotations
 
+import math
 from dataclasses import asdict, dataclass, field, fields
 
 
@@ -8,6 +9,13 @@ from dataclasses import asdict, dataclass, field, fields
 class Credit:
     name: str
     url: str | None = None
+
+
+def _credit(item) -> Credit:
+    if (not isinstance(item, dict) or not isinstance(item.get("name"), str) or not item["name"].strip()
+            or (item.get("url") is not None and not isinstance(item["url"], str))):
+        raise ValueError("Invalid metadata credit")
+    return Credit(item["name"], item.get("url"))
 
 
 @dataclass(slots=True)
@@ -53,8 +61,25 @@ class LibraryMetadata:
         for name in ("provider", "media_kind", "source_id", "source_url", "title"):
             if not isinstance(values.get(name), str) or not values[name]:
                 raise ValueError(f"Invalid metadata {name}")
+        for name in ("description", "publication_date", "publication_raw", "publication_kind"):
+            if values.get(name) is not None and not isinstance(values[name], str):
+                raise ValueError(f"Invalid metadata {name}")
+        duration = values.get("duration_seconds")
+        if duration is not None and (type(duration) not in (int, float) or duration < 0
+                                     or isinstance(duration, float) and not math.isfinite(duration)):
+            raise ValueError("Invalid metadata duration")
         for name in ("performers", "channels", "publishers", "content_providers", "producers"):
-            values[name] = [Credit(**item) for item in values.get(name, [])]
-        if values.get("uploader"):
-            values["uploader"] = Credit(**values["uploader"])
+            entries = values.get(name, [])
+            if not isinstance(entries, list):
+                raise ValueError(f"Invalid metadata {name}")
+            values[name] = [_credit(item) for item in entries]
+        if values.get("uploader") is not None:
+            values["uploader"] = _credit(values["uploader"])
+        for name in ("tags", "categories", "performer_urls"):
+            entries = values.get(name, [])
+            if not isinstance(entries, list) or not all(isinstance(item, str) for item in entries):
+                raise ValueError(f"Invalid metadata {name}")
+            values[name] = list(entries)
+        if not isinstance(values.get("extras", {}), dict):
+            raise ValueError("Invalid metadata extras")
         return cls(**values)

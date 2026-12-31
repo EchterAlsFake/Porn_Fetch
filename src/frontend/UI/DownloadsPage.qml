@@ -13,12 +13,8 @@ Pane {
     implicitHeight: 480
     // Keep the link, actions and at least one queue row reachable in a short window.
     font.pointSize: Math.min(appSettings.font_size, Math.max(16, Math.floor(Math.min(height / 20, width / 36))))
-    readonly property bool materialStyle: (typeof appSettings !== "undefined" && appSettings)
-                                          && appSettings.core_style === "Material"
+    readonly property bool materialStyle: Theme.materialStyle
     signal websitesRequested()
-    property bool submitting: false
-    property string submittedText
-    property string feedback
     property string resultJob
     property string resultName
     property bool skipped
@@ -28,34 +24,41 @@ Pane {
     readonly property int checkWidth: 42
     readonly property int actionWidth: Math.ceil(Math.max(
         actionHeader.implicitWidth - checkWidth,
-        Math.max(...[qsTr("Download"), qsTr("Resume"), qsTr("Stop"), qsTr("Retry")]
+        Math.max(...[qsTr("Download"), qsTr("Resume"), qsTr("Stop"), qsTr("Retry"), qsTr("Completed")]
                  .map(label => cellMetrics.advanceWidth(label))) + 48))
     readonly property int qualityWidth: Math.max(110, Math.ceil(cellMetrics.advanceWidth("2160p")) + 62)
-    readonly property int durationWidth: Math.ceil(Math.max(cellMetrics.advanceWidth(qsTr("Duration")),
-        cellMetrics.advanceWidth("120 min"))) + 20
-    readonly property int statusWidth: Math.ceil(Math.max(cellMetrics.advanceWidth(qsTr("Downloading")),
-        cellMetrics.advanceWidth(qsTr("Remuxing")), cellMetrics.advanceWidth(qsTr("Finishing")),
-        cellMetrics.advanceWidth(qsTr("Stopped")), cellMetrics.advanceWidth(qsTr("Progress")))) + 20
-    readonly property int removeWidth: Math.ceil(Math.max(56, cellMetrics.advanceWidth(qsTr("Remove")) + 16))
+    readonly property int durationWidth: Math.ceil(Math.max(durationHeader.implicitWidth,
+        cellMetrics.advanceWidth("120 min") + 16))
+    Label {
+        id: statusMeasure
+        visible: false
+        font.pointSize: root.toolbarSize
+        text: [qsTr("Downloading"), qsTr("Remuxing"), qsTr("Finishing"), qsTr("Stopped"),
+               qsTr("Loading…"), qsTr("Listed")].join("\n")
+    }
+    readonly property int statusWidth: Math.ceil(Math.max(statusHeader.implicitWidth, statusMeasure.implicitWidth + 16))
+    readonly property int removeWidth: Math.ceil(Math.max(56, removeHeader.implicitWidth))
     readonly property int tableWidth: Math.max(0, downloadList.width - 16)
     readonly property bool twoLines: tableWidth < checkWidth + actionWidth + durationWidth + qualityWidth
                                      + statusWidth + removeWidth + Math.max(230, cellMetrics.height * 12)
     readonly property real toolbarSize: Math.min(root.font.pointSize, Math.max(12, Math.floor(root.width / 54)))
     readonly property bool hasRows: downloadList.count > 0
-    readonly property string linkType: videoUrlField.text.trim() && backend.link_kind
-                                       ? backend.link_kind(videoUrlField.text) : ""
-    readonly property string linkError: inputErrors.video || inputErrors.model || inputErrors.playlist
-                                         || inputErrors.filters || feedback
+
+    DownloadLookup {
+        id: lookup
+        field: videoUrlField
+        titlePattern: customOptions
+        editor: selection
+        onAdded: {
+            // Disabling Cancel when the request finishes returns focus to the containing Pane.
+            if (root.visible && contentStack.currentIndex === 0
+                    && (cancelLoading.activeFocus || root.Window.window?.activeFocusItem === root))
+                root.focusQueue()
+        }
+    }
 
     function submit() {
-        const url = videoUrlField.text.trim()
-        if (!url || !selection.valid || backend.busy) return
-        submittedText = videoUrlField.text
-        feedback = ""
-        submitting = linkType === "model" ? backend.process_model_url(url, customOptions.text, getFilters())
-                   : linkType === "playlist" ? backend.process_playlist_url(url, customOptions.text, getFilters())
-                   : backend.process_single_url(url, customOptions.text, getFilters())
-        if (submitting) {
+        if (lookup.submit()) {
             contentStack.currentIndex = 0
             if (backend.busy) cancelLoading.forceActiveFocus()
         }
@@ -63,20 +66,6 @@ Pane {
     Connections {
         target: backend
         ignoreUnknownSignals: true
-        function onLookupFinished(outcome) {
-            if (!root.submitting) return
-            root.submitting = false
-            if (root.submittedText !== videoUrlField.text) return
-            root.submittedText = ""
-            if (outcome === "added") {
-                videoUrlField.clear()
-                root.focusQueue()
-            } else {
-                root.feedback = outcome === "stopped" ? qsTr("Lookup stopped.")
-                               : outcome === "empty" ? qsTr("No results. Check the link and load filters.")
-                               : qsTr("Media unavailable. Edit the link or retry.")
-            }
-        }
         function onQueueResult(job, filename, skipped) {
             root.resultJob = job
             root.resultName = filename
@@ -118,11 +107,6 @@ Pane {
         contentStack.currentIndex = input === customOptions ? 1 : 0
         input.forceActiveFocus(Qt.ShortcutFocusReason)
         input.selectAll()
-        if (input === customOptions) {
-            const flick = optionsScroll.contentItem
-            flick.contentY = Math.max(0, Math.min(input.mapToItem(flick.contentItem, 0, 0).y,
-                                                  flick.contentHeight - flick.height))
-        }
     }
 
     function focusQueue() {
@@ -151,8 +135,7 @@ Pane {
     }
 
     function showError(jobId) {
-        downloadErrorDialog.message = backend.download_error_details(jobId)
-        downloadErrorDialog.open()
+        downloadErrorDialog.showFor(jobId)
     }
     function showCurrentError() {
         if (rowHasError) showError(downloadList.currentItem.jobId)
@@ -173,26 +156,15 @@ Pane {
         }
     }
 
-    ScrollableMessageDialog { id: downloadErrorDialog; title: qsTr("Download failed"); modal: true }
+    DownloadErrorDialog { id: downloadErrorDialog }
     Connections {
         target: appSettings
         function onAnonymousModeChanged() {
             if (appSettings.anonymous_mode) {
                 detailsDialog.close()
                 detailsDialog.message = ""
-                downloadErrorDialog.close()
-                downloadErrorDialog.message = ""
             }
         }
-    }
-
-    function qualityRequiresLicense(quality) {
-        var normalized = String(quality || "").trim().toLowerCase()
-        if (["best", "half", "4k", "uhd", "2k", "qhd", "fullhd", "fhd"]
-                .indexOf(normalized) !== -1)
-            return true
-        var resolution = parseInt(normalized)
-        return !isNaN(resolution) && resolution > 720
     }
 
     background: Rectangle {
@@ -201,8 +173,6 @@ Pane {
         border.color: Theme.outline
         radius: 10
     }
-
-    readonly property var inputErrors: backend.inputErrors || ({})
 
     function getFilters() {
         return selection.filters
@@ -215,26 +185,7 @@ Pane {
         onActivated: backend.undo_removal()
     }
 
-    // Scroll the actual focus target into view, even when the row is taller than the viewport.
-    Connections {
-        target: root.Window.window
-        function onActiveFocusItemChanged() {
-            const item = root.Window.window.activeFocusItem
-            if (!item || !root.visible) return
-            const list = downloadList
-            let row = item
-            while (row && row.parent !== list.contentItem) row = row.parent
-            if (!row || row.objectName !== "downloadRow") return
-            list.currentIndex = row.index
-            if (row.height <= list.height) {
-                list.positionViewAtIndex(row.index, ListView.Contain)
-                return
-            }
-            const y = item.mapToItem(list.contentItem, 0, 0).y
-            const top = Math.min(y - 6, Math.max(list.contentY, y + item.height + 6 - list.height))
-            list.contentY = Math.max(list.originY, Math.min(list.originY + list.contentHeight - list.height, top))
-        }
-    }
+    DownloadListFocus { view: downloadList }
 
     ColumnLayout {
         anchors.fill: parent
@@ -258,23 +209,19 @@ Pane {
                 placeholderText: width - leftPadding - rightPadding >= promptMetrics.advanceWidth(prompt)
                                  ? prompt : qsTr("Paste link")
                 Accessible.name: prompt
-                Accessible.description: root.linkError
+                Accessible.description: lookup.error
                 ToolTip.visible: hovered && root.urlShortcut !== ""
                 ToolTip.text: root.urlShortcut
                 selectByMouse: true
-                onTextEdited: {
-                    root.feedback = ""
-                    for (const key of Object.keys(root.inputErrors)) backend.clear_input_error(key)
-                }
                 onAccepted: root.submit()
             }
             AppButton {
                 id: fetch
                 objectName: "getVideoButton"
                 highlighted: true
-                text: root.feedback ? qsTr("Retry") : root.linkType === "model" ? qsTr("Load channel")
-                    : root.linkType === "playlist" ? qsTr("Load playlist") : qsTr("Get Video")
-                enabled: selection.valid && videoUrlField.text.trim().length > 0 && !backend.busy
+                text: lookup.feedback ? qsTr("Retry") : lookup.kind === "model" ? qsTr("Load channel")
+                    : lookup.kind === "playlist" ? qsTr("Load playlist") : qsTr("Get Video")
+                enabled: lookup.ready
                 onClicked: root.submit()
             }
         }
@@ -282,7 +229,8 @@ Pane {
             Layout.fillWidth: true
             visible: !!text
             text: backend.busy ? backend.preparationStatus || qsTr("Looking up link…")
-                : root.linkError || (selection.count || selection.scoped ? qsTr("For new links only · %1").arg(
+                : !selection.valid ? selection.pendingMessage
+                : lookup.error || (selection.count || selection.scoped ? qsTr("For new links only · %1").arg(
                     selection.names.filter((name, i) => selection.draft[selection.fields[i]] !== undefined)
                     .concat(selection.scoped ? [selection.scopeSummary] : []).join(", ")) : "")
             textFormat: Text.PlainText
@@ -363,7 +311,7 @@ Pane {
                 font.pointSize: root.toolbarSize
                 leftPadding: 14
                 rightPadding: 14
-                enabled: root.hasRows
+                enabled: backend.downloads.removableCount > downloadSelected.checkedCount
                 onClicked: backend.select_all_videos(true)
             }
             AppButton {
@@ -373,7 +321,7 @@ Pane {
                 font.pointSize: root.toolbarSize
                 leftPadding: 14
                 rightPadding: 14
-                enabled: root.hasRows
+                enabled: downloadSelected.checkedCount > 0
                 onClicked: backend.select_all_videos(false)
             }
             AppButton {
@@ -484,14 +432,16 @@ Pane {
             ListView {
                 id: downloadList
                 function focusNeighbor(index, reverse) {
-                    if (index < 0 || index >= count) return false
-                    currentIndex = index
-                    positionViewAtIndex(index, ListView.Contain)
-                    forceLayout()
-                    const row = itemAtIndex(index)
-                    if (!row) return false
-                    row.focusEdge(reverse)
-                    return true
+                    while (index >= 0 && index < count) {
+                        currentIndex = index
+                        positionViewAtIndex(index, ListView.Contain)
+                        forceLayout()
+                        const row = itemAtIndex(index)
+                        if (!row) return false
+                        if (row.focusEdge(reverse)) return true
+                        index += reverse ? -1 : 1
+                    }
+                    return false
                 }
                 objectName: "downloadList"
 
@@ -518,7 +468,7 @@ Pane {
                             positionViewAtIndex(currentIndex, ListView.Contain)
                         }
                     } else if (event.key === Qt.Key_Space) {
-                        if (!event.isAutoRepeat && currentItem && !currentItem.downloadActive)
+                        if (!event.isAutoRepeat && currentItem && currentItem.editable)
                             backend.set_video_selected(currentItem.jobId, !currentItem.selected)
                     } else return
                     event.accepted = true
@@ -541,24 +491,19 @@ Pane {
                     required property string duration
                     required property var availableQualities
                     required property string selectedQuality
-                    required property int progress
+                    required property real progress
+                    required property string preparation
                     required property bool selected
                     required property string status
 
-                    readonly property string stateText: ({pending: qsTr("Ready"), queued: qsTr("Queued"), waiting: qsTr("Waiting for connection"), downloading: qsTr("Downloading"),
-                        remuxing: qsTr("Remuxing"), finishing: qsTr("Finishing"), stopping: qsTr("Stopping"), cancelled: qsTr("Stopped"), failed: qsTr("Failed"), completed: qsTr("Completed")})[status] || status
-                    readonly property bool downloadActive: status === "queued" || status === "waiting"
-                                                           || status === "downloading"
-                                                           || status === "remuxing"
-                                                           || status === "finishing"
-                                                           || status === "stopping"
-                    readonly property bool canResume: status === "cancelled"
-                                                      || status === "failed"
-
+                    DownloadRowState { id: rowState; job: downloadRow }
+                    readonly property bool editable: rowState.editable
                     function focusEdge(reverse) {
-                        const target = reverse ? (removeAction.enabled ? removeAction : primaryAction)
-                                     : rowCheck.enabled ? rowCheck : primaryAction
+                        const target = rowState.editable ? (reverse ? removeAction : rowCheck)
+                                     : primaryAction.enabled ? primaryAction : details.visible ? details : null
+                        if (!target) return false
                         target.forceActiveFocus(reverse ? Qt.BacktabFocusReason : Qt.TabFocusReason)
+                        return true
                     }
                     width: root.tableWidth
                     readonly property real actionHeight: Math.max(primaryAction.implicitHeight, qualityCombo.implicitHeight,
@@ -566,12 +511,12 @@ Pane {
                     readonly property real actionY: root.twoLines ? rowCheck.implicitHeight + 2 : 2
                     readonly property real metadataHeight: root.twoLines ? rowCheck.implicitHeight : actionHeight
                     implicitHeight: actionY + actionHeight + rowProgress.height + 5
-                    readonly property string accessibleRow: [titleLabel.text, authorLabel.text, duration, stateText].join(" · ")
+                    readonly property string accessibleRow: [titleLabel.text, authorLabel.text, duration, rowState.stateText].join(" · ")
                     Accessible.role: Accessible.ListItem
                     Accessible.name: accessibleRow
-                    Accessible.checkable: true
+                    Accessible.checkable: rowState.editable
                     Accessible.checked: selected
-                    Accessible.onToggleAction: if (!downloadActive) backend.set_video_selected(jobId, !selected)
+                    Accessible.onToggleAction: if (rowState.editable) backend.set_video_selected(jobId, !selected)
                     readonly property bool cursorHere: root.queueFocused && ListView.isCurrentItem
                     color: selected || cursorHere ? Qt.tint(Theme.surface, Qt.alpha(Theme.accent, 0.12)) : "transparent"
                     border.width: cursorHere ? 2 : 0
@@ -583,7 +528,7 @@ Pane {
                         x: 5
                         y: 2 + (downloadRow.metadataHeight - height) / 2
                         width: root.checkWidth - x
-                        enabled: !downloadRow.downloadActive
+                        enabled: rowState.editable
                         Accessible.name: titleLabel.text
                         checked: downloadRow.selected
                         onToggled: backend.set_video_selected(downloadRow.jobId, checked)
@@ -597,16 +542,11 @@ Pane {
                         leftPadding: 12
                         rightPadding: 12
                         y: downloadRow.actionY + (downloadRow.actionHeight - height) / 2
-                        text: downloadRow.downloadActive ? qsTr("Stop")
-                            : downloadRow.status === "failed" ? qsTr("Retry")
-                            : downloadRow.canResume ? qsTr("Resume") : qsTr("Download")
+                        text: rowState.actionText
                         Accessible.name: qsTr("Download %1: %2").arg(downloadRow.index + 1).arg(text)
-                        enabled: downloadRow.status !== "stopping" && downloadRow.status !== "finishing"
-                        onClicked: {
-                            if (downloadRow.downloadActive) backend.stop_download(downloadRow.jobId)
-                            else backend.download_video(downloadRow.jobId, cleanupStopCheck.checked)
-                        }
-                        Keys.onTabPressed: event => event.accepted = downloadRow.downloadActive && !details.visible
+                        enabled: rowState.canAct
+                        onClicked: rowState.trigger(cleanupStopCheck.checked)
+                        Keys.onTabPressed: event => event.accepted = !rowState.editable && !details.visible
                             && downloadList.focusNeighbor(downloadRow.index + 1, false)
                         Keys.onBacktabPressed: event => event.accepted = !rowCheck.enabled
                             && downloadList.focusNeighbor(downloadRow.index - 1, true)
@@ -632,14 +572,14 @@ Pane {
                         y: 2 + (downloadRow.metadataHeight - height) / 2
                         leftPadding: 6
                         rightPadding: 6
-                        text: appSettings.anonymous_mode ? qsTr("[redacted]") : downloadRow.author
+                        text: appSettings.anonymous_mode ? qsTr("[redacted]") : (downloadRow.author || "—")
                         textFormat: Text.PlainText
                         elide: Text.ElideRight
                         color: Theme.ink
                     }
                     Button {
                         id: details
-                        Keys.onTabPressed: event => event.accepted = downloadRow.downloadActive
+                        Keys.onTabPressed: event => event.accepted = !rowState.editable
                             && downloadList.focusNeighbor(downloadRow.index + 1, false)
                         objectName: "downloadDetailsButton"
                         flat: true
@@ -669,86 +609,29 @@ Pane {
                         horizontalAlignment: Text.AlignHCenter
                         elide: Text.ElideRight
                     }
-                    AppComboBox {
+                    AppButton {
+                        objectName: "loadQualityOptions"
+                        visible: !!downloadRow.preparation
+                        enabled: downloadRow.preparation === "listed" && rowState.editable
+                        x: qualityCombo.x
+                        width: qualityCombo.width
+                        y: downloadRow.actionY + (downloadRow.actionHeight - height) / 2
+                        text: enabled ? (root.twoLines ? qsTr("Quality") + "…" : qsTr("Load")) : "…"
+                        leftPadding: 8
+                        rightPadding: 8
+                        Accessible.name: qsTr("Load quality options")
+                        ToolTip.visible: hovered
+                        ToolTip.text: Accessible.name
+                        ToolTip.delay: 500
+                        onClicked: backend.prepare_quality(downloadRow.jobId)
+                    }
+                    DownloadQuality {
                         id: qualityCombo
-                        Accessible.name: qsTr("Video quality")
-                        objectName: "downloadQualityCombo"
-                        enabled: !downloadRow.downloadActive
+                        job: downloadRow
+                        enabled: rowState.editable
                         x: root.twoLines ? primaryAction.x + primaryAction.width + 12 : qualityHeader.x
                         width: root.qualityWidth
                         y: downloadRow.actionY + (downloadRow.actionHeight - height) / 2
-
-                        // 1. Feed the list of qualities from Python to the dropdown
-                        model: downloadRow.availableQualities
-
-                        // 2. Set the currently displayed item
-                        function findQualityIndex() {
-                            var qs = downloadRow.availableQualities || [];
-                            for (var i = 0; i < qs.length; i++) {
-                                if (String(qs[i]) === String(downloadRow.selectedQuality)) return i;
-                            }
-                            return -1;
-                        }
-                        currentIndex: findQualityIndex()
-
-                        // 3. Send the change back to Python when the user picks a new option
-                        onActivated: {
-                            if (!root.qualityRequiresLicense(currentValue)
-                                    || (bridge && bridge.isPremium))
-                                backend.update_video_quality(downloadRow.jobId, currentValue)
-                        }
-
-                        contentItem: Text {
-                            text: qualityCombo.currentIndex >= 0
-                                  ? downloadRow.availableQualities[qualityCombo.currentIndex]
-                                  : qsTr("License required")
-                            color: root.materialStyle
-                                   ? qualityCombo.Material.foreground
-                                   : qualityCombo.palette.buttonText
-                            font: qualityCombo.font
-                            verticalAlignment: Text.AlignVCenter
-                            horizontalAlignment: Text.AlignHCenter
-                            elide: Text.ElideRight
-                        }
-
-                        // 4. Custom look for the dropdown items (Freemium logic)
-                        delegate: ItemDelegate {
-                            id: qualityDelegate
-                            width: parent.width
-
-                            readonly property bool isPremiumRes: root.qualityRequiresLicense(modelData)
-
-                            // Disable the row entirely if it's premium AND the user isn't premium
-                            enabled: !isPremiumRes || (bridge && bridge.isPremium)
-
-                            contentItem: RowLayout {
-                                spacing: 5
-
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: modelData
-                                    // Gray out the text if it's disabled
-                                    color: root.materialStyle
-                                           ? (qualityDelegate.enabled
-                                              ? qualityDelegate.Material.foreground
-                                              : qualityDelegate.Material.hintTextColor)
-                                           : (qualityDelegate.enabled
-                                              ? qualityDelegate.palette.text
-                                              : qualityDelegate.palette.mid)
-                                    verticalAlignment: Text.AlignVCenter
-                                }
-
-                                // Show a padlock icon for locked qualities
-                                Image {
-                                    source: "qrc:/images/graphics/lock.png"
-                                    visible: isPremiumRes && !(bridge && bridge.isPremium)
-                                    Layout.preferredWidth: 16
-                                    Layout.preferredHeight: 16
-                                    fillMode: Image.PreserveAspectFit
-                                    Layout.alignment: Qt.AlignVCenter
-                                }
-                            }
-                        }
                     }
                     Label {
                         id: statusLabel
@@ -758,8 +641,10 @@ Pane {
                         y: downloadRow.actionY + (downloadRow.actionHeight - height) / 2
                         horizontalAlignment: Text.AlignHCenter
                         font.pointSize: root.toolbarSize
-                        text: downloadRow.stateText + (downloadRow.progress && downloadRow.status !== "pending" && downloadRow.status !== "finishing"
-                            ? "\n" + qsTr("%1%").arg(downloadRow.progress) : "")
+                        wrapMode: Text.Wrap
+                        textFormat: Text.PlainText
+                        text: rowState.stateText + (downloadRow.progress && downloadRow.status !== "pending" && downloadRow.status !== "finishing"
+                            ? "\n" + qsTr("%1%").arg(rowProgress.percentText) : "")
                         visible: !errorDetails.visible
                     }
                     AppButton {
@@ -779,7 +664,7 @@ Pane {
                         width: root.twoLines ? 64 : root.removeWidth
                         x: downloadRow.width - width
                         y: downloadRow.actionY + (downloadRow.actionHeight - height) / 2
-                        enabled: !downloadRow.downloadActive
+                        enabled: rowState.editable
                         icon.source: "qrc:/images/graphics/settings/trash.svg"
                         icon.color: enabled ? Theme.ink : Theme.disabledInk
                         display: AbstractButton.IconOnly
@@ -798,14 +683,14 @@ Pane {
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: 2
                         Accessible.name: qsTr("Download %1 progress").arg(downloadRow.index + 1)
-                        Accessible.description: downloadRow.stateText
+                        Accessible.description: rowState.stateText
                         phase: downloadRow.status
                         value: downloadRow.progress
                         opacity: downloadRow.status === "pending" ? 0.35 : 1
                     }
                 }
                 ColumnLayout {
-                    visible: !root.hasRows && !backend.busy && !root.linkError
+                    visible: !root.hasRows && !backend.busy && !lookup.error
                     anchors.centerIn: parent
                     width: parent.width - 24
                     spacing: 10
@@ -834,12 +719,10 @@ Pane {
                     }
                 }
             }
-            SmoothScrollView {
+            FormScrollView {
                 id: optionsScroll
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                clip: true
-                ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
 
                 ColumnLayout {
                     width: optionsScroll.availableWidth

@@ -6,9 +6,11 @@ import QtQuick.Layouts
 
 Pane {
     id: root
+    objectName: "downloadsPage"
     signal openManager()
+    readonly property alias cleanupOnStop: cleanupStop.checked
     padding: width >= 840 ? 24 : 12
-    readonly property var inputErrors: backend.inputErrors || ({})
+    readonly property int checkedCount: backend.downloads.selectedCount
     property bool selectionMode: false
     property string expandedJob: ""
     readonly property color pageColor: appSettings.high_contrast ? Theme.background : appSettings.dark_mode ? "#101319" : Theme.lightShade("#f7f8fc")
@@ -19,27 +21,8 @@ Pane {
         color: root.pageColor
     }
 
-    readonly property string currentOutputFolderName: {
-        var folder = appSettings.android_output_folder;
-        if (!folder || folder.trim() === "")
-            return qsTr("App storage");
-        if (folder === "mediastore:Download/Porn Fetch") return qsTr("Downloads/Porn Fetch");
-        var decoded = decodeURIComponent(folder).replace(/\/+$/, "");
-        if (decoded.indexOf("/storage/emulated/0/") !== -1) {
-            return decoded.substring(decoded.indexOf("/storage/emulated/0/") + 20);
-        }
-        if (decoded.indexOf(":") !== -1) {
-            var afterColon = decoded.substring(decoded.lastIndexOf(":") + 1);
-            if (afterColon.length > 0)
-                return afterColon;
-        }
-        var parts = decoded.split("/");
-        return parts[parts.length - 1] || qsTr("Selected folder");
-    }
-
-    function outputFolderName() {
-        return root.currentOutputFolderName;
-    }
+    readonly property string currentOutputFolderName: appSettings.anonymous_mode
+        ? "" : AppStrings.outputFolderName(appSettings.android_output_folder)
 
     Dialogs.FolderDialog {
         id: outputFolderDialog
@@ -61,25 +44,14 @@ Pane {
         }
     }
 
-    ScrollableMessageDialog { id: downloadErrorDialog; title: qsTr("Download failed"); modal: true }
-    Connections {
-        target: appSettings
-        function onAnonymousModeChanged() {
-            if (appSettings.anonymous_mode) {
-                downloadErrorDialog.close()
-                downloadErrorDialog.message = ""
-            }
-        }
-    }
+    DownloadErrorDialog { id: downloadErrorDialog }
 
-    function filters() { return selection.filters }
-
-    function licensedQuality(quality) {
-        var normalized = String(quality || "").trim().toLowerCase();
-        if (["best", "half", "4k", "uhd", "2k", "qhd", "fullhd", "fhd"].indexOf(normalized) !== -1)
-            return true;
-        var resolution = parseInt(normalized);
-        return !isNaN(resolution) && resolution > 720;
+    DownloadLookup {
+        id: lookup
+        field: urlField
+        titlePattern: customOptions
+        editor: selection
+        kind: ["video", "model", "playlist"][sourceType.currentIndex] || "video"
     }
 
     // Keep the queue visible; entry and advanced options are a separate task.
@@ -94,13 +66,15 @@ Pane {
         modal: true
         focus: true
         dragMargin: 0
-        padding: 16
+        padding: 0
+        onOpened: if (lookup.feedback) entryScroll.contentItem.contentY = 0
         background: Rectangle {
             color: root.cardColor
             radius: 24
         }
         ColumnLayout {
             anchors.fill: parent
+            anchors.margins: 12
             RowLayout {
                 Layout.fillWidth: true
                 Label {
@@ -115,17 +89,17 @@ Pane {
                     onClicked: addSheet.close()
                 }
             }
-            ScrollView {
+            FormScrollView {
                 id: entryScroll
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                contentWidth: availableWidth
-                clip: true
                 ColumnLayout {
                     width: entryScroll.availableWidth
                     spacing: 8
                     AppComboBox {
                         id: sourceType
+                        objectName: "downloadSourceType"
+                        onCurrentIndexChanged: if (lookup.pending || lookup.error) lookup.edited()
                         implicitHeight: 48
                         Layout.fillWidth: true
                         model: [qsTr("Video URL"), qsTr("Model URL"), qsTr("Playlist URL")]
@@ -139,17 +113,19 @@ Pane {
                     }
                     AppTextField {
                         id: urlField
-                        Accessible.description: root.inputErrors[["video", "model", "playlist"][sourceType.currentIndex]] || ""
-                        onTextEdited: backend.clear_input_error(["video", "model", "playlist"][sourceType.currentIndex])
+                        objectName: "videoUrlInput"
+                        Accessible.description: lookup.error
+                        echoMode: appSettings.anonymous_mode && !activeFocus ? TextInput.Password : TextInput.Normal
                         implicitHeight: 56
                         Layout.fillWidth: true
-                        Accessible.name: placeholderText
-                        placeholderText: qsTr("Paste a video, model or playlist URL")
+                        Accessible.name: qsTr("Paste a video, model or playlist URL")
+                        placeholderText: width >= 320 ? qsTr("Paste a video, model or playlist URL") : qsTranslate("DownloadsPage", "Paste link")
                         inputMethodHints: Qt.ImhUrlCharactersOnly | Qt.ImhNoPredictiveText
                         onAccepted: fetchButton.clicked()
                     }
                     AppButton {
                         id: fetchButton
+                        objectName: "getVideoButton"
                         implicitHeight: 48
                         highlighted: true
                         background: Rectangle {
@@ -158,28 +134,19 @@ Pane {
                             opacity: parent.enabled ? 1 : 0.38
                         }
                         Layout.fillWidth: true
-                        text: sourceType.currentIndex === 0 ? qsTr("Get Video") : qsTr("Get Videos")
-                        enabled: selection.valid && urlField.text.trim().length > 0 && !backend.busy
+                        text: lookup.feedback ? qsTranslate("DownloadsPage", "Retry")
+                            : sourceType.currentIndex === 0 ? qsTr("Get Video") : qsTr("Get Videos")
+                        enabled: lookup.ready
                         onClicked: {
-                            if (!enabled)
-                                return;
-                            var url = urlField.text.trim();
-                            var accepted = false;
-                            if (sourceType.currentIndex === 0)
-                                accepted = backend.process_single_url(url, customOptions.text, root.filters());
-                            else if (sourceType.currentIndex === 1)
-                                accepted = backend.process_model_url(url, customOptions.text, root.filters());
-                            else if (sourceType.currentIndex === 2)
-                                accepted = backend.process_playlist_url(url, customOptions.text, root.filters());
-                            if (!accepted) return;
-                            urlField.clear();
-                            Qt.inputMethod.hide();
-                            addSheet.close();
+                            if (!lookup.submit()) return
+                            Qt.inputMethod.hide()
+                            addSheet.close()
                         }
                     }
                     Label {
                         Layout.fillWidth: true
-                        text: root.inputErrors[["video", "model", "playlist"][sourceType.currentIndex]] || root.inputErrors.filters || ""
+                        text: !selection.valid ? selection.pendingMessage : lookup.error
+                        Accessible.role: Accessible.AlertMessage
                         visible: text !== ""
                         textFormat: Text.PlainText
                         wrapMode: Text.Wrap
@@ -187,8 +154,6 @@ Pane {
                     VideoSelection {
                         id: selection
                         Layout.fillWidth: true
-                        Layout.leftMargin: 12
-                        Layout.rightMargin: 12
                     }
                     AppButton {
                         Layout.fillWidth: true
@@ -203,6 +168,7 @@ Pane {
                         RowLayout {
                             CheckBox {
                                 id: cleanupStop
+                                objectName: "cleanupStopCheck"
                                 text: qsTr("Delete partial files when stopping")
                             }
                             HelpButton { helpText: AppStrings.cleanupOnStopHelp }
@@ -223,6 +189,8 @@ Pane {
                             Layout.fillWidth: true
                             Label {
                                 Layout.fillWidth: true
+                                visible: !appSettings.anonymous_mode
+                                textFormat: Text.PlainText
                                 text: qsTr("Output folder: %1").arg(root.currentOutputFolderName)
                                 color: root.mutedColor
                                 elide: Text.ElideRight
@@ -242,6 +210,7 @@ Pane {
                         }
                         TitleFormatField {
                             id: customOptions
+                            objectName: "downloadTitlePattern"
                             Layout.fillWidth: true
                         }
                         HelpButton {
@@ -254,29 +223,53 @@ Pane {
         }
     }
 
+    // Keep both actions together when the translated heading needs its own row.
+    component QueueBar: GridLayout {
+        required property Item heading
+        required property Item firstAction
+        required property Item secondAction
+        readonly property real actionsWidth: firstAction.implicitWidth + secondAction.implicitWidth + columnSpacing
+        Layout.fillWidth: true
+        columns: width < actionsWidth ? 1 : width < actionsWidth + heading.implicitWidth + columnSpacing ? 2 : 3
+    }
+
     ColumnLayout {
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         anchors.horizontalCenter: parent.horizontalCenter
         width: Math.min(parent.width, 960)
         spacing: 8
-        RowLayout {
-            Layout.fillWidth: true
+        QueueBar {
+            id: queueHeader
+            heading: queueTitle
+            firstAction: transferButton
+            secondAction: addVideosButton
             Label {
+                id: queueTitle
+                Layout.columnSpan: queueHeader.columns === 2 ? 2 : 1
                 Layout.fillWidth: true
-                text: qsTr("Downloads")
+                text: qsTranslate("Main", "Queue")
                 font.pixelSize: 24 * appSettings.font_size / 12
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: 16
                 font.bold: true
                 elide: Text.ElideRight
             }
             AppButton {
+                id: transferButton
                 objectName: "openDownloadManagerButton"
-                text: qsTr("Manager")
-                Accessible.name: qsTr("Download manager")
+                Layout.fillWidth: queueHeader.columns < 3
+                text: qsTranslate("DownloadManagerPage", "Transfers")
+                leftPadding: root.width < 360 ? 6 : 12
+                rightPadding: leftPadding
                 onClicked: root.openManager()
             }
             AppButton {
+                id: addVideosButton
+                Layout.fillWidth: queueHeader.columns < 3
                 text: qsTr("Add videos")
+                leftPadding: root.width < 360 ? 6 : 12
+                rightPadding: leftPadding
                 highlighted: true
                 background: Rectangle {
                     radius: 24
@@ -287,22 +280,36 @@ Pane {
                 onClicked: addSheet.open()
             }
         }
-        RowLayout {
-            Layout.fillWidth: true
-            Label {
+        QueueBar {
+            id: queueTools
+            heading: queueStatus
+            firstAction: clearButton
+            secondAction: selectButton
+            RowLayout {
+                id: queueStatus
+                Layout.columnSpan: queueTools.columns === 2 ? 2 : 1
                 Layout.fillWidth: true
-                text: qsTr("%1 videos").arg(downloadList.count)
-                color: root.mutedColor
-                elide: Text.ElideRight
+                Label {
+                    Layout.fillWidth: true
+                    visible: !backend.busy || root.width >= 420
+                    text: qsTr("%1 videos").arg(downloadList.count)
+                    color: root.mutedColor
+                    elide: Text.ElideRight
+                }
+                ToolButton {
+                    visible: backend.busy
+                    Layout.fillWidth: root.width < 420
+                    text: qsTr("Cancel loading")
+                    leftPadding: 6
+                    rightPadding: 6
+                    implicitHeight: 48
+                    onClicked: backend.cancel_fetching()
+                }
             }
             ToolButton {
-                visible: backend.busy
-                text: qsTr("Cancel loading")
-                implicitHeight: 48
-                onClicked: backend.cancel_fetching()
-            }
-            ToolButton {
+                id: clearButton
                 objectName: "clearDownloadListButton"
+                Layout.fillWidth: queueTools.columns < 3
                 text: qsTr("Clear list")
                 implicitHeight: 48
                 enabled: downloadList.count > 0 || backend.busy
@@ -310,14 +317,32 @@ Pane {
                 onClicked: backend.clear_download_list()
             }
             ToolButton {
+                id: selectButton
+                Layout.fillWidth: queueTools.columns < 3
                 text: root.selectionMode ? qsTr("Done") : qsTr("Select")
                 implicitHeight: 48
-                enabled: downloadList.count > 0
+                enabled: root.selectionMode || backend.downloads.removableCount > 0
                 onClicked: root.selectionMode = !root.selectionMode
             }
         }
+        Label {
+            objectName: "lookupStatus"
+            Layout.fillWidth: true
+            visible: !addSheet.visible && !!text
+            text: backend.busy ? backend.preparationStatus || qsTranslate("DownloadsPage", "Looking up link…")
+                : lookup.feedback
+            textFormat: Text.PlainText
+            wrapMode: Text.Wrap
+            Accessible.role: Accessible.AlertMessage
+        }
         ListView {
             id: downloadList
+            onCountChanged: {
+                if (!count) {
+                    root.selectionMode = false
+                    root.expandedJob = ""
+                }
+            }
             // The shared remote navigator focuses the action within each row.
             keyNavigationEnabled: false
             objectName: "mobileDownloadList"
@@ -340,12 +365,11 @@ Pane {
                 required property string duration
                 required property var availableQualities
                 required property string selectedQuality
-                required property int progress
+                required property real progress
+                required property string preparation
                 required property bool selected
                 required property string status
-                readonly property bool active: status === "queued" || status === "waiting" || status === "downloading" || status === "stopping"
-                                               || status === "remuxing" || status === "finishing"
-                readonly property bool resumable: status === "cancelled" || status === "failed"
+                DownloadRowState { id: rowState; job: card }
                 width: ListView.view.width
                 padding: 12
                 background: Rectangle {
@@ -358,23 +382,15 @@ Pane {
                 contentItem: ColumnLayout {
                     spacing: 4
                     RowLayout {
-                        ToolButton {
-                            icon.source: "qrc:/images/graphics/settings/trash.svg"
-                            display: AbstractButton.IconOnly
-                            Accessible.name: qsTr("Remove video from list")
-                            onClicked: {
-                                downloadList.forceActiveFocus()
-                                backend.remove_video(card.jobId)
-                            }
-                        }
                         Layout.fillWidth: true
                         spacing: 4
                         CheckBox {
+                            objectName: "downloadSelectCheck"
                             visible: root.selectionMode
                             implicitWidth: 48
                             implicitHeight: 48
                             checked: card.selected
-                            enabled: !card.active
+                            enabled: rowState.editable
                             Accessible.name: qsTr("Select %1").arg(appSettings.anonymous_mode ? qsTr("video") : card.title)
                             onToggled: backend.set_video_selected(card.jobId, checked)
                         }
@@ -391,6 +407,7 @@ Pane {
                                 Label {
                                     Layout.fillWidth: true
                                     text: appSettings.anonymous_mode ? qsTr("[redacted]") : card.title
+                                    textFormat: Text.PlainText
                                     color: root.textColor
                                     font.bold: true
                                     wrapMode: Text.Wrap
@@ -399,33 +416,21 @@ Pane {
                                 }
                                 Label {
                                     Layout.fillWidth: true
-                                    text: (appSettings.anonymous_mode ? qsTr("[redacted]") : card.author) + " · " + card.duration
+                                    text: (appSettings.anonymous_mode ? qsTr("[redacted]") : (card.author || "—")) + " · " + card.duration
+                                    textFormat: Text.PlainText
                                     color: root.mutedColor
-                                    elide: Text.ElideRight
+                                    elide: Text.ElideLeft
                                 }
                             }
                         }
-                        ToolButton {
-                            implicitWidth: 48
-                            implicitHeight: 48
-                            contentItem: Item {
-                                // Geometry avoids depending on the device font's symbol coverage.
-                                Item {
-                                    anchors.centerIn: parent
-                                    width: 14
-                                    height: 14
-                                    rotation: root.expandedJob === card.jobId ? 180 : 0
-                                    Rectangle { x: 1; y: 5; width: 9; height: 2; radius: 1; rotation: 45; color: root.textColor }
-                                    Rectangle { x: 6; y: 5; width: 9; height: 2; radius: 1; rotation: -45; color: root.textColor }
-                                }
-                            }
-                            Accessible.name: root.expandedJob === card.jobId ? qsTr("Hide details") : qsTr("Show details")
+                        DownloadDetailsButton {
+                            expanded: root.expandedJob === card.jobId
                             onClicked: root.expandedJob = root.expandedJob === card.jobId ? "" : card.jobId
                         }
                     }
                     TransferProgress {
                         id: mobileProgress
-                        visible: card.active
+                        visible: rowState.active
                         Layout.fillWidth: true
                         phase: card.status
                         value: card.progress
@@ -434,49 +439,42 @@ Pane {
                     }
                     RowLayout {
                         Layout.fillWidth: true
+                        ToolButton {
+                            objectName: "downloadRemoveButton"
+                            enabled: !rowState.active
+                            icon.source: "qrc:/images/graphics/settings/trash.svg"
+                            display: AbstractButton.IconOnly
+                            Accessible.name: qsTr("Remove video from list")
+                            onClicked: {
+                                downloadList.forceActiveFocus()
+                                backend.remove_video(card.jobId)
+                            }
+                        }
                         Label {
                             Layout.fillWidth: true
                             color: root.mutedColor
-                            elide: Text.ElideRight
-                            text: {
-                                var labels = {
-                                    pending: qsTr("Ready"),
-                                    queued: qsTr("Queued"), waiting: qsTr("Waiting for connection"),
-                                    downloading: qsTr("Downloading"),
-                                    remuxing: qsTr("Remuxing"),
-                                    finishing: qsTr("Finishing"),
-                                    stopping: qsTr("Stopping"),
-                                    cancelled: qsTr("Stopped"),
-                                    failed: qsTr("Failed"),
-                                    completed: qsTr("Completed")
-                                };
-                                return (labels[card.status] || card.status) + (!mobileProgress.indeterminate && (card.status === "downloading" || card.status === "remuxing") ? " · " + card.progress + "%" : "") + (card.selectedQuality ? " · " + card.selectedQuality : "");
-                            }
+                            wrapMode: Text.Wrap
+                            textFormat: Text.PlainText
+                            text: rowState.stateText + (!mobileProgress.indeterminate &&
+                                (card.status === "downloading" || card.status === "remuxing")
+                                ? " · " + mobileProgress.percentText + "%" : "")
+                                + (card.selectedQuality ? " · " + card.selectedQuality : "")
                         }
                         AppButton {
+                            objectName: "downloadStartButton"
                             implicitHeight: 48
                             flat: true
                             Accessible.name: qsTr("Download %1: %2").arg(card.index + 1).arg(text)
-                            text: card.active ? qsTr("Stop") : card.status === "failed" ? qsTr("Retry") : card.resumable ? qsTr("Resume") : card.status === "completed" ? qsTr("Completed") : qsTr("Download")
-                            enabled: card.status !== "stopping" && card.status !== "completed" && card.status !== "finishing"
-                            onClicked: {
-                                if (card.active)
-                                    backend.stop_download(card.jobId);
-                                else if (card.resumable)
-                                    backend.resume_download(card.jobId, cleanupStop.checked);
-                                else
-                                    backend.download_video(card.jobId, cleanupStop.checked);
-                            }
+                            text: rowState.actionText
+                            enabled: rowState.canAct
+                            onClicked: rowState.trigger(cleanupStop.checked)
                         }
                     }
                     AppButton {
                         visible: card.status === "failed" && card.errorId !== ""
                         text: qsTr("Error details")
                         implicitHeight: 48
-                        onClicked: {
-                            downloadErrorDialog.message = backend.download_error_details(card.jobId)
-                            downloadErrorDialog.open()
-                        }
+                        onClicked: downloadErrorDialog.showFor(card.jobId)
                     }
                     RowLayout {
                         visible: root.expandedJob === card.jobId
@@ -485,47 +483,20 @@ Pane {
                             text: qsTr("Quality")
                             color: root.mutedColor
                         }
-                        AppComboBox {
-                            id: qualityCombo
+                        AppButton {
+                            objectName: "loadQualityOptions"
+                            visible: !!card.preparation
+                            enabled: card.preparation === "listed" && rowState.editable
                             Layout.fillWidth: true
                             implicitHeight: 48
-                            enabled: !card.active && card.status !== "completed"
-                            Accessible.name: qsTr("Video quality")
-                            model: card.availableQualities
-                            currentIndex: {
-                                var options = card.availableQualities || [];
-                                for (var i = 0; i < options.length; i++)
-                                    if (String(options[i]) === String(card.selectedQuality))
-                                        return i;
-                                return -1;
-                            }
-                            delegate: ItemDelegate {
-                                id: qualityDelegateItem
-                                required property var modelData
-                                width: qualityCombo.width
-                                enabled: !root.licensedQuality(modelData) || bridge.isPremium
-                                contentItem: RowLayout {
-                                    spacing: 8
-                                    Label {
-                                        Layout.fillWidth: true
-                                        text: String(qualityDelegateItem.modelData)
-                                        color: qualityDelegateItem.enabled ? root.textColor : root.mutedColor
-                                        verticalAlignment: Text.AlignVCenter
-                                    }
-                                    Image {
-                                        source: "qrc:/images/graphics/lock.png"
-                                        visible: root.licensedQuality(qualityDelegateItem.modelData) && !bridge.isPremium
-                                        Layout.preferredWidth: 16
-                                        Layout.preferredHeight: 16
-                                        fillMode: Image.PreserveAspectFit
-                                        Layout.alignment: Qt.AlignVCenter
-                                    }
-                                }
-                            }
-                            onActivated: {
-                                if (!root.licensedQuality(currentValue) || bridge.isPremium)
-                                    backend.update_video_quality(card.jobId, currentValue);
-                            }
+                            text: enabled ? qsTr("Load quality options") : qsTr("Loading…")
+                            onClicked: backend.prepare_quality(card.jobId)
+                        }
+                        DownloadQuality {
+                            job: card
+                            enabled: rowState.editable
+                            Layout.fillWidth: true
+                            implicitHeight: 48
                         }
                     }
                 }
@@ -533,9 +504,10 @@ Pane {
             ColumnLayout {
                 anchors.centerIn: parent
                 width: Math.min(parent.width - 32, 360)
-                visible: downloadList.count === 0
+                visible: downloadList.count === 0 && !backend.busy
                 spacing: 12
                 Label {
+                    objectName: "queueEmptyHint"
                     Layout.fillWidth: true
                     text: qsTr("Your downloads start here")
                     font.bold: true
@@ -566,12 +538,14 @@ Pane {
                 AppButton {
                     Layout.fillWidth: true
                     implicitHeight: 48
+                    enabled: backend.downloads.removableCount > root.checkedCount
                     text: qsTr("Select all")
                     onClicked: backend.select_all_videos(true)
                 }
                 AppButton {
                     Layout.fillWidth: true
                     implicitHeight: 48
+                    enabled: root.checkedCount > 0
                     text: qsTr("Clear selection")
                     onClicked: backend.select_all_videos(false)
                 }
@@ -585,7 +559,10 @@ Pane {
                     color: Material.accent
                     opacity: parent.enabled ? 1 : 0.38
                 }
-                text: qsTr("Download selected")
+                objectName: "downloadSelectedButton"
+                enabled: root.checkedCount > 0
+                text: root.checkedCount ? qsTranslate("DownloadsPage", "Download selected (%1)").arg(root.checkedCount)
+                                         : qsTr("Download selected")
                 onClicked: backend.download_selected_videos(cleanupStop.checked)
             }
         }

@@ -41,7 +41,7 @@ class OriginalTitleContracts(unittest.IsolatedAsyncioTestCase):
         class MetadataFixture(SimpleNamespace):
             pass
 
-        with patch.object(clients, "ph_Video", MetadataFixture):
+        with patch.object(clients, "media_provider", return_value="pornhub"):
             for title in TITLES:
                 source = MetadataFixture(loader_methods={}, title=title, url="https://fixture.invalid/title",
                                          author_information={"name": "作者 / Studio | A"}, duration=120,

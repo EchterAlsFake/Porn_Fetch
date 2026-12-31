@@ -22,7 +22,7 @@ class XvideosMetadataTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_video_uploader_does_not_fetch_channel_statistics(self):
         source = self.fixture(name="Studio 日本語")
-        with patch.object(clients, "xv_Video", type(source)):
+        with patch.object(clients, "media_provider", return_value="xvideos"):
             metadata = await clients.load_video_attributes(source)
         self.assertEqual(metadata.author, "Studio 日本語")
         self.assertEqual(source.author_calls, 0)
@@ -33,7 +33,7 @@ class XvideosMetadataTests(unittest.IsolatedAsyncioTestCase):
                 source = self.fixture(name=None)
                 if missing:
                     del source.author_name
-                with patch.object(clients, "xv_Video", type(source)):
+                with patch.object(clients, "media_provider", return_value="xvideos"):
                     metadata = await clients.load_video_attributes(source)
                 self.assertEqual(metadata.author, "Legacy studio")
                 self.assertEqual(source.author_calls, 1)

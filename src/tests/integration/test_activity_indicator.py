@@ -22,6 +22,7 @@ class ActivityIndicatorTests(unittest.IsolatedAsyncioTestCase):
         self.backend._background_tasks = set()
         self.backend._activity_active = False
         self.backend._video_fetch_task = None
+        self.backend._auto_update_task = None
         self.backend._download_tasks = {}
         self.backend._license_bridge = None
         self.backend.database_bridge = None
@@ -66,6 +67,31 @@ class ActivityIndicatorTests(unittest.IsolatedAsyncioTestCase):
         await asyncio.gather(task, return_exceptions=True)
         self.assertFalse(self.backend.activityActive)
         self.assertEqual(self.changes, [True, False, True, False])
+
+    async def test_error_reporting_is_tracked_and_never_reports_its_own_failure(self):
+        started = asyncio.Event()
+        release = asyncio.Event()
+
+        async def fail():
+            raise ValueError("simulated failure")
+
+        async def report(*args, **kwargs):
+            started.set()
+            await release.wait()
+            raise OSError("collector unavailable")
+
+        with patch("src.backend.application.report_exception", side_effect=report) as reporter:
+            task = self.backend._spawn(fail(), name="failed-job")
+            await asyncio.wait_for(started.wait(), 2)
+            self.assertTrue(task.done())
+            self.assertEqual(self.changes, [True])
+            reports = tuple(self.backend._background_tasks)
+            self.assertEqual([job.get_name() for job in reports], ["report-failed-job"])
+            release.set()
+            await asyncio.gather(*reports, return_exceptions=True)
+            self.assertFalse(self.backend._background_tasks)
+            self.assertEqual(self.changes, [True, False])
+            reporter.assert_awaited_once()
 
     async def test_license_and_database_work_share_activity_with_backend_tasks(self):
         license_bridge = LicenseBridge(FakeLicenseClient())

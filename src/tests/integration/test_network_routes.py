@@ -13,7 +13,6 @@ from contextlib import ExitStack
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, PropertyMock, patch
-from urllib.request import Request
 
 import certifi
 from cryptography import x509
@@ -26,7 +25,7 @@ from src.backend import proxy_tester
 from src.cli.settings import CliSettings, SettingsStore
 from src.database.installer import _download_response
 from src.licensing.transport import LicensingCore
-from src.shared import error_reporting, network_check, tor_transport
+from src.shared import error_reporting, network_check, proxy_probe, tor_transport
 from src.shared.encrypted_dns import encrypted_dns, uses_cares
 from src.shared.errors import SNILeak
 from src.shared.jellyfin import notify_jellyfin
@@ -122,6 +121,21 @@ class NetworkRoutes(unittest.IsolatedAsyncioTestCase):
                     await writer.drain()
                     return
                 data, mime = BODY, b"text/plain"
+                if path == b"/probe":
+                    data, mime = bytes(proxy_probe.PROXY_TEST_BYTES), b"application/octet-stream"
+                if path == b"/portal":
+                    data, mime = b"<html>Sign in</html>".ljust(proxy_probe.PROXY_TEST_BYTES), b"text/html; charset=UTF-8"
+                if path == b"/oversized":
+                    # Never send the body. The limit must take effect at the headers.
+                    writer.write(b"HTTP/1.1 200 OK\r\nContent-Length: 3145728\r\nConnection: close\r\n\r\n")
+                    await writer.drain()
+                    await reader.read()
+                    return
+                if path == b"/no-length":
+                    writer.write(b"HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n" + bytes(proxy_probe.PROXY_TEST_BYTES + 1))
+                    await writer.drain()
+                    await reader.read()
+                    return
                 if path in {b"/account/cookies", b"/public/cookies"}:
                     data = next((line.partition(b":")[2].strip() for line in header.splitlines()
                                  if line.lower().startswith(b"cookie:")), b"")
@@ -183,8 +197,8 @@ class NetworkRoutes(unittest.IsolatedAsyncioTestCase):
             return b"".join(ServiceFetcher(self.settings)._fetch(self.domain + "/tuf"))
 
         def install_sync():
-            with _download_response(Request(self.domain + "/installer")) as (_, chunks):
-                return b"".join(chunks)
+            with _download_response(self.domain + "/installer") as (response, _):
+                return b"".join(response.iter_content())
 
         self.assertEqual(await asyncio.to_thread(fetch_sync), BODY)
         self.assertEqual(await asyncio.to_thread(install_sync), BODY)
@@ -205,11 +219,42 @@ class NetworkRoutes(unittest.IsolatedAsyncioTestCase):
         self.settings.proxy = self.https_proxy
         self.settings.trust_environment = True
         await self.exercise_routes()
-        with patch.object(proxy_tester, "PROXY_TEST_URL", self.domain + "/probe"):
-            result = await proxy_tester.test_proxy(self.http_proxy, 3)
+        with patch.object(proxy_probe, "PROXY_TEST_URL", self.domain + "/probe"):
+            result = await proxy_tester.test_proxy(self.settings, self.http_proxy, 3)
         self.assertEqual(result.status_code, 200)
         self.assertEqual(self.targets[-1], b"/probe")
         self.assertEqual(len(self.connections), 11)
+
+    async def test_proxy_probe_requires_a_bounded_binary_sample(self):
+        for path in ("/short", "/portal", "/relative", "/oversized", "/no-length"):
+            with (self.subTest(path=path), patch.object(proxy_probe, "PROXY_TEST_URL", self.domain + path),
+                  self.assertRaises(proxy_probe.ProxyProbeError)):
+                await asyncio.wait_for(proxy_tester.test_proxy(self.settings, self.http_proxy, 3), 2)
+        self.assertNotIn(b"/secure", self.targets)
+        with patch.object(proxy_probe, "PROXY_TEST_URL", self.domain + "/probe"):
+            result = await proxy_tester.test_proxy(self.settings, self.https_proxy, 3)
+        self.assertEqual(result.downloaded_bytes, 262144)
+        self.assertTrue(result.ssl_verified)
+        self.assertEqual(result.remote_ip, "127.0.0.1")
+
+    async def test_plain_http_listener_is_a_protocol_failure_without_certificate_warning(self):
+        from curl_cffi.requests.exceptions import CertificateVerifyError, SSLError
+
+        async def plain_http(reader, writer):
+            try:
+                await reader.read(4096)
+                writer.write(b"HTTP/1.1 400 Bad Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n")
+                await writer.drain()
+            finally:
+                writer.close()
+
+        proxy = f"https://127.0.0.1:{await self.listen(plain_http, None)}"
+        with (patch.object(proxy_probe, "PROXY_TEST_URL", self.domain + "/probe"),
+              self.assertRaises(SSLError) as failed):
+            await proxy_tester.test_proxy(self.settings, proxy, 3)
+        self.assertNotIsInstance(failed.exception, CertificateVerifyError)
+        self.assertIn("protocol", proxy_probe.proxy_error_message(failed.exception))
+        self.assertEqual(self.targets, [])
 
     async def test_media_cookie_scope_and_cache_through_proxy(self):
         self.settings.proxy = self.http_proxy
@@ -232,6 +277,24 @@ class NetworkRoutes(unittest.IsolatedAsyncioTestCase):
         os.environ.update(HTTPS_PROXY=self.http_proxy, CURL_CA_BUNDLE=self.ca)
         self.settings.trust_environment = True
         await self.exercise_routes()
+
+    async def test_service_reselects_ca_bundle_when_environment_trust_changes(self):
+        from curl_cffi.requests.exceptions import CertificateVerifyError
+
+        other = self.folder / "other"
+        other.mkdir()
+        _, unrelated_ca = local_tls(other)
+        os.environ.update(REQUESTS_CA_BUNDLE=self.ca, CURL_CA_BUNDLE=unrelated_ca)
+        with patch.object(certifi, "where", return_value=unrelated_ca):
+            async with ServiceCore(self.settings) as service:
+                self.settings.trust_environment = True
+                await service.request(self.local + "/trusted")
+                self.settings.trust_environment = False
+                with self.assertRaises(CertificateVerifyError):
+                    await service.request(self.local + "/blocked")
+                self.settings.trust_environment = True
+                await service.request(self.local + "/trusted-again")
+        self.assertEqual(self.targets, [b"/trusted", b"/trusted-again"])
 
     async def test_trusted_environment_proxy_resolves_only_the_gateway_via_doh(self):
         os.environ.update(https_proxy=self.http_proxy.replace("127.0.0.1", "gateway.invalid"), CURL_CA_BUNDLE=self.ca)
@@ -299,9 +362,9 @@ class NetworkRoutes(unittest.IsolatedAsyncioTestCase):
         store = SettingsStore(self.folder / "settings.json")
         store.save(self.settings.overridden(proxy=self.https_proxy, error_reporting_decided=True))
 
-        def install():
-            with _download_response(Request(self.domain + "/setup")) as (_, chunks):
-                self.assertEqual(b"".join(chunks), BODY)
+        def install(*, force_download, stop):
+            with _download_response(self.domain + "/setup") as (response, _):
+                self.assertEqual(b"".join(response.iter_content()), BODY)
             return self.folder / "pocketbase", "test"
 
         def run():
@@ -322,7 +385,7 @@ class NetworkRoutes(unittest.IsolatedAsyncioTestCase):
         store.save(self.settings.overridden(error_reporting_decided=True))
         args = build_parser().parse_args(["--pq-mode", "strict", "--install-pocketbase"])
 
-        def install():
+        def install(*, force_download, stop):
             self.assertEqual(tor_transport.auxiliary_connection().pq_mode, "strict")
             return self.folder / "pocketbase", "test"
 
@@ -616,10 +679,15 @@ class NetworkRoutes(unittest.IsolatedAsyncioTestCase):
 
     async def test_unavailable_or_invalid_doh_never_retries_with_a_system_resolver(self):
         for endpoint in ("", "http://127.0.0.1/dns", "https://unconfigured.invalid/query"):
-            with self.subTest(endpoint=endpoint), self.assertRaises(SNILeak):
-                self.settings.doh_endpoint = endpoint
-                async with MediaCore(self.settings.to_runtime_config()) as media:
-                    await media.session.get(self.local)
+            with self.subTest(endpoint=endpoint):
+                with self.assertRaisesRegex(ValueError, "doh_endpoint"):
+                    self.settings.overridden(doh_endpoint=endpoint)
+                # A runtime changed after validation must still fail before DNS fallback.
+                config = self.settings.to_runtime_config()
+                config.dns_over_https = endpoint
+                with self.assertRaises(SNILeak):
+                    async with MediaCore(config) as media:
+                        await media.session.get(self.local)
         self.settings.doh_endpoint = "https://127.0.0.1:9/dns-query"
         origin = f"{self.domain}:{self.port}"
         config = self.settings.to_runtime_config()
@@ -780,7 +848,7 @@ class NetworkRoutes(unittest.IsolatedAsyncioTestCase):
                     await operation
         with self.assertRaises(SNILeak):
             list(ServiceFetcher(self.settings)._fetch(self.local + "/update"))
-        with self.assertRaises(SNILeak), _download_response(Request(self.local + "/install")):
+        with self.assertRaises(SNILeak), _download_response(self.local + "/install"):
             self.fail("Installer allowed a direct connection")
         with patch.object(error_reporting, "ERROR_REPORT_URL", self.local + "/blocked"):
             self.assertFalse(await error_reporting._deliver(b"test"))
@@ -809,8 +877,8 @@ class NetworkRoutes(unittest.IsolatedAsyncioTestCase):
             async with MediaCore(self.settings.to_runtime_config()) as media, ServiceCore(self.settings) as service:
                 await media.session.get(self.domain + "/media")
                 await service.request(self.domain + "/update")
-            with patch.object(proxy_tester, "PROXY_TEST_URL", self.domain + "/probe"):
-                await proxy_tester.test_proxy(self.settings.proxy, 3, ca_file=private_ca)
+            with patch.object(proxy_probe, "PROXY_TEST_URL", self.domain + "/probe"):
+                await proxy_tester.test_proxy(self.settings, self.settings.proxy, 3, ca_file=private_ca)
         self.assertEqual(self.targets, [b"/via-doh", b"/media", b"/update", b"/probe"])
         self.assertEqual(self.connections, [b"origin.invalid:443"] * 3)
 
@@ -875,10 +943,10 @@ class NetworkRoutes(unittest.IsolatedAsyncioTestCase):
         server = await asyncio.start_server(self.proxy, "127.0.0.1", 0, ssl=tls)
         proxy = f"https://127.0.0.1:{server.sockets[0].getsockname()[1]}"
         async with server:
-            with patch.object(proxy_tester, "PROXY_TEST_URL", self.domain + "/probe"):
+            with patch.object(proxy_probe, "PROXY_TEST_URL", self.domain + "/probe"):
                 with self.assertRaises(CurlError):
-                    await proxy_tester.test_proxy(proxy, 3)
-                result = await proxy_tester.test_proxy(proxy, 3, verify_ssl=False)
+                    await proxy_tester.test_proxy(self.settings, proxy, 3)
+                result = await proxy_tester.test_proxy(self.settings, proxy, 3, verify_ssl=False)
                 self.assertFalse(result.ssl_verified)
                 self.assertEqual(result.status_code, 200)
             self.settings.proxy = proxy
@@ -895,11 +963,10 @@ class NetworkRoutes(unittest.IsolatedAsyncioTestCase):
         import time
 
         from src.backend import clients
-        from src.backend.account_diagnostics import make_account_backend
         from src.backend.config import app_settings
+        from src.tests.support.backend import make_account_backend
 
-        backend = make_account_backend()
-        self.addCleanup(backend._test_vault_directory.cleanup)
+        backend = make_account_backend(self.enterContext(tempfile.TemporaryDirectory()))
         self.streaming = asyncio.Event()
         try:
             with (patch.object(type(app_settings), "proxy", new_callable=PropertyMock, return_value=self.https_proxy),

@@ -27,8 +27,7 @@ async def run(args, workspace, report, pump):
     async def open_session():
         nonlocal tracker, bridge, window
         tracker = PocketBaseTracker(workspace / "db", enabled=False, binary_path=args.pocketbase)
-        window = DownloadWindow(args.timeout, premium=not args.free)
-        window.backend._library_pending = {}
+        window = DownloadWindow(args.timeout, workspace, premium=not args.free)
         bridge = CreatorBridge(window.backend, tracker)
         await bridge.ensure_ready()
 

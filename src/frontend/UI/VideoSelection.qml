@@ -11,16 +11,20 @@ ColumnLayout {
     property var errors: ({})
     property bool scopePending: false
     readonly property bool valid: !scopePending && Object.keys(errors).length === 0
+    readonly property string pendingMessage: scopePending && Object.keys(errors).length === 0
+        ? qsTr("Apply the list range to load videos.")
+        : qsTr("Changes pending. Correct the entries or undo to load videos.")
     readonly property var fields: ["title", "author", "tags", "duration", "quality", "date"]
     readonly property var names: [qsTr("Title"), qsTr("Author"), qsTr("Tags"), qsTr("Duration"),
                                   qsTr("Resolution"), qsTr("Publication date")]
     readonly property int count: fields.filter(key => draft[key] !== undefined).length
     readonly property bool scoped: !!(draft.scope && (draft.scope.lo || draft.scope.hi))
-    readonly property string scopeSummary: !scoped ? qsTr("All list entries")
+    readonly property string scopeSummary: errors.scope ? errorText(errors.scope)
+        : !scoped ? qsTr("All list entries")
         : draft.scope.hi ? qsTr("Check positions %1–%2").arg(draft.scope.lo || 1).arg(draft.scope.hi)
                          : qsTr("From position %1 to the end").arg(draft.scope.lo)
-    readonly property var qualities: ["144p", "240p", "360p", "480p", "720p", "1080p", "1440p", "4k"]
-    function focusEditor() { add.forceActiveFocus(Qt.ShortcutFocusReason) }
+    readonly property var qualities: appSettings.selection_qualities
+    function focusEditor() { (add.enabled ? add : clear).forceActiveFocus(Qt.ShortcutFocusReason) }
 
     function errorText(code) {
         switch (code) {
@@ -35,10 +39,17 @@ ColumnLayout {
         }
     }
     function setDraft(rows, deferScope = false) {
-        const checked = appSettings.edit_video_selection(rows, !deferScope)
+        updateDraft(rows, deferScope, !deferScope)
+    }
+    function restoreDraft() {
+        updateDraft(appSettings.video_selection(), false, false)
+    }
+    function updateDraft(rows, deferScope, commit) {
+        const checked = appSettings.edit_video_selection(rows, commit)
         scopePending = deferScope
         draft = rows
         errors = checked.errors
+        if (errors.scope || scopePending) scopeButton.checked = true
         if (valid) filters = checked.filters
     }
     function change(key, patch) {
@@ -51,7 +62,7 @@ ColumnLayout {
         delete rows[key]
         setDraft(rows, key !== "scope" && scopePending)
     }
-    Component.onCompleted: setDraft(appSettings.video_selection())
+    Component.onCompleted: restoreDraft()
     GridLayout {
         id: header
         readonly property bool wide: width >= 820 * Math.max(1, appSettings.font_size / 12)
@@ -79,6 +90,8 @@ ColumnLayout {
             spacing: 8
             AppButton {
                 id: add
+                objectName: "addFilterButton"
+                enabled: root.count < root.fields.length
                 text: qsTr("Add filter")
                 highlighted: true
                 background: Rectangle {
@@ -93,10 +106,13 @@ ColumnLayout {
                     id: chooser
                     y: add.height
                     property int selectedField: -1
-                    onClosed: {
-                        if (selectedField >= 0) rows.itemAt(selectedField).focusInput()
+                    function focusNewField() {
+                        if (selectedField < 0) return
+                        const row = rows.itemAt(selectedField)
                         selectedField = -1
+                        if (row && row.visible) row.focusInput()
                     }
+                    onClosed: Qt.callLater(focusNewField)
                     Repeater {
                         model: root.fields
                         MenuItem {
@@ -107,7 +123,7 @@ ColumnLayout {
                             onTriggered: {
                                 chooser.selectedField = index
                                 root.change(modelData, {op: index < 3 ? "contains" : "min"})
-                                if (!chooser.visible) rows.itemAt(index).focusInput()
+                                if (!chooser.visible) Qt.callLater(chooser.focusNewField)
                             }
                         }
                     }
@@ -117,7 +133,7 @@ ColumnLayout {
                 id: clear
                 visible: root.count > 0
                 text: qsTr("Remove all filters")
-                onClicked: { root.setDraft(root.draft.scope ? {scope:root.draft.scope} : {}, root.scopePending); add.forceActiveFocus() }
+                onClicked: { root.setDraft(root.draft.scope ? {scope:root.draft.scope} : {}, root.scopePending); root.focusEditor() }
             }
         }
     }
@@ -149,14 +165,14 @@ ColumnLayout {
                 ToolButton {
                     text: "×"; implicitWidth: 44; implicitHeight: 44
                     Accessible.name: qsTr("Remove filter") + " · " + row.title
-                    onClicked: { root.remove(row.modelData); add.forceActiveFocus() }
+                    onClicked: { root.remove(row.modelData); root.focusEditor() }
                 }
             }
             GridLayout {
                 Layout.fillWidth: true
                 columns: width < 550 * Math.max(1, appSettings.font_size / 12) ? 1 : 2
                 AppComboBox {
-                    Layout.fillWidth: true; Layout.maximumWidth: 250
+                    Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.maximumWidth: 250
                     Accessible.name: row.title + " · " + qsTr("Condition")
                     model: row.textual ? [qsTr("contains"),qsTr("starts with"),qsTr("ends with"),qsTr("is exactly"),qsTr("Regular expression …")]
                         : row.index === 5 ? [qsTr("from"),qsTr("until"),qsTr("between")]
@@ -198,7 +214,12 @@ ColumnLayout {
                             RowLayout {
                                 visible: row.index !== 5
                                 Layout.fillWidth: true
-                                Label { text: bound.label; visible: row.op === "between" }
+                                Label {
+                                    text: bound.label
+                                    visible: row.op === "between"
+                                    wrapMode: Text.Wrap
+                                    Layout.maximumWidth: 140
+                                }
                                 AppTextField {
                                     id: number
                                     visible: row.index === 3; Layout.fillWidth: true; Layout.minimumWidth: 40
@@ -210,7 +231,7 @@ ColumnLayout {
                                 Label { visible: row.index === 3; text: qsTr("min", "minutes") }
                                 AppComboBox {
                                     id: quality
-                                    visible: row.index === 4; Layout.fillWidth: true
+                                    visible: row.index === 4; Layout.fillWidth: true; Layout.minimumWidth: 0
                                     model: root.qualities
                                     currentIndex: model.indexOf(bound.value)
                                     displayText: currentIndex < 0 ? qsTr("Choose a resolution.") : currentText
@@ -254,12 +275,13 @@ ColumnLayout {
     Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.settingsDivider }
     AppButton {
         id: scopeButton
+        objectName: "listRangeButton"
         flat: true; checkable: true; Layout.fillWidth: true
         text: qsTr("List range") + " · " + root.scopeSummary
-        contentItem: Label { text: (scopeButton.checked ? "▾  " : "▸  ") + scopeButton.text; wrapMode: Text.Wrap; verticalAlignment: Text.AlignVCenter }
+        contentItem: Label { textFormat: Text.PlainText; text: (scopeButton.checked ? "▾  " : "▸  ") + scopeButton.text; wrapMode: Text.Wrap; verticalAlignment: Text.AlignVCenter }
     }
     ColumnLayout {
-        Layout.fillWidth: true; visible: scopeButton.checked || root.scopePending || !!root.errors.scope; spacing: 5
+        Layout.fillWidth: true; visible: scopeButton.checked; spacing: 5
         Label { text: qsTr("Positions in the original list, before filtering."); wrapMode: Text.Wrap; Layout.fillWidth: true }
         Repeater {
             model: ["lo", "hi"]
@@ -289,12 +311,11 @@ ColumnLayout {
         }
         ToolButton { text: qsTr("All list entries"); visible: !!root.draft.scope; onClicked: root.remove("scope") }
     }
-    Label { visible: !!root.errors.scope; text: root.errorText(root.errors.scope); Accessible.role: Accessible.AlertMessage }
+    Label { visible: !!root.errors.scope; text: root.errorText(root.errors.scope); Layout.fillWidth: true; wrapMode: Text.Wrap; Accessible.role: Accessible.AlertMessage }
     Label {
         text: root.valid ? qsTr("Filters are applied when loading.")
-            : root.scopePending && Object.keys(root.errors).length === 0 ? qsTr("Apply the list range to load videos.")
-            : qsTr("Changes pending. Correct the entries or undo to load videos.")
+            : root.pendingMessage
         wrapMode: Text.Wrap; Layout.fillWidth: true; color: Theme.muted
     }
-    ToolButton { visible: !root.valid; text: qsTr("Undo changes"); onClicked: root.setDraft(appSettings.video_selection()) }
+    ToolButton { visible: !root.valid; text: qsTr("Undo changes"); onClicked: root.restoreDraft() }
 }

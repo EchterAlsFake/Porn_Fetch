@@ -15,8 +15,8 @@ from src.tests.settings_cases import SETTINGS
 
 
 async def run(args, directory):
-    from src.backend.settings_diagnostics import SettingsWindow
-    from src.tests.smoke.download_lifecycle import require
+    from src.tests.support.qml_helpers import require
+    from src.tests.support.settings_gui import SettingsWindow
 
     report = {"scope": "Desktop SettingsPage disk persistence, real runtime consumers and observable effects",
               "started_at_utc": datetime.now(timezone.utc).isoformat(),

@@ -11,7 +11,7 @@ CheckBox {
         color: root.checked ? Theme.accent : Theme.surface
         border.width: root.visualFocus ? 3 : 1
         border.color: root.visualFocus ? Theme.accent : Theme.outline
-        Label { anchors.centerIn: parent; text: "✓"; visible: root.checked; font.pixelSize: 17; font.bold: true; color: Theme.highContrast ? Theme.selectionInk : Theme.dark ? "#171329" : "#ffffff" }
+        Label { anchors.centerIn: parent; text: "✓"; visible: root.checked; font.pixelSize: 17; font.bold: true; color: Theme.selectionInk }
     }
     contentItem: Label {
         text: root.text; textFormat: Text.PlainText

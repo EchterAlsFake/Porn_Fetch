@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Templates as T
 import QtQuick.Layouts
-import QtQuick.Controls.Material
 
 Pane {
     // Keep the compact breakpoint independent of the content width it changes.
@@ -10,12 +9,12 @@ Pane {
     font.pointSize: androidLayoutMode ? Math.max(12, appSettings.font_size) : appSettings.font_size
     id: window
     readonly property bool mediaTor: appSettings.service_transport === "tor_all"
-    readonly property bool remoteDns: mediaTor || /^(https?|socks4a|socks5h):\/\//i.test(appSettings.proxy)
+    readonly property bool remoteDns: mediaTor || appSettings.proxy_resolves_dns
     property alias section: stackLayout.currentIndex
     property alias cleanupButton: cleanupButton
     property alias logFolderButton: openLogFolder
     readonly property bool licenseDialogVisible: licenseDialog.visible
-    readonly property bool materialStyle: appSettings.core_style === "Material"
+    readonly property bool materialStyle: Theme.materialStyle
     readonly property bool compact: width < 830 || appSettings.font_size > 15
     // Keep folder actions and text-size recovery within reach at large type sizes.
     readonly property real actionPointSize: Math.min(22, window.font.pointSize)
@@ -84,31 +83,82 @@ Pane {
         return actions
     }
 
-    component DecimalSpinBox: AppSpinBox {
-        property int decimals: 2
-        property real realFrom: 0
-        property real realTo: 100
-        property real realStepSize: 0.1
-        property real realValue: 0
-        readonly property real factor: Math.pow(10, decimals)
-
-        signal realValueModified(real newValue)
-
-        editable: true
-        from: Math.round(realFrom * factor)
-        to: Math.round(realTo * factor)
-        stepSize: Math.max(1, Math.round(realStepSize * factor))
-        value: Math.round(realValue * factor)
-
-        textFromValue: function(value, locale) {
-            return Number(value / factor).toLocaleString(locale, "f", decimals)
+    component PrivacyCheckBox: AppCheckBox {
+        required property bool savedValue
+        signal submitted(bool value)
+        Layout.fillWidth: true
+        opacity: enabled ? 1 : 0.62
+        checked: savedValue
+        onToggled: {
+            submitted(checked)
+            if (checked !== savedValue) checked = Qt.binding(() => savedValue)
         }
+    }
 
-        valueFromText: function(text, locale) {
-            return Math.round(Number.fromLocaleString(locale, text) * factor)
+    component NetworkField: AppTextField {
+        required property string savedValue
+        signal submitted(string value)
+        Layout.fillWidth: true
+        text: savedValue
+        color: acceptableInput ? Theme.ink : Theme.dark ? "#ff9696" : "#b91c1c"
+        onEditingFinished: {
+            if (acceptableInput) submitted(text)
+            text = Qt.binding(() => savedValue)
         }
+        // Qt skips editingFinished for intermediate input, e.g. a lone "v".
+        onActiveFocusChanged: if (!activeFocus && !acceptableInput) text = Qt.binding(() => savedValue)
+    }
 
-        onValueModified: realValueModified(value / factor)
+    component FolderEditor: GridLayout {
+        id: folder
+        required property string fieldName
+        required property string fieldLabel
+        required property string description
+        required property string path
+        required property string chooseLabel
+        required property string openName
+        signal submitted(string value)
+        signal choose()
+        signal openFolder()
+
+        Layout.fillWidth: true
+        Layout.minimumWidth: 0
+        columns: width < actions.implicitWidth + 200 ? 1 : 2
+        columnSpacing: 10
+        rowSpacing: 4
+        AppTextField {
+            objectName: folder.fieldName
+            Accessible.name: folder.fieldLabel
+            Accessible.description: folder.description
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            readOnly: window.androidLayoutMode
+            echoMode: appSettings.anonymous_mode ? TextInput.Password : TextInput.Normal
+            text: folder.path
+            onEditingFinished: {
+                const value = text.trim()
+                if (value && value !== folder.path) folder.submitted(value)
+                text = Qt.binding(() => folder.path)
+            }
+        }
+        RowLayout {
+            id: actions
+            visible: !window.androidLayoutMode
+            spacing: 10
+            AppButton {
+                Accessible.name: folder.chooseLabel
+                font.pointSize: window.actionPointSize
+                text: qsTr("Change…")
+                onClicked: folder.choose()
+            }
+            AppButton {
+                objectName: folder.openName
+                font.pointSize: window.actionPointSize
+                text: qsTr("Open")
+                Accessible.name: text + " (" + folder.fieldLabel + ")"
+                onClicked: folder.openFolder()
+            }
+        }
     }
 
     LocalFolderDialog {
@@ -163,34 +213,8 @@ Pane {
         }
     }
 
-    ProxyWindow {
-        id: proxyWindow
-        objectName: "proxyWindow"
+    SettingsProxyDialog { id: proxyWindow }
 
-        onProxyTestRequested: function(proxyUrl, verifySsl) {
-            backend.testProxy(proxyUrl, verifySsl)
-        }
-        onProxyAccepted: function(proxyUrl, verifySsl) {
-            backend.applyProxy(proxyUrl, verifySsl)
-        }
-        onProxyDisabled: backend.applyProxy("", true)
-    }
-
-    Connections {
-        target: backend
-
-        function onProxyTestSucceeded(proxyUrl, stats) {
-            proxyWindow.showTestSuccess(proxyUrl, stats)
-        }
-
-        function onProxyTestFailed(proxyUrl, message) {
-            proxyWindow.showTestFailure(proxyUrl, message)
-        }
-
-        function onProxySslError(proxyUrl, message) {
-            proxyWindow.showSslWarning(proxyUrl, message)
-        }
-    }
     readonly property var sectionNames: [qsTr("Downloads"), qsTr("Performance"), qsTr("System & data"),
                                          qsTr("Privacy & network"), qsTr("Appearance"), qsTr("License")]
     readonly property var sectionIcons: ["settings/video.svg", "settings/gauge.svg", "settings/settings.svg",
@@ -207,30 +231,9 @@ Pane {
         onClicked: stackLayout.currentIndex = sectionIndex
     }
 
-    component SettingsScroll: SmoothScrollView {
+    component SettingsScroll: FormScrollView {
         id: scroll
         default property alias groups: body.data
-        function reveal(item) {
-            if (!item || !visible) return
-            const flick = contentItem
-            let parent = item
-            while (parent && parent !== body) parent = parent.parent
-            if (!parent) return
-            const y = item.mapToItem(flick.contentItem, 0, 0).y
-            const target = Math.min(y - 12, Math.max(flick.contentY, y + item.height + 12 - flick.height))
-            flick.contentY = Math.max(0, Math.min(target, flick.contentHeight - flick.height))
-        }
-        onHeightChanged: Qt.callLater(function() {
-            if (scroll.visible && scroll.Window.window) scroll.reveal(scroll.Window.window.activeFocusItem)
-        })
-        property Connections focusTracker: Connections {
-            target: scroll.Window.window
-            function onActiveFocusItemChanged() {
-                if (scroll.visible) scroll.reveal(scroll.Window.window.activeFocusItem)
-            }
-        }
-        clip: true
-        ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
         ColumnLayout {
             id: body
             width: scroll.availableWidth
@@ -292,12 +295,10 @@ Pane {
                 color: Theme.ink
                 Accessible.role: Accessible.Heading
             }
-            SmoothScrollView {
+            FormScrollView {
                 id: sidebarScroll
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                clip: true
-                ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
                 ColumnLayout {
                     width: sidebarScroll.availableWidth
                     spacing: 2
@@ -326,21 +327,26 @@ Pane {
             Layout.fillHeight: true
             Layout.fillWidth: true
             Layout.minimumWidth: 0
-            spacing: 16
-            RowLayout {
+            spacing: window.compact ? 6 : 16
+            GridLayout {
+                id: compactHeader
                 Layout.fillWidth: true
+                Layout.minimumWidth: 0
                 visible: window.compact
+                columns: resetSize.visible && width < resetSize.implicitWidth + 220 ? 1 : 2
                 AppComboBox {
-                objectName: "settingsSectionSelector"
-                font.pointSize: window.actionPointSize
-                Layout.minimumWidth: 80
-                Layout.fillWidth: true
-                Accessible.name: qsTr("Settings sections")
-                model: window.sectionNames
-                currentIndex: stackLayout.currentIndex
-                onActivated: function(index) { stackLayout.currentIndex = index }
+                    objectName: "settingsSectionSelector"
+                    font.pointSize: window.actionPointSize
+                    Layout.minimumWidth: 0
+                    Layout.fillWidth: true
+                    Accessible.name: qsTr("Settings sections")
+                    model: window.sectionNames
+                    currentIndex: stackLayout.currentIndex
+                    onActivated: index => stackLayout.currentIndex = index
                 }
                 AppButton {
+                    id: resetSize
+                    Layout.fillWidth: compactHeader.columns === 1
                     objectName: "resetTextSizeButton"
                     visible: appSettings.font_size !== 12
                     font.pointSize: Math.min(18, appSettings.font_size)
@@ -396,104 +402,20 @@ Pane {
                         Preference {
                             label: qsTr("Default quality")
                             helpText: AppStrings.videoQualityHelp
-                            AppComboBox {
-                                id: defaultQualityCombo
-                                objectName: "defaultQualityCombo"
-                                Accessible.name: qsTr("Quality")
-                                Accessible.description: AppStrings.videoQualityHelp
-                                Layout.fillWidth: true
-                                model: [qsTr("Best available"), qsTr("Middle quality"), qsTr("Lowest quality"), "2160p", "1440p", "1080p", "720p", "540p", "480p", "360p", "250p", "240p", "144p"]
-                                currentIndex: appSettings.quality
-
-                                function qualityRequiresLicense(index) {
-                                    return index === 0 || index === 1
-                                            || index === 3 || index === 4 || index === 5
-                                }
-
-                                onActivated: (index) => {
-                                    if (qualityRequiresLicense(index)
-                                            && !(bridge && bridge.isPremium)) {
-                                        currentIndex = Qt.binding(function() {
-                                            return appSettings.quality
-                                        })
-                                        return
-                                    }
-                                    backend.set_default_quality(index)
-                                }
-
-                                delegate: ItemDelegate {
-                                    id: qualityDelegate
-                                    width: defaultQualityCombo.width
-                                    highlighted: defaultQualityCombo.highlightedIndex === index
-                                    readonly property bool qualityLocked:
-                                        defaultQualityCombo.qualityRequiresLicense(index)
-                                        && !(bridge && bridge.isPremium)
-                                    enabled: !qualityLocked
-
-                                    contentItem: RowLayout {
-                                        Label {
-                                            Layout.fillWidth: true
-                                            text: modelData
-                                            color: window.materialStyle
-                                                   ? (qualityDelegate.enabled
-                                                      ? qualityDelegate.Material.foreground
-                                                      : qualityDelegate.Material.hintTextColor)
-                                                   : (qualityDelegate.enabled
-                                                      ? qualityDelegate.palette.text
-                                                      : qualityDelegate.palette.mid)
-                                            verticalAlignment: Text.AlignVCenter
-                                        }
-
-                                        Image {
-                                            source: "qrc:/images/graphics/lock.png"
-                                            visible: qualityDelegate.qualityLocked
-                                            Layout.preferredWidth: 16
-                                            Layout.preferredHeight: 16
-                                            fillMode: Image.PreserveAspectFit
-                                            Layout.alignment: Qt.AlignVCenter
-                                        }
-                                    }
-                                }
-                            }
+                            DefaultQualityComboBox {}
                         }
                         Preference {
                             label: qsTr("Save videos to")
-                            RowLayout {
-                                Layout.fillWidth: true
-                                spacing: 10
-
-                                AppTextField {
-                                    id: outputPathInput
-                                    objectName: "outputPathInput"
-                                    Accessible.name: qsTr("Output Path")
-                                    Accessible.description: qsTr("Directory where downloaded videos are saved")
-                                    Layout.fillWidth: true
-                                    readOnly: window.androidLayoutMode
-                                    echoMode: appSettings.anonymous_mode ? TextInput.Password : TextInput.Normal
-                                    text: appSettings.resolved_path(appSettings.output_path)
-                                    onEditingFinished: {
-                                        const value = text.trim()
-                                        if (value && value !== appSettings.resolved_path(appSettings.output_path))
-                                            appSettings.output_path = value
-                                        text = Qt.binding(() => appSettings.resolved_path(appSettings.output_path))
-                                    }
-                                }
-                                AppButton {
-                                    Accessible.name: qsTr("Choose video output folder")
-                                    font.pointSize: window.actionPointSize
-                                    Layout.fillWidth: false
-                                    visible: !window.androidLayoutMode
-                                    text: qsTr("Change…")
-                                    onClicked: outputFolderDialog.open()
-                                }
-                                AppButton {
-                                    objectName: "openOutputFolderButton"
-                                    font.pointSize: window.actionPointSize
-                                    text: qsTr("Open")
-                                    Accessible.name: text + " (" + qsTr("Output Path") + ")"
-                                    visible: !window.androidLayoutMode
-                                    onClicked: backend.open_output_folder()
-                                }
+                            FolderEditor {
+                                fieldName: "outputPathInput"
+                                fieldLabel: qsTr("Output Path")
+                                description: qsTr("Directory where downloaded videos are saved")
+                                path: appSettings.resolved_path(appSettings.output_path)
+                                chooseLabel: qsTr("Choose video output folder")
+                                openName: "openOutputFolderButton"
+                                onSubmitted: value => appSettings.output_path = value
+                                onChoose: outputFolderDialog.open()
+                                onOpenFolder: backend.open_output_folder()
                             }
                         }
                         Preference {
@@ -588,42 +510,16 @@ Pane {
                         }
                         Preference {
                             label: qsTr("History data folder")
-                            RowLayout {
-                                Layout.fillWidth: true
-                                spacing: 10
-
-                                AppTextField {
-                                    id: databasePathInput
-                                    objectName: "databasePathInput"
-                                    Accessible.name: qsTr("PocketBase Data Folder")
-                                    Accessible.description: qsTr("Directory where PocketBase data files are stored")
-                                    Layout.fillWidth: true
-                                    readOnly: window.androidLayoutMode
-                                    echoMode: appSettings.anonymous_mode ? TextInput.Password : TextInput.Normal
-                                    text: appSettings.resolved_path(appSettings.pocketbase_data_path)
-                                    onEditingFinished: {
-                                        const value = text.trim()
-                                        if (value && value !== appSettings.resolved_path(appSettings.pocketbase_data_path))
-                                            appSettings.pocketbase_data_path = value
-                                        text = Qt.binding(() => appSettings.resolved_path(appSettings.pocketbase_data_path))
-                                    }
-                                }
-                                AppButton {
-                                    Accessible.name: qsTr("Choose PocketBase data folder")
-                                    font.pointSize: window.actionPointSize
-                                    Layout.fillWidth: false
-                                    visible: !window.androidLayoutMode
-                                    text: qsTr("Change…")
-                                    onClicked: pocketbaseFolderDialog.open()
-                                }
-                                AppButton {
-                                    objectName: "openPocketBaseFolderButton"
-                                    font.pointSize: window.actionPointSize
-                                    text: qsTr("Open")
-                                    Accessible.name: text + " (" + qsTr("PocketBase Data Folder") + ")"
-                                    visible: !window.androidLayoutMode
-                                    onClicked: Qt.openUrlExternally(appSettings.path_to_file_url(appSettings.pocketbase_data_path))
-                                }
+                            FolderEditor {
+                                fieldName: "databasePathInput"
+                                fieldLabel: qsTr("PocketBase Data Folder")
+                                description: qsTr("Directory where PocketBase data files are stored")
+                                path: appSettings.resolved_path(appSettings.pocketbase_data_path)
+                                chooseLabel: qsTr("Choose PocketBase data folder")
+                                openName: "openPocketBaseFolderButton"
+                                onSubmitted: value => appSettings.pocketbase_data_path = value
+                                onChoose: pocketbaseFolderDialog.open()
+                                onOpenFolder: Qt.openUrlExternally(appSettings.path_to_file_url(appSettings.pocketbase_data_path))
                             }
                         }
                     }
@@ -647,7 +543,7 @@ Pane {
                                 Layout.fillWidth: true
                                 editable: true
                                 from: 1
-                                to: bridge.isPremium ? 100 : 1
+                                to: bridge.isPremium ? appSettings.performance_limits.concurrency : 1
                                 value: appSettings.parallel_downloads
                                 onValueModified: backend.set_parallel_downloads(value)
                             }
@@ -661,7 +557,7 @@ Pane {
                                 Accessible.name: qsTr("Speed Limit")
                                 Accessible.description: AppStrings.speedLimitHelp
                                 Layout.fillWidth: true
-                                realTo: 100
+                                realTo: appSettings.performance_limits.speed_limit
                                 realStepSize: 0.25
                                 realValue: appSettings.speed_limit
                                 onRealValueModified: (newValue) => appSettings.speed_limit = newValue
@@ -677,7 +573,8 @@ Pane {
                                 Accessible.description: AppStrings.downloadWorkersHelp
                                 Layout.fillWidth: true
                                 editable: true
-                                to: 100
+                                from: 1
+                                to: appSettings.performance_limits.concurrency
                                 value: appSettings.download_workers
                                 onValueModified: appSettings.download_workers = value
                             }
@@ -695,7 +592,7 @@ Pane {
                                 Accessible.description: AppStrings.retriesHelp
                                 Layout.fillWidth: true
                                 editable: true
-                                to: 100
+                                to: appSettings.performance_limits.retries
                                 value: appSettings.retries
                                 onValueModified: appSettings.retries = value
                             }
@@ -710,7 +607,8 @@ Pane {
                                 Accessible.description: AppStrings.timeoutHelp
                                 Layout.fillWidth: true
                                 editable: true
-                                to: 100
+                                from: 1
+                                to: appSettings.performance_limits.timeout
                                 value: appSettings.timeout
                                 onValueModified: appSettings.timeout = value
                             }
@@ -725,7 +623,7 @@ Pane {
                                 Accessible.description: AppStrings.networkDelayHelp
                                 Layout.fillWidth: true
                                 editable: true
-                                to: 100
+                                to: appSettings.performance_limits.network_delay
                                 value: appSettings.network_delay
                                 onValueModified: appSettings.network_delay = value
                             }
@@ -740,7 +638,7 @@ Pane {
                                 Accessible.description: AppStrings.processingDelay
                                 Layout.fillWidth: true
                                 editable: true
-                                to: 100
+                                to: appSettings.performance_limits.processing_delay
                                 value: appSettings.processing_delay
                                 onValueModified: appSettings.processing_delay = value
                             }
@@ -755,7 +653,8 @@ Pane {
                                 Accessible.description: AppStrings.videosConcurrencyHelp
                                 Layout.fillWidth: true
                                 editable: true
-                                to: 100
+                                from: 1
+                                to: appSettings.performance_limits.concurrency
                                 value: appSettings.videos_concurrency
                                 onValueModified: appSettings.videos_concurrency = value
                             }
@@ -770,7 +669,8 @@ Pane {
                                 Accessible.description: AppStrings.pagesConcurrencyHelp
                                 Layout.fillWidth: true
                                 editable: true
-                                to: 100
+                                from: 1
+                                to: appSettings.performance_limits.concurrency
                                 value: appSettings.pages_concurrency
                                 onValueModified: appSettings.pages_concurrency = value
                             }
@@ -1057,8 +957,12 @@ Pane {
                                 Accessible.description: backend.errorReportDisclosure
                                 Layout.fillWidth: true
                                 model: [qsTr("Off"), qsTr("Basic"), qsTr("Full")]
-                                currentIndex: !appSettings.enable_logging ? 0 : appSettings.error_reporting_full_traceback ? 2 : 1
-                                onActivated: index => appSettings.set_error_reporting_options(index > 0, index === 2)
+                                readonly property int savedIndex: !appSettings.enable_logging ? 0 : appSettings.error_reporting_full_traceback ? 2 : 1
+                                currentIndex: savedIndex
+                                onActivated: index => {
+                                    if (!appSettings.set_error_reporting_options(index > 0, index === 2))
+                                        currentIndex = Qt.binding(() => savedIndex)
+                                }
                             }
                         }
                         Label {
@@ -1072,50 +976,43 @@ Pane {
                         PostQuantumSettings { Layout.fillWidth: true }
                         Preference {
                             helpText: AppStrings.encryptedCHHelp
-                            AppCheckBox {
+                            PrivacyCheckBox {
                                 objectName: "encryptedCHCheckBox"
                                 Accessible.name: qsTr("Encrypted Client Hello")
                                 Accessible.description: AppStrings.encryptedCHHelp
                                 text: qsTr("Try Encrypted Client Hello (ECH)")
-                                Layout.fillWidth: true
-                                opacity: enabled ? 1 : 0.62
                                 enabled: !window.remoteDns && !appSettings.require_ech
-                                checked: !window.remoteDns && (appSettings.require_ech || appSettings.encrypted_ch)
-                                onToggled: appSettings.encrypted_ch = checked
+                                savedValue: !window.remoteDns && (appSettings.require_ech || appSettings.encrypted_ch)
+                                onSubmitted: value => appSettings.encrypted_ch = value
                             }
                         }
                         Preference {
                             helpText: AppStrings.requireEchHelp
-                            AppCheckBox {
+                            PrivacyCheckBox {
                                 objectName: "requireEchCheckBox"
                                 Accessible.name: text
                                 Accessible.description: AppStrings.requireEchHelp
                                 text: qsTr("Require ECH for media")
-                                Layout.fillWidth: true
-                                opacity: enabled ? 1 : 0.62
                                 enabled: !window.mediaTor
-                                checked: appSettings.require_ech && !window.mediaTor
-                                onToggled: appSettings.require_ech = checked
+                                savedValue: appSettings.require_ech && !window.mediaTor
+                                onSubmitted: value => appSettings.require_ech = value
                             }
                         }
                         Label {
                             Layout.fillWidth: true
                             wrapMode: Text.Wrap
-                            text: AppStrings.echStatus(window.mediaTor, appSettings.require_ech, appSettings.proxy,
-                                                       appSettings.encrypted_ch, appSettings.dns_over_https || appSettings.pq_mode === "strict")
+                            text: AppStrings.echStatus(appSettings)
                         }
                         Preference {
                             helpText: AppStrings.dnsOverHTTPSHelp
-                            AppCheckBox {
+                            PrivacyCheckBox {
                                 objectName: "dnsOverHTTPSCheckBox"
                                 Accessible.name: qsTr("DNS over HTTPS")
                                 Accessible.description: AppStrings.dnsOverHTTPSHelp
                                 text: qsTr("DNS over HTTPS")
-                                Layout.fillWidth: true
-                                opacity: enabled ? 1 : 0.62
                                 enabled: !window.mediaTor && !appSettings.require_ech && appSettings.pq_mode !== "strict"
-                                checked: !window.mediaTor && (appSettings.require_ech || appSettings.pq_mode === "strict" || appSettings.dns_over_https)
-                                onToggled: appSettings.dns_over_https = checked
+                                savedValue: !window.mediaTor && (appSettings.require_ech || appSettings.pq_mode === "strict" || appSettings.dns_over_https)
+                                onSubmitted: value => appSettings.dns_over_https = value
                             }
                         }
                         DnsProviders { Layout.fillWidth: true; remoteDns: window.remoteDns }
@@ -1156,93 +1053,61 @@ Pane {
                         Preference {
                             label: qsTr("HTTP version")
                             helpText: AppStrings.httpVersionHelp
-                            AppTextField {
-                                id: "httpVersion"
+                            NetworkField {
                                 objectName: "httpVersionInput"
                                 Accessible.name: qsTr("HTTP Version")
                                 Accessible.description: AppStrings.httpVersionHelp
                                 placeholderText: qsTr("HTTP Version may be: v1; v2; v3")
-                                Layout.fillWidth: true
-                                text: appSettings.http_version
+                                savedValue: appSettings.http_version
                                 validator: RegularExpressionValidator {
                                     regularExpression: /^(v[1-3])?$/i
                                 }
-                                color: acceptableInput ? (window.materialStyle ? Material.foreground : palette.text) : "#ef4444"
-                                onEditingFinished: {
-                                    if (acceptableInput)
-                                        appSettings.http_version = text
-                                    else
-                                        text = appSettings.http_version
-                                }
+                                onSubmitted: value => appSettings.http_version = value
                             }
                         }
                         Preference {
                             label: qsTr("Browser impersonation target")
                             helpText: AppStrings.impersonationHelp
-                            AppTextField {
-                                id: "impersonation"
+                            NetworkField {
                                 objectName: "impersonationInput"
                                 Accessible.name: qsTr("Browser Impersonation Target")
                                 Accessible.description: AppStrings.impersonationHelp
                                 placeholderText: qsTr("e.g., 'chrome', 'safari', 'edge'")
-                                Layout.fillWidth: true
-                                text: appSettings.impersonation
+                                savedValue: appSettings.impersonation
                                 validator: RegularExpressionValidator {
                                     regularExpression: /^[a-zA-Z0-9_\-]*$/
                                 }
-                                color: acceptableInput ? (window.materialStyle ? Material.foreground : palette.text) : "#ef4444"
-                                onEditingFinished: {
-                                    if (acceptableInput)
-                                        appSettings.impersonation = text
-                                    else
-                                        text = appSettings.impersonation
-                                }
+                                onSubmitted: value => appSettings.impersonation = value
                             }
                         }
                         Preference {
                             label: qsTr("Custom JA3 string")
                             helpText: AppStrings.customJA3Help
-                            AppTextField {
-                                id: "customJA3"
+                            NetworkField {
                                 objectName: "customJA3Input"
                                 Accessible.name: qsTr("Custom JA3 String")
                                 Accessible.description: AppStrings.customJA3Help
                                 placeholderText: ""
-                                Layout.fillWidth: true
-                                text: appSettings.custom_ja3
+                                savedValue: appSettings.custom_ja3
                                 validator: RegularExpressionValidator {
                                     regularExpression: /^[0-9,\-]*$/
                                 }
-                                color: acceptableInput ? (window.materialStyle ? Material.foreground : palette.text) : "#ef4444"
-                                onEditingFinished: {
-                                    if (acceptableInput)
-                                        appSettings.custom_ja3 = text
-                                    else
-                                        text = appSettings.custom_ja3
-                                }
+                                onSubmitted: value => appSettings.custom_ja3 = value
                             }
                         }
                         Preference {
                             label: qsTr("Network interface or IP")
                             helpText: AppStrings.interfaceHelp
-                            AppTextField {
-                                id: "interface"
+                            NetworkField {
                                 objectName: "interfaceInput"
                                 Accessible.name: qsTr("Network Interface or IP")
                                 Accessible.description: AppStrings.interfaceHelp
                                 placeholderText: qsTr("e.g., eth0, wlan0, tun0, 10.6.3.20")
-                                Layout.fillWidth: true
-                                text: appSettings.interface
+                                savedValue: appSettings.interface
                                 validator: RegularExpressionValidator {
                                     regularExpression: /^[^\s]*$/
                                 }
-                                color: acceptableInput ? (window.materialStyle ? Material.foreground : palette.text) : "#ef4444"
-                                onEditingFinished: {
-                                    if (acceptableInput)
-                                        appSettings.interface = text
-                                    else
-                                        text = appSettings.interface
-                                }
+                                onSubmitted: value => appSettings.interface = value
                             }
                         }
                     }

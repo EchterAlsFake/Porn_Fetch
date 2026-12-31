@@ -12,6 +12,7 @@ os.environ["PORN_FETCH_TEST_ENV"] = "1"
 
 from src.backend.android_storage import SHARED_DOWNLOADS
 from src.backend.application import Backend, OutputFolderError
+from src.backend.download_executor import DownloadExecutor
 from src.backend.download_manager import DownloadListModel, DownloadManager
 from src.shared.media import VideoObject
 
@@ -52,7 +53,101 @@ class RevealDownloadTests(unittest.TestCase):
                     process.deleteLater.assert_called_once_with()
 
 
+class SegmentCleanupTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.segments = self.root / "segments"
+        self.executor = DownloadExecutor(
+            backend=Mock(), settings=Mock(), state_path=self.root / "state", segment_dir=self.segments,
+            mobile=False, can_remux=False, report_error=Mock(),
+        )
+
+    def test_removing_segments_twice_is_quiet(self):
+        self.segments.mkdir()
+        (self.segments / "part.ts").touch()
+        self.executor._cleanup_partial_files(self.root / "out.mp4", "https://example.test/video")
+        self.assertFalse(self.segments.exists())
+        self.executor._cleanup_partial_files(self.root / "out.mp4", "https://example.test/video")
+        self.executor.backend.logger.warning.assert_not_called()
+
+    def test_permission_error_warns_without_interrupting_cancellation(self):
+        self.segments.mkdir()
+        with patch("src.shared.download_recovery.shutil.rmtree", side_effect=PermissionError("busy")):
+            self.executor._cleanup_partial_files(self.root / "out.mp4", "https://example.test/video")
+        self.executor.backend.logger.warning.assert_called_once()
+
+    def test_directory_symlink_never_deletes_the_target(self):
+        target = self.root / "unrelated"
+        target.mkdir()
+        marker = target / "keep"
+        marker.touch()
+        try:
+            self.segments.symlink_to(target, target_is_directory=True)
+        except OSError as error:
+            self.skipTest(f"Directory symlinks unavailable: {error}")
+        self.executor._cleanup_partial_files(self.root / "out.mp4", "https://example.test/video")
+        self.assertTrue(marker.is_file())
+        self.executor.backend.logger.warning.assert_called_once()
+
+
 class QueueNumberingTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from PySide6.QtGui import QGuiApplication
+
+        cls.app = QGuiApplication.instance() or QGuiApplication([])
+
+    def test_reserved_paths_follow_status_removal_undo_and_current_output(self):
+        model = DownloadListModel()
+        for job in ("cancelled", "failed", "waiting", "pending", "completed"):
+            item = video(job)
+            item.status = job
+            item.output_path = Path(job + ".mp4")
+            model.add_video(item, "720")
+        self.assertCountEqual(model.blocked_output_paths("failed"), [Path("cancelled.mp4"), Path("waiting.mp4")])
+        removed = model.take_prepared("failed", set())
+        self.assertEqual(model.blocked_output_paths("waiting"), (Path("cancelled.mp4"),))
+        model.set_status("waiting", "downloading")
+        model.remove_video("cancelled")
+        model.restore_rows(removed)
+        failed = model.get_video("failed")
+        assert failed is not None
+        failed.output_path = Path("renamed.mp4")
+        self.assertEqual(model.blocked_output_paths("pending"), (Path("renamed.mp4"),))
+        model.set_status("failed", "queued")
+        model.set_status("waiting", "waiting")
+        self.assertEqual(model.blocked_output_paths("pending"), (Path("waiting.mp4"),))
+        model.remove_inactive(set())
+        self.assertEqual(model.blocked_output_paths("pending"), ())
+
+    def test_removable_count_notifies_on_insertion_and_removal(self):
+        from PySide6.QtTest import QSignalSpy
+
+        model = DownloadListModel()
+        changes = QSignalSpy(model.removableCountChanged)
+        model.add_video(video("job"), "720")
+        self.assertEqual((model.removableCount, changes.count()), (1, 1))
+        model.remove_video("job")
+        self.assertEqual((model.removableCount, changes.count()), (0, 2))
+
+    def test_session_notifies_only_the_changed_role_and_ignores_queue_renumbering(self):
+        model = DownloadListModel()
+        history = model.session_history
+        model.add_video(video("earlier"), "720")
+        model.add_video(video("job"), "720")
+        model.set_status("job", "downloading")
+        changes = []
+        history.dataChanged.connect(lambda first, last, roles: changes.append(
+            [history.roleNames()[role] for role in roles]))
+        model.update_progress("job", 1)
+        model.remove_video("earlier")
+        self.assertEqual(changes, [[b"progress"]])
+        model.set_error("job", "", "Details without a report ID")
+        self.assertEqual(changes[-1], [b"hasErrorDetails"])
+        self.assertNotIn("Details without a report ID", str(history._items))
+        model.remove_video("job")
+        self.assertEqual(changes[-1], [b"attached"])
+
     def test_session_downloads_survive_removal_and_keep_retry_progress(self):
         model = DownloadListModel()
         history = model.session_history
@@ -89,8 +184,8 @@ class QueueNumberingTests(unittest.TestCase):
         self.assertEqual(DownloadListModel().session_history.rowCount(), 0)
 
     def test_undo_preserves_quality_selection_and_running_jobs(self):
-        from src.backend.account_diagnostics import make_account_backend
-        backend = make_account_backend()
+        from src.tests.support.backend import make_account_backend
+        backend = make_account_backend(self.enterContext(tempfile.TemporaryDirectory()))
         model = backend._downloads_model
         for job in ("first", "running", "last"):
             item = video(job)
@@ -104,11 +199,15 @@ class QueueNumberingTests(unittest.TestCase):
         backend.remove_prepared("")
         self.assertEqual(model.job_ids(), ["running"])
         self.assertTrue(backend.canUndoRemoval)
+        self.assertTrue(backend._undo_timeout.isActive())
         backend.undo_removal()
         self.assertFalse(backend.canUndoRemoval)
+        self.assertFalse(backend._undo_timeout.isActive())
         self.assertEqual(model.job_ids(), ["first", "running", "last"])
         self.assertEqual(model.selected_job_ids(), ["first"])
-        self.assertEqual(model.get_video("last").selected_quality, "240")
+        last = model.get_video("last")
+        assert last is not None
+        self.assertEqual(last.selected_quality, "240")
         self.assertEqual(model.get_status("running"), "downloading")
         model.set_status("last", "queued")
         self.assertEqual(model.session_history.rowCount(), 2)
@@ -145,18 +244,48 @@ class QueueNumberingTests(unittest.TestCase):
         model.set_selected("c", True)
         self.assertEqual(model.selected_job_ids(), ["c"])
         self.assertIsNone(model.get_video("b"))
-        self.assertEqual(model.get_video("c").identifier, "c")
+        selected = model.get_video("c")
+        assert selected is not None
+        self.assertEqual(selected.identifier, "c")
 
 
 class QueueLifecycleTests(unittest.IsolatedAsyncioTestCase):
+    async def test_mobile_skips_keep_session_outcome_without_exposing_staging_file(self):
+        item = video("job")
+        backend = self.backend(item)
+        model = backend._downloads_model
+        model.set_status("job", "queued")
+        with patch("src.backend.application.is_mobile", True):
+            backend._record_result("job", Path("private/staged.mp4"), skipped=True)
+        model.update_progress("job", 100)
+        model.set_status("job", "completed")
+        model.remove_video("job")
+        entry, = model.session_history._items
+        self.assertEqual(entry["status"], "skipped")
+        self.assertFalse(entry["attached"])
+        self.assertFalse(entry["filename"])
+        self.assertFalse(entry["resultId"])
+        self.assertFalse(backend._result_paths)
+        backend.queueResult.emit.assert_not_called()
+
+    async def test_late_stop_does_not_replace_retryable_failure_with_stopping(self):
+        backend = self.backend(video("job"))
+        backend._downloads_model.set_status("job", "queued")
+        backend._downloads_model.set_status("job", "failed")
+        backend._download_stop_events["job"] = asyncio.Event()
+        backend.stop_download("job")
+        self.assertEqual(backend._downloads_model.get_status("job"), "failed")
+        self.assertEqual(backend._downloads_model.session_history._items[0]["status"], "failed")
+
     async def test_shared_downloads_routes_to_native_export_and_reports_failure(self):
         source = Path('/private/completed.mp4')
         backend = SimpleNamespace(logger=Mock())
         settings = SimpleNamespace(android_output_folder=SHARED_DOWNLOADS, skip_existing_files=True)
         with patch('src.backend.application.app_settings', settings), \
              patch('src.backend.application.save_shared_download', new_callable=AsyncMock) as export:
-            await Backend._save_to_output_folder(backend, source)
-            export.assert_awaited_once_with(source, True)
+            stop = asyncio.Event()
+            await Backend._save_to_output_folder(backend, source, stop_event=stop)
+            export.assert_awaited_once_with(source, True, stop_event=stop)
             export.side_effect = OSError('Storage unavailable')
             with self.assertRaises(OutputFolderError):
                 await Backend._save_to_output_folder(backend, source)
@@ -166,7 +295,7 @@ class QueueLifecycleTests(unittest.IsolatedAsyncioTestCase):
         manager = DownloadManager()
         model.add_video(item, "720")
         manager.add_video(item)
-        backend = SimpleNamespace(_downloads_model=model, download_manager=manager,
+        backend = SimpleNamespace(_downloads_model=model, download_manager=manager, _preparation=Mock(ensure=AsyncMock()),
                                   _result_paths={}, queueResult=Mock(),
                                   _download_semaphore=asyncio.Semaphore(1), _download_tasks={},
                                   _download_stop_events={}, _route_restarts=set(), logger=Mock(), notifications=Mock(),
@@ -284,23 +413,66 @@ class QueueLifecycleTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_skip_existing_does_not_accept_a_file_with_a_wrong_saved_checksum(self):
         from hashlib import sha256
+
+        from src.database import PocketBaseTracker
+
         with tempfile.TemporaryDirectory() as directory:
             item = video("job")
             item.output_path = Path(directory) / "output.mp4"
             item.output_path.write_bytes(b"changed bytes")
             item.source_video = SimpleNamespace(download=AsyncMock())
             backend = self.backend(item)
-            backend.database_bridge = SimpleNamespace(tracker=SimpleNamespace(_videos={item.url: {
-                "output_path": str(item.output_path), "sha256": sha256(b"original bytes").hexdigest()}}))
+            tracker = PocketBaseTracker(directory)
+            tracker._client = AsyncMock()
+            tracker._videos[item.url] = {
+                "output_path": str(item.output_path), "sha256": sha256(b"original bytes").hexdigest(),
+            }
+            backend.database_bridge = SimpleNamespace(tracker=tracker)
             settings = SimpleNamespace(processing_delay=0, skip_existing_files=True,
                 write_metadata=False, enable_logging=False, error_reporting_full_traceback=False)
             with (patch("src.backend.application.app_settings", settings),
                   patch("src.backend.application.report_exception", AsyncMock(return_value="changed-output"))):
                 await Backend._download_video(backend, "job", item, asyncio.Event(), False)
             self.assertEqual(backend._downloads_model.get_status("job"), "failed")
+            self.assertIn("checksum", backend._downloads_model.error_details("job"))
             self.assertEqual(item.output_path.read_bytes(), b"changed bytes")
             item.source_video.download.assert_not_awaited()
             backend.notifications.download_completed.assert_not_called()
+
+    async def test_same_title_transfers_reserve_independent_paths_and_release_them(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            first, second = video("one"), video("two")
+            backend = self.backend(first)
+            backend._downloads_model.add_video(second, "720")
+            backend.download_manager.add_video(second)
+            backend._download_semaphore = asyncio.Semaphore(2)
+            backend.has_premium_access = lambda: True
+            barrier = asyncio.Barrier(2)
+            for item in (first, second):
+                async def transfer(configuration, label=str(item.identifier)):
+                    await asyncio.wait_for(barrier.wait(), 2)
+                    configuration.path.write_bytes(label.encode())
+                    return SimpleNamespace(status="completed")
+
+                item.url = f"https://www.xvideos.com/video.{item.identifier}/title"
+                item.output_path = root / "Clip.mp4"
+                item.source_video = SimpleNamespace(download=AsyncMock(side_effect=transfer))
+            settings = SimpleNamespace(processing_delay=0, skip_existing_files=True, write_metadata=False)
+            with (patch("src.backend.application.app_settings", settings),
+                  patch("src.backend.application.TEMP_DIRECTORY_STATES", root / "states"),
+                  patch("src.backend.application.TEMP_DIRECTORY_SEGMENTS", root / "segments"),
+                  patch("src.shared.output_targets.shared_data_dir", return_value=root / "private")):
+                await asyncio.gather(*(Backend._download_video(backend, item.identifier, item, asyncio.Event(), False)
+                                       for item in (first, second)))
+                self.assertEqual(backend.notifications.download_completed.call_count, 2)
+                assert first.output_path and second.output_path
+                self.assertEqual({first.output_path.name, second.output_path.name}, {"Clip.mp4", "Clip (2).mp4"})
+                for item in (first, second):
+                    assert item.output_path and item.identifier
+                    self.assertEqual(item.output_path.read_bytes(), item.identifier.encode())
+                    self.assertEqual(backend.download_manager.output_targets.reserve(item.output_path, exact=True),
+                                     item.output_path)
 
     async def test_free_queue_stays_serial_even_with_an_old_larger_semaphore(self):
         for premium in (False, True):
@@ -323,6 +495,7 @@ class QueueLifecycleTests(unittest.IsolatedAsyncioTestCase):
                 backend._download_semaphore = asyncio.Semaphore(4)
                 backend.has_premium_access = lambda: premium
                 for item in (first, second):
+                    assert item.identifier
                     item.output_path = Path(directory) / (item.identifier + ".mp4")
                     item.source_video = SimpleNamespace(download=AsyncMock(side_effect=transfer))
                 settings = SimpleNamespace(processing_delay=0, skip_existing_files=False, write_metadata=False)
@@ -345,7 +518,10 @@ class QueueLifecycleTests(unittest.IsolatedAsyncioTestCase):
         callbacks = []
 
         async def transfer(configuration):
-            configuration.callback(18, 18)
+            configuration.callback(1, 250)
+            configuration.callback(2, 250)
+            configuration.callback(3, 250)
+            configuration.callback(250, 250)
             await asyncio.sleep(0)
             callback = deepcopy(configuration.callback_remux)
             callbacks.append(callback)
@@ -363,6 +539,9 @@ class QueueLifecycleTests(unittest.IsolatedAsyncioTestCase):
                   patch("src.backend.application.TEMP_DIRECTORY_STATES", Path(directory) / "states"),
                   patch("src.backend.application.TEMP_DIRECTORY_SEGMENTS", Path(directory) / "segments")):
                 await Backend._download_video(backend, "job", item, asyncio.Event(), False)
+        self.assertIn(("downloading", 0.4), steps)
+        self.assertNotIn(("downloading", 0.8), steps)
+        self.assertIn(("downloading", 1), steps)
         self.assertIn(("downloading", 99), steps)
         self.assertIn(("remuxing", 35), steps)
         self.assertIn(("remuxing", 99), steps)
@@ -384,12 +563,136 @@ class QueueLifecycleTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(backend._downloads_model.get_status("job"), "cancelled")
         self.assertIs(backend.download_manager.get_video("job"), item)
 
-    async def test_output_folder_failure_keeps_row_and_original_without_completion_notice(self):
+    async def test_shutdown_during_finalization_never_deletes_the_completed_file(self):
+        from src.backend.application_shutdown import stop_tasks
+        from src.shared.library_export import FinalizationResult
+
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        item = video("job")
+        item.output_path = root / "result.mp4"
+        backend = self.backend(item)
+        stop = asyncio.Event()
+        backend._download_stop_events["job"] = stop
+        backend._proxy_test_task = None
+        finishing = asyncio.Event()
+        resume = asyncio.Event()
+
+        async def transfer(config):
+            config.path.write_bytes(b"finished")
+            return SimpleNamespace(status="completed")
+
+        async def finalize(*args, **kwargs):
+            finishing.set()
+            await resume.wait()
+            return FinalizationResult()
+
+        item.source_video = SimpleNamespace(download=transfer)
+        settings = SimpleNamespace(processing_delay=0, skip_existing_files=False, write_metadata=False)
+        with (patch("src.backend.application.app_settings", settings),
+              patch("src.backend.application.TEMP_DIRECTORY_STATES", root / "states"),
+              patch("src.backend.application.TEMP_DIRECTORY_SEGMENTS", root / "segments"),
+              patch("src.shared.library_export.finalize_video", finalize)):
+            task = asyncio.create_task(Backend._download_video(backend, "job", item, stop, True))
+            backend._download_tasks["job"] = task
+            backend._background_tasks = {task}
+            await asyncio.wait_for(finishing.wait(), 3)
+            self.assertEqual(backend._downloads_model.get_status("job"), "finishing")
+            asyncio.get_running_loop().call_soon(resume.set)
+            await stop_tasks(backend)
+            task.result()
+        backend.notifications.download_completed.assert_called_once()
+        self.assertEqual(item.output_path.read_bytes(), b"finished")
+
+    async def test_cleanup_removes_only_unfinished_output_owned_by_the_transfer(self):
+        for outcome in ("cancelled", "completed", "preexisting"):
+            with self.subTest(outcome=outcome), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                item = video("job")
+                item.output_path = root / "output.mp4"
+                backend = self.backend(item)
+                stop = asyncio.Event()
+                if outcome == "preexisting":
+                    item.output_path.write_bytes(b"original")
+
+                async def transfer(config):
+                    if outcome != "preexisting":
+                        config.path.write_bytes(b"received")
+                    backend._downloads_model.update_progress("job", 42)
+                    stop.set()
+                    return SimpleNamespace(status="completed" if outcome == "completed" else "cancelled")
+
+                item.source_video = SimpleNamespace(download=transfer)
+                settings = SimpleNamespace(processing_delay=0, skip_existing_files=False, write_metadata=False)
+                with (patch("src.backend.application.app_settings", settings),
+                      patch("src.backend.application.TEMP_DIRECTORY_STATES", root / "states"),
+                      patch("src.backend.application.TEMP_DIRECTORY_SEGMENTS", root / "segments")):
+                    await Backend._download_video(backend, "job", item, stop, True)
+                if outcome == "cancelled":
+                    self.assertFalse(item.output_path.exists())
+                    self.assertEqual(backend._downloads_model.job_progress("job"), 0)
+                    self.assertEqual(backend._downloads_model.session_history._items[0]["progress"], 0)
+                else:
+                    self.assertEqual(item.output_path.read_bytes(), b"original" if outcome == "preexisting" else b"received")
+
+    async def test_noop_overwrite_cannot_claim_existing_bytes(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        item = video("job")
+        item.output_path = root / "output.mp4"
+        item.output_path.write_bytes(b"original")
+        item.source_video = SimpleNamespace(download=AsyncMock(return_value=SimpleNamespace(status="completed")))
+        backend = self.backend(item)
+        settings = SimpleNamespace(processing_delay=0, skip_existing_files=False, write_metadata=False,
+                                   enable_logging=False, error_reporting_full_traceback=False)
+        with (patch("src.backend.application.app_settings", settings),
+              patch("src.backend.application.TEMP_DIRECTORY_STATES", root / "states"),
+              patch("src.backend.application.TEMP_DIRECTORY_SEGMENTS", root / "segments"),
+              patch("src.backend.application.report_exception", AsyncMock(return_value="test"))):
+            await Backend._download_video(backend, "job", item, asyncio.Event(), False)
+        item.source_video.download.assert_awaited_once()
+        self.assertEqual(item.status, "failed")
+        self.assertEqual(item.output_path.read_bytes(), b"original")
+        backend.notifications.download_completed.assert_not_called()
+        self.assertFalse(list((root / "states").glob("*.partial")))
+
+    async def test_stopping_export_keeps_completed_private_file_even_with_partial_cleanup(self):
+        async def transfer(config):
+            config.path.write_bytes(b"finished")
+            return SimpleNamespace(status="completed")
+
         with tempfile.TemporaryDirectory() as directory:
             item = video("job")
             item.output_path = Path(directory) / "output.mp4"
-            item.output_path.write_bytes(b"completed private file")
-            item.source_video = SimpleNamespace(download=AsyncMock(return_value=SimpleNamespace(status="completed")))
+            item.source_video = SimpleNamespace(download=transfer)
+            backend = self.backend(item)
+            backend._save_to_output_folder = MethodType(Backend._save_to_output_folder, backend)
+            stop = asyncio.Event()
+            backend._download_stop_events["job"] = stop
+            settings = SimpleNamespace(processing_delay=0, skip_existing_files=False, write_metadata=False,
+                                       android_output_folder=SHARED_DOWNLOADS)
+
+            async def export(source, skip_existing, *, stop_event):
+                self.assertIs(stop_event, stop)
+                backend.stop_download("job")
+                raise asyncio.CancelledError
+
+            with (patch("src.backend.application.app_settings", settings),
+                  patch("src.backend.application.is_mobile", True),
+                  patch("src.backend.application.save_shared_download", export),
+                  self.assertRaises(asyncio.CancelledError)):
+                await Backend._download_video(backend, "job", item, stop, True)
+            self.assertEqual(item.output_path.read_bytes(), b"finished")
+            self.assertEqual(backend._downloads_model.get_status("job"), "cancelled")
+            backend.notifications.download_completed.assert_not_called()
+
+    async def test_output_folder_failure_keeps_row_and_original_without_completion_notice(self):
+        async def transfer(config):
+            config.path.write_bytes(b"completed private file")
+            return SimpleNamespace(status="completed")
+
+        with tempfile.TemporaryDirectory() as directory:
+            item = video("job")
+            item.output_path = Path(directory) / "output.mp4"
+            item.source_video = SimpleNamespace(download=transfer)
             backend = self.backend(item)
             backend.tr = lambda text: text
             backend._save_to_output_folder = AsyncMock(side_effect=OutputFolderError("folder denied"))

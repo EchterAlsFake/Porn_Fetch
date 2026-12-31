@@ -1,6 +1,7 @@
 """Unit tests for Qt IFW auto-update integration and maintenance tool orchestration."""
 from __future__ import annotations
 
+import asyncio
 import os
 import sys
 import tempfile
@@ -9,6 +10,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
+from src.backend.update_cache import create_stage
 from src.backend.update_service import (
     AutoUpdater,
     CheckUpdates,
@@ -28,21 +30,13 @@ class UpdateServiceTests(unittest.TestCase):
                 load_update_root()
             loose.read_bytes.assert_not_called()
 
-    def test_version_parts_parsing(self):
-        self.assertEqual(CheckUpdates._version_parts("3.9.0"), (3, 9))
-        self.assertEqual(CheckUpdates._version_parts("3.10.1"), (3, 10, 1))
-        self.assertEqual(CheckUpdates._version_parts("v3.9.0"), (3, 9))
-        self.assertTrue(CheckUpdates._version_parts("3.10.0") > CheckUpdates._version_parts("3.9.0"))
-        self.assertTrue(CheckUpdates._version_parts("3.9.1") > CheckUpdates._version_parts("3.9.0"))
-        self.assertFalse(CheckUpdates._version_parts("3.9.0") > CheckUpdates._version_parts("3.9.0"))
-
     def test_update_button_allows_android_with_source_flag_and_keeps_desktop_guard(self):
         from src.backend.application import Backend
 
         for source_run, android, allowed in [(True, True, True), (True, False, False), (False, False, True)]:
             with self.subTest(source_run=source_run, android=android):
                 backend = SimpleNamespace(
-                    _auto_update_task=None, _verified_update=None, _spawn=MagicMock(),
+                    _auto_update_task=None, _verified_update=None, _spawn=MagicMock(), _is_shutting_down=False,
                     auto_updater=SimpleNamespace(run=MagicMock(return_value="update-operation")),
                     notifications=MagicMock(), updateStatus=MagicMock(), updateFinished=MagicMock(),
                     tr=lambda text: text,
@@ -84,13 +78,15 @@ class UpdateServiceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             target = Path(directory)
             app_executable = target / "Porn Fetch.app" / "Contents" / "MacOS" / "Porn Fetch"
+            app_executable.parent.mkdir(parents=True)
+            app_executable.touch()
             tool = target / "maintenancetool.app" / "Contents" / "MacOS" / "maintenancetool"
             tool.parent.mkdir(parents=True)
             tool.write_text("tool")
             tool.chmod(0o755)
-            with patch("src.backend.update_service.sys.platform", "darwin"):
-                with patch("src.backend.update_service.get_original_executable_path", return_value=app_executable):
-                    self.assertEqual(find_maintenance_tool(), tool.resolve())
+            with (patch.dict(os.environ, APPIMAGE=directory, PORNFETCH_MAINTENANCETOOL_PATH=""),
+                  patch.object(sys, "argv", [str(app_executable)]), patch.object(sys, "platform", "darwin")):
+                self.assertEqual(find_maintenance_tool(), tool.resolve())
 
 
 class AsyncUpdateServiceTests(unittest.IsolatedAsyncioTestCase):
@@ -113,6 +109,7 @@ class AsyncUpdateServiceTests(unittest.IsolatedAsyncioTestCase):
         desktop.assert_not_awaited()
         core.request.assert_awaited_once_with(url="https://pornfetch.to/download/catalog.json")
         response.raise_for_status.assert_called_once()
+        assert update is not None
         self.assertEqual(update["version"], "3.10.0")
         self.assertFalse(update["install_allowed"])
         self.assertEqual(update["release_url"], "https://pornfetch.to/download/ios")
@@ -154,12 +151,11 @@ class AsyncUpdateServiceTests(unittest.IsolatedAsyncioTestCase):
         updater = AutoUpdater(request_shutdown=shutdown)
         update = {"version": "3.9"}
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        tool, repository = root / "maintenance tool", root / "Verified updates ü"
-        repository.mkdir()
+        tool, repository = root / "maintenance tool", create_stage(root / "Verified updates ü")
         with patch("src.backend.update_service.find_maintenance_tool", return_value=tool), \
                 patch.object(CheckUpdates, "check_signed_repository", AsyncMock(return_value=update)) as check, \
                 patch.object(updater, "_stage_repository", AsyncMock(return_value=repository)) as stage, \
-                patch("src.backend.update_service.subprocess.Popen") as launch:
+                patch("src.backend.update_service.subprocess.Popen", return_value=SimpleNamespace(pid=1234)) as launch:
             await updater.run("components")
         check.assert_awaited_once_with(include_current=True)
         stage.assert_awaited_once_with(update)
@@ -175,7 +171,7 @@ class AsyncUpdateServiceTests(unittest.IsolatedAsyncioTestCase):
         updater = AutoUpdater(request_shutdown=shutdown)
         with patch("src.backend.update_service.find_maintenance_tool", return_value=Path("/tool")), \
                 patch.object(CheckUpdates, "check_signed_repository", AsyncMock(side_effect=TorUnavailable("offline"))), \
-                patch("src.backend.update_service.subprocess.Popen") as launch:
+                patch("src.backend.update_service.subprocess.Popen", return_value=SimpleNamespace(pid=1234)) as launch:
             await updater.run("components")
         launch.assert_not_called()
         shutdown.assert_not_called()
@@ -187,7 +183,7 @@ class AsyncUpdateServiceTests(unittest.IsolatedAsyncioTestCase):
             "core.7z": SimpleNamespace(length=400_000_000),
             "optional.7z": SimpleNamespace(length=99_999_000),
         }))
-        core = SimpleNamespace(request=AsyncMock(return_value=SimpleNamespace(status_code=200, content=b"signed")))
+        core = SimpleNamespace(tor_enabled=False, request=AsyncMock(return_value=SimpleNamespace(status_code=200, content=b"signed")))
         with patch("src.backend.update_service.service_core", core), \
                 patch("src.backend.update_service.QFile") as resource, \
                 patch("src.backend.update_service.ROOT_FILE") as root, \
@@ -197,6 +193,7 @@ class AsyncUpdateServiceTests(unittest.IsolatedAsyncioTestCase):
             root.read_bytes.return_value = b"root"
             self.assertIsNone(await CheckUpdates.check_signed_repository(channel="stable"))
             update = await CheckUpdates.check_signed_repository(include_current=True, channel="stable")
+            assert update is not None
             self.assertEqual(update["version"], "3.9")
             self.assertEqual(update["download_size"], 500_000_000)
             release["version"] = "3.8"
@@ -218,7 +215,6 @@ class AsyncUpdateServiceTests(unittest.IsolatedAsyncioTestCase):
                 )
                 with patch("src.backend.update_service.service_core", core), \
                      patch("src.backend.update_service.QFile") as resource, \
-                     patch.object(CheckUpdates, "check_via_http", new=AsyncMock()) as fallback, \
                      patch("src.shared.service_transport.failure_listener") as notice:
                     resource.return_value.exists.return_value = False
                     with self.assertRaises(TorServiceFailure) as raised:
@@ -228,7 +224,6 @@ class AsyncUpdateServiceTests(unittest.IsolatedAsyncioTestCase):
                 if status != 200:
                     self.assertIn(f"HTTP {status}", str(raised.exception))
                 self.assertEqual(notice.call_args.args[0], str(raised.exception))
-                fallback.assert_not_awaited()
                 core.request.assert_awaited_once()
 
     async def test_missing_tor_update_failure_preserves_reason_without_stacking_dialogs(self):
@@ -262,13 +257,46 @@ class AsyncUpdateServiceTests(unittest.IsolatedAsyncioTestCase):
                 backend.notifications.publish.assert_not_called()
             self.assertFalse(backend._update_check_manual)
 
+    async def test_update_errors_distinguish_unavailable_unverified_and_network(self):
+        from src.backend.application import Backend
+        from src.shared.update_channels import UpdateUnavailable
+
+        for error, expected in ((UpdateUnavailable(), "unavailable"), (ValueError(), "verify"),
+                                (TimeoutError(), "connection")):
+            backend = SimpleNamespace(
+                _update_check_manual=True, notifications=MagicMock(), logger=MagicMock(),
+                updateStatus=MagicMock(), tr=lambda text: text,
+            )
+            with self.subTest(error=error), patch.object(CheckUpdates, "check", side_effect=error):
+                await Backend._check_for_updates(backend)
+                self.assertIn(expected, backend.updateStatus.emit.call_args.args[0])
+                self.assertFalse(backend._update_check_manual)
+
+    async def test_cancel_before_start_resets_dialog_and_keeps_current_offer(self):
+        from src.backend.application import Backend
+
+        task = asyncio.create_task(asyncio.sleep(0))
+        offer = {"version": "5.0"}
+        backend = SimpleNamespace(
+            _auto_update_task=task, _background_tasks={task}, updateFinished=MagicMock(), logger=MagicMock(),
+            _update_activity=MagicMock(), _is_shutting_down=False, _client_refresh_pending=False,
+            _verified_update=offer, _update_check_manual=True,
+        )
+        Backend.cancel_update(backend)
+        Backend._start_update_check(backend)
+        self.assertIs(backend._verified_update, offer)
+        with self.assertRaises(asyncio.CancelledError):
+            await task
+        Backend._background_task_done(backend, task)
+        backend.updateFinished.emit.assert_called_once_with()
+
     async def test_update_uses_normal_shutdown_only_after_successful_launch(self):
         shutdown = MagicMock()
         updater = AutoUpdater(request_shutdown=shutdown)
-        repository = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        with patch("src.backend.update_service.find_maintenance_tool", return_value=repository.parent / "tool"), \
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        with patch("src.backend.update_service.find_maintenance_tool", return_value=root / "tool"), \
              patch.object(CheckUpdates, "check_signed_repository", AsyncMock(return_value={})), \
-             patch.object(updater, "_stage_repository", AsyncMock(return_value=repository)), \
+             patch.object(updater, "_stage_repository", AsyncMock(side_effect=lambda update: create_stage(root))), \
              patch("subprocess.Popen", side_effect=OSError("could not launch")) as launch, \
              patch("src.backend.update_service.QCoreApplication.quit") as quit_app:
             await updater.run()
@@ -276,6 +304,7 @@ class AsyncUpdateServiceTests(unittest.IsolatedAsyncioTestCase):
             shutdown.assert_not_called()
             quit_app.assert_not_called()
             launch.side_effect = None
+            launch.return_value.pid = 1234
             await updater.run()
             self.assertEqual(launch.call_count, 2)
             shutdown.assert_called_once()
@@ -297,7 +326,7 @@ class AsyncUpdateServiceTests(unittest.IsolatedAsyncioTestCase):
         from src.backend.application import Backend
 
         backend = SimpleNamespace(
-            _license_bridge=None, updateAvailable=MagicMock(), updateStatus=MagicMock(), logger=MagicMock(),
+            _license_bridge=None, _auto_update_task=None, updateAvailable=MagicMock(), updateStatus=MagicMock(), logger=MagicMock(),
             _update_check_manual=False, notifications=MagicMock(), tr=lambda text: text,
         )
         for source in ("signed_repository", "signed_android", "http"):
@@ -322,21 +351,13 @@ class AsyncUpdateServiceTests(unittest.IsolatedAsyncioTestCase):
         updater = AutoUpdater()
         with (
             patch("src.shared.android_updates.is_android_device", return_value=True),
-            patch("src.shared.android_updates.download_and_request_install") as install,
+            patch("src.shared.android_updates.prepare_install", return_value={"version": "5.0"}) as prepare,
+            patch("src.shared.android_updates.request_install") as install,
             patch("src.licensing.service.create_license_service", side_effect=AssertionError("Updates must not contact licensing")),
         ):
             await updater._run()
-            install.assert_called_once()
-            self.assertIs(install.call_args.args[-2], updater._android_cancel)
-
-    async def test_legacy_update_check_uses_app_route_even_when_tor_is_off(self):
-        with patch("src.backend.update_service.service_core", SimpleNamespace(tor_enabled=False)), \
-                patch.object(CheckUpdates, "check_signed_repository", return_value={"version": "3.10.0"}) as check, \
-                patch("asyncio.create_subprocess_exec") as launch:
-            result = await CheckUpdates.check_via_maintenancetool()
-        self.assertEqual(result["version"], "3.10.0")
-        check.assert_awaited_once()
-        launch.assert_not_called()
+            prepare.assert_called_once()
+            install.assert_called_once_with({"version": "5.0"})
 
     async def test_auto_updater_runs_cleanup_and_spawns(self):
         with tempfile.NamedTemporaryFile(suffix=".exe" if sys.platform == "win32" else "", delete=False) as tmp:
@@ -352,16 +373,17 @@ class AsyncUpdateServiceTests(unittest.IsolatedAsyncioTestCase):
                 cleanup_called = True
 
             updater = AutoUpdater(before_update=mock_cleanup)
+            repository = create_stage(Path(self.enterContext(tempfile.TemporaryDirectory())))
 
             with patch("src.backend.update_service.find_maintenance_tool", return_value=tmp_path):
-                with patch("subprocess.Popen") as mock_popen:
+                with patch("subprocess.Popen", return_value=SimpleNamespace(pid=1234)) as mock_popen:
                     with patch("PySide6.QtCore.QCoreApplication.quit") as mock_quit:
-                        with patch.object(CheckUpdates, "check_signed_repository", AsyncMock(return_value={"release_timestamp": RELEASE_TIMESTAMP})), patch.object(updater, "_stage_repository", AsyncMock(return_value=tmp_path.parent)):
+                        with patch.object(CheckUpdates, "check_signed_repository", AsyncMock(return_value={"release_timestamp": RELEASE_TIMESTAMP})), patch.object(updater, "_stage_repository", AsyncMock(return_value=repository)):
                             await updater._run()
                         self.assertTrue(cleanup_called, "Pre-update cleanup hook was not invoked")
                         mock_popen.assert_called_once()
                         self.assertEqual(mock_popen.call_args.args[0], [
-                            str(tmp_path), "--updater", "--set-temp-repository", tmp_path.parent.as_uri(),
+                            str(tmp_path), "--updater", "--set-temp-repository", repository.as_uri(),
                             "--no-proxy",
                         ])
                         mock_quit.assert_called_once()
@@ -380,7 +402,7 @@ class MaintenanceAndCleanupTests(unittest.TestCase):
         tool = Path("/some folder/maintenancetool")
         with tempfile.TemporaryDirectory() as directory, \
                 patch("src.backend.update_service.shared_data_dir", return_value=Path(directory)), \
-                patch("src.backend.update_service.subprocess.Popen") as launch:
+                patch("src.backend.update_service.subprocess.Popen", return_value=SimpleNamespace(pid=1234)) as launch:
             launch_maintenance_tool(tool, "uninstall")
             command = launch.call_args.args[0]
             self.assertEqual(command[:3], [str(tool), "--start-uninstaller", "--set-temp-repository"])

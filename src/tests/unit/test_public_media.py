@@ -139,6 +139,10 @@ class PublicMediaTests(unittest.IsolatedAsyncioTestCase):
         rejection.status_code = 403
         error.__cause__ = rejection
         self.assertTrue(rejected_public_media(error))
+        wrapper = RuntimeError()
+        wrapper.last_error = ExceptionGroup("retry", [error, TimeoutError()])
+        rejection.__cause__ = wrapper
+        self.assertTrue(rejected_public_media(wrapper))
         self.assertFalse(rejected_public_media(TimeoutError()))
 
     def test_resume_preserves_only_checkpoints_created_by_the_same_guest_download(self):

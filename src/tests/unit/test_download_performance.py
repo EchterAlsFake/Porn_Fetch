@@ -68,13 +68,14 @@ class DownloadPerformanceTests(unittest.IsolatedAsyncioTestCase):
                 if first_fetch_at is None:
                     first_fetch_at = produced
                 await asyncio.sleep(0)
-                return b'image'
+                return b"\xff\xd8\xffimage"
 
         album = Album()
         album.core = album
         with tempfile.TemporaryDirectory() as directory:
             result = await download_gallery(album, directory, concurrency=2)
             self.assertLessEqual(first_fetch_at, 5)
+            assert result.path is not None
             self.assertEqual(len(list(result.path.glob('*.jpg'))), 40)
 
     async def test_batch_bounds_tasks_and_preserves_order(self):
@@ -110,7 +111,10 @@ class DownloadPerformanceTests(unittest.IsolatedAsyncioTestCase):
         self.assertLessEqual(len(calls), 2)
 
     async def test_gallery_tracking_prefers_actual_download_path(self):
-        tracker = SimpleNamespace(save_video=AsyncMock(return_value={}))
+        from src.database import PocketBaseTracker
+
+        tracker = PocketBaseTracker(enabled=False)
+        tracker.save_video = AsyncMock(return_value={})
         video = SimpleNamespace(url='https://example.test/album', title='album')
         with patch('src.cli.tracker.ensure_cli_tracker', AsyncMock(return_value=tracker)):
             await record_cli_download(
@@ -125,9 +129,12 @@ class ModelBatchTests(unittest.TestCase):
     def test_batch_updates_once_preserving_order(self):
         with tempfile.TemporaryDirectory() as directory:
             store = ModelStore(Path(directory) / 'models.json', legacy_paths=[])
-            store.update_pending('model', ['a', 'b', 'c', 'd'])
-            store.mark_downloaded('model', 'a')
+            model = 'https://pornhub.com/model/example'
+            a, b, c, d = [f'https://pornhub.com/view_video.php?viewkey={key}' for key in 'abcd']
+            store.add(model)
+            store.update_pending(model, [a, b, c, d])
+            store.mark_downloaded(model, a)
             with patch.object(store, '_write', wraps=store._write) as write:
-                store.mark_downloaded_many('model', ['c', 'b', 'c', 'a'])
+                store.mark_downloaded_many(model, [c, b, c, a])
                 write.assert_called_once()
-            self.assertEqual(store.models(), [('model', {'downloaded': ['a', 'c', 'b'], 'pending': ['d']})])
+            self.assertEqual(store.models(), [(model, {'downloaded': [a, c, b], 'pending': [d]})])

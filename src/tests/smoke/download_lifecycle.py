@@ -26,11 +26,11 @@ from urllib.parse import urlsplit, urlunsplit
 from base_api.modules.static_functions import segment_file_path
 
 from src.cli.downloads import RAW_VIDEO_MODULES, DownloadController, download_video, get_resume_paths
-from src.cli.media import prepare_video
 from src.cli.providers import ClientPool, route_url
 from src.cli.selftest.cases import ACTIVE_DOWNLOAD_URL, SINGLE_VIDEO_TESTS
 from src.cli.settings import CliSettings
 from src.shared.ffmpeg import find_ffmpeg
+from src.shared.media_preparation import prepare_video
 from src.shared.provider_routing import PROVIDER_MODULES, ContentKind
 from src.shared.tor_transport import MediaCore
 from src.tests.provider_cases import MANUAL_PROVIDERS

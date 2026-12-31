@@ -18,8 +18,11 @@ Pane {
     property alias previewModel: mockData
     property var dataSource: typeof creatorBridge !== "undefined" ? liveData : mockData
     CreatorController { id: liveData; bridge: typeof creatorBridge !== "undefined" ? creatorBridge : null }
-    readonly property var importAccounts: !dataSource.isPreview && typeof backend !== "undefined" && backend
-        ? (backend.accountProviders || []).filter(p => p.creatorImport && backend.accountStates[p.key]?.phase === "connected") : []
+    readonly property var importAccounts: {
+        if (!visible || detailOpen || dataSource.isPreview || typeof backend === "undefined" || !backend) return []
+        const states = backend.accountStates || {}
+        return (backend.accountProviders || []).filter(p => p.creatorImport && states[p.key]?.phase === "connected")
+    }
     property string selectedId: ""
     property int sourceFilter: 0
     property int videoFilter: 0
@@ -37,6 +40,27 @@ Pane {
         if (value === "half") return qsTr("Middle quality")
         if (value === "worst") return qsTr("Lowest quality")
         return /^\d+$/.test(value) ? value + "p" : value
+    }
+    component FlowButton: CreatorButton {
+        width: Math.min(implicitWidth, parent.width)
+    }
+    component RefreshFailure: ColumnLayout {
+        Layout.fillWidth: true
+        visible: root.dataSource.viewState === "error"
+        Label {
+            Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.ink
+            text: qsTr("The library could not be refreshed. Try again.")
+            Accessible.role: Accessible.AlertMessage
+        }
+        CreatorButton {
+            objectName: "creatorRetryView"
+            text: qsTr("Try again")
+            onClicked: {
+                root.requestVideoPage()
+                if (root.detailOpen) videoStatusFilter.forceActiveFocus(Qt.TabFocusReason)
+                else root.focusInitial()
+            }
+        }
     }
     component DetailTile: Rectangle {
         property string caption
@@ -81,6 +105,10 @@ Pane {
         return isNaN(date.getTime()) ? value : date.toLocaleString(Qt.locale(), Locale.ShortFormat)
     }
     readonly property bool compact: width < 760 * fontScale
+    readonly property bool narrow: scroll.availableWidth < 370 * fontScale
+    readonly property bool canChange: dataSource.available && !dataSource.transferBusy
+    readonly property bool canEdit: canChange && !dataSource.saving
+    readonly property bool storageSupported: dataSource.isPreview || storageDialog.supported
     readonly property bool privateMode: typeof appSettings !== "undefined" && appSettings && appSettings.anonymous_mode === true
     readonly property var selectedSource: { var all = dataSource.sources; return dataSource.source(selectedId) }
     readonly property var selectedCounts: dataSource.counts(selectedSource)
@@ -95,28 +123,36 @@ Pane {
     readonly property var filteredVideos: !dataSource.isPreview ? dataSource.videos : selectedSource ? selectedSource.videos.filter(function(v) {
         return videoFilter === 0 || v.status === ["", "new", "pending", "downloading", "paused", "completed", "failed", "ignored"][videoFilter]
     }) : []
-    readonly property int pageCount: Math.max(1, Math.ceil((dataSource.isPreview ? filteredVideos.length : dataSource.videoTotal) / 12))
-    readonly property var pageVideos: !dataSource.isPreview ? dataSource.videos : filteredVideos.slice(videoPage * 12, (videoPage + 1) * 12)
+    readonly property int pageSize: dataSource.videoPageSize
+    readonly property int pageCount: Math.max(1, Math.ceil((dataSource.isPreview ? filteredVideos.length : dataSource.videoTotal) / pageSize))
+    readonly property var pageVideos: !dataSource.isPreview ? dataSource.videos : filteredVideos.slice(videoPage * pageSize, (videoPage + 1) * pageSize)
     function requestVideoPage() { if (!dataSource.isPreview) dataSource.select(selectedId, videoFilter, videoPage) }
-    onSelectedIdChanged: { historyOpen = false; requestVideoPage() }
-    onVideoFilterChanged: requestVideoPage()
+    onSelectedIdChanged: {
+        historyOpen = false
+        if (videoFilter !== 0) videoFilter = 0
+        else if (videoPage !== 0) videoPage = 0
+        else requestVideoPage()
+    }
+    onVideoFilterChanged: {
+        if (videoPage !== 0) videoPage = 0
+        else requestVideoPage()
+    }
     onVideoPageChanged: requestVideoPage()
     onPageCountChanged: videoPage = Math.min(videoPage, pageCount - 1)
     function focusInitial() {
-        if (root.dataSource.available) addButton.forceActiveFocus(Qt.TabFocusReason)
+        if (!visible || subscriptionDialog.visible || removeDialog.visible || storageDialog.visible) return
+        if (detailOpen) (showBackButton ? backButton : videoStatusFilter).forceActiveFocus(Qt.TabFocusReason)
+        else if (root.dataSource.available) (addButton.enabled ? addButton : sourceStatusFilter).forceActiveFocus(Qt.TabFocusReason)
         else if (root.dataSource.availability === "unavailable") availabilityCheckButton.forceActiveFocus(Qt.TabFocusReason)
         else {
             waitingForAvailabilityFocus = root.dataSource.availability === "checking"
             availabilityHeading.forceActiveFocus(Qt.TabFocusReason)
         }
     }
-    function openSource(id, focusItem) {
-        selectedId = id; videoFilter = 0; videoPage = 0
+    function openSource(id) {
+        selectedId = id
         scroll.contentItem.contentY = 0
-        Qt.callLater(function() {
-            if (root.showBackButton) backButton.forceActiveFocus(Qt.TabFocusReason)
-            else videoStatusFilter.forceActiveFocus(Qt.TabFocusReason)
-        })
+        Qt.callLater(focusInitial)
     }
     function restoreSource(id) {
         if (selectedId === id) return
@@ -128,20 +164,12 @@ Pane {
         var previousId = selectedId
         selectedId = ""; scroll.contentItem.contentY = 0
         Qt.callLater(function() {
+            if (!root.visible || root.detailOpen) return
             var card = root.findControl(root, "creatorSource-" + previousId)
             if (card && card.visible) card.forceActiveFocus(Qt.TabFocusReason)
-            else addButton.forceActiveFocus(Qt.TabFocusReason)
+            else root.focusInitial()
         })
         return true
-    }
-    function reveal(item) {
-        if (!item || !item.activeFocus || !root.visible) return
-        var ancestor = item
-        while (ancestor && ancestor !== scroll.contentItem) ancestor = ancestor.parent
-        if (!ancestor) return
-        var point = item.mapToItem(scroll.contentItem.contentItem, 0, 0)
-        scroll.contentItem.contentY = Math.max(0, Math.min(scroll.contentItem.contentHeight - scroll.availableHeight,
-            Math.min(point.y - 12, Math.max(scroll.contentItem.contentY, point.y + item.height + 12 - scroll.availableHeight))))
     }
     // Retain native text editing and ComboBox navigation; handle unconsumed D-pad keys.
     Keys.priority: Keys.AfterItem
@@ -158,10 +186,6 @@ Pane {
     }
     Keys.onReleased: function(event) {
         if (event.key === Qt.Key_Escape || event.key === Qt.Key_Back) event.accepted = goBack()
-    }
-    Connections {
-        target: root.Window.window
-        function onActiveFocusItemChanged() { Qt.callLater(function() { root.reveal(root.Window.window.activeFocusItem) }) }
     }
     function findControl(item, name) {
         if (item.objectName === name) return item
@@ -181,30 +205,43 @@ Pane {
             })
         }
         function onAboutToChange() {
-            var item = root.Window.window.activeFocusItem
+            var item = scroll.activeFocus && root.Window.window ? root.Window.window.activeFocusItem : null
             root.pendingFocusName = item && item.objectName ? item.objectName : ""
-        }
-        function onIntegrityMessageChanged() {
-            Qt.callLater(function() { root.reveal(root.Window.window.activeFocusItem) })
         }
         function onSourcesChanged() {
             var name = root.pendingFocusName
             root.pendingFocusName = ""
             if (!name) return
             Qt.callLater(function() {
+                if (!root.visible || !root.Window.window || subscriptionDialog.visible || removeDialog.visible || storageDialog.visible) return
                 var current = root.Window.window.activeFocusItem
-                if (current && current.objectName && current.objectName !== name) return
+                if (current && current !== scroll && current.objectName && current.objectName !== name) return
                 var item = root.findControl(root, name)
+                if (!item || !item.visible) {
+                    if (name.startsWith("creatorVideoAction-"))
+                        item = root.findControl(root, name.replace("creatorVideoAction-", "creatorIgnore-"))
+                    else if (name.startsWith("creatorIgnore-"))
+                        item = root.findControl(root, name.replace("creatorIgnore-", "creatorVideoAction-"))
+                }
                 if (item && item.visible && item.enabled) item.forceActiveFocus(Qt.TabFocusReason)
-                else if (name === "creatorDownloadButton" || name.indexOf("creatorVideoAction-") === 0) videoStatusFilter.forceActiveFocus(Qt.TabFocusReason)
+                else if (name === "creatorDownloadButton" || name.startsWith("creatorVideoAction-") || name.startsWith("creatorIgnore-"))
+                    videoStatusFilter.forceActiveFocus(Qt.TabFocusReason)
             })
         }
     }
     CreatorPreviewModel { id: mockData; active: root.visible && root.dataSource.isPreview }
-    CreatorSubscriptionDialog { id: subscriptionDialog; preview: root.dataSource; onWebsitesRequested: root.websitesRequested() }
+    CreatorSubscriptionDialog {
+        id: subscriptionDialog
+        preview: root.dataSource
+        onWebsitesRequested: root.websitesRequested()
+        onBackgroundSaveFailed: saveNotice.visible = true
+        onOpened: saveNotice.visible = false
+    }
     LibraryStorageDialog { id: storageDialog }
     Dialog {
         id: removeDialog
+        objectName: "creatorRemoveDialog"
+        property string sourceId: ""
         property var returnFocusItem
         parent: Overlay.overlay; anchors.centerIn: parent
         width: Math.min(440, parent ? parent.width - 24 : 440)
@@ -215,17 +252,26 @@ Pane {
         background: Rectangle { color: Theme.surface; radius: 12; border.width: 1; border.color: Theme.outline }
         Overlay.modal: Rectangle { color: "#99000000" }
         standardButtons: Dialog.Cancel | Dialog.Ok
-        onOpened: standardButton(Dialog.Ok).text = qsTr("Remove subscription")
+        onOpened: {
+            standardButton(Dialog.Ok).text = qsTr("Remove subscription")
+            standardButton(Dialog.Cancel).forceActiveFocus(Qt.TabFocusReason)
+        }
         contentItem: Label { text: qsTr("This removes the subscription from your library. Downloaded files and history are kept."); wrapMode: Text.WordWrap; color: Theme.ink }
-        onAccepted: { var id = root.selectedId; root.goBack(); dataSource.remove(id); Qt.callLater(function() { addButton.forceActiveFocus() }) }
-        onRejected: if (returnFocusItem) returnFocusItem.forceActiveFocus()
+        onAccepted: {
+            if (!root.canEdit || !sourceId || root.selectedId !== sourceId || !root.detailOpen) return
+            root.goBack()
+            root.dataSource.remove(sourceId)
+        }
+        onRejected: if (returnFocusItem && returnFocusItem.visible) returnFocusItem.forceActiveFocus()
     }
 
-    SmoothScrollView {
+    FormScrollView {
         id: scroll
-        anchors.fill: parent; clip: true
-        ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+        objectName: "creatorLibraryScroll"
+        anchors.fill: parent
+        contentHeight: libraryContent.implicitHeight
         ColumnLayout {
+            id: libraryContent
             width: scroll.availableWidth
             spacing: 20
             ColumnLayout {
@@ -237,11 +283,34 @@ Pane {
                     Label { text: qsTr("Follow once. Keep your collection up to date."); color: Theme.muted; Layout.fillWidth: true; wrapMode: Text.WordWrap }
                 }
                 Flow {
+                    id: libraryActions
                     objectName: "creatorLibraryActions"
                     Layout.fillWidth: true; spacing: 8
-                    CreatorButton { id: addButton; objectName: "creatorAddButton"; enabled: root.dataSource.available && !root.dataSource.transferBusy; text: root.compact ? qsTr("+ Add", "Short button that opens the creator subscription form") : qsTr("+ Add subscription"); highlighted: true; onClicked: subscriptionDialog.present("", this) }
-                    CreatorButton { objectName: "creatorImportButton"; text: qsTr("Import library"); enabled: root.dataSource.available && !root.dataSource.transferBusy; onClicked: storageDialog.presentMigration("import", this) }
-                    CreatorButton { objectName: "creatorExportButton"; text: qsTr("Export library"); enabled: root.dataSource.available && !root.dataSource.transferBusy; onClicked: storageDialog.presentMigration("export", this) }
+                    readonly property bool stacked: width < 500 * root.fontScale
+                    readonly property real secondaryWidth: width < 270 * root.fontScale ? width : Math.floor((width - spacing) / 2)
+                    CreatorButton {
+                        id: addButton
+                        objectName: "creatorAddButton"
+                        width: libraryActions.stacked ? libraryActions.width : implicitWidth
+                        enabled: root.canEdit
+                        text: qsTr("+ Add subscription")
+                        highlighted: true
+                        onClicked: subscriptionDialog.present("", this)
+                    }
+                    CreatorButton {
+                        objectName: "creatorImportButton"
+                        visible: root.storageSupported
+                        width: libraryActions.stacked ? libraryActions.secondaryWidth : implicitWidth
+                        text: qsTr("Import library"); enabled: root.canEdit
+                        onClicked: storageDialog.presentMigration("import", this)
+                    }
+                    CreatorButton {
+                        objectName: "creatorExportButton"
+                        visible: root.storageSupported
+                        width: libraryActions.stacked ? libraryActions.secondaryWidth : implicitWidth
+                        text: qsTr("Export library"); enabled: root.canEdit
+                        onClicked: storageDialog.presentMigration("export", this)
+                    }
                 }
             }
             ColumnLayout {
@@ -270,7 +339,13 @@ Pane {
                 Label { id: previewNotice; anchors.fill: parent; anchors.margins: 12; text: qsTr("INTERACTIVE PREVIEW  ·  Sample subscriptions and videos. Changes reset when the app closes; scans and downloads are simulated."); color: Theme.muted; wrapMode: Text.WordWrap; font.pixelSize: 12 * root.fontScale }
             }
 
-            Label { Layout.fillWidth: true; visible: dataSource.message.length > 0; text: dataSource.message; color: Theme.ink; wrapMode: Text.WordWrap; Accessible.role: Accessible.AlertMessage }
+            Label {
+                id: saveNotice
+                Layout.fillWidth: true; visible: false; wrapMode: Text.Wrap
+                text: qsTr("The subscription could not be saved. Open the form and try again.")
+                color: Theme.ink; Accessible.role: Accessible.AlertMessage
+            }
+            Label { Layout.fillWidth: true; visible: dataSource.message.length > 0; text: root.privateMode ? qsTr("Library message hidden in anonymous mode.") : dataSource.message; textFormat: Text.PlainText; color: Theme.ink; wrapMode: Text.Wrap; Accessible.role: Accessible.AlertMessage }
             Rectangle {
                 objectName: "creatorAvailabilityNotice"
                 visible: root.dataSource.availability !== "ready"
@@ -304,13 +379,13 @@ Pane {
                     Flow {
                         visible: root.dataSource.availability === "unavailable"
                         Layout.fillWidth: true; spacing: 8
-                        CreatorButton { visible: root.dataSource.canManageComponents; text: qsTr("Manage components"); onClicked: root.dataSource.manageComponents() }
-                        CreatorButton { id: availabilityCheckButton; objectName: "creatorCheckAvailabilityButton"; text: qsTr("Check again"); highlighted: true; onClicked: { root.waitingForAvailabilityFocus = true; root.availabilityDetailsOpen = false; root.dataSource.checkAvailability() } }
-                        CreatorButton { visible: root.dataSource.availabilityError.length > 0; text: root.availabilityDetailsOpen ? qsTr("Hide error details") : qsTr("Show error details"); flat: true; onClicked: root.availabilityDetailsOpen = !root.availabilityDetailsOpen }
+                        FlowButton { visible: root.dataSource.canManageComponents; text: qsTr("Manage components"); onClicked: root.dataSource.manageComponents() }
+                        FlowButton { id: availabilityCheckButton; objectName: "creatorCheckAvailabilityButton"; text: qsTr("Check again"); highlighted: true; onClicked: { root.waitingForAvailabilityFocus = true; root.availabilityDetailsOpen = false; root.dataSource.checkAvailability() } }
+                        FlowButton { visible: !root.privateMode && root.dataSource.availabilityError.length > 0; text: root.availabilityDetailsOpen ? qsTr("Hide error details") : qsTr("Show error details"); flat: true; onClicked: root.availabilityDetailsOpen = !root.availabilityDetailsOpen }
                     }
                     TextArea {
-                        visible: root.availabilityDetailsOpen && root.dataSource.availability === "unavailable"
-                        Layout.fillWidth: true; text: root.dataSource.availabilityError
+                        visible: !root.privateMode && root.availabilityDetailsOpen && root.dataSource.availability === "unavailable"
+                        Layout.fillWidth: true; text: visible ? root.dataSource.availabilityError : ""
                         readOnly: true; selectByMouse: true; activeFocusOnTab: visible
                         textFormat: TextEdit.PlainText; renderType: Text.NativeRendering
                         wrapMode: TextEdit.Wrap; color: Theme.muted; padding: 4
@@ -320,60 +395,65 @@ Pane {
                 }
             }
 
+            RefreshFailure { visible: !root.detailOpen && root.dataSource.viewState === "error" }
             // Overview
             GridLayout {
-                visible: !root.detailOpen; Layout.fillWidth: true; columns: root.compact ? 2 : 4; columnSpacing: 12; rowSpacing: 12
+                visible: root.dataSource.available && !root.detailOpen; Layout.fillWidth: true; columns: root.compact ? 2 : 4; columnSpacing: 12; rowSpacing: 12
                 Repeater {
                     model: [{label: qsTr("Subscriptions"), value: dataSource.sources.length}, {label: qsTr("Newly discovered"), value: dataSource.total("newCount")}, {label: qsTr("Downloaded"), value: dataSource.total("completed")}, {label: qsTr("Needs attention"), value: dataSource.total("failed")}]
                     delegate: Rectangle {
                         required property var modelData
-                        Layout.fillWidth: true; Layout.preferredWidth: 1; implicitHeight: 96; radius: 10; color: Theme.surface
+                        Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 1
+                        implicitHeight: Math.max(96, metric.implicitHeight + 32)
+                        radius: 10; color: Theme.surface
                         border.width: 1; border.color: Qt.rgba(Theme.outline.r, Theme.outline.g, Theme.outline.b, Theme.highContrast ? 1 : 0.3)
-                        ColumnLayout { anchors.fill: parent; anchors.margins: 16; spacing: 4
+                        ColumnLayout { id: metric; anchors.fill: parent; anchors.margins: 16; spacing: 4
                             Label { text: modelData.value; font.pixelSize: 28 * root.fontScale; font.weight: Font.DemiBold; color: Theme.ink }
-                            Label { text: modelData.label; color: Theme.muted; font.pixelSize: 12 * root.fontScale; Layout.fillWidth: true; elide: Text.ElideRight }
+                            Label { text: modelData.label; color: Theme.muted; font.pixelSize: 12 * root.fontScale; Layout.fillWidth: true; wrapMode: Text.Wrap }
                         }
                     }
                 }
             }
-            RowLayout {
-                visible: !root.detailOpen; Layout.fillWidth: true
+            GridLayout {
+                columns: root.narrow ? 1 : 2
+                visible: root.dataSource.available && !root.detailOpen; Layout.fillWidth: true
                 Label { text: qsTr("Subscriptions"); font.pixelSize: 20 * root.fontScale; font.bold: true; color: Theme.ink; Layout.fillWidth: true }
-                AppComboBox { objectName: "creatorSourceFilter"; Layout.preferredWidth: root.compact ? 170 : 210; model: [qsTr("All sources"), qsTr("With new videos"), qsTr("Needs attention"), qsTr("Auto-download on")]; Accessible.name: qsTr("Filter subscriptions"); onActivated: root.sourceFilter = currentIndex }
+                AppComboBox { id: sourceStatusFilter; objectName: "creatorSourceFilter"; currentIndex: root.sourceFilter; Layout.fillWidth: root.narrow; Layout.preferredWidth: root.compact ? 180 : 210; model: [qsTr("All sources"), qsTr("With new videos"), qsTr("Needs attention"), qsTr("Auto-download on")]; Accessible.name: qsTr("Filter subscriptions"); onActivated: root.sourceFilter = currentIndex }
             }
             GridLayout {
-                visible: !root.detailOpen; Layout.fillWidth: true
-                columns: root.width >= 1250 ? 3 : root.width >= 760 ? 2 : 1
+                visible: root.dataSource.available && !root.detailOpen; Layout.fillWidth: true
+                columns: root.width >= 1250 * root.fontScale ? 3 : root.compact ? 1 : 2
                 columnSpacing: 16; rowSpacing: 16
                 Repeater {
-                    model: root.visibleSources
+                    model: root.detailOpen ? [] : root.visibleSources
                     delegate: CreatorSourceCard {
                         required property var modelData
                         Layout.fillWidth: true; Layout.preferredWidth: 1
                         objectName: "creatorSource-" + modelData.id
                         sourceData: modelData; counts: dataSource.counts(modelData); privateMode: root.privateMode
-                        onClicked: root.openSource(modelData.id, this)
+                        onClicked: root.openSource(modelData.id)
                     }
                 }
             }
             ColumnLayout {
-                visible: !root.detailOpen && root.visibleSources.length === 0
+                visible: root.dataSource.available && !root.detailOpen && root.visibleSources.length === 0 && root.dataSource.viewState === "ready"
                 Layout.fillWidth: true; Layout.topMargin: 30; Layout.bottomMargin: 36; spacing: 12
                 Label { Layout.alignment: Qt.AlignHCenter; text: dataSource.sources.length ? qsTr("No subscriptions match this filter") : qsTr("Your collection starts here"); font.pixelSize: 22 * root.fontScale; font.bold: true; color: Theme.ink; wrapMode: Text.WordWrap; Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter }
                 Label { Layout.fillWidth: true; text: dataSource.sources.length ? qsTr("Choose another filter to see your sources.") : qsTr("Add a creator or collection URL to discover their videos in one place."); color: Theme.muted; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter }
-                CreatorButton { Layout.alignment: Qt.AlignHCenter; enabled: root.dataSource.available; text: qsTr("Add subscription"); onClicked: subscriptionDialog.present("", this) }
+                CreatorButton { Layout.alignment: Qt.AlignHCenter; enabled: root.canEdit; text: qsTr("Add subscription"); onClicked: subscriptionDialog.present("", this) }
             }
 
             // Source detail
             ColumnLayout {
                 visible: root.detailOpen; Layout.fillWidth: true; spacing: 16
                 CreatorButton { id: backButton; visible: root.showBackButton; objectName: "creatorBackButton"; text: qsTr("‹ All subscriptions"); flat: true; onClicked: root.goBack() }
-                RowLayout {
+                GridLayout {
+                    columns: root.narrow ? 1 : 2
                     Layout.fillWidth: true
                     ColumnLayout {
                         Layout.fillWidth: true
-                        Label { Layout.fillWidth: true; text: root.privateMode ? qsTr("Hidden subscription") : root.selectedSource ? root.selectedSource.name : ""; textFormat: Text.PlainText; font.pixelSize: 28 * root.fontScale; font.bold: true; color: Theme.ink; wrapMode: Text.WordWrap }
-                        Label { Layout.fillWidth: true; text: root.selectedSource ? root.selectedSource.provider + " · " + root.selectedSource.kind : ""; color: Theme.muted }
+                        Label { Layout.fillWidth: true; text: root.privateMode ? qsTr("Hidden subscription") : root.selectedSource ? root.selectedSource.name : ""; textFormat: Text.PlainText; font.pixelSize: (root.narrow ? 23 : 28) * root.fontScale; font.bold: true; color: Theme.ink; wrapMode: Text.Wrap }
+                        Label { Layout.fillWidth: true; text: root.selectedSource ? root.selectedSource.provider + " · " + root.selectedSource.kind : ""; color: Theme.muted; textFormat: Text.PlainText; wrapMode: Text.Wrap }
                     }
                     CreatorStatus { status: root.selectedSource ? root.selectedSource.scan : "complete" }
                 }
@@ -386,7 +466,7 @@ Pane {
                     ColumnLayout {
                         id: scanInfo; anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 12
                         Label { Layout.fillWidth: true; color: Theme.ink; wrapMode: Text.WordWrap
-                            text: !root.selectedSource ? "" : root.selectedSource.scan === "incomplete" ? (root.selectedSource.error || qsTr("Scan incomplete. A page could not be reached. Your discovered videos are safe; scan again to retry.")) : root.selectedSource.scan === "stopped" ? qsTr("Scan stopped. Discovered videos are kept. Scan again whenever you are ready.") : qsTr("Discovering videos. You can browse and download the videos already found.") }
+                            textFormat: Text.PlainText; text: !root.selectedSource ? "" : root.selectedSource.scan === "incomplete" ? ((!root.privateMode && root.selectedSource.error) || qsTr("Scan incomplete. A page could not be reached. Your discovered videos are safe; scan again to retry.")) : root.selectedSource.scan === "stopped" ? qsTr("Scan stopped. Discovered videos are kept. Scan again whenever you are ready.") : qsTr("Discovering videos. You can browse and download the videos already found.") }
                         ProgressBar { visible: root.selectedSource !== null && root.selectedSource.scan === "scanning"; Layout.fillWidth: true; indeterminate: visible; Accessible.name: qsTr("Scanning source pages") }
                         Label { Layout.fillWidth: true; visible: root.selectedSource !== null && root.selectedSource.scan === "scanning"; text: root.selectedSource ? root.scanProgressText(root.selectedSource.scan_discovered, root.selectedSource.scan_pages) : ""; color: Theme.muted; wrapMode: Text.WordWrap }
                         CreatorButton { visible: root.dataSource.isPreview && root.selectedSource !== null && root.selectedSource.scan === "scanning"; text: qsTr("Finish sample scan"); onClicked: dataSource.finishScan(root.selectedId) }
@@ -394,11 +474,11 @@ Pane {
                 }
                 Flow {
                     Layout.fillWidth: true; spacing: 8
-                    CreatorButton { objectName: "creatorDownloadButton"; text: !root.dataSource.premium ? (root.eligible === 1 ? qsTr("Download 1 preview video") : qsTr("Download %1 preview videos").arg(root.eligible)) : qsTr("Download all videos"); highlighted: true; enabled: root.selectedCounts.newCount + root.selectedCounts.paused + root.selectedCounts.failed > 0; onClicked: dataSource.bulk(root.selectedId, "download") }
-                    CreatorButton { text: qsTr("Pause downloads"); enabled: root.selectedCounts.pending + root.selectedCounts.downloading > 0; onClicked: dataSource.bulk(root.selectedId, "pause") }
-                    CreatorButton { id: scanButton; objectName: "creatorScanButton"; text: root.selectedSource && root.selectedSource.scan === "scanning" ? qsTr("Stop scan") : qsTr("Scan now"); onClicked: dataSource.scan(root.selectedId) }
-                    CreatorButton { id: sourceSettings; text: qsTr("Settings"); onClicked: subscriptionDialog.present(root.selectedId, this) }
-                    CreatorButton { objectName: "creatorMoveLocationButton"; text: qsTr("Move location…"); enabled: !root.dataSource.transferBusy; onClicked: storageDialog.present(root.selectedSource ? root.selectedSource.folder : "", this) }
+                    FlowButton { objectName: "creatorDownloadButton"; text: !root.dataSource.premium ? (root.eligible === 1 ? qsTr("Download 1 preview video") : qsTr("Download %1 preview videos").arg(root.eligible)) : qsTr("Download all videos"); highlighted: true; enabled: root.canChange && root.eligible > 0; onClicked: dataSource.bulk(root.selectedId, "download") }
+                    FlowButton { text: qsTr("Pause downloads"); enabled: root.canChange && root.selectedCounts.pending + root.selectedCounts.downloading > 0; onClicked: dataSource.bulk(root.selectedId, "pause") }
+                    FlowButton { id: scanButton; enabled: root.canChange; objectName: "creatorScanButton"; text: root.selectedSource && root.selectedSource.scan === "scanning" ? qsTr("Stop scan") : qsTr("Scan now"); onClicked: dataSource.scan(root.selectedId) }
+                    FlowButton { id: sourceSettings; objectName: "creatorEditButton"; enabled: root.canEdit; text: qsTr("Settings"); onClicked: subscriptionDialog.present(root.selectedId, this) }
+                    FlowButton { objectName: "creatorMoveLocationButton"; visible: root.storageSupported; text: qsTr("Move location…"); enabled: root.canEdit; onClicked: storageDialog.present(root.selectedSource ? root.selectedSource.folder : "", this) }
                 }
                 Label {
                     Layout.fillWidth: true
@@ -465,7 +545,7 @@ Pane {
                 ColumnLayout {
                     visible: root.historyOpen; Layout.fillWidth: true; spacing: 10
                     Label { text: qsTr("Recent scans (latest 10)"); color: Theme.ink; font.bold: true }
-                    Label { visible: root.dataSource.scanHistory.length === 0; text: qsTr("No scan attempts yet."); color: Theme.muted }
+                    Label { visible: root.dataSource.viewState === "ready" && root.dataSource.scanHistory.length === 0; text: qsTr("No scan attempts yet."); color: Theme.muted }
                     Repeater {
                         model: root.historyOpen ? root.dataSource.scanHistory : []
                         delegate: ColumnLayout {
@@ -475,15 +555,17 @@ Pane {
                             CreatorStatus { status: modelData.status === "running" ? "scanning" : modelData.status === "cancelled" ? "stopped" : modelData.status }
                             Label { Layout.fillWidth: true; text: root.scanProgressText(modelData.discovered, modelData.pages); color: Theme.muted; wrapMode: Text.WordWrap }
                             Label { Layout.fillWidth: true; visible: !!modelData.finished; text: qsTr("Finished: %1").arg(root.dateText(modelData.finished)); color: Theme.muted; wrapMode: Text.WordWrap }
-                            Label { Layout.fillWidth: true; visible: !!modelData.error; text: modelData.error || ""; textFormat: Text.PlainText; color: Theme.muted; wrapMode: Text.WordWrap }
+                            Label { Layout.fillWidth: true; visible: !root.privateMode && !!modelData.error; text: visible ? modelData.error : ""; textFormat: Text.PlainText; color: Theme.muted; wrapMode: Text.WordWrap }
                         }
                     }
                 }
-                RowLayout {
+                GridLayout {
+                    columns: root.narrow ? 1 : 2
                     Layout.fillWidth: true
                     Label { text: qsTr("Video library"); font.pixelSize: 20 * root.fontScale; font.bold: true; color: Theme.ink; Layout.fillWidth: true }
-                    AppComboBox { id: videoStatusFilter; objectName: "creatorVideoFilter"; Layout.preferredWidth: root.compact ? 170 : 210; model: [qsTr("All videos"), qsTr("New"), qsTr("Queued"), qsTr("Downloading"), qsTr("Paused"), qsTr("Downloaded"), qsTr("Needs attention"), qsTr("Ignored")]; currentIndex: root.videoFilter; Accessible.name: qsTr("Filter videos"); onActivated: { root.videoFilter = currentIndex; root.videoPage = 0 } }
+                    AppComboBox { id: videoStatusFilter; objectName: "creatorVideoFilter"; Layout.fillWidth: root.narrow; Layout.preferredWidth: root.compact ? 180 : 210; model: [qsTr("All videos"), qsTr("New"), qsTr("Queued"), qsTr("Downloading"), qsTr("Paused"), qsTr("Downloaded"), qsTr("Needs attention"), qsTr("Ignored")]; currentIndex: root.videoFilter; Accessible.name: qsTr("Filter videos"); onActivated: root.videoFilter = currentIndex }
                 }
+                RefreshFailure {}
                 Repeater {
                     model: root.pageVideos
                     delegate: Rectangle {
@@ -496,31 +578,42 @@ Pane {
                             columns: root.compact ? 1 : 3; columnSpacing: 18; rowSpacing: 10
                             ColumnLayout {
                                 Layout.fillWidth: true; spacing: 4
-                                Label { Layout.fillWidth: true; text: root.privateMode ? qsTr("Hidden video") : videoRow.modelData.title; textFormat: Text.PlainText; color: Theme.ink; font.bold: true; wrapMode: Text.WordWrap }
+                                Label { Layout.fillWidth: true; text: root.privateMode ? qsTr("Hidden video") : videoRow.modelData.title; textFormat: Text.PlainText; color: Theme.ink; font.bold: true; wrapMode: Text.Wrap }
                                 Label { Layout.fillWidth: true; wrapMode: Text.Wrap; text: [videoRow.modelData.duration, videoRow.modelData.quality, root.publishedText(videoRow.modelData.published)].filter(function(value) { return !!value }).join(" · ") || qsTr("Details load when downloading"); color: Theme.muted; font.pixelSize: 12 * root.fontScale }
                                 ProgressBar { visible: ["downloading", "paused"].indexOf(videoRow.modelData.status) >= 0; Layout.fillWidth: true; from: 0; to: 100; value: videoRow.modelData.progress; Accessible.name: qsTr("Video progress"); Accessible.description: value + "%" }
-                                Label { visible: videoRow.modelData.status === "failed" || (videoRow.modelData.status === "paused" && !!videoRow.modelData.error); text: videoRow.modelData.error || qsTr("Connection interrupted. Ready to retry."); color: Theme.muted; font.pixelSize: 12 * root.fontScale; Layout.fillWidth: true; wrapMode: Text.WordWrap }
+                                Label { visible: videoRow.modelData.status === "failed" || (videoRow.modelData.status === "paused" && !!videoRow.modelData.error); textFormat: Text.PlainText; text: (!root.privateMode && videoRow.modelData.error) || qsTr("Connection interrupted. Ready to retry."); color: Theme.muted; font.pixelSize: 12 * root.fontScale; Layout.fillWidth: true; wrapMode: Text.WordWrap }
                             }
                             CreatorStatus { status: videoRow.modelData.status }
                             RowLayout {
+                                enabled: root.canChange
                                 CreatorButton {
                                     id: videoActionButton
                                     objectName: "creatorVideoAction-" + videoRow.modelData.id
                                     text: videoRow.modelData.status === "downloading" ? qsTr("Pause") : videoRow.modelData.status === "failed" ? qsTr("Retry") : videoRow.modelData.status === "paused" ? qsTr("Resume") : videoRow.modelData.status === "ignored" ? qsTr("Restore") : qsTr("Download")
-                                    visible: videoRow.modelData.status !== "completed"
+                                    visible: !["completed", "pending"].includes(videoRow.modelData.status)
                                     Accessible.name: text + " " + (root.privateMode ? qsTr("video") : videoRow.modelData.title)
                                     onClicked: { dataSource.videoAction(root.selectedId, videoRow.modelData.id, videoRow.modelData.status === "downloading" ? "paused" : videoRow.modelData.status === "ignored" ? "new" : "downloading") }
                                 }
                                 CreatorButton {
+                                    objectName: "creatorIgnore-" + videoRow.modelData.id
                                     text: qsTr("Ignore"); flat: true; visible: ["new", "failed", "pending"].indexOf(videoRow.modelData.status) >= 0
                                     Accessible.name: qsTr("Ignore %1").arg(root.privateMode ? qsTr("video") : videoRow.modelData.title)
-                                    onClicked: { videoActionButton.forceActiveFocus(Qt.TabFocusReason); dataSource.videoAction(root.selectedId, videoRow.modelData.id, "ignored") }
+                                    onClicked: dataSource.videoAction(root.selectedId, videoRow.modelData.id, "ignored")
                                 }
                             }
                         }
                     }
                 }
-                Label { visible: root.filteredVideos.length === 0; Layout.fillWidth: true; Layout.topMargin: 24; Layout.bottomMargin: 24; text: root.selectedCounts.total === 0 ? qsTr("Your first scan is getting started. Discovered videos will appear here.") : qsTr("No videos in this view. Choose another status to explore the library."); color: Theme.muted; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter }
+                Label {
+                    objectName: "creatorVideoPlaceholder"
+                    visible: root.filteredVideos.length === 0 && root.dataSource.viewState !== "error"
+                    Layout.fillWidth: true; Layout.topMargin: 24; Layout.bottomMargin: 24
+                    text: root.dataSource.viewState === "loading" ? qsTr("Loading videos…")
+                        : root.selectedCounts.total > 0 ? qsTr("No videos in this view. Choose another status to explore the library.")
+                        : root.selectedSource?.scan === "scanning" ? qsTr("Discovered videos will appear here as the scan progresses.")
+                        : qsTr("No videos found. Choose Scan now to check again.")
+                    color: Theme.muted; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter
+                }
                 RowLayout {
                     Layout.fillWidth: true; visible: root.filteredVideos.length > 0
                     CreatorButton { id: previousPageButton; text: qsTr("Previous"); enabled: root.videoPage > 0; onClicked: { root.videoPage--; videoStatusFilter.forceActiveFocus() } }
@@ -528,11 +621,19 @@ Pane {
                     CreatorButton { text: qsTr("Next"); enabled: root.videoPage + 1 < root.pageCount; onClicked: { root.videoPage++; videoStatusFilter.forceActiveFocus() } }
                 }
                 Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.outline; opacity: 0.3 }
-                RowLayout {
-                    Layout.fillWidth: true
-                    CreatorButton { id: retryButton; text: qsTr("Retry failed"); enabled: root.selectedCounts.failed > 0; onClicked: dataSource.bulk(root.selectedId, "retry") }
-                    Item { Layout.fillWidth: true }
-                    CreatorButton { text: qsTr("Remove subscription"); flat: true; onClicked: { removeDialog.returnFocusItem = this; removeDialog.open() } }
+                GridLayout {
+                    Layout.fillWidth: true; columns: root.narrow ? 1 : 3
+                    CreatorButton { id: retryButton; text: qsTr("Retry failed"); enabled: root.canChange && root.selectedCounts.failed > 0; onClicked: dataSource.bulk(root.selectedId, "retry") }
+                    Item { visible: !root.narrow; Layout.fillWidth: true }
+                    CreatorButton {
+                        objectName: "creatorRemoveButton"
+                        enabled: root.canEdit; text: qsTr("Remove subscription"); flat: true
+                        onClicked: {
+                            removeDialog.sourceId = root.selectedId
+                            removeDialog.returnFocusItem = this
+                            removeDialog.open()
+                        }
+                    }
                 }
             }
             Label { Layout.fillWidth: true; text: (root.detailOpen ? root.selectedSource.startup : root.dataSource.sources.some(s => s.startup))
@@ -546,7 +647,7 @@ Pane {
                 contentItem: ColumnLayout {
                     spacing: 8
                     Label { Layout.fillWidth: true; text: qsTr("Download integrity"); color: Theme.ink; font.bold: true }
-                    Label { objectName: "creatorIntegrityMessage"; Layout.fillWidth: true; text: root.dataSource.integrityMessage; textFormat: Text.PlainText; color: Theme.ink; wrapMode: Text.WordWrap }
+                    Label { objectName: "creatorIntegrityMessage"; Layout.fillWidth: true; text: root.privateMode ? qsTr("Verification details hidden in anonymous mode.") : root.dataSource.integrityMessage; textFormat: Text.PlainText; color: Theme.ink; wrapMode: Text.WordWrap }
                     ProgressBar {
                         objectName: "creatorIntegrityProgress"; Layout.fillWidth: true
                         visible: root.dataSource.integrityBusy
@@ -560,8 +661,8 @@ Pane {
                     Label { Layout.fillWidth: true; text: qsTr("Quick checks use file metadata. Full verification reads every byte and runs only when you request it."); color: Theme.muted; wrapMode: Text.WordWrap }
                     Flow {
                         Layout.fillWidth: true; spacing: 8
-                        CreatorButton { objectName: "creatorCheckIntegrityButton"; text: qsTr("Quick check"); enabled: !root.dataSource.integrityBusy && !root.dataSource.transferBusy; onClicked: root.dataSource.checkIntegrity() }
-                        CreatorButton { objectName: "creatorFullVerificationButton"; text: qsTr("Full verification"); enabled: !root.dataSource.integrityBusy && !root.dataSource.transferBusy; onClicked: root.dataSource.fullVerification() }
+                        FlowButton { objectName: "creatorCheckIntegrityButton"; text: qsTr("Quick check"); enabled: !root.dataSource.integrityBusy && !root.dataSource.transferBusy; onClicked: root.dataSource.checkIntegrity() }
+                        FlowButton { objectName: "creatorFullVerificationButton"; text: qsTr("Full verification"); enabled: !root.dataSource.integrityBusy && !root.dataSource.transferBusy; onClicked: root.dataSource.fullVerification() }
                     }
                 }
             }

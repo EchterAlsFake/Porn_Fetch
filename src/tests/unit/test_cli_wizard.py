@@ -4,6 +4,7 @@ import io
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from rich.console import Console
@@ -93,7 +94,7 @@ class WizardRenderingTests(unittest.TestCase):
             "completed": 10 * 1024 * 1024, "total": 50 * 1024 * 1024, "fields": {"unit": "bytes"},
         })()
         rendered_bytes = col.render(task_bytes)
-        self.assertIn("MB", str(rendered_bytes))
+        self.assertIn("MiB", str(rendered_bytes))
 
         task_items = type("Task", (), {"completed": 5, "total": 20, "fields": {"unit": "items"}})()
         rendered_items = col.render(task_items)
@@ -148,6 +149,80 @@ class WizardFlowTests(unittest.IsolatedAsyncioTestCase):
         await self.ctx.close()
         self.temp_dir.cleanup()
 
+    async def test_cancel_saved_job_does_not_resume_or_delete(self):
+        from src.cli.flows.resume import handle_resume_paused
+
+        for action in ("resume_single", "delete_single"):
+            def choose(message, choices, **kwargs):
+                return FakeQuestionaryPrompt(choices[-1].value if message.startswith("Select job") else action)
+
+            with (self.subTest(action=action), patch("src.cli.flows.resume.PausedStore") as store,
+                  patch("src.cli.prompts.select", side_effect=choose) as select):
+                store.return_value.load_valid.return_value = ([{"url": "https://example.com/v", "target": "v.mp4"}], 0)
+                await handle_resume_paused(self.ctx)
+                self.assertEqual(select.call_count, 2)
+                store.return_value.purge.assert_not_called()
+                self.fake_license.check.assert_not_called()
+                self.fake_pool.resolve.assert_not_called()
+
+    async def test_no_content_types_does_not_start_scraping(self):
+        with (patch("src.cli.prompts.text", return_value=FakeQuestionaryPrompt("https://pornhub.com/model/test")),
+              patch("src.cli.prompts.checkbox", return_value=FakeQuestionaryPrompt([]))):
+            await handle_scrape_profile(self.ctx)
+        self.fake_pool.media_stream.assert_not_called()
+
+    async def test_proxy_edits_keep_replace_or_explicitly_clear_without_prefilling(self):
+        for key, old, new in (("proxy", "http://old-secret.example:8000", "http://new-secret.example:8000"),
+                              ("proxy_auth", "user:old-secret", "user:new-secret")):
+            for action, entry, expected in (("keep", None, old), ("replace", "", old), ("replace", None, old),
+                                            ("replace", new, new), ("clear", None, "")):
+                # Each case starts with its own saved proxy preferences.
+                self.ctx.settings = self.settings_store.edit(self.settings_store.reset(), **{key: old})
+                answers = ["Network", key, action, "__cancel__", "back"]
+                with (self.subTest(key=key, action=action, entry=entry),
+                      patch.object(self.ctx, "refresh_pool", new_callable=AsyncMock) as refresh,
+                      patch("src.cli.prompts.select", side_effect=[FakeQuestionaryPrompt(v) for v in answers]),
+                      patch("src.cli.prompts.text") as text,
+                      patch("src.cli.prompts.password", return_value=FakeQuestionaryPrompt(entry)) as password):
+                    await handle_settings(self.ctx)
+                    self.assertEqual(getattr(self.ctx.settings, key), expected)
+                    self.assertEqual(refresh.await_count, int(expected != old))
+                    self.assertEqual(password.call_count, int(action == "replace"))
+                    if password.called:
+                        self.assertNotIn("default", password.call_args.kwargs)
+                        self.assertNotIn("secret", str(password.call_args))
+                    text.assert_not_called()
+                    self.assertNotIn("secret", self.console.file.getvalue())
+
+    async def test_license_import_uses_hidden_prompt(self):
+        from src.licensing import LicenseStatus
+
+        self.fake_license.import_license = AsyncMock(return_value=LicenseStatus("valid", True))
+        with (patch("src.cli.prompts.select", side_effect=[FakeQuestionaryPrompt("import"), FakeQuestionaryPrompt("back")]),
+              patch("src.cli.prompts.text") as text,
+              patch("src.cli.prompts.password", return_value=FakeQuestionaryPrompt("key/secret"))):
+            await handle_license_management(self.ctx)
+        text.assert_not_called()
+        self.fake_license.import_license.assert_awaited_once_with("key/secret")
+        self.assertNotIn("key/secret", self.console.file.getvalue())
+
+    async def test_license_import_preserves_paste_size_and_long_file_paths(self):
+        from src.licensing import LicenseStatus
+
+        service = self.fake_license
+        service.import_license = AsyncMock(return_value=LicenseStatus("valid", True))
+        service.import_file = AsyncMock(return_value=LicenseStatus("valid", True))
+        path = self.root / ("nested/" * 40) / "private.license"
+        paste = '  {"schema":2,"license_key":"key/secret"}  '
+        with (patch("src.cli.prompts.select", side_effect=[
+                FakeQuestionaryPrompt("import"), FakeQuestionaryPrompt("import"), FakeQuestionaryPrompt("back")]),
+              patch("src.cli.prompts.password", side_effect=[FakeQuestionaryPrompt(paste), FakeQuestionaryPrompt(str(path))])):
+            await handle_license_management(self.ctx)
+        service.import_license.assert_awaited_once_with(paste)
+        service.import_file.assert_awaited_once_with(path)
+        self.assertNotIn("key/secret", self.console.file.getvalue())
+        self.assertNotIn("private.license", self.console.file.getvalue())
+
     @patch("src.cli.prompts.select")
     @patch("src.cli.prompts.text")
     @patch("src.cli.flows.single_download.download_video", new_callable=AsyncMock)
@@ -190,7 +265,9 @@ class WizardFlowTests(unittest.IsolatedAsyncioTestCase):
                                  author="testmodel", qualities=[720], length=5,
                                  tags=[], thumbnail_url="", video_id="abc", publish_date=None, status="Pending")
 
-        async def fake_stream(url, pages=5):
+        async def fake_stream(url, pages=5, raw_results=False, profile_mode=None):
+            self.assertTrue(raw_results)
+            yield SimpleNamespace(succeeded=False, error=ValueError("private-marker"))
             yield mock_video
 
         self.fake_pool.media_stream = fake_stream
@@ -200,6 +277,38 @@ class WizardFlowTests(unittest.IsolatedAsyncioTestCase):
             await handle_scrape_profile(self.ctx)
 
         mock_download_video.assert_called_once()
+        self.assertEqual(mock_video.index, 2)
+        self.assertEqual(mock_video.origin_iterator_url, "https://pornhub.com/model/testmodel")
+
+    @patch("src.cli.prompts.select")
+    @patch("src.cli.prompts.checkbox")
+    @patch("src.cli.prompts.text")
+    async def test_tracking_reports_actual_additions_and_reuses_scan_mode(self, text, checkbox, select):
+        profile = "https://pornhub.com/model/example"
+        text.return_value = FakeQuestionaryPrompt(profile)
+        checkbox.return_value = FakeQuestionaryPrompt(["uploads"])
+        select.side_effect = [FakeQuestionaryPrompt(action) for action in ("track", "track", "scan", "back")]
+        modes = []
+        self.fake_pool.runtime_config.profile_video_mode = "videos"
+
+        async def stream(url, *, pages, raw_results, profile_mode):
+            modes.append(profile_mode)
+            for host in ("pornhub.com", "www.pornhub.com"):
+                yield VideoObject(url=f"https://{host}/view_video.php?viewkey=abc", title="Clip",
+                                  author="Example", qualities=[720], length=5, tags=[], thumbnail_url="",
+                                  video_id="abc", publish_date=None, status="Pending")
+
+        self.fake_pool.media_stream = stream
+        with patch("src.cli.flows.scrape.prepare_video", AsyncMock(side_effect=lambda item, provider: item)):
+            await handle_scrape_profile(self.ctx)
+            await handle_scrape_profile(self.ctx)
+        await handle_batch_management(self.ctx)
+        self.assertEqual(modes, ["uploads"] * 3)
+        self.assertEqual(self.fake_pool.runtime_config.profile_video_mode, "videos")
+        self.assertEqual(self.model_store.counts(profile), (0, 1))
+        output = self.console.file.getvalue()
+        self.assertIn("Added 1 new pending item", output)
+        self.assertIn("Added 0 new pending items", output)
 
     @patch("src.cli.prompts.select")
     @patch("src.cli.prompts.text")
@@ -274,7 +383,7 @@ class WizardFlowTests(unittest.IsolatedAsyncioTestCase):
                 self.assertIn("Cloudflare", confirm.call_args.args[0])
                 self.assertFalse(confirm.call_args.kwargs["default"])
                 if consent:
-                    self.assertEqual(check.await_args.args[0].proxy, self.ctx.settings.proxy)
+                    self.assertEqual(check.await_args_list[0].args[0].proxy, self.ctx.settings.proxy)
                 else:
                     check.assert_not_awaited()
 
@@ -354,6 +463,20 @@ class WizardFlowTests(unittest.IsolatedAsyncioTestCase):
 
     @patch("src.cli.prompts.select")
     @patch("src.cli.prompts.confirm")
+    async def test_pending_license_release_does_not_claim_success(self, confirm, select):
+        from src.licensing import LicenseStatus
+
+        select.side_effect = [FakeQuestionaryPrompt("deactivate"), FakeQuestionaryPrompt("back")]
+        confirm.return_value = FakeQuestionaryPrompt(True)
+        self.fake_license.deactivate = AsyncMock(return_value=LicenseStatus("deactivation_pending", False))
+        self.fake_license.reason = "Deactivation is pending."
+        await handle_license_management(self.ctx)
+        output = self.console.file.getvalue()
+        self.assertIn("Deactivation is pending", output)
+        self.assertNotIn("License Deactivated", output)
+
+    @patch("src.cli.prompts.select")
+    @patch("src.cli.prompts.confirm")
     async def test_license_management_flow(self, mock_confirm, mock_select):
         self.console.width = 160
         mock_select.side_effect = [
@@ -402,6 +525,8 @@ class WizardFlowTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(locked_map.get("1080"))
         self.assertTrue(locked_map.get("best"))
         self.assertIsNone(locked_map.get("720"))
+        for value in ("540", "250", "240", "144"):
+            self.assertIsNone(locked_map[value])
         self.assertIsNone(locked_map.get("480"))
         self.assertIsNone(locked_map.get("worst"))
 
@@ -434,6 +559,32 @@ class WizardFlowTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(locked_map.get("1080"))
         self.assertEqual(self.ctx.settings.quality, "2160")
 
+    async def test_edit_does_not_save_invocation_quality_or_output(self):
+        from src.cli.arguments import build_parser
+
+        self.settings_store.save(self.settings.overridden(error_reporting_decided=True))
+        args = build_parser().parse_args(["--interactive", "--quality", "720", "--output", "temporary"])
+
+        def context(settings, store, console):
+            self.ctx.settings = settings
+            return self.ctx
+
+        with (
+            patch("src.cli.wizard.SettingsStore", return_value=self.settings_store),
+            patch("src.cli.wizard.WizardContext", side_effect=context),
+            patch("src.cli.wizard.terminal_console", return_value=self.console),
+            patch("src.cli.wizard.PausedStore.load", return_value=[]),
+            patch.object(self.ctx, "refresh_pool", new_callable=AsyncMock),
+            patch("src.cli.prompts.select", side_effect=[FakeQuestionaryPrompt(value) for value in
+                  ("settings", "edit", "skip_existing", "back", "exit")]),
+            patch("src.cli.prompts.confirm", return_value=FakeQuestionaryPrompt(False)),
+        ):
+            self.assertEqual(await run_wizard(args), 0)
+        self.assertEqual((self.ctx.settings.quality, self.ctx.settings.output_path), ("720", "temporary"))
+        saved = self.settings_store.load()
+        self.assertFalse(saved.skip_existing)
+        self.assertEqual((saved.quality, saved.output_path), ("best", "."))
+
     @patch("src.cli.prompts.select")
     async def test_menu_update_uses_confirmation_and_exits_only_after_staging(self, mock_select):
         self.settings_store.save(self.settings.overridden(error_reporting_decided=True))
@@ -454,7 +605,7 @@ class WizardFlowTests(unittest.IsolatedAsyncioTestCase):
                     patch("src.cli.wizard.WizardContext", return_value=self.ctx),
                     patch("src.cli.wizard.terminal_console", return_value=self.console),
                     patch("src.cli.wizard.PausedStore.load", return_value=[]),
-                    patch("src.cli.self_update.run_self_update", side_effect=update) as updater,
+                    patch("src.cli.self_update.run_self_update_async", side_effect=update) as updater,
                     patch.object(self.ctx, "close", wraps=self.ctx.close) as close,
                 ):
                     self.assertEqual(await run_wizard(), 0)

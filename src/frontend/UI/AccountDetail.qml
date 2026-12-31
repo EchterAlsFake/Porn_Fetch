@@ -3,8 +3,9 @@ import QtQuick.Controls
 import QtQuick.Controls.impl
 import QtQuick.Layouts
 
-SmoothScrollView {
+FormScrollView {
     id: view
+    objectName: "accountDetails"
     required property var page
     readonly property var bridge: page.backendController
     readonly property var provider: page.accountProvider
@@ -12,13 +13,18 @@ SmoothScrollView {
     readonly property var connection: page.states[key] || ({})
     readonly property string phase: connection.phase || "disconnected"
     readonly property bool connected: phase === "connected"
-    readonly property bool working: ["authenticating", "checking", "saving", "unlocking"].includes(phase)
+    readonly property bool vaultFeedback: connection.error === "vault_remove" || (connection.error || "").startsWith("biometric_")
+    readonly property bool working: ["authenticating", "checking", "saving", "unlocking", "removing"].includes(phase)
+    readonly property bool showConnect: !connected && !setup && !working && !confirming
+                                        && (!connection.savedMethod || phase === "unknown")
     readonly property bool cookieHeader: provider.login === "cookie_header"
     readonly property bool tokens: provider.login === "tokens"
     readonly property bool allowBrowser: Boolean(provider.browserImport) && !page.compact
     readonly property bool browser: allowBrowser && (method.currentIndex === 1 || !provider.login)
+    readonly property int privateInputHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
     readonly property bool invalidEmail: !browser && Boolean(provider.emailRequired)
                                          && first.text.length > 0 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(first.text.trim())
+    readonly property bool hasSecret: cookieHeader || tokens ? secret.text.trim().length > 0 : secret.text.length > 0
     readonly property var jobs: (bridge.accountSources || {})[key] || ({})
     readonly property bool loading: Object.values(jobs).some(job => job.phase === "loading")
     readonly property var collectionIcons: ({
@@ -37,6 +43,12 @@ SmoothScrollView {
         case "vault_save": return qsTr("The session could not be saved. Check your unlock method and try again.")
         case "vault_unlock": return qsTr("Unlock failed or was cancelled. Your saved session is still locked.")
         case "vault_remove": return qsTr("The saved session could not be removed.")
+        case "biometric_cancelled": return qsTr("Authentication cancelled.")
+        case "biometric_locked": return qsTr("Unlock your device with its passcode, then try again.")
+        case "biometric_unavailable": return qsTr("Face ID or Touch ID is unavailable. Check your device settings.")
+        case "biometric_missing": return qsTr("The saved key is no longer available. Sign in again.")
+        case "biometric_rejected": return qsTr("Authentication failed. Try again.")
+        case "biometric_failure": return qsTr("Could not access the Keychain. Try again later.")
         case "expired": return phase === "locked" ? qsTr("This session has expired. Sign in again to continue.")
                              : connection.savedMethod && !connection.temporary ? qsTr("Remove the expired session and sign in again.") : qsTr("This session has expired. Please sign in again.")
         case "cookies": return qsTr("No usable browser session was found. Sign in on the website first.")
@@ -47,7 +59,7 @@ SmoothScrollView {
         }
     }
     property alias lockButton: vault.lockButton
-    function clearFields() { first.clear(); secret.clear() }
+    function clearFields() { first.text = ""; secret.text = "" }
     function resetPanel() {
         clearFields()
         setup = false; managing = false; confirming = false
@@ -56,15 +68,20 @@ SmoothScrollView {
         if (contentItem) contentItem.contentY = 0
     }
     function focusFirst() {
-        if (phase === "locked" && vault.visible) vault.focusUnlock()
+        if (!visible) return
+        if (setup && !working) {
+            if (method.visible) method.forceActiveFocus()
+            else if (secret.visible && !first.visible) secret.forceActiveFocus()
+            else if (first.visible) first.forceActiveFocus()
+        } else if (phase === "locked" && vault.visible) vault.focusUnlock()
         else if (primary.visible) primary.forceActiveFocus()
         else if (manage.visible) manage.forceActiveFocus()
-        else cancelOperation.forceActiveFocus()
+        else if (cancelOperation.visible) cancelOperation.forceActiveFocus()
     }
     function presentUnlock() {
         resetPanel()
         vault.focusUnlock()
-        if (vault.method === "biometric" && vault.methods.includes("biometric"))
+        if (vault.method === "biometric" && vault.methods.includes("biometric") && !vault.missingKey && connection.error !== "vault_remove")
             bridge.unlock_account_session(key, "")
     }
     function openSetup() {
@@ -72,8 +89,10 @@ SmoothScrollView {
         managing = false
         setup = true; confirming = false
         method.currentIndex = cookieHeader && allowBrowser ? 1 : 0
-        Qt.callLater(() => { if (method.visible) method.forceActiveFocus(); else if (cookieHeader) secret.forceActiveFocus(); else first.forceActiveFocus() })
+        Qt.callLater(focusFirst)
     }
+    // Both navigation stacks retain their pages when hidden.
+    onVisibleChanged: if (!visible && first && secret && method && vault) resetPanel()
     onKeyChanged: if (first) resetPanel()
     onConnectionChanged: {
         // Read one state snapshot. Derived QML bindings can update in either order.
@@ -82,9 +101,8 @@ SmoothScrollView {
             resetPanel()
         previousPhase = current || ""
     }
-    clip: true
     contentHeight: form.implicitHeight
-    ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+    ScrollBar.vertical.policy: contentHeight > availableHeight ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
     component Copy: Label {
         Layout.fillWidth: true; Layout.minimumWidth: 0
         wrapMode: Text.Wrap
@@ -134,7 +152,7 @@ SmoothScrollView {
             }
         }
         Copy {
-            visible: !view.connection.savedMethod && !view.connected && !view.setup && !view.working
+            visible: view.showConnect
             text: view.phase === "expired" || view.connection.needsLogin ? qsTr("Please sign in again.")
                   : view.phase === "unknown" ? qsTr("The connection could not be checked.")
                   : view.phase === "pending" ? qsTr("Check the session to use your lists.")
@@ -151,7 +169,8 @@ SmoothScrollView {
         }
         PrimaryAction {
             id: primary
-            visible: !view.connection.savedMethod && !view.connected && !view.setup && !view.working
+            objectName: "accountConnect"
+            visible: view.showConnect
             text: view.phase === "expired" || view.connection.needsLogin ? qsTr("Sign in again")
                   : view.phase === "unknown" ? qsTr("Try again")
                   : view.phase === "pending" ? qsTr("Check connection") : qsTr("Connect account")
@@ -161,9 +180,17 @@ SmoothScrollView {
                 else view.openSetup()
             }
         }
+        Copy {
+            objectName: "vaultFeedback"
+            visible: !view.setup && !view.working && view.vaultFeedback
+            text: visible ? view.issue : ""
+            color: Theme.ink
+            onTextChanged: function(value) { if (value) Accessible.announce(value, Accessible.Polite) }
+        }
         AccountVault { id: vault; panel: view }
         AppButton {
             id: manage
+            objectName: "accountManage"
             visible: Boolean(view.connection.configured) && !view.setup && !vault.enrolling && !view.working
             enabled: !view.loading
             flat: true; text: qsTr("Manage connection")
@@ -171,9 +198,11 @@ SmoothScrollView {
             onClicked: { view.managing = !view.managing; view.confirming = false; vault.reset() }
         }
         ColumnLayout {
-            visible: view.managing && !view.setup && !vault.enrolling
+            visible: view.managing && !view.setup && !vault.enrolling && !view.working
+            enabled: !view.loading
             Layout.fillWidth: true
             AppButton {
+                objectName: "accountReconnect"
                 visible: !view.connection.savedMethod && !view.working && !view.confirming
                 text: qsTr("Sign in again"); onClicked: view.openSetup()
             }
@@ -190,7 +219,8 @@ SmoothScrollView {
                 text: view.connection.temporary ? qsTr("End this temporary session and delete the saved sign-in from this device?")
                       : qsTr("Remove this account session from Porn Fetch? Your browser stays signed in.")
             }
-            RowLayout {
+            Flow {
+                Layout.fillWidth: true; spacing: 6
                 visible: view.confirming
                 AppButton { text: qsTr("Cancel"); onClicked: view.confirming = false }
                 AppButton {
@@ -215,7 +245,7 @@ SmoothScrollView {
                 Layout.fillWidth: true
                 model: [view.cookieHeader ? qsTr("With session cookies") : view.tokens ? qsTr("With session tokens") : qsTr("With credentials"), qsTr("Reuse browser sign-in")]
                 Accessible.name: qsTr("Sign-in method")
-                onActivated: view.clearFields()
+                onCurrentIndexChanged: if (first && secret) view.clearFields()
             }
             Copy {
                 visible: view.browser
@@ -231,7 +261,7 @@ SmoothScrollView {
                 Accessible.name: firstLabel.text
                 Accessible.description: view.invalidEmail ? emailWarning.text : ""
                 echoMode: view.tokens ? TextInput.Password : TextInput.Normal
-                inputMethodHints: view.tokens ? Qt.ImhSensitiveData : Qt.ImhEmailCharactersOnly
+                inputMethodHints: view.tokens ? view.privateInputHints : Qt.ImhEmailCharactersOnly
                 selectByMouse: true
                 onAccepted: secret.forceActiveFocus()
             }
@@ -250,11 +280,12 @@ SmoothScrollView {
                 placeholderText: view.key === "beeg" ? "refreshToken=…" : ""
                 Layout.fillWidth: true; echoMode: TextInput.Password
                 Accessible.name: secretLabel.text; Accessible.description: view.issue
-                inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
+                inputMethodHints: view.privateInputHints
                 selectByMouse: true
                 onAccepted: if (submit.enabled) submit.clicked()
             }
             AccountLoginHelp {
+                objectName: "accountLoginHelp"
                 browserMethod: view.browser
                 provider: view.provider.name || ""
                 usesCookieHeader: view.cookieHeader; usesSessionTokens: view.tokens; usesAccountCredentials: view.provider.login === "password"
@@ -266,7 +297,7 @@ SmoothScrollView {
                     id: submit; objectName: "accountSubmit"
                     text: view.browser ? qsTr("Reuse sign-in") : qsTr("Sign in")
                     enabled: !view.working && !view.loading && !view.invalidEmail
-                             && (view.browser || ((view.cookieHeader || first.text.trim().length > 0) && secret.text.length > 0))
+                             && (view.browser || (view.hasSecret && (view.cookieHeader || first.text.trim().length > 0)))
                     onClicked: {
                         const identity = view.browser || view.cookieHeader ? "" : first.text
                         const password = view.browser ? "" : secret.text
@@ -274,27 +305,29 @@ SmoothScrollView {
                             view.bridge.login_temporary_account(view.key, identity, password, view.browser)
                         else
                             view.bridge.login_account(view.key, identity, password, view.browser)
-                        secret.clear()
-                        if (view.tokens) first.clear()
+                        secret.text = ""
+                        if (view.tokens) first.text = ""
                     }
                 }
                 AppButton {
+                    objectName: "accountCancelSetup"
                     flat: true; text: qsTr("Cancel")
                     onClicked: { view.resetPanel(); view.focusFirst() }
                 }
             }
         }
         Copy {
-            readonly property bool explainedAbove: !view.setup && !view.connection.savedMethod
+            readonly property bool explainedAbove: view.showConnect
                 && (view.phase === "unknown" || (view.phase === "expired" && view.connection.error === "expired"))
             visible: Boolean(view.issue) && !view.working && !explainedAbove
                 && !(view.setup && view.connection.error === "vault_unlock")
+                && !view.vaultFeedback
             text: view.issue
             onTextChanged: function(value) { if (visible && value) Accessible.announce(value, Accessible.Polite) }
         }
         AppButton {
             id: cancelOperation
-            visible: view.working
+            visible: view.working && view.phase !== "removing"
             text: qsTr("Cancel"); onClicked: view.bridge.cancel_account_operation(view.key)
         }
         CreatorAccountImport {
@@ -332,13 +365,11 @@ SmoothScrollView {
                 required property var modelData
                 readonly property var job: view.jobs[modelData.key] || ({})
                 readonly property bool picker: Boolean(modelData.chooseList)
-                readonly property bool localHistory: view.key === "youjizz" && modelData.key === "history"
-                readonly property bool xnxx: view.key === "xnxx"
+                readonly property bool localHistory: modelData.localInput === "history_ids"
+                readonly property bool xnxx: modelData.localInput === "video_ids"
                 readonly property bool pasteVideos: xnxx && (!view.connection.browserHistory || job.phase === "browser_list_unavailable")
                 readonly property bool privateList: localHistory || xnxx
-                readonly property bool needsInput: Boolean(modelData.urlHint)
-                    || (localHistory && !view.connection.browserHistory)
-                    || (xnxx && !view.connection.browserHistory && modelData.key === "liked")
+                readonly property bool needsInput: Boolean(modelData.requiresLocalInput) && !view.connection.browserHistory
                 readonly property bool missingList: privateList && needsInput && !playlist.text.trim()
                 property var choices: []
                 function updateChoices() {
@@ -379,11 +410,11 @@ SmoothScrollView {
                         }
                         Accessible.name: sourceName.text + " · " + text
                         Accessible.description: resultText.text
-                        enabled: !view.bridge.busy && (!sourceRow.modelData.urlHint || playlist.text.trim().length > 0)
+                        enabled: !view.bridge.busy && !view.confirming && (!sourceRow.modelData.urlHint || playlist.text.trim().length > 0)
                         onClicked: {
                             view.bridge.fetch_account_videos(view.key, sourceRow.modelData.key, playlist.text.trim())
                             if (sourceRow.missingList) playlist.forceActiveFocus()
-                            else if (sourceRow.privateList) playlist.clear()
+                            else if (sourceRow.privateList) playlist.text = ""
                         }
                     }
                 }
@@ -401,7 +432,7 @@ SmoothScrollView {
                 AppButton {
                     objectName: "accountLoadChoice-" + sourceRow.modelData.key
                     visible: choice.visible
-                    enabled: !view.bridge.busy && choice.currentIndex >= 0
+                    enabled: !view.bridge.busy && !view.confirming && choice.currentIndex >= 0
                     text: sourceRow.modelData.key.endsWith("_albums") ? qsTr("Load images")
                         : view.key === "redgifs" ? qsTr("Load media") : qsTr("Load videos")
                     Accessible.name: text + " · " + choice.currentText
@@ -426,8 +457,9 @@ SmoothScrollView {
                         : !sourceRow.localHistory ? sourceRow.modelData.urlHint || ""
                         : sourceRow.needsInput ? qsTr("Paste yjHistory")
                         : qsTr("Optional yjHistory from another tab")
-                    inputMethodHints: sourceRow.privateList ? Qt.ImhSensitiveData | Qt.ImhNoPredictiveText : Qt.ImhUrlCharactersOnly
+                    inputMethodHints: sourceRow.privateList ? view.privateInputHints : Qt.ImhUrlCharactersOnly
                     echoMode: sourceRow.privateList ? TextInput.Password : TextInput.Normal
+                    onVisibleChanged: if (!visible) text = ""
                     selectByMouse: true; onAccepted: if (load.enabled) load.clicked()
                 }
                 Copy {

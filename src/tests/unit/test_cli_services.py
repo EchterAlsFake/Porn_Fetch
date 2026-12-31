@@ -113,10 +113,12 @@ class PersistenceTests(unittest.TestCase):
     def test_model_store_only_marks_successes(self):
         with tempfile.TemporaryDirectory() as directory:
             store = ModelStore(Path(directory) / "models.json", legacy_paths=[])
-            store.add("https://example.test/model")
-            self.assertEqual(store.update_pending("https://example.test/model", ["v2", "v1", "v2"]), 2)
-            store.mark_downloaded("https://example.test/model", "v1")
-            downloaded, pending = store.counts("https://example.test/model")
+            profile = "https://pornhub.com/model/example"
+            first, second = [f"https://pornhub.com/view_video.php?viewkey=v{i}" for i in (1, 2)]
+            store.add(profile)
+            self.assertEqual(store.update_pending(profile, [second, first, second]), 2)
+            store.mark_downloaded(profile, first)
+            downloaded, pending = store.counts(profile)
             self.assertEqual((downloaded, pending), (1, 1))
 
 
@@ -158,6 +160,7 @@ class DownloadTests(unittest.IsolatedAsyncioTestCase):
             raw = raw_type()
             raw_progress = []
             async def raw_download(configuration, mode=None):
+                Path(configuration.path).write_bytes(b"fixture")
                 raw.configuration = configuration
                 raw.mode = mode
                 configuration.callback(1024, 2048)
@@ -182,7 +185,7 @@ class DownloadTests(unittest.IsolatedAsyncioTestCase):
                 configuration.callback(4, 10)
                 return type("Report", (), {"status": "missing", "missing": [2, 3]})()
             hls.download = hls_download
-            with patch("src.cli.downloads.data_dir", return_value=Path(directory) / "state"):
+            with patch("src.cli.download_state.data_dir", return_value=Path(directory) / "state"):
                 result = await download_video(
                     hls, Path(directory) / "hls.mp4", 720, settings,
                     has_premium=False, available_qualities=[720],
@@ -203,6 +206,8 @@ class DownloadTests(unittest.IsolatedAsyncioTestCase):
 
         async def fail_once(*args, **kwargs):
             if fail_once.failed:
+                if args:
+                    Path(args[0].path).write_bytes(b"fixture")
                 return True
             fail_once.failed = True
             failure = CurlError("network disconnected", 7)
@@ -211,7 +216,7 @@ class DownloadTests(unittest.IsolatedAsyncioTestCase):
 
         with tempfile.TemporaryDirectory() as directory, patch.object(
             ProtectedTransfer, "retry", new=AsyncMock(return_value=True)
-        ) as retry, patch("src.cli.downloads.data_dir", return_value=Path(directory)):
+        ) as retry, patch("src.cli.download_state.data_dir", return_value=Path(directory)):
             settings = CliSettings(output_path=directory, write_metadata=False, require_protected_connection=True,
                                    proxy="https://127.0.0.1:38443")
             for module in ("eporner_api.api", "pornhub_api.api"):
@@ -225,13 +230,13 @@ class DownloadTests(unittest.IsolatedAsyncioTestCase):
 
             async def fetch_bytes(url):
                 await fail_once()
-                return b"fixture"
+                return b"\xff\xd8\xfffixture"
 
             album = SimpleNamespace(core=SimpleNamespace(configuration=settings, fetch_bytes=fetch_bytes),
                                     title="Example", get_all_images=AsyncMock(return_value=["https://img.test/1.jpg"]))
             result = await download_gallery(album, directory)
             self.assertEqual(result.status, "completed")
-            self.assertEqual((result.path / "0001.jpg").read_bytes(), b"fixture")
+            self.assertEqual((result.path / "0001.jpg").read_bytes(), b"\xff\xd8\xfffixture")
             self.assertEqual(retry.await_count, 3)
             album.core.fetch_bytes = AsyncMock(side_effect=CurlError("bad certificate", 60))
             album.title = "Certificate error"
@@ -242,7 +247,7 @@ class DownloadTests(unittest.IsolatedAsyncioTestCase):
     async def test_gallery_names_and_progress(self):
         class Core:
             async def fetch_bytes(self, url):
-                return url.encode()
+                return b"\x89PNG\r\n\x1a\nimage" if url.endswith(".png") else b"\xff\xd8\xffimage"
         class Album:
             title = "An / Album"
             loader_methods = {}
@@ -256,49 +261,6 @@ class DownloadTests(unittest.IsolatedAsyncioTestCase):
             self.assertTrue((result.path / "0001.png").exists())
             self.assertTrue((result.path / "0002.jpg").exists())
             self.assertEqual(progress[-1], 100)
-
-
-from src.cli.media import _author
-
-
-class MediaPreparationTests(unittest.IsolatedAsyncioTestCase):
-    async def test_author_async_property_without_warning(self):
-        class VideoWithAsyncAuthorProperty:
-            author_information = {"name": "InfoAuthor"}
-
-            @property
-            async def author(self):
-                return "SlowAuthor"
-
-        author = await _author(VideoWithAsyncAuthorProperty(), "pornhub")
-        self.assertEqual(author, "InfoAuthor")
-
-    async def test_author_awaited_when_only_async_property(self):
-        class VideoWithOnlyAsyncAuthor:
-            @property
-            async def author(self):
-                return "OnlyAsyncAuthor"
-
-        author = await _author(VideoWithOnlyAsyncAuthor(), "test")
-        self.assertEqual(author, "OnlyAsyncAuthor")
-
-    async def test_author_async_callable_and_getter(self):
-        class AuthorObj:
-            name = "ObjectAuthor"
-
-        class VideoWithAsyncMethod:
-            async def author(self):
-                return AuthorObj()
-
-        author = await _author(VideoWithAsyncMethod(), "youporn")
-        self.assertEqual(author, "ObjectAuthor")
-
-        class VideoWithGetAuthor:
-            async def get_author(self):
-                return AuthorObj()
-
-        author = await _author(VideoWithGetAuthor(), "xvideos")
-        self.assertEqual(author, "ObjectAuthor")
 
 
 if __name__ == "__main__":

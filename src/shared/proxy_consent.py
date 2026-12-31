@@ -32,6 +32,11 @@ class ProxyConsent:
             return WAIT_SECONDS
         return max(0, math.ceil(self._deadline - time.monotonic()))
 
+    def start_retry(self, proxy: str) -> bool:
+        """Only the latest retry can authorize saving an exception."""
+        self._tested = False
+        return self.remaining(proxy) == 0
+
     def tested(self, proxy: str):
         self._tested = self.remaining(proxy) == 0
 

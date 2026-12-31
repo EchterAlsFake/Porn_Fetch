@@ -41,7 +41,7 @@ def extract(archive, target):
         bundle.extractall(target, filter="data")
 
 
-def fetch_sources(work, sources, vendor):
+def fetch_sources(work, sources, vendor, recipes=None):
     trees = {}
     for name, package in sources.items():
         sdist = package["sdist"]
@@ -50,8 +50,11 @@ def fetch_sources(work, sources, vendor):
         extract(archive, work / name)
         tree, = (work / name).iterdir()
         trees[name] = tree
-        module = name.replace("-", "_")
+        custom = (recipes or {}).get(name)
+        module = custom["module"] if custom else name.replace("-", "_")
         src = tree / "src" if name == "cryptography" else tree
+        if custom:
+            src = tree / custom["source"]
         shutil.copytree(src / module, vendor / module, ignore=shutil.ignore_patterns(
             "*.c", "*.h", "*.pyx", "*.pxi", "*.pxd", "__pycache__", "*.so", "*.dylib"))
         metadata = vendor / f"{module}-{package['version']}.dist-info"
@@ -67,7 +70,7 @@ def fetch_sources(work, sources, vendor):
                 for path in sorted(root.rglob("*")):
                     if path.is_file():
                         writer.writerow([path.relative_to(vendor).as_posix(), "", ""])
-            writer.writerow([RECIPES[name], "", ""])
+            writer.writerow([custom["binary"] if custom else RECIPES[name], "", ""])
     if "cryptography" in trees:
         patch_crypto(trees["cryptography"])
     return trees
@@ -96,7 +99,7 @@ def curl_asset(source):
     return asset["browser_download_url"], asset["digest"].removeprefix("sha256:")
 
 
-def build_extensions(work, trees, vendor, host, cache, framework):
+def build_extensions(work, trees, vendor, host, cache, framework, recipes=None):
     if not trees:
         return
     if "curl-cffi" in trees:
@@ -111,7 +114,28 @@ def build_extensions(work, trees, vendor, host, cache, framework):
         tools.append(subprocess.check_output(cmd, text=True).strip())
     cache.mkdir(exist_ok=True, parents=True)
     for name, source in trees.items():
-        binary = Path(RECIPES[name])
+        custom = (recipes or {}).get(name)
+        binary = Path(custom["binary"] if custom else RECIPES[name])
+        if custom:
+            # A local script can depend on arbitrary files. Always rebuild it.
+            output = work / f"output-{name}" / binary
+            output.parent.mkdir(exist_ok=True, parents=True)
+            print(f"Building {name} with the project recipe", flush=True)
+            if custom["script"]:
+                command = [sys.executable, custom["script"], source, output]
+            else:
+                headers = framework / "ios-arm64/Python.framework/Headers"
+                sdk = subprocess.check_output(["xcrun", "--sdk", "iphoneos", "--show-sdk-path"], text=True).strip()
+                command = ["xcrun", "--sdk", "iphoneos", "clang", "-target", "arm64-apple-ios15.0",
+                           "-isysroot", sdk, "-I", headers, "-I", source, "-O2", "-fPIC",
+                           "-dynamiclib", "-undefined", "dynamic_lookup",
+                           *(source / f for f in custom["files"]), "-o", output]
+            subprocess.run(command, env=env, check=True)
+            if output.is_symlink() or not output.is_file():
+                raise ValueError(f"Recipe for {name} must write {output}")
+            (vendor / binary).parent.mkdir(exist_ok=True, parents=True)
+            shutil.copy2(output, vendor / binary)
+            continue
         inputs = [*tools, digest(work / f"{name}.tar.gz")]
         if name == "cryptography":
             inputs += [digest(HERE / "build-cryptography.sh"),

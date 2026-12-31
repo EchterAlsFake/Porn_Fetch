@@ -14,7 +14,7 @@ from src.backend.ui_languages import LANGUAGES, RELEASE_LOCALES  # noqa: E402
 
 FRONTEND = ROOT / "src/frontend"
 CATALOGS = FRONTEND / "translations/ts"
-CATALOG_NAMES = tuple(catalog for _, _, catalog in LANGUAGES if catalog)
+CATALOG_NAMES = tuple(language.code for language in LANGUAGES if language.code != "system")
 # Explicit shared sources with GUI messages. Keep CLI code out of extraction.
 SOURCES = (
     *sorted((ROOT / "src/backend").rglob("*.py")),
@@ -24,6 +24,10 @@ SOURCES = (
     ROOT / "src/shared/account_capabilities.py",
     ROOT / "src/shared/error_reporting.py",
     ROOT / "src/shared/network_check.py",
+    ROOT / "src/shared/proxy_probe.py",
+    ROOT / "src/shared/service_transport.py",
+    ROOT / "src/shared/supported_websites.py",
+    ROOT / "src/shared/tor_runtime.py",
 )
 TOKENS = re.compile(
     r"https?://[a-zA-Z0-9._~:/?#@!$&*+,;=%+-]+(?<![.,;:!?])"
@@ -83,7 +87,16 @@ def fresh_catalog():
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory) / "en.ts"
         extract_catalogs([path], "absolute")
-        return ET.parse(path), path.parent
+        tree = ET.parse(path)
+        # lupdate can mistake a Python expression such as self.bridge for
+        # the QObject class. Even a fully translated catalog then falls back.
+        for (context, source, _, _), _message in messages(tree):
+            if not context or "self" in context.split("."):
+                raise SystemExit(
+                    f"Invalid Qt translation context {context!r} for {source[:80]!r}. "
+                    "Use QCoreApplication.translate with the owning class name."
+                )
+        return tree, path.parent
 
 
 def validate(*, compile_catalogs=True):

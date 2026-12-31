@@ -1,80 +1,28 @@
-"""PocketBase schema and paginated repository for creator subscriptions."""
+"""Paginated PocketBase repository for creator subscriptions."""
 from __future__ import annotations
 
 import hashlib
 import json
 from datetime import datetime, timezone
+from itertools import batched, groupby, islice
 
-SUBSCRIPTIONS = "creator_subscriptions"
-VIDEOS = "creator_videos"
-MEMBERSHIPS = "creator_memberships"
-SCANS = "creator_scans"
-COUNTS = "creator_source_counts"
+from src.shared.creator_urls import native_short_identity, stored_identity
+from src.shared.media_identity import SHORT_ROUTES, legacy_identities
+
+from . import constants, migrations
+from .errors import PocketBaseError
+
+SUBSCRIPTIONS = constants.CREATOR_COLLECTION
+VIDEOS = constants.CREATOR_VIDEO_COLLECTION
+MEMBERSHIPS = constants.CREATOR_MEMBERSHIP_COLLECTION
+SCANS = constants.CREATOR_SCAN_COLLECTION
+COUNTS = constants.CREATOR_COUNTS_VIEW
 VIDEO_ORDER = "-first_seen,id"
-MIGRATION_NAME = "202611160000_creator_library.js"
-
-# The earlier draft remains immutable. This migration also preserves any draft data.
-MIGRATION = r'''
-migrate((app) => {
-    const subscriptions = app.findCollectionByNameOrId("creator_subscriptions")
-    for (const name of ["name", "kind", "mode", "folder", "quality", "last_success"]) subscriptions.fields.add(new TextField({name}))
-    for (const name of ["startup", "baseline"]) subscriptions.fields.add(new BoolField({name}))
-    app.save(subscriptions)
-    const history = app.findCollectionByNameOrId("video_records")
-    history.indexes = history.indexes.concat(["CREATE INDEX idx_video_records_video_id ON video_records (video_id)"])
-    app.save(history)
-    app.save(new Collection({name: "creator_videos", type: "base", fields: [
-        {type: "text", name: "identity", required: true}, {type: "text", name: "url", required: true},
-        {type: "text", name: "provider"}, {type: "text", name: "title"},
-        {type: "text", name: "duration"}, {type: "text", name: "published"}, {type: "text", name: "status"},
-        {type: "text", name: "job"}, {type: "text", name: "error"}, {type: "text", name: "owner"},
-        {type: "text", name: "output_path"}, {type: "text", name: "quality"},
-        {type: "number", name: "progress"}, {type: "json", name: "snapshot"}
-    ], indexes: ["CREATE UNIQUE INDEX idx_creator_video_identity ON creator_videos (identity)",
-                 "CREATE INDEX idx_creator_video_state ON creator_videos (status)"]}))
-    app.save(new Collection({name: "creator_memberships", type: "base", fields: [
-        {type: "relation", name: "subscription", collectionId: subscriptions.id, maxSelect: 1, cascadeDelete: true, required: true},
-        {type: "relation", name: "video", collectionId: app.findCollectionByNameOrId("creator_videos").id, maxSelect: 1, required: true},
-        {type: "bool", name: "ignored"}, {type: "text", name: "first_seen"}, {type: "text", name: "last_seen"}
-    ], indexes: ["CREATE UNIQUE INDEX idx_creator_member ON creator_memberships (subscription, video)"]}))
-    app.save(new Collection({name: "creator_scans", type: "base", fields: [
-        {type: "relation", name: "subscription", collectionId: subscriptions.id, maxSelect: 1, cascadeDelete: true},
-        {type: "text", name: "trigger"}, {type: "text", name: "started"}, {type: "text", name: "finished"},
-        {type: "text", name: "status"}, {type: "text", name: "error"}, {type: "number", name: "discovered"}
-    ]}))
-    for (const old of app.findAllRecords("creator_items")) {
-        let subscription
-        try { subscription = app.findRecordById("creator_subscriptions", old.getString("subscription")) } catch (_) { continue }
-        const prefix = subscription.getString("provider").toLowerCase() + ":video:"
-        const previous = old.getString("identity")
-        const identity = previous.startsWith(prefix) ? previous : prefix + previous
-        let video
-        try { video = app.findFirstRecordByData("creator_videos", "identity", identity) } catch (_) {
-            video = new Record(app.findCollectionByNameOrId("creator_videos"))
-            for (const name of ["url", "title", "job", "error"]) video.set(name, old.getString(name))
-            video.set("identity", identity); video.set("provider", subscription.getString("provider"))
-            video.set("status", old.getString("status") === "completed" ? "completed" : "new")
-            app.save(video)
-        }
-        const member = new Record(app.findCollectionByNameOrId("creator_memberships"))
-        member.set("subscription", subscription.id); member.set("video", video.id); app.save(member)
-    }
-    app.save(new Collection({name: "creator_source_counts", type: "view", viewQuery: `
-        SELECT s.id, COUNT(m.id) AS total,
-            COALESCE(SUM(CASE WHEN m.ignored = 0 AND v.status = 'new' THEN 1 ELSE 0 END),0) AS new_count,
-            COALESCE(SUM(CASE WHEN m.ignored = 0 AND v.status IN ('pending','preparing','queued') THEN 1 ELSE 0 END),0) AS pending,
-            COALESCE(SUM(CASE WHEN m.ignored = 0 AND v.status = 'downloading' THEN 1 ELSE 0 END),0) AS downloading,
-            COALESCE(SUM(CASE WHEN m.ignored = 0 AND v.status = 'paused' THEN 1 ELSE 0 END),0) AS paused,
-            COALESCE(SUM(CASE WHEN m.ignored = 0 AND v.status = 'failed' THEN 1 ELSE 0 END),0) AS failed,
-            COALESCE(SUM(CASE WHEN m.ignored = 0 AND v.status = 'completed' THEN 1 ELSE 0 END),0) AS completed,
-            COALESCE(SUM(CASE WHEN m.ignored = 1 THEN 1 ELSE 0 END),0) AS ignored
-        FROM creator_subscriptions s LEFT JOIN creator_memberships m ON m.subscription = s.id
-        LEFT JOIN creator_videos v ON v.id = m.video GROUP BY s.id
-    `}))
-}, (app) => {
-    for (const name of ["creator_source_counts", "creator_scans", "creator_memberships", "creator_videos"]) app.delete(app.findCollectionByNameOrId(name))
-})
-'''
+VIDEO_PAGE_SIZE = 12
+SCAN_BATCH_SIZE = 25  # Room for identity upgrades, video inserts and memberships.
+BATCH_LIMIT = 100
+MIGRATION_NAME, MIGRATION = migrations.CREATOR_LIBRARY
+POLISH_MIGRATION_NAME, POLISH_MIGRATION = migrations.SCAN_PROGRESS
 
 
 def now():
@@ -94,43 +42,121 @@ class CreatorRepository:
     def __init__(self, client):
         self.client = client
 
-    async def page(self, collection, *, page=1, size=100, filter="", sort="", expand=""):
-        return await self.client.request("GET", f"/api/collections/{collection}/records", query={
-            "page": page, "perPage": size, "filter": filter, "sort": sort, "expand": expand})
+    async def page(self, collection, *, page=1, size=100, filter="", sort="", expand="", fields="", totals=True):
+        query = {"page": page, "perPage": size, "filter": filter, "sort": sort, "expand": expand}
+        if fields:
+            query["fields"] = fields
+        if not totals:
+            query["skipTotal"] = 1
+        return await self.client.request("GET", f"/api/collections/{collection}/records", query=query)
 
-    async def all(self, collection, *, filter=""):
+    async def all(self, collection, *, filter="", expand="", fields=""):
         # Keyset traversal stays correct when callers change a filtered status.
         cursor = ""
         while True:
             expression = filter
             if cursor:
                 expression = f"({filter}) && id > {quoted(cursor)}" if filter else f"id > {quoted(cursor)}"
-            response = await self.page(collection, filter=expression, sort="id")
-            rows = response.get("items", [])
-            if not rows:
-                break
+            response = await self.page(collection, size=100, filter=expression, sort="id",
+                                       expand=expand, fields=fields, totals=False)
+            rows = response["items"]
             for row in rows:
                 yield row
+            if len(rows) < 100:
+                break
             cursor = rows[-1]["id"]
 
     async def enable_batches(self):
-        await self.client.request("PATCH", "/api/settings", {"batch": {
-            "enabled": True, "maxRequests": 100, "timeout": 10, "maxBodySize": 2097152}})
+        async with self.client.batch_settings_lock:
+            await self.client.request("PATCH", "/api/settings", {"batch": {
+                "enabled": True, "maxRequests": BATCH_LIMIT, "timeout": 10, "maxBodySize": 2097152}})
+
+    async def finish_scan(self, subscription, run, *, status, error, pages, discovered):
+        """Publish both outcomes and the automatic-download cutoff in one transaction."""
+        finished = now()
+        result = {"status": status, "error": error}
+        source = dict(result, scan_pages=pages, scan_discovered=discovered)
+        if status == "complete":
+            source.update(baseline=True, last_success=finished)
+        history = dict(result, finished=finished, pages=pages, discovered=discovered)
+        payload = {"requests": [
+            {"method": "PATCH", "url": f"/api/collections/{SCANS}/records/{run}", "body": history},
+            {"method": "PATCH", "url": f"/api/collections/{SUBSCRIPTIONS}/records/{subscription}", "body": source},
+        ]}
+        # Replaying the exact same PATCHes is safe even if only the response was lost.
+        for attempt in range(2):
+            try:
+                await self.client.request("POST", "/api/batch", payload)
+                return
+            except (OSError, PocketBaseError):
+                if attempt:
+                    raise PocketBaseError("Could not save the scan result. Reopen the creator library to recover.") from None
+
+    async def _video_records(self, items, requests):
+        """Locate earlier identities and keep each record's membership and progress."""
+        requested = {item["identity"] for item in items}
+        keys = requested.copy()
+        filters = []
+        for item in items:
+            key, url, provider = item["identity"], item["url"], item["provider"]
+            keys.update(legacy_identities(key, url))
+            if native := native_short_identity(provider, url):
+                keys.add(native)
+            elif provider in SHORT_ROUTES:
+                # A short may still occupy the deterministic ID for this full video.
+                filters.append("id = " + quoted(record_id("video", key)))
+        filters.extend("identity = " + quoted(key) for key in sorted(keys))
+        existing = {v["identity"]: v async for v in self.all(
+            VIDEOS, filter=" || ".join(filters), fields="id,identity,provider,url")}
+        for saved, row in list(existing.items()):
+            current = stored_identity(row["provider"], row["url"], saved)
+            if current == saved:
+                continue
+            if current in existing:
+                # Never attach a new full-length video to a duplicate legacy short.
+                if saved in requested:
+                    raise PocketBaseError("Conflicting creator video records need review.")
+                continue
+            existing[current] = existing.pop(saved)
+            requests.append({"method": "PATCH", "url": f"/api/collections/{VIDEOS}/records/{row['id']}",
+                             "body": {"identity": current}})
+        return existing
 
     async def remember_many(self, subscription, items, stamp):
-        keys = " || ".join(f"identity = {quoted(item['identity'])}" for item in items)
-        existing = {v["identity"]: v async for v in self.all(VIDEOS, filter=keys)}
-        video_ids = [existing[item["identity"]]["id"] if item["identity"] in existing else record_id("video", item["identity"]) for item in items]
-        member_filter = f"subscription = {quoted(subscription['id'])} && (" + " || ".join(f"video = {quoted(id)}" for id in video_ids) + ")"
-        members = {m["video"]: m async for m in self.all(MEMBERSHIPS, filter=member_filter)}
+        """Store each discovery once, keeping a normal scan flush transactional."""
+        unique = {}
+        for item in items:
+            unique.setdefault(item["identity"], item)
+        for group in batched(unique.values(), SCAN_BATCH_SIZE):
+            await self._remember_batch(subscription, group, stamp)
+
+    async def _remember_batch(self, subscription, items, stamp):
         requests = []
+        existing = await self._video_records(items, requests)
+        occupied = {row["id"] for row in existing.values()}
+        video_ids = []
+        for item in items:
+            key = item["identity"]
+            if key in existing:
+                video_ids.append(existing[key]["id"])
+            else:
+                new_id = record_id("video", key)
+                video_ids.append(record_id("video-full", key) if new_id in occupied else new_id)
+        member_filter = f"subscription = {quoted(subscription['id'])} && (" + " || ".join(f"video = {quoted(id)}" for id in video_ids) + ")"
+        members = {m["video"]: m async for m in self.all(
+            MEMBERSHIPS, filter=member_filter, fields="id,video,last_seen")}
         for item, video_id in zip(items, video_ids):
             if item["identity"] not in existing:
+                # Listings cannot supply record IDs, job ownership or saved progress.
+                metadata = {k: item[k] for k in ("identity", "url", "provider", "title", "duration", "published")
+                            if k in item}
                 requests.append({"method": "POST", "url": f"/api/collections/{VIDEOS}/records", "body": {
-                    "id": video_id, **item, "status": "new"}})
+                    "id": video_id, **metadata, "status": "new"}})
             member = members.get(video_id)
             if member:
-                requests.append({"method": "PATCH", "url": f"/api/collections/{MEMBERSHIPS}/records/{member['id']}", "body": {"last_seen": stamp}})
+                if member["last_seen"] < stamp:
+                    requests.append({"method": "PATCH", "url": f"/api/collections/{MEMBERSHIPS}/records/{member['id']}",
+                                     "body": {"last_seen": stamp}})
             else:
                 requests.append({"method": "POST", "url": f"/api/collections/{MEMBERSHIPS}/records", "body": {
                     "id": record_id(subscription["id"], video_id), "subscription": subscription["id"], "video": video_id,
@@ -142,7 +168,7 @@ class CreatorRepository:
         return await self.client.request("GET", f"/api/collections/{collection}/records/{id}")
 
     async def find(self, collection, filter):
-        rows = (await self.page(collection, size=1, filter=filter))["items"]
+        rows = (await self.page(collection, size=1, filter=filter, totals=False))["items"]
         return rows[0] if rows else None
 
     async def put(self, collection, id, data):
@@ -172,33 +198,54 @@ class CreatorRepository:
             if status == "pending":
                 states = '(video.status = "pending" || video.status = "preparing" || video.status = "queued")'
             filter += f" && ignored = false && ({states})"
-        return await self.page(MEMBERSHIPS, page=page, size=12, filter=filter, sort=VIDEO_ORDER, expand="video")
+        return await self.page(MEMBERSHIPS, page=page, size=VIDEO_PAGE_SIZE, filter=filter, sort=VIDEO_ORDER, expand="video")
 
-    async def next_pending_video(self, subscription):
-        # Dispatch in the same order as the unfiltered library, across all pages.
-        result = await self.page(MEMBERSHIPS, size=1,
-            filter=f"subscription = {quoted(subscription)} && ignored = false"
-                   f' && video.owner = {quoted(subscription)} && video.status = "pending"',
-            sort=VIDEO_ORDER, expand="video")
-        return result["items"][0]["expand"]["video"] if result["items"] else None
+    async def _first_memberships(self, count: int, order: str, where: str):
+        """Read a bounded prefix per creator without walking an entire large catalogue."""
+        cursor = ""
+        while True:
+            result = await self.page(MEMBERSHIPS, size=100, expand="video", sort=f"subscription,{order}",
+                                     filter=f"subscription > {quoted(cursor)} && ({where})")
+            rows = result["items"]
+            if not rows:
+                break
+            more = result["totalPages"] > 1
+            for source, group in groupby(rows, key=lambda member: member["subscription"]):
+                prefix = list(islice(group, count))
+                # Repeat a truncated final group from the start on the next page.
+                if more and source == rows[-1]["subscription"] and len(prefix) < count:
+                    break
+                cursor = source
+                yield source, prefix
+            if not more:
+                break
 
+    async def preview_groups(self):
+        # Use the same stable identities as preview_memberships, including ignored rows.
+        return {source: rows async for source, rows in self._first_memberships(5, "first_seen,id", 'id != ""')}
 
-POLISH_MIGRATION_NAME = "202611180000_creator_scan_progress.js"
-POLISH_MIGRATION = r'''
-migrate((app) => {
-    const sources = app.findCollectionByNameOrId("creator_subscriptions")
-    for (const name of ["scan_pages", "scan_discovered"]) sources.fields.add(new NumberField({name}))
-    app.save(sources)
-    const scans = app.findCollectionByNameOrId("creator_scans")
-    scans.fields.add(new NumberField({name: "pages"}))
-    scans.fields.add(new BoolField({name: "premium"}))
-    app.save(scans)
-}, (app) => {
-    const sources = app.findCollectionByNameOrId("creator_subscriptions")
-    for (const name of ["scan_pages", "scan_discovered"]) sources.fields.removeByName(name)
-    app.save(sources)
-    const scans = app.findCollectionByNameOrId("creator_scans")
-    for (const name of ["pages", "premium"]) scans.fields.removeByName(name)
-    app.save(scans)
-})
-'''
+    async def pending_videos(self):
+        where = 'ignored = false && video.owner = subscription && video.status = "pending"'
+        async for _, rows in self._first_memberships(1, VIDEO_ORDER, where):
+            yield rows[0]["expand"]["video"]
+
+    async def update_videos(self, updates: dict[str, dict]):
+        """Submit one bounded transaction. The caller retains the batch on failure."""
+        await self._update_records(VIDEOS, updates)
+
+    async def update_matching(self, collection, filter, data):
+        """Patch interrupted jobs by ID without reading large download snapshots."""
+        updates = {}
+        async for row in self.all(collection, filter=filter, fields="id"):
+            updates[row["id"]] = data
+            if len(updates) == BATCH_LIMIT:
+                await self._update_records(collection, updates)
+                updates.clear()
+        await self._update_records(collection, updates)
+
+    async def _update_records(self, collection, updates):
+        if updates:
+            await self.client.request("POST", "/api/batch", {"requests": [
+                {"method": "PATCH", "url": f"/api/collections/{collection}/records/{key}", "body": data}
+                for key, data in updates.items()
+            ]})

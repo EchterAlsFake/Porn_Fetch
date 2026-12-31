@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import re
 import unicodedata
 from pathlib import Path
@@ -9,6 +10,24 @@ from string import Template
 
 PLACEHOLDERS = {"title", "author", "video_id", "index", "publish_date", "length", "output_path"}
 VIDEO_EXTENSIONS = {".mp4", ".mkv", ".webm", ".mov", ".m4v", ".ts"}
+# Descending order is part of the GUI's persisted preference indexes.
+RESOLUTIONS = (2160, 1440, 1080, 720, 540, 480, 360, 250, 240, 144)
+
+
+def title_path_errors(pattern: str) -> list[tuple[int, int, str]]:
+    """Return offending ranges in source order without expanding any placeholders."""
+    errors = []
+    if ".." in pattern:
+        # Match Path.parts on the host, including drive-relative Windows paths.
+        path = pattern.replace("\\", "/") if os.name == "nt" else pattern
+        drive = len(Path(pattern).drive)
+        for match in re.finditer(r"(?:^|/)(\.\.)(?=/|\Z)", path[drive:]):
+            errors.append((drive + match.start(1), drive + match.end(1),
+                           "Title formatting cannot contain parent-folder traversal (..)."))
+    if pattern.endswith(("/", "\\")):
+        errors.append((len(pattern) - 1, len(pattern),
+                       "Title formatting must end with a filename, not a folder separator."))
+    return errors
 
 
 def title_template(pattern: str) -> Template:
@@ -18,26 +37,25 @@ def title_template(pattern: str) -> Template:
     unknown = set(template.get_identifiers()) - PLACEHOLDERS
     if unknown:
         raise ValueError("Unknown title placeholder: " + ", ".join("$" + name for name in sorted(unknown)))
-    if template.template.endswith(("/", "\\")):
-        raise ValueError("Title formatting must end with a filename, not a folder separator.")
-    if ".." in Path(template.template).parts:
-        raise ValueError("Title formatting cannot contain parent-folder traversal (..).")
+    if errors := title_path_errors(template.template):
+        # A missing filename takes precedence over an invalid parent directory.
+        raise ValueError(errors[-1][2])
     return template
 
 
-def filename_component(value: object, fallback: str = "untitled") -> str:
+def filename_component(value: object, fallback: str = "untitled", *, max_bytes: int = 240) -> str:
     """Keep Unicode names while replacing separators, controls and reserved names."""
     text = unicodedata.normalize("NFC", str(value))
     text = re.sub(r'[<>:"/\\|?*\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]', "_", text).strip(" .")
     text = text or fallback
     if re.fullmatch(r"CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9]", text.split(".", 1)[0], re.IGNORECASE):
         text = "_" + text
-    if len(text.encode("utf-8")) > 240:
+    if len(text.encode("utf-8")) > max_bytes:
         suffix = Path(text).suffix
         suffix = suffix if len(suffix.encode("utf-8")) <= 12 else ""
         digest = hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
         stem = text[:-len(suffix)] if suffix else text
-        budget = 240 - len(suffix.encode("utf-8")) - len(digest) - 1
+        budget = max_bytes - len(suffix.encode("utf-8")) - len(digest) - 1
         text = stem.encode("utf-8")[:budget].decode("utf-8", errors="ignore").rstrip(" .") + "_" + digest + suffix
     return text
 
@@ -98,10 +116,23 @@ async def porntrex_image_qualities(source) -> list[int]:
     return [min(source.width, source.height)]
 
 
-def video_file_path(path: Path, source=None) -> Path:
+# Leave room for the RAW downloader's longest sibling on 255-byte filesystems.
+MEDIA_NAME_BYTES = 255 - len(".raw-state.json.tmp")
+
+
+def bounded_media_path(path: Path) -> Path:
+    if len(path.name.encode("utf-8")) <= MEDIA_NAME_BYTES:
+        return path
+    return path.with_name(filename_component(path.name, max_bytes=MEDIA_NAME_BYTES))
+
+
+def video_file_path(path: Path, source=None, *, bounded: bool = True) -> Path:
     """Dots in ordinary titles must not suppress the media extension."""
     if is_image(source):
         if path.suffix.casefold() in VIDEO_EXTENSIONS:
-            return path.with_suffix(".jpg")
-        return path if path.suffix.casefold() in {".jpg", ".jpeg"} else Path(str(path) + ".jpg")
-    return path if path.suffix.casefold() in VIDEO_EXTENSIONS else Path(str(path) + ".mp4")
+            path = path.with_suffix(".jpg")
+        elif path.suffix.casefold() not in {".jpg", ".jpeg"}:
+            path = Path(str(path) + ".jpg")
+    elif path.suffix.casefold() not in VIDEO_EXTENSIONS:
+        path = Path(str(path) + ".mp4")
+    return bounded_media_path(path) if bounded else path

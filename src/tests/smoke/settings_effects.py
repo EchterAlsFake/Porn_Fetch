@@ -59,7 +59,7 @@ async def baseline(gui):
 
 
 def control(gui, name, job=None):
-    from src.backend.account_diagnostics import visual_items
+    from src.tests.support.qml_helpers import visual_items
     root = gui.window.contentItem()
     if job is not None:
         root = next(item for item in visual_items(root) if item.objectName() == "downloadRow" and item.property("jobId") == job)
@@ -678,15 +678,16 @@ async def system_notifications(gui, lab):
 
     from src.backend.system_notifications import SystemNotifications
 
+    await change(gui, "system_notifications", False)
     directory = gui.directory / "notification-bridge"
     with patch("src.backend.system_notifications.sys.platform", "android"), \
             patch.dict(os.environ, {"ANDROID_PRIVATE": str(directory)}):
         notifier = SystemNotifications(gui.settings)
     request = directory / "notifications-request.json"
     try:
-        await change(gui, "system_notifications", False)
         await change(gui, "system_notifications", True)
         require(json.loads(request.read_text())["action"] == "enable", "QML opt-in did not enable the native bridge")
+        request.unlink()
         inactive = SimpleNamespace(applicationState=lambda: Qt.ApplicationInactive)
         with patch("src.backend.system_notifications.QGuiApplication.instance", return_value=inactive):
             notifier.request("failed")
@@ -695,6 +696,9 @@ async def system_notifications(gui, lab):
         require(payload["action"] == "notify" and "http" not in payload["message"],
                 "Native bridge did not receive a generic notification")
         await change(gui, "system_notifications", False)
+        require(json.loads(request.read_text()) == payload, "QML opt-out overwrote an unread notification")
+        request.unlink()
+        await wait(gui, request.is_file)
         require(json.loads(request.read_text())["action"] == "disable", "QML opt-out did not disable the native bridge")
     finally:
         gui.settings.systemNotificationsChanged.disconnect(notifier.set_enabled)
@@ -733,9 +737,9 @@ async def logging_effect(gui, lab):
 
 
 async def ui(gui, lab):
-    from PySide6.QtGui import QGuiApplication
+    from PySide6.QtGui import QGuiApplication, QPalette
 
-    from src.backend.account_diagnostics import visual_items
+    from src.tests.support.qml_helpers import visual_items
     job, video = await prepare(gui, filename="ui-metadata.mp4")
     for hidden in (True, False):
         await change(gui, "anonymous_mode", hidden)
@@ -749,7 +753,8 @@ async def ui(gui, lab):
     backgrounds = []
     for dark in (False, True):
         await change(gui, "dark_mode", dark)
-        require(gui.theme.themeMode == ("Dark" if dark else "Light"), "Dark mode did not change the active theme")
+        background = QGuiApplication.palette().color(QPalette.ColorRole.Window)
+        require((background.lightnessF() < 0.5) == dark, "Dark mode did not reach the application palette")
         backgrounds.append(gui.window.property("appliedBackground").name())
     require(backgrounds[0] != backgrounds[1], "Dark mode did not change actual rendered Material colors")
     await change(gui, "accent_color", "#f44336")
@@ -803,9 +808,14 @@ async def library_options(gui, lab):
 
 
 async def style(gui, lab):
+    from PySide6.QtQuickControls2 import QQuickStyle
+
     styles = []
+    active = QQuickStyle.name()
     for value in ("Fusion", "Material"):
         await change(gui, "core_style", value)
+        require(gui.theme.activeStyle == active and gui.page.property("materialStyle") == (active == "Material"),
+                "Saving a pending style changed the running UI before restart")
         code = '''
 import sys,json
 from PySide6.QtCore import QSettings,QUrl
@@ -834,10 +844,6 @@ print(json.dumps({'saved':saved,'active':QQuickStyle.name()}))
 
 
 async def updates(gui, lab):
-    from src.backend.account_diagnostics import UI
-    source = (UI / "Main.qml").read_text()
-    function = re.search(r"function continueStartup\(\)\s*\{.*?\n    \}", source, re.S)
-    assert function is not None, "Startup update gate disappeared from the production page"
     settings = gui.settings._settings
     onboarding = {"Onboarding/setup_completed": True, "Onboarding/license_accepted_sha256": "fixture"}
     original = {key: settings.value(key) for key in onboarding}
@@ -845,7 +851,7 @@ async def updates(gui, lab):
         settings.setValue(key, value)
     try:
         with patch.object(gui.backend, "_services_started", True, create=True):
-            scheduled = await check_update_scheduling(gui, function[0])
+            scheduled = await check_update_scheduling(gui)
     finally:
         for key, value in original.items():
             if value is None:
@@ -856,20 +862,37 @@ async def updates(gui, lab):
             "scope": "Startup scheduling gate; no production update/install action is performed"}
 
 
-async def check_update_scheduling(gui, startup):
+async def check_update_scheduling(gui):
     from PySide6.QtCore import QUrl
     from PySide6.QtQml import QQmlComponent
 
+    from src.tests.support.qml_helpers import UI
+
     scheduled = []
+    component = QQmlComponent(gui.engine)
+    component.setData(b"""
+        import QtQuick
+        ApplicationStartup {
+            id: gate
+            property bool migrating: true
+            migrationDialog: QtObject {
+                readonly property bool pending: gate.migrating
+                property bool visible: false
+                signal saved()
+                signal quitRequested()
+            }
+            setupDialog: QtObject {
+                property bool active: false
+                signal finished()
+                signal quitRequested()
+            }
+            shutdown: QtObject { property bool closing: false }
+        }
+    """, QUrl.fromLocalFile(str(UI / "StartupProbe.qml")))
     for enabled in (False, True):
         await change(gui, "update_checks", enabled)
         gui.backend._update_check_requested = False
         gui.backend._update_check_task = None
-        component = QQmlComponent(gui.engine)
-        component.setData(('import QtQml; QtObject { id: gate; property bool startupContinued: false; '
-                           'property bool migrating: true; '
-                           'property QtObject migration: QtObject { readonly property bool pending: gate.migrating } '
-                           + startup + ' }').encode(), QUrl())
         obj = component.create()
         require(obj is not None, "Production startup gate did not load")
         QMetaObject.invokeMethod(obj, "continueStartup")
@@ -956,8 +979,8 @@ async def tor(gui, lab):
 
 
 async def run_effects(gui, args, report, save, log):
-    from src.backend.account_diagnostics import AccountAccessGuard, extend_timeout_for_wait
     from src.tests.smoke.settings_network import NetworkLab
+    from src.tests.support.access_guard import AccountAccessGuard, extend_timeout_for_wait
     lab = await NetworkLab(gui.directory).start()
     active_timeout = None
     access = AccountAccessGuard(max_rate_wait=args.timeout,
@@ -990,7 +1013,7 @@ async def run_effects(gui, args, report, save, log):
     covered = {prop for _, props, _ in specs for prop in props}
     require(covered == set(CASE_BY_PROPERTY), f"Missing effect inventory: {set(CASE_BY_PROPERTY) - covered}")
     try:
-        with access:
+        with access.monitor():
             for name, props, operation in specs:
                 if args.effect and name not in args.effect:
                     continue
@@ -1082,30 +1105,36 @@ async def auxiliary_controls(gui):
     partial = directory / "segments" / ("a" * 32) / "seg_001.ts"
     partial.parent.mkdir(parents=True, exist_ok=True)
     partial.write_bytes(b"owned diagnostic partial")
-    notices = []
-    with patch.object(application, "ui_popup", lambda message, *args, **kwargs: notices.append(message)):
-        gui.control("cleanupButton").clicked.emit()
-        await wait(gui, lambda: not gui.backend.cleanupBusy)
-        require(partial.exists(), "Cleanup must wait for confirmation")
-        gui.backend.notifications.resolve_decision("clear-temporary-files", False)
-        require(partial.exists() and not gui.backend._cleanup_plan, "Declining cleanup must discard the plan")
-        gui.control("cleanupButton").clicked.emit()
-        await wait(gui, lambda: not gui.backend.cleanupBusy)
-        gui.backend.notifications.resolve_decision("clear-temporary-files", True)
-        await wait(gui, lambda: not gui.backend.cleanupBusy)
-        require(not partial.exists(), "Cleanup did not remove the test segment")
-        gui.control("resetSettingsButton").clicked.emit()
-        parser = __import__("configparser").ConfigParser(interpolation=None)
-        parser.read(gui.path)
-        require(gui.settings.error_reporting_decided, "Reset lost the saved reporting decision")
-        allowed = {"error_reporting_decided", "error_reporting_consent_version", "network_logging", "error_reporting_full_traceback"}
-        require(set(parser.sections()) == {"Misc"} and set(parser["Misc"]) <= allowed,
-                "Reset left ordinary preferences on disk")
-        gui.backend.load_clients()
-        require(gui.clients.config.timeout == 10 and gui.settings.result_limit == 50,
-                "Reset values did not apply when clients were reconstructed")
-        require(gui.clients.config.dns_over_https == DEFAULT_DOH_ENDPOINT and gui.clients.config.fallback_dns == "",
-                "Reconstructed clients did not use the default encrypted DNS settings")
-    require(len(notices) == 2, "Maintenance actions did not issue their real user notifications")
+    gui.control("cleanupButton").clicked.emit()
+    await wait(gui, lambda: not gui.backend.cleanupBusy)
+    require(partial.exists(), "Cleanup must wait for confirmation")
+    gui.backend.notifications.resolve_decision("clear-temporary-files", False)
+    require(partial.exists() and not gui.backend._cleanup_plan, "Declining cleanup must discard the plan")
+    gui.control("cleanupButton").clicked.emit()
+    await wait(gui, lambda: not gui.backend.cleanupBusy)
+    gui.backend.notifications.resolve_decision("clear-temporary-files", True)
+    await wait(gui, lambda: not gui.backend.cleanupBusy)
+    require(not partial.exists(), "Cleanup did not remove the test segment")
+    gui.control("resetSettingsButton").clicked.emit()
+    require(gui.backend.notifications.pendingDecision.get("action") == "reset-settings",
+            "Reset must wait for confirmation")
+    gui.backend.notifications.resolve_decision("reset-settings", False)
+    require(gui.disk.contains("Performance/timeout"), "Declining reset removed saved preferences")
+    gui.control("resetSettingsButton").clicked.emit()
+    gui.backend.notifications.resolve_decision("reset-settings", True)
+    parser = __import__("configparser").ConfigParser(interpolation=None)
+    parser.read(gui.path)
+    require(gui.settings.error_reporting_decided, "Reset lost the saved reporting decision")
+    allowed = {"error_reporting_decided", "error_reporting_consent_version", "network_logging", "error_reporting_full_traceback"}
+    require(set(parser.sections()) == {"Misc"} and set(parser["Misc"]) <= allowed,
+            "Reset left ordinary preferences on disk")
+    gui.backend.load_clients()
+    require(gui.clients.config.timeout == 10 and gui.settings.result_limit == 50,
+            "Reset values did not apply when clients were reconstructed")
+    require(gui.clients.config.dns_over_https == DEFAULT_DOH_ENDPOINT and gui.clients.config.fallback_dns == "",
+            "Reconstructed clients did not use the default encrypted DNS settings")
+    keys = [entry["key"] for entry in gui.backend.notifications.entries]
+    require("cleanup" in keys and "settings-reset" in keys,
+            "Maintenance actions did not issue their real user notifications")
     return {"folder_dialogs": True, "temporary_file_cleanup": True, "reset_and_runtime_reconstruction": True,
             "installer_uninstaller": "Not invoked: these are installation actions, not saved settings"}

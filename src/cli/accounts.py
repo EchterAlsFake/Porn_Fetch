@@ -1,32 +1,23 @@
 """Memory-only account login and collection routing."""
 from __future__ import annotations
 
-import asyncio
-import http.cookiejar
-import logging
-import re
 from collections.abc import AsyncGenerator, Mapping
-from functools import partial
 from typing import Any
 
-from base_api import make_iterator_config
-
-from src.shared.account_capabilities import ACCOUNT_PROVIDERS, COOKIE_ACCOUNT_PROVIDERS, account_provider_key
+from src.shared.account_capabilities import account_provider_key
+from src.shared.account_clients import close_account_client
 from src.shared.provider_accounts import (
+    AccountSessionError,
+    account_entries,
     account_lists,
+    account_page_failure,
+    account_ready,
     account_videos,
-    connect_account_cookies,
-    connect_pornhub_cookies,
-    connect_xvideos_cookies,
-    import_account_browser,
-    valid_xhamster_playlist_url,
-    verify_account_session,
+    history_browser,
+    login_account,
 )
-from src.shared.provider_routing import HOST_PATTERNS
 
 from .providers import ClientPool
-
-logger = logging.getLogger(__name__)
 
 
 class AccountService:
@@ -34,17 +25,11 @@ class AccountService:
         self.pool = pool
 
     def history_browser(self, provider: str = "youjizz") -> str | None:
-        account = self.pool.account_client(account_provider_key(provider)).account
-        return getattr(account, "browser", None)
+        return history_browser(self.pool.existing_account_client(account_provider_key(provider)))
 
     def logged_in(self, provider: str) -> bool:
         key = account_provider_key(provider)
-        if key not in ACCOUNT_PROVIDERS:
-            return False
-        client = self.pool.account_client(key)
-        if key == "pornhub":
-            return bool(getattr(client, "logged", False))
-        return getattr(client, "account", None) is not None
+        return account_ready(self.pool.existing_account_client(key), key)
 
     async def login(
         self,
@@ -57,118 +42,41 @@ class AccountService:
         browser_name: str | None = None,
     ) -> bool:
         key = account_provider_key(provider)
-        if key not in ACCOUNT_PROVIDERS:
-            raise ValueError(f"accounts are not supported for {provider}")
-        client = self.pool.account_client(key)
-        if key in COOKIE_ACCOUNT_PROVIDERS:
-            if browser:
-                return await import_account_browser(client, key, partial(_read_browser_cookies, key), browser_name)
-            return await connect_account_cookies(client, key, dict(tokens or {}))
-        cookies: Any = await browser_cookies(key, browser_name=browser_name) if browser else dict(tokens or {})
-        if browser or cookies:
-            if key == "pornhub":
-                client.logged = False
-            else:
-                client.account = None
-            client.core.session.cookies.clear()
-            client.core.session.cookies.update(cookies)
-        if key == "pornhub":
-            if browser:
-                return await connect_pornhub_cookies(client, cookies, username)
-            client.credentials.update({"email": username, "password": password})
-            return bool(await client.login())
-        if key == "xhamster":
-            client.account = None
-            account = await client.login(
-                username="" if browser or cookies else username,
-                password="" if browser or cookies else password,
-                cookies=cookies or None,
-            )
-            if cookies:
-                await verify_account_session(client, key)
-            client.account = account
-            return account is not None
+        candidate = self.pool.new_account_client(key)
+        # Keep the working account untouched until the replacement is verified.
+        disposable = candidate
+        try:
+            if not await login_account(candidate, key, username=username, password=password, tokens=tokens,
+                                       browser=browser, browser_name=browser_name):
+                return False
+            disposable = self.pool.replace_account_client(key, candidate)
+            return True
+        finally:
+            if disposable is not None:
+                await close_account_client(key, disposable)
 
-        values = ({cookie.name: cookie.value for cookie in cookies}
-                  if isinstance(cookies, http.cookiejar.CookieJar) else dict(cookies or {}))
-        return await connect_xvideos_cookies(client, values, browser_jar=cookies if browser else None)
+    def _connected(self, key: str):
+        client = self.pool.existing_account_client(key)
+        if client is None or not account_ready(client, key):
+            raise AccountSessionError("A connected account is required.")
+        return client
 
     async def lists(self, provider: str, source: str):
         key = account_provider_key(provider)
-        if key not in COOKIE_ACCOUNT_PROVIDERS or not self.logged_in(key):
-            raise ValueError("A connected account is required.")
-        return await account_lists(self.pool.account_client(key).account, source)
+        client = self._connected(key)
+        try:
+            return await account_lists(key, client.account, source)
+        except Exception as error:
+            if account_page_failure(error) == "expired":
+                await self.pool.expire_account(key, client)
+            raise
 
     def collection(
         self, provider: str, collection: str, playlist_url: str = "", *, pages: int | None = None,
         container=None, history_ids: str | None = None, video_ids: str | None = None,
     ) -> tuple[AsyncGenerator[Any, None], str]:
         key = account_provider_key(provider)
-        name = collection.casefold()
-        if not self.logged_in(key):
-            raise ValueError(f"log in to {provider} first")
-        account = self.pool.account_client(key).account
-        options: dict[str, Any] = {
-            "iterator_config": make_iterator_config(load_specific_sources=(),
-                                                   page_request_method="POST" if key == "xvideos" else "GET"),
-        }
-        if pages is not None:
-            options["pages"] = pages
-        if key in COOKIE_ACCOUNT_PROVIDERS:
-            if key == "youjizz" and name == "history" and history_ids is not None:
-                options["history_ids"] = history_ids
-            elif key == "xnxx" and video_ids is not None:
-                options["video_ids"] = video_ids
-            return account_videos(key, account, name, options, container)
-        if key == "pornhub":
-            methods = {"history": "get_history", "recommended": "get_recommended", "favorites": "get_favorites", "feed": "get_feed"}
-        elif key == "xhamster":
-            methods = {"liked": "get_liked_videos", "playlist": "get_account_playlist"}
-            if name == "playlist":
-                if not valid_xhamster_playlist_url(playlist_url):
-                    raise ValueError("a valid XHamster account playlist URL is required")
-                return account.get_account_playlist(url=playlist_url, **options), "XHamster account playlist"
-        else:
-            methods = {
-                "watch_later": "get_watch_later_videos", "history": "get_recommended_videos",
-                "liked": "get_liked_videos",
-            }
-        method = methods.get(name)
-        if not method:
-            raise ValueError(f"{collection} is unavailable for {provider}")
-        return getattr(account, method)(**options), f"{provider.title()} {collection.replace('_', ' ')}"
-
-
-async def browser_cookies(provider: str, *, browser_name: str | None = None) -> http.cookiejar.CookieJar:
-    return await asyncio.to_thread(_read_browser_cookies, provider, browser_name=browser_name)
-
-
-def _read_browser_cookies(provider: str, *, browser_name: str | None = None) -> http.cookiejar.CookieJar:
-    try:
-        import browser_cookie3
-    except ImportError:
-        logger.warning("browser_cookie3 is not available on this platform.")
-        return http.cookiejar.CookieJar()
-
-    names = ("chrome", "firefox", "edge", "brave", "opera", "vivaldi", "safari", "librewolf")
-    if browser_name is not None and browser_name not in names:
-        raise ValueError("Unsupported browser")
-    merged = http.cookiejar.CookieJar()
-    for name in (browser_name,) if browser_name else names:
-        loader = getattr(browser_cookie3, name, None)
-        if loader is None:
-            continue
-        try:
-            for cookie in loader(domain_name=provider):
-                if (provider == "redgifs" and cookie.domain.lstrip(".") == "auth2.redgifs.com"
-                        or re.search(HOST_PATTERNS[provider], cookie.domain or "", re.I)):
-                    merged.set_cookie(cookie)
-        except Exception as error:
-            logger.debug(
-                "Could not read %s cookies for provider %s: %s",
-                name,
-                provider,
-                type(error).__name__,
-            )
-            continue
-    return merged
+        client = self._connected(key)
+        stream, label = account_videos(key, client.account, collection, playlist_url=playlist_url, pages=pages,
+                                       container=container, history_ids=history_ids, video_ids=video_ids)
+        return account_entries(stream, on_expired=lambda: self.pool.expire_account(key, client)), label

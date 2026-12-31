@@ -43,15 +43,20 @@ def handles(params, create=False):
             call("OpenKey", [P, P, W, D, D], provider, c.byref(key), name_for(params), 0, SILENT)
         yield key
     finally:
-        if key.value:
-            call("FreeObject", [P], key)
-        call("FreeObject", [P], provider)
+        try:
+            if key.value:
+                call("FreeObject", [P], key)
+        finally:
+            call("FreeObject", [P], provider)
 
 
 def protect(pin, params):
     creating = params is None
     if creating:
         params = {"name": uuid.uuid4().hex}
+    source = os.urandom(32) if creating else decode(params["wrapped"])
+    if not creating and not 0 < len(source) <= 512:
+        raise ValueError("Invalid wrapped TPM key")
     with handles(params, creating) as key:
         # NCRYPT_PIN_PROPERTY takes a NUL-terminated UTF-16 PIN (Microsoft PCPTool).
         auth = c.create_unicode_buffer(pin)
@@ -59,28 +64,33 @@ def protect(pin, params):
             call("SetProperty", [P, W, P, D, D], key, "SmartCardPin", auth, c.sizeof(auth), 0)
         finally:
             c.memset(auth, 0, c.sizeof(auth))
-        if creating:
-            call("FinalizeKey", [P, D], key, SILENT)
         class OAEP(c.Structure):
             _fields_ = [("hash", W), ("label", P), ("size", D)]
         padding = OAEP("SHA256", None, 0)
-        source = os.urandom(32) if creating else decode(params["wrapped"])
         output = c.create_string_buffer(512)
         length = D()
+        finalized = False
         try:
+            if creating:
+                call("FinalizeKey", [P, D], key, SILENT)
+                finalized = True
             call("Encrypt" if creating else "Decrypt", [P, P, D, P, P, D, P, D],
                  key, source, len(source), c.byref(padding), output, len(output), c.byref(length), SILENT | 4)
             if creating:
-                params["wrapped"] = encode(output.raw[:length.value])
+                if not 0 < length.value <= len(output):
+                    raise ValueError("Invalid TPM output")
+                params["wrapped"] = encode(output[:length.value])
                 return source, params
             if length.value != 32:
                 raise ValueError("Invalid TPM output")
-            return output.raw[:32], params
+            return output[:32], params
         except BaseException:
-            if creating:
+            if finalized:
                 call("DeleteKey", [P, D], key, SILENT)
                 key.value = None
             raise
+        finally:
+            c.memset(output, 0, len(output))
 
 
 def forget(params):

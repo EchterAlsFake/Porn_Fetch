@@ -3,18 +3,13 @@ from __future__ import annotations
 
 import asyncio
 import json
-import math
-import os
 import secrets
-import sqlite3
 import time
 import uuid
-from contextlib import asynccontextmanager
 from copy import copy
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Protocol
-from urllib.parse import urlsplit
 
 from base_api.modules.errors import AccessDeniedError, HTTPStatusError
 from cryptography.exceptions import InvalidSignature
@@ -23,21 +18,25 @@ from curl_cffi.requests.exceptions import (
     ConnectionError as CurlConnectionError,
 )
 from curl_cffi.requests.exceptions import (
+    RequestException,
     SSLError,
 )
 from curl_cffi.requests.exceptions import (
     Timeout as CurlTimeout,
 )
 
+from src.shared.errors import SNILeak
 from src.shared.tor_runtime import ONION_CONNECT_TIMEOUT
 from src.shared.version import RELEASE_TIMESTAMP
 
+from .config import LICENSE_ORIGIN, account_endpoint
 from .crypto import (
     BETA_ACCOUNT as BETA_ACCOUNT,
 )
 from .crypto import (
     BETA_MESSAGE,
     EMERGENCY_URL,
+    WEEK,
     BetaLicenseError,
     LicenseError,
     decode,
@@ -48,10 +47,11 @@ from .crypto import (
 from .crypto import (
     BETA_POLICY as BETA_POLICY,
 )
+from .state import license_state
 
-WEEK = 604800
 DAY = 86400
 INITIAL_GRACE = 3 * DAY
+MAX_LICENSE_BYTES = 32 * 1024
 OUTAGES = frozenset({"network_unavailable", "server_unavailable"})
 
 
@@ -68,6 +68,23 @@ class FuturePermitError(LicenseError):
     """A correctly signed permit is dated ahead of the local clock."""
 
 
+class LicenseTooLarge(LicenseError):
+    """The selected document exceeds the license import limit."""
+
+
+def license_bytes(blob: str | bytes) -> bytes:
+    """Enforce the byte limit before trimming any surrounding clipboard whitespace."""
+    if len(blob) > MAX_LICENSE_BYTES:
+        raise LicenseTooLarge("License files may not exceed 32 KiB")
+    try:
+        raw = blob.encode("utf-8") if isinstance(blob, str) else blob
+    except UnicodeError:
+        raise LicenseError("Invalid license text") from None
+    if len(raw) > MAX_LICENSE_BYTES:
+        raise LicenseTooLarge("License files may not exceed 32 KiB")
+    return raw
+
+
 class _GuestUnverified(Exception):
     """Abort the transaction so a failed guest check cannot change offline access."""
 
@@ -75,6 +92,19 @@ class _GuestUnverified(Exception):
 class Rejected(Exception):
     def __init__(self, state: str):
         self.state = state
+
+
+def _machine_missing(body: dict) -> bool:
+    """Only a single, consistent API error can resolve a lost DELETE response."""
+    errors = body.get("errors")
+    if body.get("data") is not None or not isinstance(errors, list) or len(errors) != 1:
+        return False
+    error = errors[0]
+    if not isinstance(error, dict) or str(error.get("status", 404)) != "404":
+        return False
+    if "code" in error:
+        return error["code"] in ("NOT_FOUND", "MACHINE_NOT_FOUND")
+    return "status" in error and error.get("title") in ("Not Found", "Machine Not Found")
 
 
 @dataclass(frozen=True)
@@ -110,15 +140,13 @@ class LicenseClient:
         account_id: str,
         product_id: str,
         policy_id: str,
-        base_url: str = "https://licenses.pornfetch.to",
+        base_url: str = LICENSE_ORIGIN,
         emergency_public_key: str | None = None,
         clock: Callable[[], float] = time.time,
         monotonic: Callable[[], float] = time.monotonic,
         release_timestamp: float = RELEASE_TIMESTAMP,
     ) -> None:
-        endpoint = urlsplit(base_url)
-        if endpoint.scheme != "https" or not endpoint.netloc or endpoint.username or endpoint.password or endpoint.query or endpoint.fragment or endpoint.path not in ("", "/"):
-            raise LicenseError("The licensing endpoint must use HTTPS")
+        self.base_url = account_endpoint(base_url, account_id)
         try:
             self.public_key = Ed25519PublicKey.from_public_bytes(bytes.fromhex(public_key))
         except (TypeError, ValueError):
@@ -134,7 +162,6 @@ class LicenseClient:
         self.product_id = product_id
         self.policy_id = policy_id
         self.core = core
-        self.base_url = base_url.rstrip("/") + "/v1/accounts/" + str(uuid.UUID(account_id)) + "/"
         self.release_timestamp = release_timestamp
         self.clock = clock
         self.monotonic = monotonic
@@ -144,151 +171,10 @@ class LicenseClient:
         self.path = self.directory / "licensing.sqlite3"
         self._closed = False
         self._startup_pending = True
-        self._checked_license_id: str | None = None
+        self._checked_identity: tuple[str, str] | None = None
 
-    @staticmethod
-    def _validate_state(state: Any) -> dict[str, Any]:
-        def finite_number(value: Any) -> bool:
-            return (
-                isinstance(value, (int, float))
-                and not isinstance(value, bool)
-                and math.isfinite(value)
-            )
-
-        if not isinstance(state, dict) or not isinstance(state.get("licenses"), dict):
-            raise LicenseError(
-                "Local license state is unreadable; do not reset it automatically"
-            )
-        try:
-            installation_id = uuid.UUID(state.get("installation_id", ""))
-        except (AttributeError, TypeError, ValueError):
-            installation_id = None
-        if installation_id is None or installation_id.version != 4 or str(installation_id) != state["installation_id"]:
-            raise LicenseError(
-                "Local license state is unreadable; do not reset it automatically"
-            )
-        if "last_seen" in state and not finite_number(state["last_seen"]):
-            raise LicenseError(
-                "Local license state is unreadable; do not reset it automatically"
-            )
-
-        licenses = state["licenses"]
-        for license_id, record in licenses.items():
-            if (
-                not isinstance(license_id, str)
-                or not isinstance(record, dict)
-                or not isinstance(record.get("key"), str)
-                or not finite_number(record.get("first_import"))
-                or not isinstance(record.get("activated"), bool)
-            ):
-                raise LicenseError(
-                    "Local license state is unreadable; do not reset it automatically"
-                )
-            optional_numbers = ("retry_at", "renewed", "last_successful_validation")
-            if any(
-                name in record and not finite_number(record[name])
-                for name in optional_numbers
-            ):
-                raise LicenseError(
-                    "Local license state is unreadable; do not reset it automatically"
-                )
-            if "failures" in record and (
-                not isinstance(record["failures"], int)
-                or isinstance(record["failures"], bool)
-            ):
-                raise LicenseError(
-                    "Local license state is unreadable; do not reset it automatically"
-                )
-            if "offline" in record and not isinstance(record["offline"], bool):
-                raise LicenseError(
-                    "Local license state is unreadable; do not reset it automatically"
-                )
-            if "blocked" in record and record["blocked"] is not None and not isinstance(
-                record["blocked"], str
-            ):
-                raise LicenseError(
-                    "Local license state is unreadable; do not reset it automatically"
-                )
-            if "license_expiry" in record and record["license_expiry"] is not None and not finite_number(record["license_expiry"]):
-                raise LicenseError(
-                    "Local license state is unreadable; do not reset it automatically"
-                )
-            if any(name in record and record[name] is not None and not isinstance(record[name], str)
-                   for name in ("permit", "emergency_permit")):
-                raise LicenseError(
-                    "Local license state is unreadable; do not reset it automatically"
-                )
-
-        active = state.get("active")
-        if active is not None and (not isinstance(active, str) or active not in licenses):
-            raise LicenseError(
-                "Local license state is unreadable; do not reset it automatically"
-            )
-        return state
-
-    def _prepare_state_path(self) -> None:
-        try:
-            self.directory.mkdir(parents=True, exist_ok=True, mode=0o700)
-            if os.name != "nt":
-                os.chmod(self.directory, 0o700)
-            if not self.path.exists():
-                try:
-                    descriptor = os.open(
-                        self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600
-                    )
-                except FileExistsError:
-                    # Another application process won the first-start race.
-                    pass
-                else:
-                    os.close(descriptor)
-            if os.name != "nt":
-                os.chmod(self.path, 0o600)
-        except OSError:
-            raise LicenseError(
-                "Local license state is unreadable; do not reset it automatically"
-            ) from None
-
-    @asynccontextmanager
-    async def _state(self):
-        self._prepare_state_path()
-        deadline = asyncio.get_running_loop().time() + 30
-        connection = None
-        try:
-            while True:
-                try:
-                    connection = sqlite3.connect(self.path, timeout=0)
-                    connection.execute(
-                        "CREATE TABLE IF NOT EXISTS state (id INTEGER PRIMARY KEY, value TEXT NOT NULL)"
-                    )
-                    connection.execute("BEGIN IMMEDIATE")
-                    break
-                except sqlite3.OperationalError as error:
-                    if connection is not None:
-                        connection.close()
-                        connection = None
-                    if "locked" not in str(error).casefold() or asyncio.get_running_loop().time() >= deadline:
-                        raise LicenseError(
-                            "Local license state is unreadable; do not reset it automatically"
-                        ) from None
-                    await asyncio.sleep(0.05)
-            row = connection.execute("SELECT value FROM state WHERE id=1").fetchone()
-            if row:
-                state = self._validate_state(json.loads(row[0]))
-            else:
-                state = {
-                    "installation_id": str(uuid.uuid4()),
-                    "licenses": {},
-                }
-            yield state
-            connection.execute("INSERT OR REPLACE INTO state VALUES (1, ?)", (json.dumps(state),))
-            connection.commit()
-        except (sqlite3.Error, json.JSONDecodeError):
-            if connection is not None:
-                connection.rollback()
-            raise LicenseError("Local license state is unreadable; do not reset it automatically") from None
-        finally:
-            if connection is not None:
-                connection.close()
+    def _state(self):
+        return license_state(self.path)
 
     async def close(self) -> None:
         """Release this logical client; the application owns and closes BaseCore."""
@@ -364,7 +250,7 @@ class LicenseClient:
             }
         except FuturePermitError:
             raise
-        except (ValueError, KeyError, TypeError, AttributeError, UnicodeError, InvalidSignature):
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError, InvalidSignature):
             raise LicenseError("Machine permit signature or signed claims are invalid") from None
 
     async def _request(
@@ -374,6 +260,7 @@ class LicenseClient:
         key: str,
         *,
         json_data: dict[str, Any] | None = None,
+        releasing: bool = False,
     ) -> dict[str, Any]:
         # Validation is safe to repeat. Machine creation and checkout are never retried here.
         attempts = 2 if method == "GET" or path == "licenses/actions/validate-key" else 1
@@ -393,15 +280,19 @@ class LicenseClient:
                         timeout=(ONION_CONNECT_TIMEOUT if via_tor else 5, 20), retry_non_idempotent=False,
                     )
                 status = response.status_code
-                if status == 204:
+                if method == "DELETE" and status == 204:
                     return {}
+                if method == "DELETE" and 200 <= status < 300:
+                    raise TemporaryFailure("malformed_response")
                 if status in (408, 425, 429) or status >= 500:
                     raise TemporaryFailure("server_unavailable")
                 try:
                     body = response.json()
                     if not isinstance(body, dict):
                         raise ValueError
-                except (ValueError, TypeError, AttributeError):
+                except (ValueError, TypeError, AttributeError, RecursionError):
+                    if releasing and status == 404:
+                        raise TemporaryFailure("malformed_response") from None
                     if status in (401, 403):
                         raise Rejected("suspended_or_denied" if status == 403 else "rejected") from None
                     if status == 404:
@@ -410,8 +301,11 @@ class LicenseClient:
                         raise Rejected("activation_failed" if path == "machines" else "rejected") from None
                     raise TemporaryFailure("malformed_response") from None
                 if not 200 <= status < 300:
+                    if releasing and status == 404 and not _machine_missing(body):
+                        raise TemporaryFailure("malformed_response")
                     errors = body.get("errors", [])
-                    codes = {item.get("code") for item in errors if isinstance(item, dict)} if isinstance(errors, list) else set()
+                    errors = [item for item in errors if isinstance(item, dict)] if isinstance(errors, list) else []
+                    codes = {item["code"] for item in errors if isinstance(item.get("code"), str)}
                     if codes & {"MACHINE_LIMIT_EXCEEDED", "MACHINE_LIMIT_EXCEEDED_FOR_LICENSE", "TOO_MANY_MACHINES"}:
                         raise Rejected("installation_limit")
                     if codes & {"LICENSE_SUSPENDED"}:
@@ -429,6 +323,8 @@ class LicenseClient:
             except AccessDeniedError:
                 raise Rejected("rejected") from None
             except HTTPStatusError as error:
+                if error.status_code == 404 and releasing:
+                    raise TemporaryFailure("malformed_response") from None
                 if error.status_code == 404:
                     raise Rejected("not_found") from None
                 if error.status_code not in (408, 425, 429) and error.status_code < 500:
@@ -451,25 +347,27 @@ class LicenseClient:
     async def import_license(self, blob: bytes | str) -> LicenseStatus:
         if self._closed:
             raise LicenseError("The licensing client is closed")
+        raw = license_bytes(blob)
         try:
-            if len(blob) > 32768:
-                raise ValueError
-            text = blob.decode("utf-8") if isinstance(blob, bytes) else blob
+            text = raw.decode("utf-8").strip()
             if text.startswith("key/"):
                 key = text
             else:
                 envelope = json.loads(text)
-                if envelope["schema"] != 2:
+                if type(envelope["schema"]) is not int or envelope["schema"] != 2:
                     raise BetaLicenseError(BETA_MESSAGE)
                 key = envelope["license_key"]
             claims = self.verify_key(key)
         except BetaLicenseError:
             raise
-        except (ValueError, KeyError, TypeError):
+        except (ValueError, KeyError, TypeError, RecursionError):
             raise LicenseError("Import a valid production license file or signed key") from None
         license_id = claims["license"]["id"]
         lic_expiry = claims["license"]["expiry"]
         async with self._state() as state:
+            # A replacement must never redirect or discard an outstanding seat release.
+            if pending := state.get("pending_deactivation"):
+                return LicenseStatus("deactivation_pending", False, next_check_at=pending["retry_at"])
             state["active"] = license_id
             record = state["licenses"].setdefault(
                 license_id,
@@ -484,17 +382,31 @@ class LicenseClient:
                 raise LicenseError("A different credential already exists for this license")
             if "license_expiry" not in record or record.get("license_expiry") != lic_expiry:
                 record["license_expiry"] = lic_expiry
-        return await self.check(force=True)
+            identity = (license_id, state["installation_id"])
+        return await self._check(force=True, guest=False, expected_identity=identity)
+
+    async def _machine_id(self, fingerprint: str, license_id: str, key: str, *, releasing: bool = False) -> str:
+        """Only act on a machine matching the installation and its active license."""
+        response = await self._request("GET", "machines/" + fingerprint, key, releasing=releasing)
+        try:
+            machine = response["data"]
+            if (machine["type"] != "machines" or machine["attributes"]["fingerprint"] != fingerprint
+                    or machine["relationships"]["license"]["data"]["id"] != license_id):
+                raise ValueError
+            return str(uuid.UUID(machine["id"]))
+        except (ValueError, TypeError, KeyError, AttributeError):
+            raise TemporaryFailure("activation_incomplete") from None
 
     async def _refresh(
         self,
         state: dict[str, Any],
         record: dict[str, Any],
         license_id: str,
-        now: float,
     ) -> dict[str, Any]:
         key = record["key"]
         fingerprint = state["installation_id"]
+        needs_machine = ("NO_MACHINE", "NO_MACHINES", "FINGERPRINT_SCOPE_MISMATCH")
+
         async def validate() -> dict[str, Any]:
             response = await self._request(
                 "POST", "licenses/actions/validate-key", key,
@@ -504,13 +416,11 @@ class LicenseClient:
             )
             meta = response.get("meta")
             data = response.get("data")
-            if isinstance(meta, dict) and meta.get("valid") is False and meta.get("code") not in ("NO_MACHINE", "NO_MACHINES", "FINGERPRINT_SCOPE_MISMATCH"):
+            if isinstance(meta, dict) and meta.get("valid") is False and meta.get("code") not in needs_machine:
                 require_valid(meta)
             if (not isinstance(meta, dict) or type(meta.get("valid")) is not bool
                     or not isinstance(meta.get("code"), str)):
                 raise TemporaryFailure("malformed_response")
-            if not meta["valid"] and meta["code"] not in ("NO_MACHINE", "NO_MACHINES", "FINGERPRINT_SCOPE_MISMATCH"):
-                require_valid(meta)
             if not isinstance(data, dict):
                 raise TemporaryFailure("malformed_response")
             if (data.get("type") != "licenses" or data.get("id") != license_id
@@ -536,7 +446,8 @@ class LicenseClient:
                 }.get(code, "rejected"))
 
         meta = await validate()
-        if not meta["valid"] and meta["code"] in ("NO_MACHINE", "NO_MACHINES", "FINGERPRINT_SCOPE_MISMATCH"):
+        if not meta["valid"]:
+            creation_uncertain = False
             try:
                 await self._request("POST", "machines", key, json_data={"data": {
                     "type": "machines", "attributes": {"fingerprint": fingerprint},
@@ -547,19 +458,14 @@ class LicenseClient:
                     raise
             except TemporaryFailure:
                 # The server may have committed creation before the connection timed out.
-                reconciled = await validate()
-                if not reconciled["valid"]:
-                    # The server answered: unsuccessful creation is not an outage.
-                    raise TemporaryFailure("activation_incomplete") from None
-            # A successful create (or duplicate fingerprint race) is not validation.
+                creation_uncertain = True
+            # Reconcile a lost response and a successful creation with the same single check.
             meta = await validate()
+            if creation_uncertain and not meta["valid"]:
+                raise TemporaryFailure("activation_incomplete")
         require_valid(meta)
         validated_at = self.clock()
-        machine = (await self._request("GET", "machines/" + fingerprint, key))["data"]
-        try:
-            machine_id = str(uuid.UUID(machine["id"]))
-        except (ValueError, TypeError, AttributeError):
-            raise TemporaryFailure("malformed_response") from None
+        machine_id = await self._machine_id(fingerprint, license_id, key)
         certificate = (await self._request(
             "POST",
             "machines/" + machine_id + "/actions/check-out",
@@ -574,9 +480,11 @@ class LicenseClient:
             certificate,
             license_id=license_id,
             installation_id=fingerprint,
-            now=now,
+            now=self.clock(),
         )
-        if permit["expiry"] <= now:
+        if permit["machine_id"] != machine_id:
+            raise LicenseError("The renewed permit is for another machine")
+        if permit["expiry"] <= self.clock():
             raise LicenseError("The renewed permit has already expired")
         license_expiry = permit["license_expiry"]
         record.update(
@@ -587,11 +495,13 @@ class LicenseClient:
             retry_at=0,
             failures=0,
             renewed=permit["issued"],
+            permit_expiry=permit["expiry"],
             last_successful_validation=validated_at,
             cache_version=2,
             license_expiry=license_expiry,
         )
         record.pop("emergency_permit", None)
+        record.pop("failure", None)
         return permit
 
     def _emergency_claims(self, state: dict, record: dict, license_id: str, now: float,
@@ -640,15 +550,15 @@ class LicenseClient:
             )
             if claims["exp"] <= self.clock():
                 raise LicenseError("The emergency permit has expired")
-        except (LicenseError, KeyError, TypeError, ValueError, AttributeError,
-                ConnectionError, TimeoutError, CurlConnectionError, CurlTimeout, SSLError,
+        except (KeyError, TypeError, ValueError, AttributeError, RecursionError,
+                ConnectionError, TimeoutError, RequestException, SNILeak,
                 AccessDeniedError, HTTPStatusError):
             return  # Keep the original primary failure and any existing valid grace.
         record.update(emergency_permit=certificate, blocked=None)
 
     async def check_as_guest(self, *, consent: bool) -> LicenseStatus | None:
         """One explicit attempt. Only signed renewals or server denials are committed."""
-        if consent is not True or not self._checked_license_id or self._closed:
+        if consent is not True or self._checked_identity is None or self._closed:
             return None
         from .transport import guest_transport
 
@@ -664,15 +574,31 @@ class LicenseClient:
     async def check(self, *, force: bool = False) -> LicenseStatus:
         return await self._check(force=force, guest=False)
 
-    async def _check(self, *, force: bool, guest: bool) -> LicenseStatus:
+    async def _check(
+        self, *, force: bool, guest: bool,
+        expected_identity: tuple[str, str] | None = None, releasing: bool = False,
+    ) -> LicenseStatus:
         if self._closed:
             raise LicenseError("The licensing client is closed")
         async with self._state() as state:
             now = self.clock()
             license_id = state.get("active")
-            if guest and license_id != self._checked_license_id:
+            identity = (license_id, state["installation_id"]) if license_id else None
+            if guest and identity != self._checked_identity:
                 raise _GuestUnverified
-            self._checked_license_id = license_id
+            # Import and deactivation persist intent first. Another frontend can
+            # finish a release or change the selection before this transaction.
+            if expected_identity is not None:
+                if identity != expected_identity:
+                    prior_id, installation = expected_identity
+                    if (releasing and not license_id and state["installation_id"] == installation
+                            and state["licenses"].get(prior_id, {}).get("blocked") == "deactivated"):
+                        self._checked_identity = None
+                        return LicenseStatus("deactivated", False)
+                    return LicenseStatus("deactivation_failed" if releasing else "activation_incomplete", False)
+                if releasing and "pending_deactivation" not in state:
+                    return LicenseStatus("deactivation_failed", False)
+            self._checked_identity = identity
             if not license_id:
                 return LicenseStatus("unlicensed", False)
             record = state["licenses"][license_id]
@@ -684,6 +610,16 @@ class LicenseClient:
                 return LicenseStatus("beta_license", False)
             except LicenseError:
                 return LicenseStatus("invalid_signature", False)
+            if pending := state.get("pending_deactivation"):
+                if guest:
+                    raise _GuestUnverified
+                if expected_identity is not None and not releasing:
+                    return LicenseStatus("deactivation_pending", False, next_check_at=pending["retry_at"])
+                retry = force or self._startup_pending or now >= pending["retry_at"]
+                self._startup_pending = False
+                if not retry:
+                    return LicenseStatus("deactivation_pending", False, next_check_at=pending["retry_at"])
+                return await self._release_machine(state, record)
             expected = self.anchor_wall + (self.monotonic() - self.anchor_mono)
             rollback = now < max(state.get("last_seen", now), expected) - 300
             if guest:
@@ -695,13 +631,12 @@ class LicenseClient:
                 # An existing permit cannot stand in for the new nonce-bound reply.
                 record.pop("emergency_permit", None)
             state["last_seen"] = max(now, state.get("last_seen", now))
-            due = force or self._startup_pending or rollback or record.get("cache_version") != 2 or now - record.get("renewed", 0) >= DAY
             startup = self._startup_pending
             self._startup_pending = False
             server_rejected = False
-            if due and (force or startup or now >= record.get("retry_at", 0)):
+            if force or startup or (rollback and now >= record.get("retry_at", 0)) or now >= self._next_check(record):
                 try:
-                    await self._refresh(state, record, license_id, now)
+                    await self._refresh(state, record, license_id)
                     if guest and abs(record["renewed"] - record["last_successful_validation"]) > 300:
                         raise _GuestUnverified
                 except (TemporaryFailure, AttributeError, KeyError, TypeError) as error:
@@ -710,7 +645,7 @@ class LicenseClient:
                         offline=True,
                         failure=error.state if isinstance(error, TemporaryFailure) else "malformed_response",
                         failures=failures,
-                        retry_at=now + min(60 * 2 ** (failures - 1), 3600),
+                        retry_at=self.clock() + min(60 * 2 ** (failures - 1), 3600),
                     )
                     if isinstance(error, TemporaryFailure) and error.state in OUTAGES:
                         await self._refresh_emergency(state, record, license_id, self.clock())
@@ -718,18 +653,18 @@ class LicenseClient:
                         raise _GuestUnverified from None
                 except Rejected as error:
                     record.pop("emergency_permit", None)
-                    record.update(blocked=error.state, retry_at=now + 60)
+                    record.update(blocked=error.state, retry_at=self.clock() + 60)
                     server_rejected = True
                 except FuturePermitError:
                     if guest:
                         raise _GuestUnverified from None
                     record.pop("emergency_permit", None)
-                    record.update(blocked="clock_mismatch", retry_at=now + 60)
+                    record.update(blocked="clock_mismatch", retry_at=self.clock() + 60)
                 except LicenseError:
                     if guest:
                         raise _GuestUnverified from None
                     record.pop("emergency_permit", None)
-                    record.update(blocked="invalid_signature", retry_at=now + 60)
+                    record.update(blocked="invalid_signature", retry_at=self.clock() + 60)
             now = self.clock()
             state["last_seen"] = max(now, state.get("last_seen", now))
             license_expiry = record.get("license_expiry")
@@ -745,7 +680,7 @@ class LicenseClient:
                 return LicenseStatus(
                     record["blocked"], False,
                     license_expires_at=license_expiry,
-                    server_rejected=server_rejected,
+                    server_rejected=server_rejected, next_check_at=self._next_check(record),
                 )
             if (record.get("emergency_permit") and record.get("offline")
                     and record.get("failure") in {"network_unavailable", "server_unavailable"}):
@@ -756,7 +691,7 @@ class LicenseClient:
                 if now < emergency["exp"]:
                     return LicenseStatus(
                         "emergency_access", True, expires_at=emergency["exp"],
-                        next_check_at=min(emergency["exp"], record.get("retry_at", now + DAY)),
+                        next_check_at=self._next_check(record),
                         failure=record.get("failure"),
                     )
                 if guest:
@@ -779,7 +714,7 @@ class LicenseClient:
                     else "offline_grace" if record.get("offline")
                     else "valid",
                     now < expiry, expires_at=expiry, license_expires_at=lic_exp,
-                    next_check_at=expiry, failure=record.get("failure") if record.get("offline") else None,
+                    next_check_at=self._next_check(record), failure=record.get("failure") if record.get("offline") else None,
                 )
             # Only a transport outage can unlock a never-activated, signed production key.
             # Reimport/restart never moves first_import; rejection above remains sticky
@@ -789,10 +724,20 @@ class LicenseClient:
                 return LicenseStatus(
                     "initial_offline_grace" if now < expiry else "initial_grace_expired",
                     now < expiry, expires_at=expiry, license_expires_at=license_expiry,
-                    next_check_at=min(expiry, record.get("retry_at", expiry)),
+                    next_check_at=self._next_check(record),
                     failure="network_unavailable",
                 )
-            return LicenseStatus(record.get("failure", "activation_required"), False)
+            return LicenseStatus(record.get("failure", "activation_required"), False, next_check_at=self._next_check(record))
+
+    @staticmethod
+    def _next_check(record: dict) -> float:
+        """Share the normal renewal schedule with the displayed next check."""
+        if record.get("retry_at", 0) > 0:
+            return record["retry_at"]
+        if record.get("cache_version") != 2:
+            return 0
+        renewal = record.get("renewed", 0) + DAY
+        return min(renewal, record.get("permit_expiry", renewal))
 
     async def deactivate(self) -> LicenseStatus:
         if self._closed:
@@ -802,18 +747,40 @@ class LicenseClient:
             if not license_id:
                 return LicenseStatus("unlicensed", False)
             record = state["licenses"][license_id]
-            self.verify_key(record["key"])
-            try:
-                machine = (await self._request(
-                    "GET", "machines/" + state["installation_id"], record["key"]
-                ))["data"]
-                await self._request("DELETE", "machines/" + machine["id"], record["key"])
-            except TemporaryFailure:
-                return LicenseStatus("deactivation_pending", False)
-            except Rejected as error:
-                if error.state != "not_found":
-                    return LicenseStatus("deactivation_failed", False)
-            record.pop("emergency_permit", None)
-            record.update(blocked="deactivated", permit=None, activated=True, retry_at=0)
-            state.pop("active", None)
-            return LicenseStatus("deactivated", False)
+            identity = (license_id, state["installation_id"])
+            if self._checked_identity is not None and identity != self._checked_identity:
+                return LicenseStatus("deactivation_failed", False)
+            if self.verify_key(record["key"])["license"]["id"] != license_id:
+                return LicenseStatus("deactivation_failed", False)
+            # Commit intent before network I/O. A cancelled request or a lost DELETE
+            # response is reconciled by looking up this installation again.
+            state["pending_deactivation"] = {
+                "installation_id": state["installation_id"], "license_id": license_id, "retry_at": 0,
+            }
+        return await self._check(force=True, guest=False, expected_identity=identity, releasing=True)
+
+    async def _release_machine(self, state: dict, record: dict) -> LicenseStatus:
+        fingerprint = state["installation_id"]
+        try:
+            machine_id = await self._machine_id(fingerprint, state["active"], record["key"], releasing=True)
+            await self._request("DELETE", "machines/" + machine_id, record["key"], releasing=True)
+        except TemporaryFailure as error:
+            if error.state in OUTAGES or error.state == "malformed_response":
+                retry_at = self.clock() + 60
+                state["pending_deactivation"]["retry_at"] = retry_at
+                return LicenseStatus("deactivation_pending", False, next_check_at=retry_at)
+            state.pop("pending_deactivation")
+            return LicenseStatus("deactivation_failed", False)
+        except Rejected as error:
+            if error.state != "not_found":
+                state.pop("pending_deactivation")
+                return LicenseStatus("deactivation_failed", False)
+        except (KeyError, TypeError, ValueError, AttributeError):
+            state.pop("pending_deactivation")
+            return LicenseStatus("deactivation_failed", False)
+        state.pop("pending_deactivation")
+        record.pop("emergency_permit", None)
+        record.update(blocked="deactivated", permit=None, activated=True, retry_at=0)
+        state.pop("active", None)
+        self._checked_identity = None
+        return LicenseStatus("deactivated", False)

@@ -4,15 +4,21 @@ from __future__ import annotations
 from contextlib import aclosing
 from typing import Any
 
-from src.shared.access import public_collection_items
+from rich.text import Text
+
+from src.shared.access import FREE_COLLECTION_PREVIEW
+from src.shared.file_io import run_worker
 from src.shared.media import VideoObject, quality_requires_premium, select_allowed_quality
+from src.shared.media_errors import stops_listing
+from src.shared.media_preparation import prepare_video
+from src.shared.provider_routing import unwrap_scrape_result
 
 from .. import prompts as questionary
 from ..downloads import download_gallery, download_video
-from ..media import prepare_video
-from ..output import output_path_for
+from ..listing import collection_items, set_position
+from ..output import OutputTargets
 from ..providers import ContentKind, Route, route_url
-from ..terminal import Panel, Table
+from ..terminal import Panel, Table, print_queue_summary
 from ..tracker import record_cli_download
 from .context import WizardContext
 from .ui import WIZARD_STYLE, make_download_progress, print_error, print_screen, print_success
@@ -82,8 +88,8 @@ async def handle_scrape_profile(ctx: WizardContext) -> None:
         ],
         style=WIZARD_STYLE,
     ).ask_async()
-    if not content_types:
-        content_types = ["videos"]
+    if not isinstance(content_types, list) or not content_types:
+        return
     mode = "both" if ("both" in content_types or ("videos" in content_types and "uploads" in content_types)) else ("uploads" if "uploads" in content_types else "videos")
 
     try:
@@ -94,30 +100,37 @@ async def handle_scrape_profile(ctx: WizardContext) -> None:
 
     premium = ctx.license_service.status.allowed
     if not premium and route.kind in {ContentKind.PROFILE, ContentKind.COLLECTION}:
-        ctx.console.print("[yellow]Free bulk preview: only the first 5 videos are available. Activate a premium license for the full model, channel or playlist.[/]")
+        ctx.console.print(f"[yellow]Free bulk preview: only the first {FREE_COLLECTION_PREVIEW} videos are available. Activate a premium license for the full model, channel or playlist.[/]")
     items: list[tuple[Route, Any, VideoObject | None]] = []
-    with ctx.console.status(f"[bold cyan]Scraping {route.provider.title()} ({url})...[/]", spinner="dots"):
-        ctx.pool.runtime_config.profile_video_mode = mode
+    skipped = 0
+    with ctx.console.status(f"[bold cyan]Scraping {route.provider.title()}...[/]", spinner="dots"):
         try:
-            stream = ctx.pool.media_stream(url, pages=5)
-            if route.kind in {ContentKind.PROFILE, ContentKind.COLLECTION}:
-                stream = public_collection_items(stream, premium)
+            stream = collection_items(ctx.pool, url, premium, ctx.settings.result_limit, profile_mode=mode)
             async with aclosing(stream):
-                async for source in stream:
-                    media = None if route.kind == ContentKind.GALLERY else await prepare_video(source, route.provider)
+                async for index, result in stream:
+                    try:
+                        source = unwrap_scrape_result(result)
+                        media = None if route.kind == ContentKind.GALLERY else await prepare_video(source, route.provider)
+                    except Exception as error:
+                        if stops_listing(error):
+                            raise
+                        skipped += 1
+                        continue
+                    if media is not None:
+                        set_position(media, index, url)
                     items.append((route, source, media))
-                    if len(items) >= ctx.settings.result_limit:
-                        break
         except Exception as error:
             report_id = await ctx.report(
-                error, "scrape profile or playlist", "src.cli.wizard.handle_scrape_profile",
-                source_url=url, provider=route.provider,
+                error, "scrape profile or playlist", "src.cli.wizard.handle_scrape_profile", provider=route.provider,
             )
-            print_error(ctx.console, "Scraping Failed", f"{error}\nError ID: {report_id}")
-            return
+            print_error(ctx.console, "Listing interrupted", f"Could not finish loading this listing. Error ID: {report_id}")
+            if not items:
+                return
 
+    if skipped:
+        ctx.console.print(f"[yellow]Skipped {skipped} unavailable item(s).[/]")
     if not items:
-        ctx.console.print(Panel("[yellow]No media items found for this profile or playlist.[/]", border_style="yellow"))
+        ctx.console.print(Panel(Text("No media items found for this profile or playlist.", style="yellow")))
         return
 
     display_name = next(
@@ -132,8 +145,6 @@ async def handle_scrape_profile(ctx: WizardContext) -> None:
     # Display preview table [Index, Title, Duration, Quality]
     preview_table = Table(
         title=f"Discovered Content ({len(items)} items)",
-        border_style="#00e5ff",
-        header_style="bold cyan",
     )
     preview_table.add_column("Index", style="bold cyan", justify="right")
     preview_table.add_column("Title", style="white", max_width=45, overflow="ellipsis")
@@ -146,19 +157,21 @@ async def handle_scrape_profile(ctx: WizardContext) -> None:
         else:
             dur = f"{med.length} min" if med.length is not None else "-"
             q_str = ", ".join(f"{q}p" for q in med.qualities) if med.qualities else "Auto"
-            preview_table.add_row(str(idx), med.title, dur, q_str)
+            preview_table.add_row(str(med.index), med.title, dur, q_str)
 
     ctx.console.print(preview_table)
 
     # Prompt action: download all, select specific, track, or cancel
+    actions = [
+        questionary.Choice(f"Download All ({len(items)} items)", value="all"),
+        questionary.Choice("Select specific items to download", value="select"),
+    ]
+    if route.kind in {ContentKind.PROFILE, ContentKind.COLLECTION}:
+        actions.append(questionary.Choice("Save model to Tracked Models database", value="track"))
+    actions.append(questionary.Choice("Back to Main Menu", value="cancel"))
     action = await questionary.select(
         "Action for discovered items:",
-        choices=[
-            questionary.Choice(f"Download All ({len(items)} items)", value="all"),
-            questionary.Choice("Select specific items to download", value="select"),
-            questionary.Choice("Save model to Tracked Models database", value="track"),
-            questionary.Choice("Back to Main Menu", value="cancel"),
-        ],
+        choices=actions,
         style=WIZARD_STYLE,
     ).ask_async()
 
@@ -166,10 +179,9 @@ async def handle_scrape_profile(ctx: WizardContext) -> None:
         return
 
     if action == "track":
-        ctx.model_store.add(url)
         urls_to_track = [m.url for _, _, m in items if m and m.url]
-        ctx.model_store.update_pending(url, urls_to_track)
-        print_success(ctx.console, "Tracked", f"Added {url} to database with {len(urls_to_track)} pending items.")
+        added = await run_worker(ctx.model_store.track, url, urls_to_track, mode=mode)
+        print_success(ctx.console, "Tracked", f"Added {added} new pending item{'' if added == 1 else 's'}.")
         return
 
     if action == "all":
@@ -180,7 +192,7 @@ async def handle_scrape_profile(ctx: WizardContext) -> None:
             item_title = med.title if med else getattr(src, "title", "Album")
             dur_str = f" ({med.length} min)" if med and med.length else ""
             item_choices.append(questionary.Choice(
-                f"[{idx+1}] {item_title[:45]}{dur_str}",
+                f"[{med.index if med else idx + 1}] {item_title[:45]}{dur_str}",
                 value=idx,
                 checked=False,
             ))
@@ -189,7 +201,7 @@ async def handle_scrape_profile(ctx: WizardContext) -> None:
             choices=item_choices,
             style=WIZARD_STYLE,
         ).ask_async()
-        if not chosen_indices:
+        if not isinstance(chosen_indices, list) or not chosen_indices:
             ctx.console.print("[yellow]No items selected.[/]")
             return
         selected_items = [items[i] for i in chosen_indices]
@@ -227,29 +239,28 @@ async def handle_scrape_profile(ctx: WizardContext) -> None:
             f"Quality '{quality_choice}' is locked. Qualities above 720p require an active license.",
         )
         return
+    targets = OutputTargets()
     completed_count = 0
     failed_count = 0
 
     with make_download_progress(ctx.console) as progress:
-        overall_task = progress.add_task("[bold cyan]Queue Progress[/]", total=len(selected_items))
+        overall_task = progress.add_task("Queue progress", total=len(selected_items), unit="items")
 
         for rt, src, med in selected_items:
             item_title = med.title if med else getattr(src, "title", "Album")
-            current_task = progress.add_task(f"Downloading {item_title[:30]}...", total=None)
-
-            def on_item_progress(completed: int, total: int, unit: str = "items") -> None:
-                progress.update(current_task, completed=completed, total=total if total > 0 else None, unit=unit)
+            current_task = progress.add_task(str(item_title), total=None, action="Downloading")
+            on_item_progress = progress.callback(current_task)
 
             try:
                 if med is None:
                     outcome = await download_gallery(
                         src,
-                        ctx.settings.output_path,
+                        ctx.settings.output_path, targets=targets,
                         progress=on_item_progress,
                         concurrency=ctx.settings.videos_concurrency,
                     )
                 else:
-                    target = output_path_for(med, ctx.settings, premium=has_premium)
+                    target = await run_worker(targets.video, med, ctx.settings, has_premium)
                     eff_q = select_allowed_quality(quality_choice, med.qualities, has_premium) or quality_choice
                     outcome = await download_video(
                         src,
@@ -260,7 +271,7 @@ async def handle_scrape_profile(ctx: WizardContext) -> None:
                         has_premium=has_premium,
                         progress=on_item_progress,
                         available_qualities=med.qualities,
-                        metadata=med,
+                        metadata=med, destination_ready=True,
                     )
                 if outcome.status == "completed":
                     completed_count += 1
@@ -270,7 +281,6 @@ async def handle_scrape_profile(ctx: WizardContext) -> None:
                     ctx.settings,
                     video=med if med is not None else src,
                     outcome=outcome,
-                    target=target if med is not None else ctx.settings.output_path,
                     quality=eff_q if med is not None else None,
                     origin_url=url,
                     origin_name=display_name,
@@ -295,10 +305,7 @@ async def handle_scrape_profile(ctx: WizardContext) -> None:
                 progress.remove_task(current_task)
                 progress.advance(overall_task)
 
-    ctx.console.print(Panel(
-        f"[bold green]Completed:[/] {completed_count}\n"
-        f"[bold red]Failed:[/] {failed_count}\n"
-        f"[bold cyan]Total processed:[/] {len(selected_items)}",
-        title="[bold #00e5ff]Queue Summary[/]",
-        border_style="#00e5ff",
-    ))
+    print_queue_summary(
+        ctx.console, "Queue Summary",
+        completed=completed_count, failed=failed_count, total=len(selected_items),
+    )

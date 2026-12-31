@@ -1,617 +1,502 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Layouts
 
 Pane {
     id: root
     objectName: "statisticsPage"
-    padding: 0
+    padding: width < 600 ? 12 : 24
+    background: Rectangle { color: Theme.background }
     signal historyRequested()
     signal restartRequested()
     signal transfersRequested()
-    readonly property bool hasHistory: !!statistics.enabled && statistics.total > 0
+
+    readonly property real scaleFactor: Math.max(1, appSettings.font_size / 12)
+    readonly property bool materialStyle: Theme.materialStyle
+    readonly property color foregroundColor: Theme.ink
+    readonly property color cardColor: Theme.surface
+    readonly property color previewColor: Qt.tint(Theme.background, Qt.alpha(Theme.accent, 0.13))
+    readonly property color successColor: Theme.highContrast ? Theme.ink : Theme.dark ? "#54d9a1" : "#126b49"
+    readonly property color failureColor: Theme.highContrast ? Theme.ink : Theme.dark ? "#ff8397" : "#b51f3b"
+    readonly property color pendingColor: Theme.highContrast ? Theme.ink : Theme.dark ? "#f5bd55" : "#865600"
+    readonly property bool privacyMode: appSettings.anonymous_mode
     readonly property bool pending: typeof appSettings.track_videos === "boolean"
         && appSettings.track_videos !== !!statistics.enabled && typeof noticeCenter !== "undefined"
         && noticeCenter.restartRequired
-    readonly property real scaleFactor: Math.max(1, appSettings.font_size / 12)
-
+    readonly property bool hasHistory: !!statistics.enabled && statistics.total > 0
+    readonly property bool readFailed: statistics.enabled && databaseBridge.historyReadFailed
+    // Saving a download also makes the bridge busy. Keep the header stable
+    // during routine writes while still showing an explicit reload in progress.
+    property bool refreshRequested: false
+    readonly property bool reading: statistics.enabled && databaseBridge.busy && (!hasHistory || refreshRequested)
+    readonly property bool compact: dashboardScroll.availableWidth < 570 * scaleFactor
+    readonly property int outcomeTotal: statistics.successful + statistics.failed + statistics.other
+    readonly property int finished: statistics.successful + statistics.failed
+    readonly property real sizeMiB: statistics.totalSizeMb
+    readonly property var lastActivity: {
+        const stamp = statistics.lastDownloaded.replace(" ", "T")
+        return new Date(stamp && stamp.includes("T") && !/([+-]\d\d:?\d\d|Z)$/.test(stamp) ? stamp + "Z" : stamp)
+    }
+    readonly property bool validDate: !!statistics.lastDownloaded && !isNaN(lastActivity.getTime())
     property var statistics: ({
-        "enabled": false,
-        "total": 0,
-        "successful": 0,
-        "failed": 0,
-        "other": 0,
-        "successRate": 0,
-        "totalSizeMb": 0,
-        "lastDownloaded": "",
-        "sources": []
+        enabled: databaseBridge.trackingEnabled, total: 0, successful: 0, failed: 0, other: 0,
+        successRate: 0, totalSizeMb: 0, lastDownloaded: "", sources: []
     })
 
-    readonly property color accentColor: appSettings.high_contrast ? Theme.accent : (typeof appSettings !== "undefined" && appSettings)
-                                         ? appSettings.accent_color : "#7c5cff"
-    readonly property bool materialStyle: (typeof appSettings !== "undefined" && appSettings)
-                                          && appSettings.core_style === "Material"
-    readonly property bool darkMode: materialStyle
-                                     ? Material.theme === Material.Dark
-                                     : ((typeof appSettings !== "undefined" && appSettings)
-                                        ? appSettings.dark_mode : false)
-    readonly property color successColor: appSettings.high_contrast ? Theme.ink : darkMode ? "#35d07f" : "#168352"
-    readonly property color failureColor: appSettings.high_contrast ? Theme.ink : darkMode ? "#ff627d" : "#c62845"
-    readonly property color pendingColor: appSettings.high_contrast ? Theme.ink : darkMode ? "#f5b942" : "#9a6500"
-    readonly property color foregroundColor: appSettings.high_contrast ? Theme.ink : materialStyle ? Material.foreground : palette.text
-    readonly property color cardColor: appSettings.high_contrast || !darkMode ? Theme.surface : materialStyle
-                                       ? Material.dialogColor
-                                       : (darkMode ? Qt.lighter(palette.window, 1.18) : palette.base)
-    readonly property color subtleTextColor: appSettings.high_contrast ? Theme.ink : Qt.rgba(foregroundColor.r,
-                                                     foregroundColor.g,
-                                                     foregroundColor.b, 0.62)
-    readonly property bool privacyMode: (typeof appSettings !== "undefined" && appSettings)
-                                        ? appSettings.anonymous_mode : false
-    readonly property int outcomeTotal: statistics.successful + statistics.failed + statistics.other
+    readonly property int pageSize: 10
+    property int sourcePage: 0
+    readonly property int firstSource: sourcePage * pageSize
+    readonly property int sourceCount: statistics.sources.length
+    readonly property int lastSource: Math.min(sourceCount, firstSource + pageSize)
+    // The tracker ranks all sources. Keep one scale across every page.
+    readonly property int largestSource: sourceCount ? Math.max(1, statistics.sources[0].total) : 1
+    property bool dirty: false
 
     function refresh() {
-        statistics = databaseBridge.getDashboardStats()
+        dirty = !visible
+        if (visible && statistics.enabled) databaseBridge.requestDashboardStats()
     }
-
-    function formattedDate(value) {
-        if (!value)
-            return qsTr("No downloads recorded yet")
-        var parsed = new Date(value)
-        return isNaN(parsed.getTime()) ? value : parsed.toLocaleString(Qt.locale(), Locale.ShortFormat)
-    }
-
-    function largestSourceTotal() {
-        var largest = 1
-        var sources = statistics.sources || []
-        for (var index = 0; index < sources.length; ++index)
-            largest = Math.max(largest, sources[index].total)
-        return largest
-    }
-
     Component.onCompleted: refresh()
-
+    onVisibleChanged: if (visible && dirty) refresh()
     Connections {
         target: databaseBridge
-
-        function onStatisticsChanged() {
-            root.refresh()
+        function onBusyChanged() { if (!databaseBridge.busy) root.refreshRequested = false }
+        function onStatisticsChanged() { root.refresh() }
+        function onDashboardReady(values) {
+            root.statistics = values
+            root.sourcePage = Math.min(root.sourcePage, Math.max(0, Math.ceil(root.sourceCount / root.pageSize) - 1))
         }
     }
 
-    background: Rectangle {
-        color: "transparent"
+    component BodyText: Label {
+        Layout.fillWidth: true
+        textFormat: Text.PlainText
+        color: Theme.muted
+        font.pixelSize: 14 * root.scaleFactor
+        wrapMode: Text.Wrap
     }
 
-    SmoothScrollView {
+    component Heading: BodyText {
+        font.pixelSize: 18 * root.scaleFactor
+        font.weight: Font.DemiBold
+        color: Theme.ink
+        Accessible.role: Accessible.Heading
+    }
+
+    component Card: Rectangle {
+        default property alias content: cardBody.data
+        property int inset: root.compact ? 14 : 20
+        Layout.fillWidth: true
+        Layout.fillHeight: true
+        implicitHeight: cardBody.implicitHeight + 2 * inset
+        radius: 12
+        color: root.cardColor
+        border.color: Theme.settingsDivider
+        ColumnLayout {
+            id: cardBody
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.margins: parent.inset
+            spacing: 14
+        }
+    }
+
+    component MetricCard: Card {
+        id: metric
+        required property string label
+        required property var value
+        required property string detail
+        required property color highlight
+
+        Layout.preferredWidth: 1
+        inset: 16
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 5
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+                Rectangle { implicitWidth: 8; implicitHeight: 8; radius: 4; color: metric.highlight }
+                BodyText { text: metric.label; color: Theme.ink; font.weight: Font.DemiBold }
+            }
+            BodyText { text: metric.value; font.pixelSize: 28 * root.scaleFactor; font.bold: true; color: Theme.ink }
+            BodyText { text: metric.detail; font.pixelSize: 13 * root.scaleFactor }
+        }
+    }
+
+    component OutcomeLegend: RowLayout {
+        id: legend
+        required property string label
+        required property int value
+        required property color markerColor
+        Layout.fillWidth: true
+        spacing: 10
+        Rectangle { implicitWidth: 10; implicitHeight: 10; radius: 5; color: legend.markerColor }
+        BodyText { text: legend.label }
+        BodyText {
+            Layout.fillWidth: false
+            text: legend.value
+            font.pixelSize: 17 * root.scaleFactor
+            color: Theme.ink
+            font.bold: true
+        }
+    }
+
+    FormScrollView {
         id: dashboardScroll
+        objectName: "statisticsScroll"
         anchors.fill: parent
-        clip: true
-        contentWidth: availableWidth
-        ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+        ScrollBar.vertical.visible: contentHeight > availableHeight
 
         ColumnLayout {
             width: dashboardScroll.availableWidth
             spacing: 16
-
-            RowLayout {
+            GridLayout {
                 Layout.fillWidth: true
-                Layout.leftMargin: 8
-                Layout.rightMargin: 8
-                spacing: 12
-
+                columns: root.compact ? 1 : 2
+                columnSpacing: 12
+                rowSpacing: 8
                 ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: 3
-
-                    RowLayout {
+                    spacing: 4
+                    Flow {
+                        Layout.fillWidth: true
                         spacing: 10
-
-                        Label {
+                        Heading {
                             text: qsTr("Download insights")
-                            font.pixelSize: 28 * appSettings.font_size / 12
+                            width: Math.min(implicitWidth, parent.width)
+                            font.pixelSize: (root.compact ? 24 : 28) * root.scaleFactor
+                        }
+                        Label {
+                            text: qsTr("PREVIEW")
+                            width: Math.min(implicitWidth, parent.width)
+                            wrapMode: Text.Wrap
+                            topPadding: 6; bottomPadding: 6
+                            leftPadding: 10; rightPadding: 10
+                            font.pixelSize: 11 * root.scaleFactor
                             font.bold: true
-                        }
-
-                        Rectangle {
-                            implicitWidth: previewLabel.implicitWidth + 16
-                            implicitHeight: 25
-                            radius: height / 2
-                            color: Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.18)
-
-                            Label {
-                                id: previewLabel
-                                anchors.centerIn: parent
-                                text: qsTr("PREVIEW")
-                                color: root.accentColor
-                                font.pixelSize: 11 * appSettings.font_size / 12
-                                font.bold: true
-                            }
+                            color: Theme.accentText(root.previewColor)
+                            background: Rectangle { radius: 8; color: root.previewColor }
                         }
                     }
-
-                    Label {
-                        text: qsTr("A quick look at your local download history")
-                        color: root.subtleTextColor
-                    }
+                    BodyText { text: qsTr("The latest recorded status for each item in your local history.") }
                 }
-
-                AppButton {
+                CreatorButton {
+                    id: refreshButton
                     objectName: "statisticsRefreshButton"
-                    visible: root.hasHistory
-                    text: qsTr("Refresh")
-                    enabled: !databaseBridge.busy
-                    onClicked: databaseBridge.refresh()
+                    visible: root.statistics.enabled
+                    enabled: !root.reading
+                    Layout.maximumWidth: dashboardScroll.availableWidth
+                    text: root.reading ? qsTr("Refreshing…") : root.readFailed ? qsTr("Try again") : qsTr("Refresh")
+                    onClicked: {
+                        root.refreshRequested = true
+                        databaseBridge.refresh()
+                    }
                 }
             }
 
-            Rectangle {
+            Card {
                 objectName: "trackingDisabledNotice"
-                Layout.fillWidth: true
-                Layout.leftMargin: 8
-                Layout.rightMargin: 8
-                implicitHeight: trackingNotice.implicitHeight + 24
-                radius: 10
-                visible: !root.hasHistory || root.pending
-                color: Qt.rgba(root.pendingColor.r, root.pendingColor.g, root.pendingColor.b, 0.12)
-                border.color: Qt.rgba(root.pendingColor.r, root.pendingColor.g, root.pendingColor.b, 0.45)
-
-                Label {
-                    id: trackingNotice
-                    anchors.fill: parent
-                    anchors.margins: 12
-                    verticalAlignment: Text.AlignVCenter
-                    wrapMode: Text.WordWrap
+                visible: !root.hasHistory || root.pending || root.readFailed
+                Layout.fillHeight: false
+                Heading {
+                    objectName: "statisticsNoticeTitle"
                     text: root.pending ? (appSettings.track_videos ? qsTr("Tracking starts after restart.") : qsTr("Tracking stops after restart."))
-                        : root.statistics.enabled ? qsTr("History is on. Your first recorded transfer will appear here.")
-                        : qsTr("Download history is off. Save download history on this device to see totals and trends. Transfers shows this session.")
+                        : !root.statistics.enabled ? qsTr("Download history is off")
+                        : root.reading ? qsTr("Loading download history…")
+                        : root.readFailed ? qsTr("Could not load download history")
+                        : qsTr("History is on")
+                }
+                BodyText {
+                    visible: !root.reading || root.hasHistory || root.pending
+                    text: root.readFailed ? (root.hasHistory
+                        ? qsTr("Showing the previous totals. Check your PocketBase settings and try again.")
+                        : qsTr("Check your PocketBase settings and try again."))
+                        : root.pending ? qsTr("Restart the app to apply your history settings.")
+                        : root.statistics.enabled ? qsTr("Your first recorded transfer will appear here.")
+                        : qsTr("Save download history on this device to see totals and outcomes. Open Transfers to see this session.")
+                    Accessible.role: Accessible.StaticText
+                }
+                Flow {
+                    Layout.fillWidth: true
+                    visible: !root.reading || root.pending
+                    spacing: 8
+                    CreatorButton {
+                        objectName: "openHistorySettings"
+                        width: Math.min(implicitWidth, parent.width)
+                        text: qsTr("Open history settings")
+                        highlighted: !root.statistics.enabled && !root.pending
+                        onClicked: root.historyRequested()
+                    }
+                    CreatorButton {
+                        visible: root.pending
+                        width: Math.min(implicitWidth, parent.width)
+                        text: qsTr("Restart…")
+                        highlighted: true
+                        onClicked: root.restartRequested()
+                    }
+                    CreatorButton {
+                        width: Math.min(implicitWidth, parent.width)
+                        text: qsTr("Transfers")
+                        onClicked: root.transfersRequested()
+                    }
                 }
             }
 
-            Flow {
-                Layout.fillWidth: true
-                visible: !root.hasHistory || root.pending
-                spacing: 12
-                AppButton {
-                    objectName: "openHistorySettings"
-                    text: qsTr("Open history settings")
-                    onClicked: root.historyRequested()
-                }
-                AppButton {
-                    visible: root.pending
-                    text: qsTr("Restart…")
-                    onClicked: root.restartRequested()
-                }
-                AppButton { text: qsTr("Transfers"); onClicked: root.transfersRequested() }
-            }
             GridLayout {
                 visible: root.hasHistory
                 Layout.fillWidth: true
-                Layout.leftMargin: 8
-                Layout.rightMargin: 8
-                columns: width >= 920 * root.scaleFactor ? 4 : width >= 460 * root.scaleFactor ? 2 : 1
-                columnSpacing: 12
-                rowSpacing: 12
-
+                columns: width >= 870 * root.scaleFactor ? 4 : width >= 375 * root.scaleFactor ? 2 : 1
+                columnSpacing: 12; rowSpacing: 12
+                uniformCellWidths: true
                 MetricCard {
                     objectName: "statisticsTotal"
-                    label: qsTr("Tracked videos")
+                    label: qsTr("Tracked items")
                     value: root.statistics.total
-                    detail: qsTr("all database records")
-                    highlight: root.accentColor
+                    detail: qsTr("Unique records")
+                    highlight: Theme.accent
                 }
-
                 MetricCard {
                     objectName: "statisticsSuccessful"
                     label: qsTr("Successful")
                     value: root.statistics.successful
-                    detail: qsTr("completed downloads")
+                    detail: qsTr("Completed downloads")
                     highlight: root.successColor
                 }
-
                 MetricCard {
                     objectName: "statisticsFailed"
                     label: qsTr("Failed")
                     value: root.statistics.failed
-                    detail: qsTr("downloads to revisit")
+                    detail: qsTr("Downloads to revisit")
                     highlight: root.failureColor
                 }
-
                 MetricCard {
                     objectName: "statisticsSuccessRate"
                     label: qsTr("Success rate")
-                    value: root.statistics.successful + root.statistics.failed > 0 ? root.statistics.successRate + "%" : "—"
-                    detail: qsTr("finished attempts")
+                    value: root.finished ? root.statistics.successRate + "%" : "—"
+                    detail: root.finished ? qsTr("Finished items (%1)").arg(root.finished) : qsTr("No finished items")
                     highlight: root.pendingColor
                 }
             }
 
             GridLayout {
                 visible: root.hasHistory
-                columns: width >= 1100 * root.scaleFactor ? 2 : 1
+                columns: width >= 850 * root.scaleFactor ? 2 : 1
                 Layout.fillWidth: true
-                Layout.leftMargin: 8
-                Layout.rightMargin: 8
-                columnSpacing: 12
-
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.preferredWidth: 2
-                    Layout.preferredHeight: 285 * root.scaleFactor
-                    radius: 14
-                    color: root.cardColor
-                    border.color: appSettings.high_contrast ? Theme.outline : Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.2)
-
-                    ColumnLayout {
-                        anchors.fill: parent
-                        anchors.margins: 18
-                        spacing: 10
-
-                        Label {
-                            text: qsTr("Download outcomes")
-                            font.pixelSize: 18 * appSettings.font_size / 12
-                            font.bold: true
-                        }
-
-                        RowLayout {
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            spacing: 24
-
-                            Item {
-                                Layout.preferredWidth: 210
-                                Layout.fillHeight: true
-
-                                Canvas {
-                                    id: outcomeChart
-                                    objectName: "statisticsOutcomeChart"
-                                    anchors.centerIn: parent
-                                    width: 180
-                                    height: 180
-
-                                    onPaint: {
-                                        var context = getContext("2d")
-                                        context.reset()
-                                        var center = width / 2
-                                        var radius = 66
-                                        var start = -Math.PI / 2
-                                        var values = [root.statistics.successful, root.statistics.failed, root.statistics.other]
-                                        var colors = [root.successColor, root.failureColor, root.pendingColor]
-
-                                        context.lineWidth = 22
-                                        context.lineCap = "round"
-                                        if (root.outcomeTotal === 0) {
-                                            context.strokeStyle = Qt.rgba(root.foregroundColor.r, root.foregroundColor.g, root.foregroundColor.b, 0.12)
-                                            context.beginPath()
-                                            context.arc(center, center, radius, 0, Math.PI * 2)
-                                            context.stroke()
-                                            return
-                                        }
-
-                                        context.lineCap = "butt"
-                                        for (var index = 0; index < values.length; ++index) {
-                                            if (values[index] === 0)
-                                                continue
-                                            var angle = (values[index] / root.outcomeTotal) * Math.PI * 2
-                                            context.strokeStyle = colors[index]
-                                            context.beginPath()
-                                            context.arc(center, center, radius, start, start + angle)
-                                            context.stroke()
-                                            start += angle
-                                        }
-                                    }
-
-                                    Connections {
-                                        target: root
-                                        function onStatisticsChanged() { outcomeChart.requestPaint() }
-                                        function onSuccessColorChanged() { outcomeChart.requestPaint() }
-                                        function onFailureColorChanged() { outcomeChart.requestPaint() }
-                                        function onPendingColorChanged() { outcomeChart.requestPaint() }
-                                    }
-                                }
-
-                                Column {
-                                    anchors.centerIn: parent
-                                    spacing: 1
-
-                                    Label {
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        text: root.outcomeTotal
-                                        font.pixelSize: 28 * appSettings.font_size / 12
-                                        font.bold: true
-                                    }
-
-                                    Label {
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        text: root.outcomeTotal === 1 ? qsTr("attempt") : qsTr("attempts")
-                                        color: root.subtleTextColor
-                                        font.pixelSize: 12 * appSettings.font_size / 12
-                                    }
-                                }
-                            }
-
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                spacing: 14
-
-                                OutcomeLegend {
-                                    label: qsTr("Successful")
-                                    value: root.statistics.successful
-                                    markerColor: root.successColor
-                                }
-
-                                OutcomeLegend {
-                                    label: qsTr("Failed")
-                                    value: root.statistics.failed
-                                    markerColor: root.failureColor
-                                }
-
-                                OutcomeLegend {
-                                    label: qsTr("Other / pending")
-                                    value: root.statistics.other
-                                    markerColor: root.pendingColor
-                                }
-                            }
-                        }
-                    }
-                }
-
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.preferredWidth: 1
-                    Layout.preferredHeight: 285 * root.scaleFactor
-                    radius: 14
-                    color: root.cardColor
-                    border.color: appSettings.high_contrast ? Theme.outline : Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.2)
-
-                    ColumnLayout {
-                        anchors.fill: parent
-                        anchors.margins: 20
-                        spacing: 18
-
-                        Label {
-                            text: qsTr("At a glance")
-                            font.pixelSize: 18 * appSettings.font_size / 12
-                            font.bold: true
-                        }
-
-                        ColumnLayout {
-                            spacing: 4
-
-                            Label {
-                                text: qsTr("Last activity")
-                                color: root.subtleTextColor
-                            }
-
-                            Label {
-                                Layout.fillWidth: true
-                                text: root.formattedDate(root.statistics.lastDownloaded)
-                                objectName: "statisticsLastActivity"
-                                ToolTip.visible: dateHover.hovered || activeFocus
-                                ToolTip.text: new Date(root.statistics.lastDownloaded).toLocaleString(Qt.locale(), Locale.LongFormat)
-                                HoverHandler { id: dateHover }
-                                activeFocusOnTab: true
-                                font.pixelSize: 16 * appSettings.font_size / 12
-                                font.bold: true
-                                wrapMode: Text.Wrap
-                            }
-                        }
-
-                        ColumnLayout {
-                            spacing: 4
-
-                            Label {
-                                text: qsTr("Recorded file size")
-                                color: root.subtleTextColor
-                            }
-
-                            Label {
-                                text: root.statistics.totalSizeMb.toLocaleString(Qt.locale(), "f", 1) + " MB"
-                                objectName: "statisticsFileSize"
-                                font.pixelSize: 22 * appSettings.font_size / 12
-                                font.bold: true
-                            }
-                        }
-
-                        Item { Layout.fillHeight: true }
-
-                        Label {
-                            Layout.fillWidth: true
-                            text: qsTr("Statistics stay on this device in your configured PocketBase data folder.")
-                            color: root.subtleTextColor
-                            wrapMode: Text.WordWrap
-                        }
-                    }
-                }
-            }
-
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.leftMargin: 8
-                Layout.rightMargin: 8
-                Layout.bottomMargin: 8
-                visible: root.hasHistory
-                implicitHeight: sourcesColumn.implicitHeight + 36
-                radius: 14
-                color: root.cardColor
-                border.color: appSettings.high_contrast ? Theme.outline : Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.2)
-
-                ColumnLayout {
-                    id: sourcesColumn
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.top: parent.top
-                    anchors.margins: 18
-                    spacing: 14
-
-                    Label {
+                rowSpacing: 12; columnSpacing: 12
+                Card {
+                    Layout.preferredWidth: 3
+                    Heading { text: qsTr("Download outcomes") }
+                    GridLayout {
+                        id: outcomes
                         Layout.fillWidth: true
-                        text: qsTr("Downloads by source")
-                        font.pixelSize: 18 * appSettings.font_size / 12
-                        font.bold: true
-                        wrapMode: Text.Wrap
-                    }
-
-                    Repeater {
-                        model: root.statistics.sources || []
-
-                        delegate: ColumnLayout {
-                            objectName: "statisticsSourceRow"
-                            required property var modelData
-                            Layout.fillWidth: true
-                            spacing: 6
-
-                            RowLayout {
-                                Layout.fillWidth: true
-
+                        columns: width >= 420 * root.scaleFactor ? 2 : 1
+                        columnSpacing: 28; rowSpacing: 12
+                        Item {
+                            Layout.alignment: Qt.AlignHCenter
+                            Layout.preferredWidth: Math.min(outcomes.width, 164 * root.scaleFactor)
+                            Layout.preferredHeight: width
+                            Canvas {
+                                id: outcomeChart
+                                objectName: "statisticsOutcomeChart"
+                                anchors.fill: parent
+                                Accessible.role: Accessible.Graphic
+                                Accessible.name: qsTr("Download outcomes")
+                                Accessible.description: qsTr("%1 successful, %2 failed, %3 other")
+                                    .arg(root.statistics.successful).arg(root.statistics.failed).arg(root.statistics.other)
+                                onPaint: {
+                                    const ctx = getContext("2d")
+                                    ctx.reset()
+                                    if (!root.outcomeTotal) return
+                                    const center = width / 2
+                                    const radius = width * 0.422
+                                    const counts = [root.statistics.successful, root.statistics.failed, root.statistics.other]
+                                    const colors = [root.successColor, root.failureColor, root.pendingColor]
+                                    let start = -Math.PI / 2
+                                    ctx.lineWidth = width * 0.11
+                                    for (let i = 0; i < counts.length; i++) {
+                                        if (!counts[i]) continue
+                                        const angle = counts[i] * Math.PI * 2 / root.outcomeTotal
+                                        const gap = counts[i] === root.outcomeTotal ? 0 : Math.min(angle / 6, 0.018)
+                                        ctx.strokeStyle = colors[i]
+                                        ctx.beginPath()
+                                        ctx.arc(center, center, radius, start + gap, start + angle - gap)
+                                        ctx.stroke()
+                                        start += angle
+                                    }
+                                }
+                                Connections {
+                                    target: root
+                                    function onStatisticsChanged() { outcomeChart.requestPaint() }
+                                    function onSuccessColorChanged() { outcomeChart.requestPaint() }
+                                    function onFailureColorChanged() { outcomeChart.requestPaint() }
+                                    function onPendingColorChanged() { outcomeChart.requestPaint() }
+                                }
+                            }
+                            Column {
+                                anchors.centerIn: parent
+                                width: parent.width * 0.68
                                 Label {
-                                    Layout.fillWidth: true
-                                    text: root.privacyMode ? qsTr("Hidden source") : modelData.name
-                                    objectName: "statisticsSourceName"
+                                    text: root.outcomeTotal
+                                    width: parent.width
+                                    color: Theme.ink
+                                    font.pixelSize: 27 * root.scaleFactor
                                     font.bold: true
-                                    elide: Text.ElideRight
+                                    fontSizeMode: Text.HorizontalFit
+                                    minimumPixelSize: 12
+                                    horizontalAlignment: Text.AlignHCenter
                                 }
-
                                 Label {
-                                    text: modelData.total === 1 ? qsTr("1 video") : qsTr("%1 videos").arg(modelData.total)
-                                    color: root.subtleTextColor
+                                    width: parent.width
+                                    color: Theme.muted
+                                    text: qsTr("Tracked")
+                                    font.pixelSize: 13 * root.scaleFactor
+                                    horizontalAlignment: Text.AlignHCenter
+                                    wrapMode: Text.Wrap
                                 }
                             }
-
-                            Rectangle {
-                                Layout.fillWidth: true
-                                implicitHeight: 10
-                                radius: height / 2
-                                color: Qt.rgba(root.foregroundColor.r, root.foregroundColor.g, root.foregroundColor.b, 0.08)
-                                clip: true
-
-                                Rectangle {
-                                    width: parent.width * (modelData.total / root.largestSourceTotal())
-                                    height: parent.height
-                                    radius: parent.radius
-                                    color: "transparent"
-                                    clip: true
-
-                                    Row {
-                                        anchors.fill: parent
-
-                                        Rectangle {
-                                            width: parent.width * (modelData.successful / modelData.total)
-                                            height: parent.height
-                                            color: root.successColor
-                                        }
-
-                                        Rectangle {
-                                            width: parent.width * (modelData.failed / modelData.total)
-                                            height: parent.height
-                                            color: root.failureColor
-                                        }
-
-                                        Rectangle {
-                                            width: parent.width * (modelData.other / modelData.total)
-                                            height: parent.height
-                                            color: root.pendingColor
-                                        }
+                        }
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 16
+                            OutcomeLegend { label: qsTr("Successful"); value: root.statistics.successful; markerColor: root.successColor }
+                            OutcomeLegend { label: qsTr("Failed"); value: root.statistics.failed; markerColor: root.failureColor }
+                            OutcomeLegend { label: qsTr("Other or pending"); value: root.statistics.other; markerColor: root.pendingColor }
+                        }
+                    }
+                }
+                Card {
+                    Layout.preferredWidth: 2
+                    Heading { text: qsTr("At a glance") }
+                    ColumnLayout {
+                        Layout.fillWidth: true; spacing: 4
+                        BodyText { text: qsTr("Last activity") }
+                        BodyText {
+                            objectName: "statisticsLastActivity"
+                            text: root.privacyMode ? qsTr("Hidden in anonymous mode")
+                                : root.validDate ? root.lastActivity.toLocaleString(Qt.locale(), Locale.ShortFormat)
+                                : qsTr("Date unavailable")
+                            color: Theme.ink
+                            font.pixelSize: 17 * root.scaleFactor
+                            font.weight: Font.DemiBold
+                            activeFocusOnTab: !root.privacyMode && root.validDate
+                            ToolTip.visible: activeFocusOnTab && (dateHover.hovered || activeFocus)
+                            ToolTip.text: activeFocusOnTab ? root.lastActivity.toLocaleString(Qt.locale(), Locale.LongFormat) : ""
+                            HoverHandler { id: dateHover }
+                        }
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true; spacing: 4
+                        BodyText { text: qsTr("Recorded file size") }
+                        BodyText {
+                            objectName: "statisticsFileSize"
+                            text: root.sizeMiB >= 1024 ? qsTr("%1 GiB").arg((root.sizeMiB / 1024).toLocaleString(Qt.locale(), "f", 2))
+                                : qsTr("%1 MiB").arg(root.sizeMiB.toLocaleString(Qt.locale(), "f", 1))
+                            font.pixelSize: 22 * root.scaleFactor
+                            font.bold: true
+                            color: Theme.ink
+                        }
+                    }
+                    BodyText { text: qsTr("Sizes reflect the files at the time each status was saved.") }
+                }
+            }
+            Card {
+                objectName: "statisticsSources"
+                visible: root.hasHistory
+                Layout.fillHeight: false
+                Heading { text: qsTr("Downloads by source") }
+                GridLayout {
+                    visible: root.sourceCount > root.pageSize
+                    Layout.fillWidth: true
+                    columns: root.compact ? 1 : 2
+                    rowSpacing: 6
+                    BodyText {
+                        objectName: "statisticsSourceRange"
+                        text: qsTr("Sources %1–%2 of %3").arg(root.firstSource + 1).arg(root.lastSource).arg(root.sourceCount)
+                    }
+                    RowLayout {
+                        spacing: 8
+                        CreatorButton {
+                            id: previousSources
+                            objectName: "statisticsPreviousSources"
+                            enabled: root.sourcePage > 0
+                            text: qsTr("Previous")
+                            Layout.maximumWidth: Math.max(0, (dashboardScroll.availableWidth - 48) / 2)
+                            onClicked: {
+                                root.sourcePage--
+                                if (!enabled) nextSources.forceActiveFocus(Qt.TabFocusReason)
+                            }
+                        }
+                        CreatorButton {
+                            id: nextSources
+                            objectName: "statisticsNextSources"
+                            enabled: root.lastSource < root.sourceCount
+                            text: qsTr("Next")
+                            Layout.maximumWidth: Math.max(0, (dashboardScroll.availableWidth - 48) / 2)
+                            onClicked: {
+                                root.sourcePage++
+                                if (!enabled) previousSources.forceActiveFocus(Qt.TabFocusReason)
+                            }
+                        }
+                    }
+                }
+                Repeater {
+                    model: root.visible && root.hasHistory ? root.statistics.sources.slice(root.firstSource, root.lastSource) : []
+                    delegate: ColumnLayout {
+                        id: source
+                        objectName: "statisticsSourceRow"
+                        required property var modelData
+                        Layout.fillWidth: true
+                        spacing: 6
+                        GridLayout {
+                            Layout.fillWidth: true
+                            columns: root.compact ? 1 : 2
+                            columnSpacing: 16; rowSpacing: 4
+                            BodyText {
+                                objectName: "statisticsSourceName"
+                                text: root.privacyMode ? qsTr("Hidden source") : source.modelData.name
+                                font.weight: Font.DemiBold
+                                color: Theme.ink
+                            }
+                            BodyText {
+                                objectName: "statisticsSourceCounts"
+                                Layout.fillWidth: root.compact
+                                font.pixelSize: 13 * root.scaleFactor
+                                text: qsTr("%1 total · %2 successful · %3 failed · %4 other")
+                                    .arg(source.modelData.total).arg(source.modelData.successful)
+                                    .arg(source.modelData.failed).arg(source.modelData.other)
+                            }
+                        }
+                        Rectangle {
+                            Layout.fillWidth: true
+                            implicitHeight: 8
+                            color: Qt.alpha(Theme.ink, 0.09)
+                            radius: 2
+                            Row {
+                                anchors.fill: parent
+                                Repeater {
+                                    model: [source.modelData.successful, source.modelData.failed, source.modelData.other]
+                                    delegate: Rectangle {
+                                        required property int modelData
+                                        required property int index
+                                        width: parent.width * modelData / root.largestSource
+                                        height: parent.height
+                                        color: [root.successColor, root.failureColor, root.pendingColor][index]
+                                        border.width: Theme.highContrast && width > 2 ? 1 : 0
+                                        border.color: Theme.surface
                                     }
                                 }
                             }
                         }
                     }
-
-                    Label {
-                        Layout.fillWidth: true
-                        visible: !root.statistics.sources || root.statistics.sources.length === 0
-                        objectName: "statisticsEmptySources"
-                        text: qsTr("Source activity will appear here after tracked downloads.")
-                        color: root.subtleTextColor
-                        horizontalAlignment: Text.AlignHCenter
-                        padding: 24
-                    }
+                }
+                BodyText {
+                    visible: !root.sourceCount
+                    objectName: "statisticsEmptySources"
+                    text: qsTr("Source activity will appear here after tracked downloads.")
                 }
             }
-        }
-    }
-
-    component MetricCard: Rectangle {
-        required property string label
-        required property var value
-        required property string detail
-        required property color highlight
-
-        Layout.fillWidth: true
-        Layout.preferredHeight: Math.max(112 * root.scaleFactor, metricColumn.implicitHeight + 24)
-        radius: 13
-        color: root.cardColor
-        border.color: appSettings.high_contrast ? Theme.outline : Qt.rgba(highlight.r, highlight.g, highlight.b, 0.34)
-
-        Rectangle {
-            width: 4
-            height: parent.height - 28
-            anchors.left: parent.left
-            anchors.leftMargin: 10
-            anchors.verticalCenter: parent.verticalCenter
-            radius: 2
-            color: parent.highlight
-        }
-
-        Column {
-            id: metricColumn
-            anchors.left: parent.left
-            anchors.leftMargin: 28
-            anchors.right: parent.right
-            anchors.rightMargin: 12
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 2
-
-            Label {
-                width: parent.width
-                wrapMode: Text.Wrap
-                text: parent.parent.label
-                color: root.subtleTextColor
-            }
-
-            Label {
-                width: parent.width
-                wrapMode: Text.Wrap
-                text: parent.parent.value
-                font.pixelSize: 27 * appSettings.font_size / 12
-                font.bold: true
-            }
-
-            Label {
-                width: parent.width
-                wrapMode: Text.Wrap
-                text: parent.parent.detail
-                color: root.subtleTextColor
-                font.pixelSize: 11 * appSettings.font_size / 12
-            }
-        }
-    }
-
-    component OutcomeLegend: RowLayout {
-        required property string label
-        required property int value
-        required property color markerColor
-
-        spacing: 10
-
-        Rectangle {
-            implicitWidth: 11
-            implicitHeight: 11
-            radius: width / 2
-            color: parent.markerColor
-        }
-
-        Label {
-            Layout.fillWidth: true
-            text: parent.label
-            color: root.subtleTextColor
-        }
-
-        Label {
-            text: parent.value
-            font.pixelSize: 17 * appSettings.font_size / 12
-            font.bold: true
         }
     }
 }

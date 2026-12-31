@@ -1,6 +1,6 @@
-from pathlib import Path
 import os
 import subprocess
+from pathlib import Path
 
 device = Path(__file__).resolve().parent
 lab = device.parent

@@ -20,13 +20,13 @@ async def run(args):
     from PySide6.QtTest import QAbstractItemModelTester
 
     from src.backend import clients
-    from src.backend.application import stop_flag
     from src.backend.profile_diagnostics import (
         ProfileFeedUnavailable,
         load_profile_cases,
-        make_test_backend,
         test_profile_url,
     )
+    from src.shared.library_export import _atomic_write
+    from src.tests.support.backend import make_test_backend
 
     cases = load_profile_cases(include_variants=args.include_variants, pattern=args.filter)
     for provider in {case["provider"] for case in cases}:
@@ -48,7 +48,6 @@ async def run(args):
                 tester = QAbstractItemModelTester(
                     backend._downloads_model, QAbstractItemModelTester.FailureReportingMode.Warning,
                 )
-                stop_flag.clear()
                 result = {"id": case["id"], "url": case["url"], "provider": case["provider"]}
                 try:
                     with redirect_stdout(log), redirect_stderr(log):
@@ -62,19 +61,18 @@ async def run(args):
                     result.update(passed=False, error_type=type(error).__name__, error=str(error))
                 result["elapsed_seconds"] = round(time.monotonic() - started, 2)
                 results.append(result)
-                args.report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+                _atomic_write(args.report, (json.dumps(report, indent=2) + "\n").encode())
                 status = "SKIP" if result.get("skipped") else ("PASS" if result["passed"] else "FAIL")
                 detail = result.get("skip_reason") or result.get("error") or f"{result['rows']} rows"
                 print(f"[{number}/{len(cases)}] {status} {case['id']} — {detail}", flush=True)
                 del tester, backend
     finally:
         await clients.close_all_clients()
-        stop_flag.clear()
     passed = sum(result["passed"] for result in results)
     skipped = sum(bool(result.get("skipped")) for result in results)
     failed = len(results) - passed - skipped
     report.update(passed=passed, skipped=skipped, failed=failed)
-    args.report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    _atomic_write(args.report, (json.dumps(report, indent=2) + "\n").encode())
     print(f"{passed} passed, {skipped} skipped, {failed} failed. Report: {args.report}")
     return int(failed != 0)
 

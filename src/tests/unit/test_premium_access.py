@@ -46,7 +46,9 @@ class PremiumAccessTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(download_parallelism(3, True), 3)
 
     async def test_cli_direct_video_queue_is_serial_without_premium(self):
-        from src.cli.batch import _download_many
+        from src.cli.batch import build_parser
+        from src.cli.batch_downloads import BatchDownloads
+
         active = maximum = 0
 
         async def download(*args):
@@ -57,7 +59,8 @@ class PremiumAccessTests(unittest.IsolatedAsyncioTestCase):
             active -= 1
             return True
 
-        with patch("src.cli.batch._download_url", AsyncMock(side_effect=download)):
+        with patch.object(BatchDownloads, "download_url", AsyncMock(side_effect=download)):
             settings = SimpleNamespace(parallel_downloads=4, processing_delay=0)
-            self.assertTrue(all(await _download_many(None, ["a", "b", "c"], settings, False)))
+            args = build_parser().parse_args(["--url", "a", "--url", "b", "--url", "c"])
+            self.assertEqual(await BatchDownloads(None, settings, False, False).run(args, None), 0)
         self.assertEqual(maximum, 1)

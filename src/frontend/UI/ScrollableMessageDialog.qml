@@ -33,7 +33,11 @@ Dialog {
             }
         })
     }
-    onOpened: messageLabel.forceActiveFocus()
+    onOpened: {
+        messageLabel.cursorPosition = 0
+        messageLabel.forceActiveFocus()
+        messageScroll.contentItem.contentY = messageScroll.contentItem.originY
+    }
 
     footer: DialogButtonBox {
         standardButtons: dialog.standardButtons
@@ -82,6 +86,8 @@ Dialog {
             Accessible.name: dialog.title
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
+            // Read-only TextArea consumes these keys without moving its viewport.
+            Keys.onPressed: event => messageScroll.handlePageKey(event)
             // Defer measurement until wrapping has settled, avoiding a sizing
             // cycle between the popup, its viewport and the wrapped label.
             onImplicitHeightChanged: Qt.callLater(dialog.measureText)

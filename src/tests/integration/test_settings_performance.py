@@ -1,10 +1,69 @@
 from __future__ import annotations
 
+from PySide6.QtCore import QLocale, QObject, QSizeF, Qt, QUrl
+from PySide6.QtQuick import QQuickWindow
+from PySide6.QtTest import QTest
+
+from src.shared.access import MAX_CONCURRENCY
 from src.tests.integration.settings_support import SettingsGUITestBase
 
 
 class TestPerformanceTabGUI(SettingsGUITestBase):
     """Verifies that every change made on the Performance settings tab modifies the actual settings file."""
+
+    def test_nonzero_minimums(self):
+        for control in ("downloadWorkersSpinBox", "videosConcurrencySpinBox", "pagesConcurrencySpinBox", "timeoutSpinBox"):
+            with self.subTest(control=control):
+                self.assertEqual(self.find_control(control).property("from"), 1)
+
+    def test_mobile_and_desktop_show_the_full_saved_range(self):
+        settings = self.settings_manager
+        settings.timeout = 500
+        settings.network_delay = 112
+        settings.download_workers = MAX_CONCURRENCY
+        settings.parallel_downloads = MAX_CONCURRENCY
+        settings.retries = 80
+        settings.speed_limit = 2.75
+        self.qml_url = self.qml_url.resolved(QUrl("AndroidSettingsPage.qml"))
+        mobile = self.load_settings_page()
+        mobile.setProperty("section", 1)
+        for page in (self.root, mobile):
+            for name, value, maximum in (
+                ("timeout", 500, 600), ("networkDelay", 112, 120), ("retries", 80, 100),
+                ("downloadWorkers", MAX_CONCURRENCY, MAX_CONCURRENCY),
+                ("parallelDownloads", MAX_CONCURRENCY, MAX_CONCURRENCY),
+                ("speedLimit", 275, 10000),
+            ):
+                with self.subTest(page=page.objectName(), setting=name):
+                    box = page.findChild(QObject, name + "SpinBox")
+                    self.assertIsNotNone(box)
+                    self.assertEqual(box.property("to"), maximum)
+                    self.assertEqual(box.property("value"), value)
+        self.bridge.set_premium(False)
+        self.assertEqual(mobile.findChild(QObject, "parallelDownloadsSpinBox").property("to"), 1)
+        self.assert_file_value("Performance/semaphore", MAX_CONCURRENCY)
+
+    def test_decimal_keyboard_accepts_locale_and_discards_incomplete_edit(self):
+        window = QQuickWindow()
+        window.resize(970, 660)
+        self.root.setParentItem(window.contentItem())
+        self.root.setSize(QSizeF(window.size()))
+        self.root.setProperty("section", 1)
+        self.addCleanup(window.close)
+        window.show()
+        QTest.qWait(50)
+        box = self.find_control("speedLimitSpinBox")
+        box.setProperty("locale", QLocale("de_DE"))
+        box.forceActiveFocus()
+        QTest.keyClick(window, Qt.Key_A, Qt.ControlModifier)
+        for key in (Qt.Key_2, Qt.Key_Comma, Qt.Key_7, Qt.Key_5, Qt.Key_Return):
+            QTest.keyClick(window, key)
+        self.assert_file_value("Performance/speed_limit", 2.75)
+        QTest.keyClick(window, Qt.Key_A, Qt.ControlModifier)
+        QTest.keyClick(window, Qt.Key_Backspace)
+        self.find_control("downloadWorkersSpinBox").forceActiveFocus()
+        self.assertEqual(box.property("displayText"), "2,75")
+        self.assert_file_value("Performance/speed_limit", 2.75)
 
     def test_download_workers_spinbox(self) -> None:
         self.simulate_spinbox("downloadWorkersSpinBox", 32)

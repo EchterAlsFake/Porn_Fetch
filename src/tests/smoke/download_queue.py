@@ -109,7 +109,7 @@ def job_requests(pool, job):
 
 async def check_case(args, case, limit, directory, ffmpeg, result):
     from src.backend import application, clients
-    from src.backend.account_diagnostics import AccountAccessGuard, extend_timeout_for_wait
+    from src.tests.support.access_guard import AccountAccessGuard, extend_timeout_for_wait
 
     runtime = CliSettings(download_workers=1, request_attempts=2, timeout=25,
                           videos_concurrency=1, pages_concurrency=1,
@@ -119,7 +119,7 @@ async def check_case(args, case, limit, directory, ffmpeg, result):
     with isolated_settings(directory):
         premium = case != "parallel-1"
         # Free access must remain serial even with a stale larger semaphore.
-        gui = DownloadWindow(args.timeout, parallel=limit if premium else 2, premium=premium)
+        gui = DownloadWindow(args.timeout, directory, parallel=limit if premium else 2, premium=premium)
         result["access"] = "premium" if premium else "free"
         backend, model = gui.backend, gui.backend._downloads_model
         guard = AccountAccessGuard(max_rate_wait=args.timeout,
@@ -140,7 +140,7 @@ async def check_case(args, case, limit, directory, ffmpeg, result):
                     return await original_report(error, **options)
 
                 with (patch.object(clients, "client_for", pool.client),
-                      patch.object(application, "report_exception", observed_error), guard):
+                      patch.object(application, "report_exception", observed_error), guard.monitor()):
                     result["stage"] = "prepare"
                     videos = {}
                     # Reuse real resources through separate native objects and

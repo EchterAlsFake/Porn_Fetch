@@ -532,6 +532,8 @@ jobs:
           elif [ "${{ matrix.platform }}" == "windows" ]; then
             "$APP_DIR/Porn Fetch.exe" --smoke-test
           else
+            # Provider checks import QtTest after startup. A system Qt can mask an incomplete bundle.
+            test -s "$APP_DIR/libQt6Test.so.6"
             "$APP_DIR/Porn Fetch" --smoke-test
           fi
 

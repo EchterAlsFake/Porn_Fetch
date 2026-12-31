@@ -7,12 +7,13 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from PySide6.QtCore import QCoreApplication, QEvent, QObject, QSettings, Qt, QUrl, Slot
+from PySide6.QtCore import QObject, QSettings, Qt, QUrl, Slot
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtTest import QSignalSpy, QTest
 
 from src.backend.config import SettingsManager
+from src.backend.qml_lifecycle import destroy_qml_engine
 from src.tests.integration.settings_support import _app
 
 UI_DIR = Path(__file__).resolve().parents[2] / "frontend/UI"
@@ -42,10 +43,7 @@ class UkraineMessageTests(unittest.TestCase):
 
     def close_windows(self):
         for engine in self.engines:
-            for window in engine.rootObjects():
-                window.close()
-            engine.deleteLater()
-        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+            destroy_qml_engine(engine)
         _app.processEvents()
         self.engines.clear()
 

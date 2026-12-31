@@ -10,6 +10,7 @@ from pathlib import Path
 from pythonforandroid.logger import info
 from pythonforandroid.recipe import PythonRecipe
 
+
 def safe_extractall(zip_ref: zipfile.ZipFile, target_path: Path) -> None:
     """
     Extract all members of zip_ref into target_path, checking that each entry

@@ -2,6 +2,7 @@
 import json
 import runpy
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -13,6 +14,12 @@ stage = helpers["stage"]
 
 
 class IOSDependencyTests(unittest.TestCase):
+    def test_ios_runtime_and_wheels_are_pinned_to_the_same_kit(self):
+        kit = runpy.run_module("toolchain.kit")
+        version, qt, tag, abi = kit["versions"](ROOT / "ios-lab")
+        self.assertEqual((version, qt, tag, abi), ("3.15.3", "6.12.1", "6.12.1-ios15-cp315", "cp315"))
+        self.assertRegex(kit["MANIFESTS"][tag], r"^[0-9a-f]{64}$")
+
     def test_project_controls_all_provider_and_base_requirements(self):
         requirements = stage.project_inputs(ROOT)
         self.assertTrue(any(r.startswith("eaf-base-api[hls]") for r in requirements))
@@ -60,7 +67,9 @@ class IOSDependencyTests(unittest.TestCase):
             work = Path(temp)
             (work / "pylock.ios.toml").write_text("packages = []")
             with patch("subprocess.run") as run:
-                stage.resolve(ROOT, work)
+                pin = work / ".python-version"
+                pin.write_text(sys.version.split()[0])
+                stage.resolve(ROOT, work, version_file=pin)
             args = run.call_args.args[0]
             self.assertIn("--upgrade", args)
             self.assertEqual(args[args.index("--python-platform") + 1], "arm64-apple-ios")

@@ -230,6 +230,29 @@ class FFmpegSourceDownloadTests(unittest.IsolatedAsyncioTestCase):
 
 
 class QmlPackagingTests(unittest.TestCase):
+    def test_desktop_specs_exclude_local_state_and_previous_builds(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for platform in ("linux", "windows", "macos"):
+                with self.subTest(platform=platform), \
+                        patch.object(desktop_preparer, "patch_installed_nuitka"), \
+                        patch.object(desktop_preparer, "required_qml_modules", return_value=set()), \
+                        patch.object(desktop_preparer, "find_qml_root", return_value=root):
+                    spec = root / f"{platform}.spec"
+                    desktop_preparer.prepare_spec(PROJECT_ROOT / f"packaging/pysidedeploy_{platform}.spec",
+                                                  spec, PROJECT_ROOT, root)
+                    config = configparser.ConfigParser(interpolation=None)
+                    config.read(spec, encoding="utf-8")
+                    arguments = shlex.split(config.get("nuitka", "extra_args"))
+                    patterns = [arg.split("=", 1)[1] for arg in arguments if arg.startswith("--noinclude-data-files=")]
+                    for path in ("pocketbase_data/data.db", "pocketbase_data/storage/user/file.jpg",
+                                 "Porn-Fetch-4.1.0-macOS-QA/log.txt", "Porn Fetch.dist/config.ini",
+                                 "ios-lab/device/cache.json", "native/pocketbase/build/android.json"):
+                        self.assertTrue(any(fnmatch.fnmatch(path, pattern) for pattern in patterns), path)
+                    for path in ("src/frontend/UI/qmldir", "src/frontend/UI/CreatorFocus.js",
+                                 "src/frontend/resources.rcc", "src/backend/profile_fixtures.json"):
+                        self.assertFalse(any(fnmatch.fnmatch(path, pattern) for pattern in patterns), path)
+
     def test_cache_compiler_uses_active_environment_before_unrelated_path_tool(self):
         from scripts.compile_qml import find_qmlcachegen
 

@@ -2,9 +2,9 @@
 import asyncio
 import importlib.util
 import json
-from pathlib import Path
 import sys
 import traceback
+from pathlib import Path
 
 results = {"python": sys.version, "platform": sys.platform, "checks": {}}
 

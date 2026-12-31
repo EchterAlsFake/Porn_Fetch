@@ -77,8 +77,8 @@ class SignedReleaseTests(unittest.IsolatedAsyncioTestCase):
             patch.object(CheckUpdates, "check_signed_repository", new=AsyncMock(return_value={"version": "3.10"})) as check,
             patch("src.backend.update_service.asyncio.create_subprocess_exec", new=AsyncMock()) as launch,
         ):
-            self.assertEqual(await CheckUpdates.check_via_maintenancetool(), {"version": "3.10"})
-            check.assert_awaited_once()
+            self.assertEqual(await CheckUpdates.check(channel="stable"), {"version": "3.10"})
+            check.assert_awaited_once_with(channel="stable")
             launch.assert_not_called()
 
     def setUp(self):
@@ -155,6 +155,7 @@ class SignedReleaseTests(unittest.IsolatedAsyncioTestCase):
         ):
             resource.return_value.exists.return_value = False
             update = await CheckUpdates.check_signed_repository(channel="stable")
+            assert update is not None
             self.assertEqual(update["changelog"].strip(), notes)
             fetch.assert_awaited_once_with(
                 "https://api.pornfetch.to/repo/stable/linux_amd64/CHANGELOG_STATIC.md",
@@ -162,6 +163,7 @@ class SignedReleaseTests(unittest.IsolatedAsyncioTestCase):
             )
             fetch.return_value = b"Unverified replacement notes"
             update = await CheckUpdates.check_signed_repository(channel="stable")
+            assert update is not None
             self.assertEqual(update["changelog"], notes)
 
     def test_changed_release_date_and_wrong_root_rejected(self):
@@ -243,28 +245,33 @@ class SignedReleaseTests(unittest.IsolatedAsyncioTestCase):
                 streamed_responses(request):
             stage = await AutoUpdater()._stage_repository(update)
             self.assertEqual((stage / "payload.7z").read_bytes(), b"test binary")
-        xml.find("PackageUpdate/Version").text = "3.9"
+        version = xml.find("PackageUpdate/Version")
+        assert version is not None
+        version.text = "3.9"
         with self.assertRaises(ValueError):
             validate_ifw_packages(xml, "3.10", RELEASE_TIMESTAMP)
 
     async def test_qt_update_without_license_launches_after_cleanup(self):
-        updater = AutoUpdater(before_update=AsyncMock())
+        from src.backend.update_cache import create_stage
+
+        before_update = AsyncMock()
+        updater = AutoUpdater(before_update=before_update)
         with (
             patch("src.backend.update_service.find_maintenance_tool", return_value=self.base / "tool"),
             patch.object(CheckUpdates, "check_signed_repository", AsyncMock(return_value={"release_timestamp": RELEASE_TIMESTAMP})),
-            patch.object(updater, "_stage_repository", AsyncMock(return_value=self.base)) as stage,
-            patch("subprocess.Popen") as launch,
+            patch.object(updater, "_stage_repository", AsyncMock(return_value=create_stage(self.base))) as stage,
+            patch("subprocess.Popen", return_value=SimpleNamespace(pid=1234)) as launch,
             patch("src.backend.update_service.QCoreApplication.quit") as quit_app,
             patch("src.licensing.service.create_license_service", side_effect=AssertionError("Updates must not contact licensing")),
         ):
             await updater._run()
             stage.assert_awaited_once()
-            updater.before_update.assert_awaited_once()
+            before_update.assert_awaited_once()
             launch.assert_called_once()
             quit_app.assert_called_once()
 
     async def test_unsigned_discovery_never_offers_install(self):
-        with patch.object(CheckUpdates,"check_signed_repository", AsyncMock(side_effect=ValueError)), patch.object(CheckUpdates,"check_via_http", AsyncMock(return_value={"version":"4.0"})):
+        with patch.object(CheckUpdates, "check_signed_repository", AsyncMock(side_effect=ValueError)):
             with self.assertRaises(ValueError):
                 await CheckUpdates.check()
 
@@ -284,8 +291,9 @@ class CliFreeUpdateTests(unittest.TestCase):
                 patch("src.licensing.service.create_license_service", side_effect=AssertionError("Updates must not contact licensing")) as licensing,
                 patch.object(self_update, "_installation_path", return_value=executable),
                 patch.object(self_update, "_download_update") as download,
-                patch.object(self_update, "_stage_bundle") as stage,
-                patch("subprocess.Popen") as launch,
+                patch.object(self_update.update_installer, "stage_bundle") as stage,
+                patch.object(self_update.update_installer, "prepare_helper", return_value="fixture"),
+                patch("subprocess.Popen", return_value=SimpleNamespace(pid=1234)) as launch,
             ):
                 self.assertEqual(self_update.run_self_update(check_only=False, assume_yes=True, channel="stable"), 0)
                 download.assert_called_once()

@@ -30,6 +30,14 @@ MAX_BODY_BYTES = 1_048_576
 ERROR_REPORT_CONSENT_VERSION = 3
 _LOGGER = logging.getLogger(__name__)
 
+
+def reporting_decided(*, enabled: bool, decided: bool, version: int) -> bool:
+    """Keep opt-outs across disclosure changes. Opt-ins require current consent."""
+    return decided is True and (
+        enabled is False or (enabled is True and type(version) is int and version == ERROR_REPORT_CONSENT_VERSION)
+    )
+
+
 #: Full privacy disclosure in first-run setup and Settings. Preserve its meaning and first-person voice.
 ERROR_REPORT_DISCLOSURE = QT_TRANSLATE_NOOP("ErrorReporting", """Error reports are optional and disabled until you explicitly enable them. If enabled, Porn Fetch automatically sends a report after an operation fails. Both reporting levels also share the duration of a random 1% of successful video metadata lookups, with app version and platform. These timings contain no video, provider, URL, account or device identifier. You can decline and still use all app features.
 
@@ -72,7 +80,9 @@ Traceback (most recent call last):
 RuntimeError"""
 
 _LABEL = re.compile(r"[A-Za-z0-9_. -]{1,160}")
-_URL_RE = re.compile(r"(?:https?|socks[45][ah]?|ftp|file|content)://[^\s<>\"']+", re.IGNORECASE)
+_URL_RE = re.compile(
+    r"""(?:file|content)://[^\r\n"<>]+|(?:https?|socks(?:[45][ah]?)?|ftp)://[^\s<>"']+""", re.IGNORECASE
+)
 _EMAIL_RE = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}(?![\w.-])")
 _IPV4_RE = re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])")
 _IPV6_RE = re.compile(r"(?<![\w:])(?:[0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4}(?![\w:])")
@@ -80,17 +90,17 @@ _HEADER_SECRET_RE = re.compile(
     r"""(?im)\b(authorization|proxy-authorization|cookie|set-cookie|x-api-key|x-auth-token)(["']?\s*[:=]\s*)[^\r\n]+"""
 )
 _PATH_RE = re.compile(
-    r"""(?ix)(?<![a-z0-9_.:/])(?:[a-z]:[\\/]|/(?:home|users|data|storage|private|var|tmp|mnt|media|run|opt|root|sdcard|downloads)/|\\\\)"""
-    r"""[^\r\n"']+"""
+    r"""(?ix)(?<![a-z0-9_./])(?:[a-z]:[\\/]|/(?:home|users|data|storage|private|var|tmp|mnt|media|run|opt|root|sdcard|downloads|volumes)/|\\\\)"""
+    r"""[^\r\n"]+"""
 )
 _BEARER = re.compile(r"(?i)\b(?:bearer|basic)\s+[a-z0-9_~./+=-]{5,}")
 _SECRET_RE = re.compile(
     r"(?i)\b(authorization|cookie|set-cookie|(?:proxy[_-]?|account[_-]?)?(?:user(?:name)?|password|passwd)|proxy_auth|"
-    r"api[_-]?key|license[_-]?key|secret|session(?:[_-]?(?:token|id))?|sid|jwt|auth|"
+    r"api[_-]?key|license[_-]?key|secret|session(?:[_-]?(?:token(?:[_-]?auth)?|id))?|sid|jwt|auth|"
     r"(?:(?:api|access|refresh)[_-]?)?token|signature|sig|x-amz-signature|x-goog-signature)\b[\x22\x27]?"
     r"(\s*[:=]\s*)(\"[^\"\r\n]*\"|'[^'\r\n]*'|[^\s,;}]+)"
 )
-_CONTROL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+_CONTROL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]")
 
 
 def safe_url(value: str) -> str:
@@ -107,10 +117,18 @@ def safe_url(value: str) -> str:
     return urlunsplit((parsed.scheme.casefold(), host, "/", "", ""))
 
 
-def redact_log_text(value: object) -> str:
-    """Scrub rendered messages, including tracebacks and proxy URLs."""
-    text = _CONTROL_RE.sub("", str(value))
-    text = _URL_RE.sub(lambda match: safe_url(match.group(0).rstrip(".,);]")), text)
+def strip_control_characters(value: str, replacement: str = "") -> str:
+    """Keep printable text, line breaks and tabs in logs and terminal messages."""
+    return _CONTROL_RE.sub(replacement, value)
+
+
+def redact_log_text(value: object, *, hide_urls: bool = False) -> str:
+    """Keep hostnames in logs, but remove entire URLs from public feedback."""
+    text = strip_control_characters(str(value))
+    if hide_urls:
+        text = _URL_RE.sub("[redacted]", text)
+    else:
+        text = _URL_RE.sub(lambda match: safe_url(match.group(0).rstrip(".,);]")), text)
     text = _HEADER_SECRET_RE.sub(
         lambda match: f"{match.group(1)}{match.group(2)}[REDACTED]", text,
     )
@@ -172,7 +190,7 @@ def build_error_report(
     include_traceback: bool = True,
 ) -> tuple[str, str]:
     """Format basic diagnostics or the explicitly selected full exception context."""
-    report_id = correlation_id or uuid.uuid4().hex[:12]
+    report_id = _report_label(correlation_id) if correlation_id else uuid.uuid4().hex[:12]
     diagnostic = _format_traceback(error) if include_traceback else ""
     # The provider API keeps source tracebacks in a tuple rather than in the
     # Python exception chain, so standard traceback formatting omits them.
@@ -192,9 +210,9 @@ def build_error_report(
         "Porn Fetch error report",
         f"correlation_id={report_id}",
         f"timestamp={datetime.now(timezone.utc).isoformat(timespec='seconds')}",
-        f"version={version}",
+        f"version={_report_label(version)}",
         f"platform={platform.system()}-{platform.machine()}",
-        f"error_type={type(error).__name__}",
+        f"error_type={_report_label(type(error).__name__)}",
         f"operation={operation}",
         f"location={location}",
         "context=" + json.dumps(dict(context or {}), ensure_ascii=False, default=str),
@@ -223,7 +241,7 @@ async def report_public_error(message: str, *, error_type: str = "ApplicationErr
         "exception": {"values": [{"type": _report_label(error_type), "value": _report_label(operation)}]},
         "fingerprint": [_report_label(error_type), _report_label(location)],
         "tags": {"correlation_id": _report_label(correlation_id), "platform": platform.system()},
-        "extra": {"diagnostic": redact_log_text(message)},
+        "extra": {"diagnostic": redact_log_text(message, hide_urls=True)},
         "release": _report_label(version),
     }
     return await _deliver(_envelope("event", event))
@@ -231,7 +249,7 @@ async def report_public_error(message: str, *, error_type: str = "ApplicationErr
 
 @contextmanager
 def measure_video_lookup(enabled: Callable[[], bool]) -> Iterator[None]:
-    if not enabled() or _pending_timings or random.random() >= 0.01:
+    if enabled() is not True or _pending_timings or random.random() >= 0.01:
         yield
         return
     start = time.monotonic()
@@ -239,7 +257,7 @@ def measure_video_lookup(enabled: Callable[[], bool]) -> Iterator[None]:
     elapsed = time.monotonic() - start
 
     async def submit():
-        if enabled():
+        if enabled() is True:
             end = time.time()
             event = {
                 "type": "transaction", "transaction": "video.metadata", "timestamp": end,
@@ -305,7 +323,7 @@ async def report_exception(
     """Report an exception when opted in and always return a local correlation ID."""
     report_id = uuid.uuid4().hex[:12]
     try:
-        if enabled:
+        if enabled is True:
             message, report_id = build_error_report(
                 error,
                 operation=operation,
@@ -313,7 +331,7 @@ async def report_exception(
                 context=context,
                 correlation_id=report_id,
                 version=version,
-                include_traceback=include_traceback,
+                include_traceback=include_traceback is True,
             )
             await report_public_error(
                 message, error_type=type(error).__name__, operation=_report_label(operation),

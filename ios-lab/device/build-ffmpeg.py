@@ -1,5 +1,4 @@
 """Build pinned LGPL FFmpeg libraries and a Python remux bridge for iOS 15."""
-from pathlib import Path
 import hashlib
 import json
 import os
@@ -8,6 +7,7 @@ import runpy
 import shutil
 import subprocess
 import tarfile
+from pathlib import Path
 
 device = Path(__file__).resolve().parent
 root = device / "ffmpeg"

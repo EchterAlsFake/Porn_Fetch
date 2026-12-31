@@ -13,6 +13,17 @@ python scripts/build_output.py --label "Compile iOS app" --log-file "$IOS_WORK_R
     -derivedDataPath "$IOS_WORK_ROOT/derived" -jobs 4 \
     CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=- \
     EXPANDED_CODE_SIGN_IDENTITY=- EXPANDED_CODE_SIGN_IDENTITY_NAME=ad-hoc build
+binary="$IOS_WORK_ROOT/derived/Build/Products/Release-iphoneos/PornFetch.app/PornFetch"
+xcrun nm -gU "$binary" | grep -E '[[:space:]]_pf_vault_key$' >/dev/null || {
+    echo "Missing exported iOS account vault entry point" >&2
+    exit 1
+}
+for framework in UserNotifications LocalAuthentication Security; do
+    xcrun otool -L "$binary" | grep -F "/$framework.framework/$framework " >/dev/null || {
+        echo "Missing iOS framework: $framework" >&2
+        exit 1
+    }
+done
 python "$IOS_WORK_ROOT/helpers/PySide6-to-iOS/scripts/package-ipa.py" \
     --app "$IOS_WORK_ROOT/derived/Build/Products/Release-iphoneos/PornFetch.app" \
     --output "$ipa" --display-name 'Porn Fetch' --share-documents

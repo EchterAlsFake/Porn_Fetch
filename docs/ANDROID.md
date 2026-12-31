@@ -9,7 +9,8 @@ file picker only displays a "not supported" message. Shared files remain after
 uninstalling Porn Fetch. Cancelling the picker returns to setup so you can try
 again or use that alternative. An existing destination skips this step; the
 choice is retained across launches.
-Completed videos are copied there automatically. Change the folder in **Settings → Save videos to**.
+Completed videos are copied there automatically. Change the folder in
+**Settings → Downloads → Save completed videos to**.
 The MediaStore fallback needs a new APK containing `PornFetchStorage.java`; a
 Python-only update to an older APK cannot add the native helper. Android 9 still
 requires a working document-tree picker.

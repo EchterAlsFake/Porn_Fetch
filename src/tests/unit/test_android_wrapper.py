@@ -9,23 +9,14 @@ from unittest.mock import patch
 
 
 class TestAndroidWrapperAndLazyImports(unittest.TestCase):
-    def test_get_site_cookies_without_browser_cookie3(self) -> None:
-        """get_site_cookies should gracefully return empty CookieJar if browser_cookie3 is missing."""
-        import src.backend.login_manager as lm
+    def test_shared_browser_reader_without_browser_cookie3(self) -> None:
+        """Both frontends must work without the desktop-only dependency."""
+        from src.shared.browser_cookies import read_browser_cookies
 
         with patch.dict(sys.modules, {"browser_cookie3": None}):
-            jar = lm.get_site_cookies("pornhub")
+            jar = read_browser_cookies("pornhub", browser_name="chrome")
             self.assertIsInstance(jar, http.cookiejar.CookieJar)
-            self.assertEqual(len(list(jar)), 0)
-
-    def test_cli_read_browser_cookies_without_browser_cookie3(self) -> None:
-        """_read_browser_cookies should gracefully return empty CookieJar if browser_cookie3 is missing."""
-        import src.cli.accounts as accounts
-
-        with patch.dict(sys.modules, {"browser_cookie3": None}):
-            jar = accounts._read_browser_cookies("pornhub")
-            self.assertIsInstance(jar, http.cookiejar.CookieJar)
-            self.assertEqual(len(list(jar)), 0)
+            self.assertEqual(len(jar), 0)
 
     def test_import_entire_backend(self) -> None:
         """import_entire_backend should successfully load all backend modules."""

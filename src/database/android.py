@@ -5,12 +5,14 @@ No executable is downloaded or launched from writable application storage.
 """
 from __future__ import annotations
 
-import asyncio
 import ctypes
 import json
-import os
-import secrets
+import re
+import threading
 from pathlib import Path
+
+from src.shared.android_platform import is_android_device, native_library_path
+from src.shared.file_io import run_worker
 
 from .client import PocketBaseClient
 from .constants import SUPERUSER_EMAIL
@@ -19,17 +21,14 @@ from .service import PocketBaseService
 
 # Go shared libraries must remain loaded for the lifetime of the Python process.
 _libraries: dict[str, ctypes.CDLL] = {}
+_load_lock = threading.Lock()
 
 
 def native_library() -> Path:
-    directory = os.environ.get("PORNFETCH_ANDROID_NATIVE_LIB_DIR")
-    if not directory:
-        try:
-            info = Path(os.environ["ANDROID_PRIVATE"]) / "pornfetch-platform.json"
-            directory = json.loads(info.read_text(encoding="utf-8"))["nativeLibraryDir"]
-        except (OSError, ValueError, KeyError, TypeError) as error:
-            raise PocketBaseError("Android did not publish its native library directory. Rebuild the APK with the platform helper.") from error
-    path = Path(directory) / "libpornfetch_pocketbase.so"
+    try:
+        path = native_library_path("libpornfetch_pocketbase.so")
+    except (OSError, ValueError, RuntimeError) as error:
+        raise PocketBaseError("Android PocketBase platform configuration is unavailable or invalid.") from error
     if not path.is_file():
         raise PocketBaseError("This APK does not contain PocketBase for its Android architecture. Rebuild it with scripts/build_android.py.")
     return path
@@ -49,20 +48,26 @@ class AndroidPocketBaseService(PocketBaseService):
         return self._running
 
     def _load(self):
-        if self._native is None:
-            path = str(self.library_path or native_library())
-            if path in _libraries:
-                self._native = _libraries[path]
-                return
-            library = ctypes.CDLL(path)
-            library.PFStart.argtypes = [ctypes.c_char_p] * 4
-            library.PFStart.restype = ctypes.c_void_p
-            library.PFStop.argtypes = []
-            library.PFStop.restype = ctypes.c_void_p
-            library.PFFree.argtypes = [ctypes.c_void_p]
-            library.PFFree.restype = None
-            self._native = library  # Retain it until process exit; Go must never be dlclosed.
-            _libraries[path] = library
+        if self._native is not None:
+            return
+        # A custom host build is supported for integration tests only.
+        path = native_library() if is_android_device() or not self.library_path else Path(self.library_path)
+        try:
+            key = str(path.resolve(strict=True))
+            with _load_lock:
+                library = _libraries.get(key)
+                if library is None:
+                    library = ctypes.CDLL(key)
+                    library.PFStart.argtypes = [ctypes.c_char_p] * 4
+                    library.PFStart.restype = ctypes.c_void_p
+                    library.PFStop.argtypes = []
+                    library.PFStop.restype = ctypes.c_void_p
+                    library.PFFree.argtypes = [ctypes.c_void_p]
+                    library.PFFree.restype = None
+                    _libraries[key] = library
+                self._native = library
+        except (AttributeError, OSError, ValueError) as error:
+            raise PocketBaseError("Could not load the embedded PocketBase runtime. Check the APK and device architecture.") from error
 
     def _call(self, name, *arguments):
         self._load()
@@ -73,43 +78,33 @@ class AndroidPocketBaseService(PocketBaseService):
             raise PocketBaseError("PocketBase returned an empty native result")
         try:
             result = json.loads(ctypes.string_at(pointer))
+        except (ValueError, RecursionError):
+            raise PocketBaseError("Invalid response from the embedded PocketBase runtime.") from None
         finally:
             native.PFFree(pointer)
+        if not isinstance(result, dict):
+            raise PocketBaseError("Invalid response from the embedded PocketBase runtime.")
         if result.get("error"):
-            raise PocketBaseError(result["error"])
+            action = "start" if name == "PFStart" else "stop"
+            raise PocketBaseError(f"The embedded PocketBase runtime could not {action}.")
         return result
 
-    async def start(self):
-        if self.client is not None:
-            return self.client
-        await self.write_migrations()
-        password = secrets.token_urlsafe(32)
-        # Finish a native startup even if the caller is cancelled, so shutdown
-        # never leaves an unowned Go database/server behind.
-        task = asyncio.create_task(asyncio.to_thread(self._call, "PFStart", *[
-            str(value).encode("utf-8") for value in
-            (self.data_directory, self.migrations_directory, SUPERUSER_EMAIL, password)]))
-        try:
-            result = await asyncio.shield(task)
-        except asyncio.CancelledError:
-            await task
+    async def _launch(self, root: Path, password: str) -> PocketBaseClient:
+        def launch():
+            result = self._call("PFStart", *[
+                str(value).encode("utf-8") for value in
+                (self.data_directory, root / "migrations", SUPERUSER_EMAIL, password)])
             self._running = True
-            await self.stop()
-            raise
-        self._running = True
-        client = PocketBaseClient(result["endpoint"])
-        try:
-            await client.authenticate(SUPERUSER_EMAIL, password)
-        except BaseException:
-            await self.stop()
-            raise
-        self.client = client
-        return client
+            endpoint = result.get("endpoint")
+            if not isinstance(endpoint, str) or not re.fullmatch(r"http://127\.0\.0\.1:[1-9][0-9]{0,4}", endpoint):
+                raise PocketBaseError("Invalid endpoint from the embedded PocketBase runtime.")
+            return endpoint
 
-    async def stop(self):
-        self.client = None
+        return PocketBaseClient(await run_worker(launch))
+
+    def _shutdown(self) -> None:
         if self._running:
             try:
-                await asyncio.to_thread(self._call, "PFStop")
+                self._call("PFStop")
             finally:
                 self._running = False

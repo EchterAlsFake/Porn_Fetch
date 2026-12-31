@@ -20,6 +20,7 @@ Popup {
     height: Math.min(body.implicitHeight + actions.implicitHeight + 20 + 2 * padding,
                      parent.height - parent.SafeArea.margins.top - parent.SafeArea.margins.bottom - 32)
     padding: width < 440 ? 16 : 24
+    font.pointSize: Math.min(settings.font_size, Math.max(16, Math.floor(width / 30)))
     modal: true
     focus: true
     closePolicy: Popup.NoAutoClose
@@ -34,9 +35,14 @@ Popup {
         border.width: Theme.highContrast ? 2 : 1
     }
     onOpened: keep.forceActiveFocus(Qt.TabFocusReason)
-    onChoiceChanged: failure.text = ""
+    onChoiceChanged: {
+        failure.text = ""
+        if (choice !== "https") proxy.clear()
+        else Qt.callLater(reveal, proxy)
+    }
 
     function reveal(item) {
+        if (!visible || !item || !item.visible) return
         const view = scroll.contentItem
         const y = item.mapToItem(body, 0, 0).y
         if (y < view.contentY)
@@ -45,10 +51,32 @@ Popup {
             view.contentY = Math.max(0, y + item.height - view.height)
     }
 
+    // The global remote navigator is suspended until onboarding has finished.
+    // Keep focus movement separate from selecting or saving a route.
+    function navigate(event, item) {
+        if (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) return
+        const key = event.key
+        if (item !== proxy && (key === Qt.Key_Enter || key === Qt.Key_Return || key === Qt.Key_Select)) {
+            event.accepted = true
+            if (!event.isAutoRepeat) item.click()
+            return
+        }
+        const next = key === Qt.Key_Down || key === Qt.Key_F11 || (item !== proxy && key === Qt.Key_Right)
+        const previous = key === Qt.Key_Up || key === Qt.Key_F12 || (item !== proxy && key === Qt.Key_Left)
+        if (!next && !previous) return
+        const controls = [keep, tor, ech, https, proxy, exitButton, proceed].filter(c => c.visible && c.enabled)
+        const index = controls.indexOf(item)
+        if (index < 0) return
+        controls[(index + (next ? 1 : -1) + controls.length) % controls.length].forceActiveFocus(Qt.TabFocusReason)
+        event.accepted = true
+    }
+
     ButtonGroup { id: choices }
 
     component Option: RadioButton {
+        id: option
         required property string route
+        Keys.onPressed: event => root.navigate(event, option)
         Layout.fillWidth: true
         Layout.minimumHeight: 44
         ButtonGroup.group: choices
@@ -111,31 +139,35 @@ Popup {
                         : qsTr("Use my usual connection")
                 }
                 Option {
+                    id: tor
                     route: "tor_all"
                     objectName: "chooseTor"
                     visible: !root.allTor
                     text: qsTr("Use Tor for all app traffic")
                 }
                 Option {
+                    id: ech
                     route: "ech"
                     objectName: "chooseEch"
                     visible: !root.savedProxy && (!root.settings.require_ech || root.allTor)
                     text: qsTr("Require ECH for media")
                 }
                 Option {
+                    id: https
                     route: "https"
                     objectName: "chooseHttps"
                     text: qsTr("Set up an HTTPS proxy")
                 }
                 TextField {
                     id: proxy
+                    Keys.onPressed: event => root.navigate(event, proxy)
                     objectName: "migrationProxy"
                     Layout.fillWidth: true
                     visible: root.choice === "https"
                     placeholderText: "https://proxy.example:443"
                     Accessible.name: qsTr("HTTPS proxy address")
                     echoMode: TextInput.PasswordEchoOnEdit
-                    inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
+                    inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
                     onTextEdited: failure.text = ""
                     onActiveFocusChanged: if (activeFocus) root.reveal(this)
                 }
@@ -177,18 +209,25 @@ Popup {
                 wrapMode: Text.Wrap
                 Accessible.role: Accessible.AlertMessage
             }
-            RowLayout {
+            GridLayout {
+                id: buttons
                 Layout.fillWidth: true
+                columns: exitButton.implicitWidth + proceed.implicitWidth + 2 * columnSpacing > root.availableWidth ? 1 : 3
                 AppButton {
+                    id: exitButton
+                    Keys.onPressed: event => root.navigate(event, exitButton)
+                    Layout.fillWidth: buttons.columns === 1
                     text: qsTr("Exit")
                     objectName: "migrationExit"
                     Layout.minimumHeight: 44
                     onClicked: root.quitRequested()
                 }
-                Item { Layout.fillWidth: true }
+                Item { visible: buttons.columns > 1; Layout.fillWidth: true }
                 AppButton {
                     id: proceed
+                    Keys.onPressed: event => root.navigate(event, proceed)
                     objectName: "migrationContinue"
+                    Layout.fillWidth: buttons.columns === 1
                     background: Rectangle {
                         radius: height / 2
                         color: !proceed.enabled ? Qt.alpha(Theme.ink, 0.12)
@@ -199,10 +238,13 @@ Popup {
                     text: qsTr("Continue")
                     highlighted: true
                     Layout.minimumHeight: 44
-                    enabled: !!root.choice && (root.choice !== "https" || !!proxy.text.trim())
+                    enabled: root.pending && !!root.choice && (root.choice !== "https" || !!proxy.text.trim())
                     onClicked: {
                         failure.text = root.settings.choose_network_route(root.choice, proxy.text)
-                        if (root.settings.network_choice_pending) return
+                        if (root.settings.network_choice_pending) {
+                            Qt.callLater(root.reveal, proxy.visible ? proxy : choices.checkedButton)
+                            return
+                        }
                         proxy.clear()
                         root.close()
                         root.saved()

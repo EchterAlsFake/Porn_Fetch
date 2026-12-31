@@ -22,11 +22,11 @@ from base_api import IteratorConfig
 from base_api.modules.config import RuntimeConfig
 
 from src.cli.downloads import DownloadController, download_video
-from src.cli.media import prepare_video
 from src.cli.providers import ClientPool
 from src.cli.settings import CliSettings
 from src.shared.access import public_collection_items
 from src.shared.media import VideoFilters
+from src.shared.media_preparation import prepare_video
 from src.shared.provider_routing import ContentKind, container_stream, route_url, unwrap_scrape_result
 from src.tests.smoke.bellesa import probe
 
@@ -177,21 +177,19 @@ async def run(args, workspace):
         from PySide6.QtGui import QGuiApplication
 
         from src.backend import clients
-        from src.backend.application import stop_flag
-        from src.backend.profile_diagnostics import diagnostic_settings, make_test_backend, test_profile_url
+        from src.backend.profile_diagnostics import diagnostic_settings, test_profile_url
+        from src.tests.support.backend import make_test_backend
 
         app = QGuiApplication.instance() or QGuiApplication([])
         app.setQuitOnLastWindowClosed(False)
         try:
             for path in ('/search/Abby-Marie-1.html', '/profile/user/15100401'):
-                stop_flag.clear()
                 backend = make_test_backend()
                 case = {'provider': 'youjizz', 'url': 'https://www.youjizz.com' + path}
                 evidence = await test_profile_url(backend, backend._downloads_model, case, items=1)
                 assert evidence['rows'] == 1
                 report['gui'].append({'url': case['url'], **evidence})
                 save()
-            stop_flag.clear()
             backend = make_test_backend()
             with diagnostic_settings(items=2):
                 await backend._process_playlist_url('https://www.youjizz.com/most-popular/1.html', '$index-$title', VideoFilters())
@@ -206,7 +204,6 @@ async def run(args, workspace):
             assert clients.core_yj is old_core and clients.yj_client is old_client
             assert (await clients.load_video_attributes(await clients.get_video(source.url))).qualities == row.qualities
         finally:
-            stop_flag.clear()
             await clients.close_all_clients()
     report['passed'] = True
     report['metadata_only'] = args.metadata_only

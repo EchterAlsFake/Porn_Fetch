@@ -23,27 +23,26 @@ from pathlib import Path
 from unittest.mock import patch
 
 
-async def run(args):
+async def run(args, directory):
     import xhamster_api
-    from PySide6.QtCore import QMetaObject, Qt, qInstallMessageHandler
-    from PySide6.QtGui import QGuiApplication
+    from PySide6.QtCore import qInstallMessageHandler
     from PySide6.QtTest import QAbstractItemModelTester, QSignalSpy
     from xhamster_api.modules.consts import extractor_videos as xhamster_extractor
 
-    from src.backend import application, clients, login_manager, video_processor
-    from src.backend.account_diagnostics import (
+    from src.backend import application, clients, video_processor
+    from src.backend.profile_diagnostics import MetadataOnlyRequests, diagnostic_settings
+    from src.shared import browser_cookies
+    from src.tests.smoke.account_cookies import discover_playlist
+    from src.tests.support.access_guard import AccountAccessGuard, extend_timeout_for_wait
+    from src.tests.support.account_gui import (
         COLLECTIONS,
         PROVIDERS,
-        AccountAccessGuard,
         AccountWindow,
         account_check_inventory,
-        extend_timeout_for_wait,
-        make_account_backend,
-        require,
-        test_account_collection,
+        check_account_collection,
     )
-    from src.backend.profile_diagnostics import MetadataOnlyRequests, diagnostic_settings
-    from src.tests.smoke.account_cookies import discover_playlist
+    from src.tests.support.backend import make_account_backend
+    from src.tests.support.qml_helpers import require
 
     report = {"scope": "Actual QML account buttons, real browser cookies/provider APIs, GUI preparation and rendered Downloads list roles",
               "started_at_utc": datetime.now(timezone.utc).isoformat(), "browser": args.browser,
@@ -172,8 +171,7 @@ async def run(args):
             print(f"{result['status']} {name}" + (f": {result['error']}" if result.get("error") else ""), flush=True)
         return result["status"] == "PASS"
 
-    original_reader = login_manager.get_site_cookies
-    backend = make_account_backend()
+    backend = make_account_backend(directory)
     tester = QAbstractItemModelTester(backend._downloads_model, QAbstractItemModelTester.FailureReportingMode.Warning)
     for provider in PROVIDERS:
         cfg = clients.client_for(provider.casefold()).core.configuration
@@ -186,14 +184,9 @@ async def run(args):
             previous_handler = qInstallMessageHandler(qt_message)
             stack.callback(qInstallMessageHandler, previous_handler)
             stack.enter_context(MetadataOnlyRequests())
-            stack.enter_context(access_guard)
+            stack.enter_context(access_guard.monitor())
             stack.enter_context(diagnostic_settings(items=args.items))
-            def selected_browser(site, *, browser_name=None):
-                if browser_name is None or browser_name == args.browser:
-                    return original_reader(site, browser_name=args.browser)
-                return None
-
-            stack.enter_context(patch.object(login_manager, "get_site_cookies", selected_browser))
+            stack.enter_context(patch.object(browser_cookies, "BROWSERS", (args.browser,)))
             for module in (application, video_processor):
                 stack.enter_context(patch.object(module, "report_exception", partial(observe_report, module.report_exception)))
             xh_playlist = args.xhamster_playlist
@@ -205,16 +198,7 @@ async def run(args):
 
                         async def help_dialog():
                             window.verify_action_inventory(provider)
-                            help_button = window.control("text", "Sign-in help")
-                            require(provider in help_button.property("helpText"), "Help text does not describe the selected provider")
-                            window.click("Sign-in help")
-                            # Popups are QObjects outside the visual item tree.
-                            from PySide6.QtCore import QObject
-                            dialogs = [obj for obj in window.window.findChildren(QObject)
-                                       if obj.property("visible") and obj.property("title") == "Help"]
-                            require(bool(dialogs), "How to login did not open the real help dialog")
-                            QMetaObject.invokeMethod(dialogs[0], "close", Qt.ConnectionType.DirectConnection)
-                            QGuiApplication.processEvents()
+                            window.verify_help(provider)
                             return {"provider_help_verified": True}
 
                         await check(f"{layout}.{provider}.help", help_dialog)
@@ -222,7 +206,7 @@ async def run(args):
                             # A failed re-login keeps the previous connection active.
                             previous_client = clients.account_client(provider.casefold())
                             if provider == "XVideos":
-                                jar = await asyncio.to_thread(original_reader, "xvideos", browser_name=args.browser)
+                                jar = await asyncio.to_thread(browser_cookies.read_browser_cookies, "xvideos", browser_name=args.browser)
                                 names = {cookie.name for cookie in jar if cookie.value}
                                 missing = sorted({"session_token", "session_token_auth"} - names)
                                 require(not missing, f"{args.browser.title()} XVideos session is incomplete; missing "
@@ -234,7 +218,7 @@ async def run(args):
                             else:
                                 window.setup()
                                 window.method(True)
-                                window.click("Reuse sign-in")
+                                window.click("accountSubmit")
                             require(backend.loginInProgress, "Login did not expose a busy state")
                             task = backend._login_task
                             backend.login_account(provider, "", "", True)
@@ -256,12 +240,12 @@ async def run(args):
                                 if name == "playlist" and not xh_playlist:
                                     xh_playlist = await discover_playlist(clients.xh_client, "xhamster")
                                 require(name != "playlist" or bool(xh_playlist), "No populated XHamster account playlist fixture was found")
-                                return await test_account_collection(window, provider, name, playlist_url=xh_playlist or "", items=args.items)
+                                return await check_account_collection(window, provider, name, playlist_url=xh_playlist or "", items=args.items)
                             await check(f"{layout}.{provider}.{collection}", collection_check)
 
                         if provider == "XVideos":
                             async def token_login():
-                                jar = await asyncio.to_thread(original_reader, "xvideos", browser_name=args.browser)
+                                jar = await asyncio.to_thread(browser_cookies.read_browser_cookies, "xvideos", browser_name=args.browser)
                                 tokens = {c.name: c.value for c in jar if c.name in {"session_token", "session_token_auth"} and c.value}
                                 require(len(tokens) == 2, "The selected browser has no complete XVideos token fixture")
                                 client = clients.xv_client
@@ -272,13 +256,13 @@ async def run(args):
                                     window.method(False)
                                 window.field("accountIdentity", tokens["session_token"])
                                 window.field("accountSecret", tokens["session_token_auth"])
-                                window.click("Sign in")
+                                window.click("accountSubmit")
                                 await window.finish(backend._login_task)
                                 require(backend.property("accountLoginStatus")[provider], "Two-token login did not confirm an authenticated server session")
                                 return {"server_authenticated": True, "browser_session_not_reused": True}
                             if await check(f"{layout}.{provider}.manual-tokens", token_login):
                                 await check(f"{layout}.{provider}.token-liked", partial(
-                                    test_account_collection, window, provider, "liked", items=args.items))
+                                    check_account_collection, window, provider, "liked", items=args.items))
 
                     async def error_recovery():
                         window.clear_rows()
@@ -303,7 +287,7 @@ async def run(args):
                             backend.process_playlist_url(args.xvideos_playlist, "", {})
                             await window.finish(backend._video_fetch_task)
                             require(errors.count() == 0, "The XVideos playlist pipeline reported an error")
-                            return window.verify_rows(limit=args.items)
+                            return await window.verify_rows(limit=args.items)
                         playlist_ok = await check("XVideos.playlist-listview", playlist_rows)
                         if args.xvideos_private:
                             async def private_authorization():
@@ -349,7 +333,6 @@ async def run(args):
             task.cancel()
         await asyncio.gather(*tuple(backend._background_tasks), return_exceptions=True)
         await clients.close_all_clients()
-        application.stop_flag.clear()
         del tester
     counts = report["counts"]
     print(f"{counts['PASS']} passed, {counts['EMPTY']} empty, {counts['FAIL']} failed. Report: {args.report}")
@@ -407,7 +390,11 @@ def main():
         app = QGuiApplication.instance() or QGuiApplication([])
         args.contracts = {"run": False}
         if not args.live_only:
-            suite = unittest.defaultTestLoader.loadTestsFromName("src.tests.integration.test_account_page")
+            suite = unittest.defaultTestLoader.loadTestsFromNames([
+                "src.tests.integration.test_account_page",
+                "src.tests.integration.test_access_guard",
+                "src.tests.integration.test_native_challenge_guard",
+            ])
             result = unittest.TextTestRunner(verbosity=1).run(suite)
             args.contracts = {"run": True, "tests": result.testsRun,
                               "failed": len(result.failures), "errors": len(result.errors)}
@@ -415,7 +402,7 @@ def main():
                 print("Account control/error contracts failed; live checks were not started.")
                 return 1
         try:
-            status = asyncio.run(run(args))
+            status = asyncio.run(run(args, configuration))
         except KeyboardInterrupt:
             status = 130
         app.processEvents()

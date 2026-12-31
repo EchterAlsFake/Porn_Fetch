@@ -1,9 +1,10 @@
 """Resolve the current runtime graph for iOS, keeping native builds separate."""
-from pathlib import Path
 import os
 import subprocess
 import sys
 import tomllib
+from pathlib import Path
+
 from pip._vendor.packaging.markers import Marker, default_environment
 
 port = Path(__file__).resolve().parent

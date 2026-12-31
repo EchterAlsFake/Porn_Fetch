@@ -23,11 +23,11 @@ from base_api.modules.config import RuntimeConfig
 from base_api.modules.errors import HTTPStatusError
 
 from src.cli.downloads import DownloadController, download_video
-from src.cli.media import prepare_video
 from src.cli.providers import ClientPool
 from src.cli.settings import CliSettings
 from src.shared.access import public_collection_items
 from src.shared.media import VideoFilters
+from src.shared.media_preparation import prepare_video
 from src.shared.provider_routing import ContentKind, route_url
 from src.tests.smoke.bellesa import probe
 
@@ -190,8 +190,8 @@ async def run(args, workspace):
         from PySide6.QtGui import QGuiApplication
 
         from src.backend import clients
-        from src.backend.application import stop_flag
-        from src.backend.profile_diagnostics import diagnostic_settings, make_test_backend, test_profile_url
+        from src.backend.profile_diagnostics import diagnostic_settings, test_profile_url
+        from src.tests.support.backend import make_test_backend
 
         app = QGuiApplication.instance() or QGuiApplication([])
         app.setQuitOnLastWindowClosed(False)
@@ -201,14 +201,12 @@ async def run(args, workspace):
             assert row.length == 6 and row.qualities == [360, 480, 1080]
             assert row.author == media.author and row.publish_date is None
             for slug, factory in (("brazzers", "get_channel"), ("mia-khalifa", "get_pornstar")):
-                stop_flag.clear()
                 backend = make_test_backend()
                 case = {"provider": "porn", "url": f"https://www.porn.com/{slug}", "expected_factory": factory}
                 evidence = await test_profile_url(backend, backend._downloads_model, case, items=1)
                 assert evidence["rows"] == 1
                 report["gui"].append({"url": case["url"], **evidence})
                 save()
-            stop_flag.clear()
             backend = make_test_backend()
             with diagnostic_settings(items=2):
                 await backend._process_playlist_url("https://www.porn.com/yoga-porn", "$index-$title", VideoFilters())
@@ -216,7 +214,6 @@ async def run(args, workspace):
             report["gui"].append({"url": "https://www.porn.com/yoga-porn", "profile": "Collection", "rows": 2})
             save()
         finally:
-            stop_flag.clear()
             await clients.close_all_clients()
     report["passed"] = True
     report["metadata_only"] = args.metadata_only

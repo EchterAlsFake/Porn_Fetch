@@ -2,11 +2,25 @@ from __future__ import annotations
 
 from PySide6.QtCore import QObject
 
+from src.shared.media import quality_requires_premium
 from src.tests.integration.settings_support import SettingsGUITestBase
 
 
 class TestVideoTabGUI(SettingsGUITestBase):
     """Verifies that every change made on the Video settings tab modifies the actual settings file."""
+
+    def test_quality_options_follow_download_policy(self) -> None:
+        combo = self.find_control("defaultQualityCombo")
+        self.bridge.set_premium(False)
+        qualities = self.settings_manager.mappings_quality
+        self.assertEqual(combo.property("count"), len(qualities))
+        for index, quality in qualities.items():
+            with self.subTest(quality=quality):
+                self.assertEqual(combo.allowed(index), not quality_requires_premium(quality))
+                if isinstance(quality, int):
+                    self.assertEqual(combo.textAt(index), f"{quality}p")
+        self.bridge.set_premium(True)
+        self.assertTrue(all(combo.allowed(index) for index in qualities))
 
     def test_quality_combobox_licensed(self) -> None:
         # Index 0 is 'best' (requires license)
@@ -64,16 +78,12 @@ class TestVideoTabGUI(SettingsGUITestBase):
 
     def test_content_language_displays_saved_locale_on_startup(self) -> None:
         self.settings_manager.locale = "de-DE"
-        page = self.component.create()
-        self.assertIsNotNone(page)
-        try:
-            combo = page.findChild(QObject, "contentLanguageComboBox")
-            self.assertIsNotNone(combo)
-            self.assertEqual(combo.property("currentText"), "Deutsch")
-            self.assertEqual(combo.property("currentValue"), "de-DE")
-            self.assertEqual(self.settings_manager.locale, "de-DE")
-        finally:
-            page.deleteLater()
+        page = self.load_settings_page()
+        combo = page.findChild(QObject, "contentLanguageComboBox")
+        self.assertIsNotNone(combo)
+        self.assertEqual(combo.property("currentText"), "Deutsch")
+        self.assertEqual(combo.property("currentValue"), "de-DE")
+        self.assertEqual(self.settings_manager.locale, "de-DE")
 
     def test_strict_enforcement_checkbox(self) -> None:
         self.simulate_checkbox("strictEnforcementCheckBox", True)

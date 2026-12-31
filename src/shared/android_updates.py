@@ -3,37 +3,27 @@ from __future__ import annotations
 
 import json
 import os
-import shutil
-import sys
 import tempfile
 from pathlib import Path
 
-from tuf.api.exceptions import DownloadHTTPError
 from tuf.ngclient import Updater
 
+from .android_platform import android_private, platform_info
+from .android_platform import is_android_device as is_android_device
 from .release import ROOT_FILE, release_time
 from .service_transport import ServiceFetcher
-from .update_channels import eligible_channels, newest, validate_channel, validate_release, version_parts
+from .update_channels import (
+    UpdateUnavailable,
+    eligible_channels,
+    select_offer,
+    validate_channel,
+    validate_release,
+    version_parts,
+)
+from .update_feeds import lookup_target
+from .update_io import require_space
 
 REPOSITORY = "https://pornfetch.to/repo/android/"
-
-
-def is_android_device():
-    return sys.platform == "android" or hasattr(sys, "getandroidapilevel") or bool(os.environ.get("ANDROID_ARGUMENT"))
-
-
-def android_private():
-    value = os.environ.get("ANDROID_PRIVATE")
-    if not value:
-        raise RuntimeError("Android app-private storage is unavailable")
-    return Path(value)
-
-
-def platform_info():
-    value = json.loads((android_private() / "pornfetch-platform.json").read_text())
-    if value.get("package") != "to.pornfetch.app" or value.get("abi") not in {"arm64-v8a", "armeabi-v7a", "x86", "x86_64"}:
-        raise ValueError("Unsupported Android application identity")
-    return value
 
 
 def updater(settings, progress=None, *, channel="stable"):
@@ -52,15 +42,15 @@ def updater(settings, progress=None, *, channel="stable"):
 def check(settings, current, *, channel=None):
     info = platform_info()
     offers = []
+    failure = None
     selected = channel or getattr(settings, "update_channel", "stable")
     for feed in eligible_channels(selected):
         client = updater(settings, channel=feed)
         try:
-            target = client.get_targetinfo("android/" + info["abi"] + ".apk")
-        except DownloadHTTPError as error:
-            if error.status_code == 404:
-                continue
-            raise
+            target = lookup_target(client, "android/" + info["abi"] + ".apk", feed)
+        except UpdateUnavailable as error:
+            failure = error
+            continue
         if target is None:
             continue
         custom = validate_release(target.custom or {}, feed)
@@ -72,21 +62,26 @@ def check(settings, current, *, channel=None):
                        "download_size": target.length, "sha256": target.hashes["sha256"],
                        "source": "signed_android", "release_url": "https://pornfetch.to/download/android",
                        "changelog_format": "markdown"})
-    return newest(offers)
+    return select_offer(offers, failure)
 
 
-def download_and_request_install(settings, current, progress=None, cancel=None, offer=None):
+def prepare_install(settings, current, progress=None, cancel=None, offer=None):
     """Report APK bytes and the signed total; metadata traffic is excluded."""
     downloaded = 0
     total = 0
 
-    def on_chunk(size):
-        nonlocal downloaded
+    def check_cancelled():
         if cancel is not None and cancel.is_set():
             raise InterruptedError("Android update cancelled")
+
+    def on_chunk(size):
+        nonlocal downloaded
+        check_cancelled()
         if progress and total:
             downloaded += size
             progress(downloaded, total)
+
+    check_cancelled()
     info = platform_info()
     offer = offer or check(settings, current)
     if offer is None:
@@ -104,28 +99,40 @@ def download_and_request_install(settings, current, progress=None, cancel=None, 
         raise ValueError("The Android update is not newer")
     release_time(custom.get("release_timestamp"))
     total = target.length
+    check_cancelled()
+    private = android_private()
+    # TUF keeps a verified target while the installer receives a private copy.
+    require_space(private, 2 * total)
     if progress:
         progress(0, total)
     path = Path(client.download_target(target))
-    if cancel is not None and cancel.is_set():
-        raise InterruptedError("Android update cancelled")
+    check_cancelled()
     with path.open("rb") as source:
         target.verify_length_and_hashes(source)
-    private = android_private()
+    check_cancelled()
     destination = private / "pornfetch-update.apk"
     with tempfile.NamedTemporaryFile(dir=private, delete=False) as staged:
         temporary = Path(staged.name)
         try:
             with path.open("rb") as source:
-                shutil.copyfileobj(source, staged)
+                while chunk := source.read(1024 * 1024):
+                    check_cancelled()
+                    staged.write(chunk)
             staged.flush()
             os.fsync(staged.fileno())
+            check_cancelled()
             os.replace(temporary, destination)
         finally:
             temporary.unlink(missing_ok=True)
-    command = {"version": custom["version"], "abi": info["abi"]}
-    if cancel is not None and cancel.is_set():
-        raise InterruptedError("Android update cancelled")
+    return {"version": custom["version"], "abi": info["abi"]}
+
+
+def request_install(command):
+    """Publish only after the caller has successfully awaited preparation."""
+    private = android_private()
     temporary = private / ".install-update.json"
-    temporary.write_text(json.dumps(command), encoding="utf-8")
-    os.replace(temporary, private / "install-update.json")
+    try:
+        temporary.write_text(json.dumps(command), encoding="utf-8")
+        os.replace(temporary, private / "install-update.json")
+    finally:
+        temporary.unlink(missing_ok=True)

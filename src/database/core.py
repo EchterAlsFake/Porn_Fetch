@@ -1,10 +1,11 @@
-"""Compatibility exports for the modular Qt-free database implementation."""
+"""Compatibility imports for older callers. New code should use src.database."""
+from typing import TYPE_CHECKING
 
-from .client import PocketBaseClient
-from .errors import PocketBaseError
-from .legacy import _format_date, _load_json, _read_legacy_sqlite
-from .service import PocketBaseService
-from .tracker import PocketBaseTracker
+from src import database
+
+if TYPE_CHECKING:
+    from . import PocketBaseClient, PocketBaseError, PocketBaseService, PocketBaseTracker
+    from .legacy import _format_date, _load_json, _read_legacy_sqlite
 
 __all__ = [
     "PocketBaseClient",
@@ -15,3 +16,16 @@ __all__ = [
     "_load_json",
     "_read_legacy_sqlite",
 ]
+
+
+def __getattr__(name: str):
+    if name not in __all__:
+        raise AttributeError(name)
+    if name.startswith("_"):
+        from . import legacy
+        return getattr(legacy, name)
+    return getattr(database, name)
+
+
+def __dir__():
+    return sorted(set(globals()).union(__all__))

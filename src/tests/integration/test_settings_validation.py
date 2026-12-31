@@ -34,6 +34,27 @@ class TestInputMaskingAndValidation(SettingsGUITestBase):
         tf.editingFinished.emit()
         self.assertEqual(self.settings_manager.http_version, "v3")
         self.assertEqual(tf.property("text"), "v3")
+        self.settings_manager.http_version = "v1"
+        self.assertEqual(tf.property("text"), "v1")
+
+    def test_incomplete_network_edit_is_restored_on_focus_loss(self):
+        from PySide6.QtCore import QSizeF
+        from PySide6.QtTest import QTest
+
+        window = QQuickWindow()
+        window.resize(980, 660)
+        self.root.setParentItem(window.contentItem())
+        self.root.setSize(QSizeF(window.size()))
+        self.root.setProperty("section", 3)
+        self.addCleanup(window.close)
+        window.show()
+        QTest.qWait(50)
+        version = self.find_control("httpVersionInput")
+        version.forceActiveFocus()
+        version.setProperty("text", "v")
+        self.assertFalse(version.property("acceptableInput"))
+        self.find_control("interfaceInput").forceActiveFocus()
+        self.assertEqual(version.property("text"), self.settings_manager.http_version)
 
     def test_dns_inputs_validation(self) -> None:
         primary = self.find_control("dnsPrimaryInput")

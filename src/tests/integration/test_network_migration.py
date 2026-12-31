@@ -2,6 +2,7 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from PySide6.QtCore import QMetaObject, QObject, QSettings, Qt
 from PySide6.QtTest import QTest
@@ -135,6 +136,17 @@ class NetworkChoiceTests(unittest.TestCase):
         self.assertTrue(self.reopen().require_ech)
         self.assertEqual(self.reopen().service_transport, "tor")
 
+    def test_pending_connection_blocks_the_final_setup_write(self):
+        settings = self.legacy()
+        settings.accept_application_license("Test license")
+        settings.mark_license_offer_seen()
+        settings.set_error_reporting_options(False, False)
+        self.assertFalse(settings.finish_setup(False))
+        self.assertFalse(self.reopen().setup_completed)
+        self.assertEqual(settings.choose_network_route("keep"), "")
+        self.assertTrue(settings.finish_setup(False))
+        self.assertTrue(self.reopen().setup_completed)
+
     def test_invalid_choices_reset_and_proxy_conflicts_stay_blocked(self):
         settings = self.legacy()
         settings.reset()
@@ -149,6 +161,31 @@ class NetworkChoiceTests(unittest.TestCase):
         self.assertEqual(settings.choose_network_route("tor_all"), "")
         self.assertEqual(self.reopen().proxy, "socks5h://localhost:9001")
 
+    def test_route_changes_are_published_once_after_unlock(self):
+        settings = self.legacy()
+        settings.service_transport = "tor_all"
+        settings.require_ech = True
+        events = []
+        for signal in (settings.serviceTransportChanged, settings.requireEchChanged, settings.proxyChanged,
+                       settings.reloadClients):
+            signal.connect(lambda value: events.append((value, settings.network_choice_pending)))
+        proxy = "https://proxy.invalid:443"
+        self.assertEqual(settings.choose_network_route("https", proxy), "")
+        self.assertEqual(events, [("tor", False), (False, False), (proxy, False), ("https", False)])
+
+    def test_failed_unlock_restores_profile_and_keeps_traffic_blocked(self):
+        settings = self.legacy()
+        settings.service_transport = "tor_all"
+        reloads = []
+        settings.reloadClients.connect(reloads.append)
+        with patch.object(settings, "sync", side_effect=[None, OSError("unlock failed")]):
+            self.assertTrue(settings.choose_network_route("https", "https://proxy.invalid:443"))
+        self.assertTrue(settings.network_choice_pending)
+        self.assertTrue(self.reopen().network_choice_pending)
+        self.assertEqual(settings.service_transport, "tor_all")
+        self.assertEqual(settings.proxy, "")
+        self.assertEqual(reloads, [])
+
     def test_failed_storage_sync_does_not_unlock_traffic(self):
         self.legacy()
         invalid = Path(self.path) / "not-a-directory.ini"
@@ -160,9 +197,31 @@ class NetworkChoiceTests(unittest.TestCase):
         self.assertTrue(storage.value("Privacy/sni_obfuscation"))
 
 
-class NetworkMigrationTests(mobile.MobileOnboardingTests):
-    test_mobile_message_fills_window_in_both_orientations = None
-    test_folder_setup_survives_cancellation_and_saves_selection = None
+class NetworkMigrationTests(mobile.OnboardingFixture):
+    def test_remote_focus_moves_without_choosing_or_saving_a_route(self):
+        self.settings._settings.setValue("Privacy/sni_obfuscation", True)
+        self.settings.refresh()
+        window = self.load("NetworkMigration { id: dialog; settings: appSettings }")
+        popup = window.findChild(QObject, "networkMigration")
+        for name in ("chooseTor", "chooseEch", "chooseHttps"):
+            QTest.keyClick(window, Qt.Key_Down)
+            self.assertEqual(window.activeFocusItem().objectName(), name)
+            self.assertEqual(popup.property("choice"), "")
+        QTest.keyClick(window, Qt.Key_Select)
+        QTest.keyClick(window, Qt.Key_Down)
+        self.assertEqual(window.activeFocusItem().objectName(), "migrationProxy")
+        QTest.keyClick(window, Qt.Key_Up)
+        QTest.keyClick(window, Qt.Key_Up)
+        QTest.keyClick(window, Qt.Key_Enter)
+        self.assertEqual(popup.property("choice"), "ech")
+        self.assertTrue(self.settings.network_choice_pending)
+        for _ in range(3):
+            QTest.keyClick(window, Qt.Key_Down)
+        self.assertEqual(window.activeFocusItem().objectName(), "migrationContinue")
+        QTest.keyClick(window, Qt.Key_Enter)
+        self.assertFalse(self.settings.network_choice_pending)
+        self.assertTrue(self.settings.require_ech)
+        self.assertEqual(self.warnings, [])
 
     def test_explicit_confirmation_required_even_after_escape(self):
         self.settings._settings.setValue("Privacy/sni_obfuscation", True)
@@ -180,6 +239,7 @@ class NetworkMigrationTests(mobile.MobileOnboardingTests):
         self.assertTrue(window.findChild(QObject, "migrationError").property("visible"))
         self.assertTrue(popup.property("visible"))
         QMetaObject.invokeMethod(window.findChild(QObject, "chooseTor"), "click")
+        self.assertEqual(window.findChild(QObject, "migrationProxy").property("text"), "")
         self.assertTrue(self.settings.network_choice_pending)
         self.assertFalse(window.findChild(QObject, "migrationError").property("visible"))
         self.assertTrue(proceed.property("enabled"))

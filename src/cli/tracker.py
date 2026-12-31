@@ -4,22 +4,25 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from rich.console import Console
-
 from src.database import PocketBaseError, PocketBaseTracker
 from src.shared.media import VideoObject
+from src.shared.provider_metadata import labels, value
+from src.shared.provider_parsing import parse_publish_date
 
-from .downloads import DownloadOutcome
+from .download_state import DownloadOutcome
 from .settings import CliSettings
-from .terminal import Panel, Table, terminal_console
+from .tracker_display import print_dashboard_stats as print_dashboard_stats
+from .tracker_display import print_failed_downloads as print_failed_downloads
+from .tracker_display import print_origin_iterators as print_origin_iterators
 
 logger = logging.getLogger(__name__)
 
 _CLI_TRACKER: PocketBaseTracker | None = None
-_CLI_TRACKER_KEY: tuple[str, str, str] | None = None
+_CLI_TRACKER_KEY: tuple[Path, Path | None, Path | None] | None = None
 _CLI_TRACKER_LOCK = asyncio.Lock()
 
 
@@ -27,22 +30,33 @@ async def get_cli_tracker(settings: CliSettings) -> PocketBaseTracker:
     """Share one database session between downloads and explicit history inspection."""
     global _CLI_TRACKER, _CLI_TRACKER_KEY
     key = (
-        str(Path(settings.pocketbase_data_path).resolve()),
-        str(settings.pocketbase_binary or ""),
-        str(Path(settings.legacy_database_path).resolve()),
+        Path(settings.pocketbase_data_path).expanduser().resolve(),
+        Path(settings.pocketbase_binary).expanduser().resolve() if settings.pocketbase_binary else None,
+        Path(settings.legacy_database_path).expanduser().resolve() if settings.legacy_database_path else None,
     )
     async with _CLI_TRACKER_LOCK:
         if _CLI_TRACKER is None or _CLI_TRACKER_KEY != key:
             if _CLI_TRACKER is not None:
                 await _CLI_TRACKER.close()
             _CLI_TRACKER = PocketBaseTracker(
-                data_path=settings.pocketbase_data_path,
+                data_path=key[0],
                 enabled=True,
-                binary_path=settings.pocketbase_binary or None,
-                legacy_sqlite_path=settings.legacy_database_path,
+                binary_path=key[1],
+                legacy_sqlite_path=key[2],
             )
             _CLI_TRACKER_KEY = key
         return _CLI_TRACKER
+
+
+async def load_cli_history(settings: CliSettings) -> PocketBaseTracker:
+    """Explicit inspection works even when automatic recording is disabled."""
+    tracker = await get_cli_tracker(settings)
+    await tracker.refresh_cache()
+    return tracker
+
+
+def dashboard_stats(tracker: PocketBaseTracker, settings: CliSettings) -> dict[str, Any]:
+    return {**tracker.get_dashboard_stats(), "enabled": settings.track_videos}
 
 
 async def ensure_cli_tracker(settings: CliSettings) -> PocketBaseTracker | None:
@@ -72,171 +86,54 @@ async def record_cli_download(
     origin_name: str = "",
 ) -> dict[str, Any] | None:
     """Record a completed, failed, paused, or cancelled download in PocketBase."""
-    if not settings.track_videos:
+    if not settings.track_videos or (isinstance(outcome, DownloadOutcome) and outcome.skipped):
         return None
-
-    status = outcome.status if isinstance(outcome, DownloadOutcome) else str(outcome)
-    output_path = outcome.path if isinstance(outcome, DownloadOutcome) else target
-
-    # Normalize to VideoObject
-    if isinstance(video, VideoObject):
-        v = video
-        v.status = status
-        if output_path:
-            v.output_path = Path(output_path)
-        if quality:
-            v.selected_quality = str(quality)
-        if origin_url and not v.origin_iterator_url:
-            v.origin_iterator_url = origin_url
-        if origin_name and not v.origin_iterator_name:
-            v.origin_iterator_name = origin_name
-        if isinstance(outcome, DownloadOutcome) and outcome.missing_segments:
-            v.missing_segments = list(outcome.missing_segments)
-    else:
-        # Generic object or album fallback
-        url = str(getattr(video, "url", "") or "")
-        title = str(getattr(video, "title", "") or "Untitled")
-        video_id = str(getattr(video, "video_id", "") or title or url)
-        author = str(getattr(video, "author", "") or "")
-        v = VideoObject(
-            url=url,
-            title=title,
-            author=author,
-            length=getattr(video, "length", None),
-            tags=getattr(video, "tags", None) or [],
-            thumbnail_url=str(getattr(video, "thumbnail_url", "") or ""),
-            video_id=video_id,
-            publish_date=getattr(video, "publish_date", None),
-            qualities=getattr(video, "qualities", None) or [],
-            status=status,
-            output_path=Path(output_path) if output_path else None,
-            selected_quality=str(quality) if quality else "",
-            origin_iterator_url=origin_url or None,
-            origin_iterator_name=origin_name or None,
-            is_hls=getattr(video, "is_hls", False),
-        )
 
     tracker = await ensure_cli_tracker(settings)
     if tracker is None:
         return None
-
     try:
-        return await tracker.save_video(v)
+        if isinstance(outcome, DownloadOutcome):
+            status, path, missing = outcome.status, outcome.path, list(outcome.missing_segments)
+        else:
+            status, path, missing = outcome, Path(target) if target else None, []
+
+        url = video.url if isinstance(video, VideoObject) else str(value(video, "url") or "")
+        if not url.strip():
+            return None  # Records are keyed by URL.
+        if isinstance(video, VideoObject):
+            origin_url = video.origin_iterator_url or origin_url
+            origin_name = video.origin_iterator_name or origin_name
+        if not origin_url or origin_url == url:
+            origin_url = origin_name = ""
+
+        if isinstance(video, VideoObject):
+            record = replace(
+                video, status=status, output_path=path, missing_segments=missing,
+                selected_quality=str(quality) if quality is not None else video.selected_quality,
+                origin_iterator_url=origin_url or None, origin_iterator_name=origin_name or None,
+                sha256="", file_fingerprint=None,
+            )
+            return await tracker.save_video(record)
+
+        # Albums have no prepared VideoObject. Use the database's normal record builder.
+        return await tracker.record_download(
+            url, str(value(video, "title") or "Untitled"),
+            video_id=str(value(video, "video_id") or value(video, "album_id") or url),
+            author=str(value(video, "author") or ""), length=value(video, "length"),
+            tags=labels(value(video, "tags")), thumbnail_url=str(value(video, "thumbnail_url") or ""),
+            publish_date=parse_publish_date(value(video, "publish_date")),
+            qualities=value(video, "qualities") or [], is_hls=bool(value(video, "is_hls")),
+            is_from_account=bool(value(video, "is_from_account")), status=status, output_path=path,
+            selected_quality=str(quality) if quality is not None else "", missing_segments=missing,
+            origin_iterator_url=origin_url, origin_iterator_name=origin_name,
+        )
     except PocketBaseError as exc:
         logger.warning("PocketBase rejected a download record: %s", exc)
         return None
     except Exception:
         logger.exception("Unexpected error while recording a download in PocketBase")
         return None
-
-
-def print_dashboard_stats(stats: dict[str, Any], console: Console | None = None) -> None:
-    """Render a styled Rich dashboard table and overview panel for statistics."""
-    out = console or terminal_console()
-    enabled = stats.get("enabled", False)
-    total = stats.get("total", 0)
-    successful = stats.get("successful", 0)
-    failed = stats.get("failed", 0)
-    other = stats.get("other", 0)
-    rate = stats.get("successRate", 0)
-    size_mb = stats.get("totalSizeMb", 0.0)
-    last_dt = stats.get("lastDownloaded", "")
-
-    size_display = f"{size_mb / 1024:.2f} GB" if size_mb >= 1024 else f"{size_mb:.1f} MB"
-    status_text = "[bold green]Active[/]" if enabled else "[dim yellow]Disabled[/]"
-
-    grid = Table.grid(padding=(0, 3))
-    grid.add_column(style="bold cyan")
-    grid.add_column(style="bold white")
-    grid.add_column(style="bold cyan")
-    grid.add_column(style="bold white")
-
-    grid.add_row("Status:", status_text, "Total Tracked:", str(total))
-    grid.add_row("Successful:", f"[bold green]{successful}[/]", "Success Rate:", f"[bold green]{rate}%[/]")
-    grid.add_row("Failed:", f"[bold red]{failed}[/]", "Total Stored:", size_display)
-    grid.add_row("Other/Pending:", f"[yellow]{other}[/]", "Last Activity:", last_dt or "[dim]None[/]")
-
-    panel = Panel(
-        grid,
-        title="[bold cyan] PocketBase Download Statistics[/]",
-        subtitle="[dim]Shared persistence with Porn Fetch GUI[/]",
-        border_style="#00e5ff",
-        padding=(1, 2),
-    )
-    out.print(panel)
-
-    sources = stats.get("sources", [])
-    if sources:
-        table = Table(
-            title="Download Sources Breakdown",
-            title_style="bold cyan",
-            border_style="bright_black",
-            header_style="bold #00e5ff",
-        )
-        table.add_column("Source / Origin", style="bold white", min_width=24)
-        table.add_column("Total", justify="right")
-        table.add_column("Successful", justify="right", style="green")
-        table.add_column("Failed", justify="right", style="red")
-        table.add_column("Other", justify="right", style="yellow")
-
-        for s in sources:
-            table.add_row(
-                s.get("name", "Unknown"),
-                str(s.get("total", 0)),
-                str(s.get("successful", 0)),
-                str(s.get("failed", 0)),
-                str(s.get("other", 0)),
-            )
-        out.print(table)
-
-
-def print_failed_downloads(failed_records: list[dict[str, Any]], console: Console | None = None) -> None:
-    """Render a table displaying failed downloads."""
-    out = console or terminal_console()
-    if not failed_records:
-        out.print("[bold green] No failed downloads recorded in the database.[/]")
-        return
-
-    table = Table(
-        title=f"Failed Downloads ({len(failed_records)} records)",
-        title_style="bold red",
-        border_style="red",
-        header_style="bold cyan",
-    )
-    table.add_column("Title", style="bold white", max_width=36)
-    table.add_column("Video ID", style="cyan", max_width=18)
-    table.add_column("Status", style="red")
-    table.add_column("URL", style="dim", overflow="fold")
-
-    for r in failed_records:
-        table.add_row(
-            r.get("title", "") or "[dim]Untitled[/]",
-            r.get("video_id", "") or "-",
-            r.get("status", "failed"),
-            r.get("url", ""),
-        )
-    out.print(table)
-
-
-def print_origin_iterators(iterators: list[dict[str, Any]], console: Console | None = None) -> None:
-    """Render a table of tracked origin iterators (profiles and collections)."""
-    out = console or terminal_console()
-    if not iterators:
-        out.print("[dim]No origin iterators or collections recorded yet.[/]")
-        return
-
-    table = Table(
-        title=f"Tracked Origins & Collections ({len(iterators)})",
-        title_style="bold #00e5ff",
-        border_style="bright_black",
-        header_style="bold cyan",
-    )
-    table.add_column("Name", style="bold white", min_width=20)
-    table.add_column("Source URL", style="cyan", overflow="fold")
-
-    for item in iterators:
-        table.add_row(item.get("name", "Unknown"), item.get("url", ""))
-    out.print(table)
 
 
 async def close_cli_tracker() -> None:

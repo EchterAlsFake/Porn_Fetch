@@ -14,7 +14,7 @@ def main() -> int:
     build_output.add_arguments(parser)
     args = parser.parse_args()
     build_output.configure(args)
-    path = Path(__file__).resolve().parents[1] / "src/backend/config.py"
+    path = Path(__file__).resolve().parents[1] / "src/backend/app_constants.py"
     try:
         original = path.read_text(encoding="utf-8")
         updated = original.replace("IS_SOURCE_RUN = True", "IS_SOURCE_RUN = False")

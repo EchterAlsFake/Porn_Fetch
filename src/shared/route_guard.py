@@ -30,6 +30,8 @@ class RouteGuard:
         self.check()
         if not isinstance(session, AsyncSession) or getattr(session, "_pf_guard", None) is self:
             return
+        if isinstance(getattr(session, "_pf_guard", None), RouteGuard):
+            raise SNILeak("The connection changed. Retry with a fresh session.")
         # The request coroutine returns at the response headers for streaming
         # calls. Track the real curl future through the final body byte.
         multi = session.acurl

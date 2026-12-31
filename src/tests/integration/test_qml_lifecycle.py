@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[3]
 
 class QmlLifecycleTests(unittest.TestCase):
     def test_windows_restart_preserves_executable_and_script_paths_with_spaces(self):
-        from src.backend import application
+        from src.backend import application_startup as application
 
         for packaged, executable, entry in (
             (True, r"C:\Program Files\Porn Fetch\Porn Fetch.exe", "Porn Fetch.exe"),
@@ -47,7 +47,7 @@ home = Path.home()
 sys.argv = ['main.py', '--fresh']
 def check_launch():
     assert Path(sys.argv[0]).is_file() and '--fresh' not in sys.argv
-sys.modules['src.backend.application'] = SimpleNamespace(Backend=None, ProcessVideos=None, main=check_launch)
+sys.modules['src.backend.application_startup'] = SimpleNamespace(main=check_launch)
 runpy.run_path('main.py', run_name='__main__')
 from PySide6.QtCore import QStandardPaths
 from src.backend.config import TEMP_DIRECTORY, app_settings
@@ -77,17 +77,18 @@ import os
 import sys
 from PySide6.QtCore import QTimer
 sys.argv = ["main.py", "--smoke-test"]
-from src.backend import application
-assert application.app.platformName().startswith("wayland")
+from src.backend import application_startup as application
+gui = application.initialize_gui()
+assert gui.app.platformName().startswith("wayland")
 assert "test_existing_entry" in os.environ["QT_WAYLAND_DISABLED_INTERFACES"].split(",")
-application.splash.splash_window.showFullScreen()
-application.app.processEvents()
+gui.splash.splash_window.showFullScreen()
+gui.app.processEvents()
 def opened(window, url):
     if url.fileName() == "Main.qml":
         window.showMaximized()
         QTimer.singleShot(0, window.showFullScreen)
-application.engine.objectCreated.connect(opened)
-application.main()
+gui.engine.objectCreated.connect(opened)
+application.main(gui)
 """
         with tempfile.TemporaryDirectory() as directory:
             env = dict(os.environ, QT_QPA_PLATFORM="wayland", WAYLAND_DEBUG="client",
@@ -134,10 +135,28 @@ application.main()
             self.assertEqual(provider_alive, [True, True])
             self.assertFalse(isValid(engine))
             self.assertFalse(any(isValid(root) for root in roots))
+            self.assertFalse(isValid(adapter))
             self.assertTrue(isValid(settings))
             self.assertEqual(warnings, [])
             # Another owner may still hold the wrapper after cleanup.
             destroy_qml_engine(engine)
+
+    def test_destroy_handles_queued_and_already_deleted_roots(self):
+        from PySide6.QtCore import QCoreApplication, QEvent
+
+        engine = QQmlApplicationEngine()
+        self.addCleanup(destroy_qml_engine, engine)
+        for _ in range(2):
+            engine.loadData(b"import QtQml\nQtObject {}")
+        removed, pending = engine.rootObjects()
+        removed.deleteLater()
+        pending.deleteLater()
+        QCoreApplication.sendPostedEvents(removed, QEvent.Type.DeferredDelete)
+        self.assertFalse(isValid(removed))
+        self.assertTrue(isValid(pending))
+        destroy_qml_engine(engine)
+        self.assertFalse(isValid(pending))
+        self.assertFalse(isValid(engine))
 
     def test_real_app_close_and_smoke_exit_have_no_null_context_errors(self):
         script = """
@@ -155,29 +174,34 @@ app_settings.track_videos = False
 app_settings.mark_ukraine_message_seen()
 app_settings.set_error_reporting_consent(False)
 sys.argv = ['main.py'] + (['--smoke-test'] if mode == 'smoke' else []) + (['--android'] if layout == 'mobile' else [])
-from src.backend import application
+from src.backend import application_startup as application
+gui = application.initialize_gui()
 assert os.environ.get('QML_DISABLE_DISK_CACHE') == '1'
-# Import after the application: importing unittest disables its production GUI setup.
 from unittest.mock import patch
 from base_api import BaseCore
 from curl_cffi.requests import AsyncSession
-if mode == 'close':
+if mode in ('close', 'early'):
     def window_created(window, url):
         if url.fileName() in ("Main.qml", "AndroidMain.qml"):
-            QTimer.singleShot(500, window.close)
-    application.engine.objectCreated.connect(window_created)
-    QTimer.singleShot(15000, application.app.quit)
+            if mode == 'early':
+                # Close while engine.load is still running, before QtAsyncio starts.
+                window.close()
+                window.close()
+            else:
+                QTimer.singleShot(500, window.close)
+    gui.engine.objectCreated.connect(window_created)
+    QTimer.singleShot(15000, gui.app.quit)
 with patch.object(BaseCore, 'request', side_effect=AssertionError('Unexpected HTTP')) as core_request, \\
      patch.object(AsyncSession, 'request', side_effect=AssertionError('Unexpected HTTP')) as session_request:
-    application.main()
+    application.main(gui)
     core_request.assert_not_called()
     session_request.assert_not_called()
-assert application.engine is None
-assert application.splash is None
+assert gui.engine is None
+assert gui.splash is None
 gc.collect()
 print('Clean application exit')
 """
-        for mode in ("smoke", "close"):
+        for mode in ("smoke", "close", "early"):
             for layout in ("desktop", "mobile"):
                 with self.subTest(mode=mode, layout=layout), tempfile.TemporaryDirectory() as directory:
                     env = dict(os.environ, QT_QPA_PLATFORM="offscreen", QT_QUICK_BACKEND="software",
@@ -192,5 +216,7 @@ print('Clean application exit')
                     self.assertIn("Clean application exit", result.stdout)
                     self.assertNotIn("TypeError:", output)
                     self.assertNotIn("ReferenceError:", output)
-                    if mode == "close":
+                    if mode != "smoke":
                         self.assertEqual(output.count("Application teardown finished."), 1)
+                        self.assertNotIn("no running event loop", output)
+                        self.assertNotIn("was never awaited", output)

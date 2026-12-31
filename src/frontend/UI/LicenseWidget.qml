@@ -222,7 +222,7 @@ Item {
                     color: root.textPri
                     placeholderTextColor: root.textSec
                     selectionColor: root.accent
-                    selectedTextColor: appSettings.high_contrast ? Theme.selectionInk : "#ffffff"
+                    selectedTextColor: Theme.readableInk(selectionColor)
                     background: Rectangle {
                         radius: 8
                         color: root.bgInput

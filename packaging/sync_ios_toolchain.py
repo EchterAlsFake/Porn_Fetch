@@ -10,15 +10,27 @@ def sync(source, check):
     files = {path.name: path for path in source.iterdir() if path.suffix in {".py", ".sh"}}
     if not {"stage.py", "kit.py", "native_build.py"} <= files.keys():
         raise ValueError(f"Expected the PySide6-to-iOS toolchain directory at {source}")
+    # Match the runtime resources included in the published CLI wheel.
+    scripts = source.parent / "scripts"
+    files.update({
+        "bundle-vendor.sh": scripts / "bundle-vendor.sh",
+        "matrix-validation.json": scripts / "matrix-validation.json",
+        "starter/main.py": scripts / "examples/hello/main.py",
+        "starter/Main.qml": scripts / "examples/hello/Main.qml",
+    })
+    for path in files.values():
+        if not path.is_file():
+            raise ValueError(f"Missing toolchain file: {path}")
     for name, path in files.items():
         target = DESTINATION / name
         if check:
             if not target.is_file() or path.read_bytes() != target.read_bytes():
                 raise ValueError(f"Out of sync: {target}")
         else:
-            DESTINATION.mkdir(exist_ok=True)
+            target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(path, target)
-    extra = {p.name for p in DESTINATION.iterdir() if p.suffix in {".py", ".sh"}} - files.keys()
+    extra = {p.relative_to(DESTINATION).as_posix() for p in DESTINATION.rglob("*")
+             if p.suffix in {".py", ".sh", ".json", ".qml"}} - files.keys()
     if extra:
         raise ValueError(f"Review obsolete toolchain files: {sorted(extra)}")
 

@@ -48,10 +48,10 @@ device markers, extras and transitive dependencies. It writes a disposable
 `pylock.ios.toml` outside the project root. Installations use hashes from that
 resolution. No previous vendor directory contributes packages to the next build.
 
-Run the portable check from a checkout with uv and the project's Python:
+Run the portable check from a checkout with an up-to-date uv installation.
 
 ```sh
-uv run --no-sync python ios-lab/device/dependencies.py --check
+uv run --no-project --python "$(cat ios-lab/.python-version)" python ios-lab/device/dependencies.py --check
 ```
 
 It stages target wheels and the Python files from native source distributions,
@@ -82,13 +82,16 @@ supported iOS version after updating the library.
 
 ### Updating the toolchain
 
-Python follows `.python-version`. Qt follows the PySide6 requirement. Update
+The iOS build uses Python from [ios-lab/.python-version](../ios-lab/.python-version)
+and PySide6 from [ios-lab/pyproject.toml](../ios-lab/pyproject.toml). These pins
+are independent of the desktop and Android environments. Update
 the verified runtime or device kit checksums in PySide6-to-iOS when changing
 these inputs. An ABI change also requires matching bindings and extension
 recipes. Keep iOS 15 as the minimum when auditing the rebuilt artifacts.
 
-The reusable files under `ios-lab/toolchain/` mirror the sibling project's
-`toolchain/` directory. After reviewing changes there, run:
+The files under `ios-lab/toolchain/` mirror the sibling project's toolchain
+and the resources packaged with its CLI. After reviewing changes there, run
+the sync command and verify the result.
 
 ```sh
 python packaging/sync_ios_toolchain.py ../PySide6-to-iOS
@@ -98,7 +101,7 @@ python packaging/sync_ios_toolchain.py ../PySide6-to-iOS --check
 ### Local ARM64 device IPA
 
 Use a clean work directory outside the checkout, macOS ARM64, Xcode 27.2,
-the project Python, uv, rustup, curl, rsync and the standard build tools.
+the iOS Python version, uv, rustup, curl, rsync and the standard build tools.
 Run the following from the repository root with Bash. Use a fresh output
 directory for each IPA because the packager protects existing artifacts.
 
@@ -108,7 +111,7 @@ export DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer
 export PORN_FETCH_SOURCE="$PWD"
 export IOS_APP_VERSION=0.0.0
 work=$(mktemp -d)
-python ios-lab/toolchain/kit.py "$work" --env-file "$work/kit.env"
+python ios-lab/toolchain/kit.py "$work" --project ios-lab --env-file "$work/kit.env"
 source "$work/kit.env"
 bash ios-lab/device/setup-host.sh
 export PATH="$IOS_DEPLOY_VENV/bin:$PATH"

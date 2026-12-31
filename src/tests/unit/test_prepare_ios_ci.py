@@ -15,13 +15,26 @@ ROOT = Path(__file__).resolve().parents[3]
 
 
 class IOSPreparationTests(unittest.TestCase):
+    def test_missing_bridges_fail_before_staging(self):
+        script = ROOT / "ios-lab/device/prepare-application.py"
+        with tempfile.TemporaryDirectory() as temporary:
+            native = Path(temporary) / "src/backend/native"
+            native.mkdir(parents=True)
+            for name in ("ios_notifications.mm", "ios_vault.mm"):
+                with (self.subTest(name=name), patch.dict(os.environ, PORN_FETCH_SOURCE=temporary),
+                      patch("shutil.rmtree", side_effect=AssertionError("already staging")),
+                      self.assertRaisesRegex(SystemExit, name)):
+                    runpy.run_path(str(script), run_name="__main__")
+                (native / name).touch()
+
     def test_staging_uses_published_device_pair_runtime_and_release_version(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary).resolve()
             device = root / "lab/device"
             source = root / "source"
             source.mkdir()
-            shutil.copyfile(ROOT / "pyproject.toml", source / "pyproject.toml")
+            (source / "ios-lab").mkdir()
+            shutil.copyfile(ROOT / "ios-lab/pyproject.toml", source / "ios-lab/pyproject.toml")
             ui = source / "src/frontend/UI"
             ui.mkdir(parents=True)
             (ui / "Main.qml").write_text("import QtQuick\nItem {}\n")
@@ -38,7 +51,7 @@ class IOSPreparationTests(unittest.TestCase):
             wheels = device / "wheels"
             wheels.mkdir()
             for package in ("pyside6", "shiboken6"):
-                (wheels / f"{package}-6.12.0-6.12.0-cp315-cp315-ios_arm64.whl").touch()
+                (wheels / f"{package}-6.12.1-6.12.1-cp315-cp315-ios_arm64.whl").touch()
             # Another ABI must never be selected, even when it sorts first.
             (wheels / "pyside6-0-cp314-cp314-ios_arm64_simulator.whl").touch()
             project = device / "app/deployment/ios_arm64/PornFetch.xcodeproj/project.pbxproj"
@@ -53,7 +66,9 @@ class IOSPreparationTests(unittest.TestCase):
                                        '/* Begin PBXBuildFile section */\n/* End PBXBuildFile section */\n'
                                        'resources = { isa = PBXResourcesBuildPhase; files = (); };\n'
                                        '/* Copy Python Packages */ = { shellScript = "original"; };\n'
-                                       'main.cpp; lastKnownFileType = sourcecode.cpp.cpp; buildSettings = {};')
+                                       'main.cpp; lastKnownFileType = sourcecode.cpp.cpp; '
+                                       'buildSettings = {OTHER_LDFLAGS = "-L${SRCROOT}/lib";};\n'
+                                       'buildSettings = {CLANG_ENABLE_OBJC_ARC = NO; OTHER_LDFLAGS = ("-ObjC",);};')
                     (project.parent.parent / "main.cpp").write_text("""int main(int argc, char *argv[])
 {
     @autoreleasepool {
@@ -77,7 +92,7 @@ class IOSPreparationTests(unittest.TestCase):
                 runpy.run_path(str(script), run_name="__main__")
 
             self.assertEqual(len(staging), 1)
-            self.assertEqual(staging[0][2:], ["--wheel", str(wheels / "pyside6-6.12.0-6.12.0-cp315-cp315-ios_arm64.whl")])
+            self.assertEqual(staging[0][2:], ["--wheel", str(wheels / "pyside6-6.12.1-6.12.1-cp315-cp315-ios_arm64.whl")])
             self.assertIn("--manifest", project.read_text())
             config = configparser.ConfigParser()
             config.read(device / "app/pysidedeploy.spec")
@@ -88,7 +103,7 @@ class IOSPreparationTests(unittest.TestCase):
             self.assertTrue(info["NSFaceIDUsageDescription"])
             self.assertEqual(config["ios"]["xcframework_path"], environment["IOS_PYTHON_XCFRAMEWORK"])
             self.assertEqual(config["ios"]["wheel_pyside"],
-                             str(wheels / "pyside6-6.12.0-6.12.0-cp315-cp315-ios_arm64.whl"))
+                             str(wheels / "pyside6-6.12.1-6.12.1-cp315-cp315-ios_arm64.whl"))
             self.assertEqual(config["app"]["icon"], "")
             self.assertTrue((project.parent.parent / "Assets.xcassets/AppIcon.appiconset/AppIcon.png").is_file())
             self.assertIn("folder.assetcatalog", project.read_text())
@@ -104,6 +119,11 @@ class IOSPreparationTests(unittest.TestCase):
             self.assertIn("ios_notifications.mm", entry.read_text())
             self.assertIn("ios_vault.mm", entry.read_text())
             self.assertIn('"-Wl,-u,_pf_vault_key"', project.read_text())
+            self.assertEqual(project.read_text().count("CLANG_ENABLE_OBJC_ARC = YES"), 2)
+            self.assertEqual(project.read_text().count('"-Wl,-export_dynamic"'), 2)
+            self.assertNotIn("CLANG_ENABLE_OBJC_ARC = NO", project.read_text())
+            self.assertIn('"-ObjC"', project.read_text())
+            self.assertIn('"-L${SRCROOT}/lib"', project.read_text())
             for framework in ("Security", "LocalAuthentication"):
                 self.assertIn(f'"{framework}"', project.read_text())
             self.assertIn('"UserNotifications"', project.read_text())

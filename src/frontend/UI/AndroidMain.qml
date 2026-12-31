@@ -28,7 +28,7 @@ ApplicationWindow {
     Material.accent: Theme.accent
     Material.foreground: Theme.ink
     Material.background: Theme.background
-    Material.primary: appSettings.accent_color
+    Material.primary: Theme.accent
 
     readonly property color backgroundColor: Theme.background
     readonly property color surfaceColor: Theme.surface
@@ -38,15 +38,14 @@ ApplicationWindow {
     readonly property color accentColor: Theme.accent
     background: Rectangle { color: window.backgroundColor }
 
-    property bool safeToClose: false
-    property bool startupContinued: false
-    readonly property bool onboardingActive: setupWizard.active || migration.pending || migration.visible
+    property alias safeToClose: shutdownController.safeToClose
+    readonly property bool onboardingActive: startup.onboardingActive
 
-    ServiceTorFailureDialog { id: torFailure; presentationBlocked: window.onboardingActive }
+    ServiceTorFailureDialog { id: torFailure; presentationBlocked: startup.blocked || window.vehicleBlocked }
     GuestLicenseCheck {
         automatic: true
         managingLicense: window.pageIndex === 2 && settingsPage.section === 5
-        presentationBlocked: !window.active || window.onboardingActive || window.vehicleBlocked
+        presentationBlocked: !window.active || startup.blocked || window.vehicleBlocked
                              || torFailure.visible || androidUpdateDialog.visible || tvWebLinkDialog.visible
     }
 
@@ -56,22 +55,22 @@ ApplicationWindow {
         parent: Overlay.overlay
         anchors.fill: parent
         z: 100
-        enabled: appSettings.activity_glow_enabled && !appSettings.reduced_motion
         active: backend.activityActive
-        accentColor: appSettings.accent_color || "#6366f1"
+        accentColor: Theme.accent
         animationAllowed: window.visibility !== Window.Minimized && window.visibility !== Window.Hidden
+                          && androidDisplay.foreground !== false && !window.vehicleBlocked
     }
     property int pageIndex: 0
     readonly property bool tablet: contentItem.width >= 600
     readonly property bool expanded: contentItem.width >= 840
     readonly property bool settingsDetail: pageIndex === 2 && !settingsPage.tablet && settingsPage.section >= 0
-    readonly property var pageNames: [qsTr("Downloads"), qsTr("Account"), qsTr("Settings"),
-                                      qsTr("Info"), qsTr("Supported websites"), qsTr("More"), qsTr("Download manager"), qsTr("Creators")]
-    readonly property var pageIcons: ["qrc:/images/graphics/download.png", "qrc:/images/graphics/account.png",
-                                      "qrc:/images/graphics/settings.png",
-                                      "qrc:/images/graphics/information.png", "qrc:/images/graphics/information.png",
-                                      "qrc:/images/graphics/information.png", "qrc:/images/graphics/download.svg",
-                                      "qrc:/images/graphics/creators.svg"]
+    readonly property var pageNames: [qsTranslate("Main", "Queue"), qsTr("Account"), qsTr("Settings"),
+                                      qsTr("Info"), qsTr("Supported websites"), qsTr("More"),
+                                      qsTranslate("DownloadManagerPage", "Transfers"), qsTr("Creators")]
+    readonly property var pageIcons: ["qrc:/navigation/queue.svg", "qrc:/navigation/account.svg",
+                                      "qrc:/navigation/settings.svg", "qrc:/navigation/about.svg",
+                                      "qrc:/navigation/network.svg", "qrc:/navigation/about.svg",
+                                      "qrc:/navigation/transfers.svg", "qrc:/navigation/creators.svg"]
 
     readonly property bool keyboardNavigation: androidDisplay.keyboardNavigation
     readonly property bool television: androidDisplay.television === true
@@ -85,7 +84,8 @@ ApplicationWindow {
         targetWindow: window
         onNavigationKeyRequested: key => androidDisplay.sendNavigationKey(window, key)
         automaticFocus: window.keyboardNavigation
-        suspended: window.onboardingActive && !tvWebLinkDialog.visible && !vehicleRestrictionDialog.visible
+        suspended: shutdownController.closing
+                   || (window.onboardingActive && !tvWebLinkDialog.visible && !vehicleRestrictionDialog.visible)
     }
     property int previousPage: 0
     property bool navigationReady: false
@@ -105,7 +105,8 @@ ApplicationWindow {
     }
 
     function restorePageFocus(keyboardRequested) {
-        if (!keyboardNavigation && !keyboardRequested) return
+        if (startup.blocked || vehicleBlocked || androidDisplay.foreground === false
+                || (!keyboardNavigation && !keyboardRequested) || !history.gesturesEnabled) return
         function reveal(item) {
             for (var ancestor = item.parent; ancestor; ancestor = ancestor.parent) {
                 if (ancestor.contentItem && typeof ancestor.contentY === "number") {
@@ -136,27 +137,24 @@ ApplicationWindow {
         focusFirst(pageStack.children[pageIndex])
     }
 
-    function goBack() {
-        if (history.step(-1)) Qt.callLater(restorePageFocus)
+    function availableInPrivateMode(page) {
+        return page < 3 || page === 6 || page === 7
     }
 
-    onClosing: function(event) {
-        if (!safeToClose) {
-            event.accepted = false
-            backend.initiate_shutdown()
-        }
+    function goBack() {
+        if (history.gesturesEnabled && history.step(-1)) Qt.callLater(restorePageFocus)
+    }
+
+    ApplicationShutdown {
+        id: shutdownController
+        targetWindow: window
+        backendController: backend
     }
 
     Connections {
         target: typeof systemNotifier !== "undefined" ? systemNotifier : null
-        function onActivated() { window.pageIndex = 0 }
-    }
-
-    Connections {
-        target: backend
-        function onShutdown_complete() {
-            window.safeToClose = true
-            window.close()
+        function onActivated() {
+            if (!startup.blocked && !window.vehicleBlocked) window.pageIndex = 0
         }
     }
 
@@ -165,25 +163,23 @@ ApplicationWindow {
         function onAnonymousModeChanged() {
             if (appSettings.anonymous_mode) {
                 // Back must not reopen pages hidden by anonymous mode.
-                if (window.pageIndex > 2) window.pageIndex = 0
-                history.keepPages(page => page < 3)
+                if (!window.availableInPrivateMode(window.pageIndex)) window.pageIndex = 0
+                history.keepPages(window.availableInPrivateMode)
             }
         }
     }
 
-    function continueStartup() {
-        if (startupContinued || appSettings.smoke_test || migration.pending || !appSettings.setup_completed) return
-        startupContinued = true
-        backend.start_configured_services()
-        if (appSettings.update_checks)
-            backend.check_for_updates_background()
+    ApplicationStartup {
+        id: startup
+        migrationDialog: migration
+        setupDialog: setupWizard
+        shutdown: shutdownController
     }
 
     Component.onCompleted: Qt.callLater(function() {
         window.syncCarControls()
         window.navigationReady = true
-        if (migration.pending) migration.open()
-        else if (!setupWizard.begin()) window.continueStartup()
+        startup.begin()
         window.updateCarState()
     })
 
@@ -221,8 +217,6 @@ ApplicationWindow {
         id: migration
         settings: appSettings
         enabled: !window.vehicleBlocked
-        onSaved: if (!setupWizard.begin()) window.continueStartup()
-        onQuitRequested: backend.initiate_shutdown()
     }
 
     FirstRunSetup {
@@ -234,20 +228,19 @@ ApplicationWindow {
         reportDisclosure: backend.errorReportDisclosure
         fullScreen: true
         requireOutputFolder: Qt.platform.os !== "ios"
-        onFinished: window.continueStartup()
-        onQuitRequested: backend.initiate_shutdown()
     }
 
     NotificationPanel {
         id: feedback
         visible: false
-        blocked: window.onboardingActive
+        blocked: startup.blocked || window.vehicleBlocked || androidDisplay.foreground === false
+                 || torFailure.visible || androidUpdateDialog.visible || tvWebLinkDialog.visible
         z: 150
     }
 
     Item {
         visible: !window.onboardingActive
-        enabled: visible && !window.vehicleBlocked
+        enabled: visible && !window.vehicleBlocked && !shutdownController.closing
         anchors.fill: parent
         anchors.leftMargin: parent.SafeArea.margins.left + (window.television || window.carInterface ? 24 : 0)
         anchors.rightMargin: parent.SafeArea.margins.right + (window.television || window.carInterface ? 24 : 0)
@@ -286,7 +279,8 @@ ApplicationWindow {
                     spacing: 8
 
                     RowLayout {
-                        Layout.fillWidth: true
+                        Layout.fillWidth: window.expanded
+                        Layout.alignment: Qt.AlignHCenter
                         Layout.preferredHeight: 76
                         spacing: 10
                         Image {
@@ -325,8 +319,11 @@ ApplicationWindow {
                             }
                             Keys.onRightPressed: window.restorePageFocus(true)
                             Layout.fillWidth: true
-                            Layout.preferredHeight: window.carInterface ? 64 : window.expanded ? 54 : 72
-                            enabled: !appSettings.anonymous_mode || modelData < 3 || modelData === 7
+                            Layout.preferredHeight: Math.max(implicitHeight, window.carInterface ? 64 : window.expanded ? 54 : 72)
+                            horizontalPadding: window.expanded ? 12 : 2
+                            verticalPadding: 6
+                            Accessible.selected: window.pageIndex === modelData
+                            enabled: !appSettings.anonymous_mode || window.availableInPrivateMode(modelData)
                             Accessible.name: window.pageNames[modelData]
                             onClicked: {
                                 window.pageIndex = modelData
@@ -345,19 +342,25 @@ ApplicationWindow {
                                 rowSpacing: 2
                                 columnSpacing: 12
                                 Image {
-                                    source: window.pageIcons[modelData] || "qrc:/images/graphics/account.png"
+                                    source: window.pageIcons[modelData]
+                                    sourceSize: Qt.size(28, 28)
                                     Layout.alignment: Qt.AlignHCenter
                                     Layout.preferredWidth: 28
                                     Layout.preferredHeight: 28
                                     fillMode: Image.PreserveAspectFit
                                 }
                                 Label {
+                                    objectName: "sidebarCaption-" + modelData
                                     Layout.fillWidth: true
+                                    Layout.minimumWidth: 0
                                     text: window.pageNames[modelData]
+                                    wrapMode: Text.Wrap
+                                    maximumLineCount: 2
                                     horizontalAlignment: window.expanded ? Text.AlignLeft : Text.AlignHCenter
                                     font.pixelSize: window.television || window.carInterface ? 18 : window.expanded ? 14 : 11
                                     color: window.pageIndex === modelData
-                                           ? window.accentColor : window.primaryTextColor
+                                           ? Theme.accentText(Qt.tint(window.navigationColor, Qt.alpha(Theme.accent, 0.2)))
+                                           : window.primaryTextColor
                                     font.bold: window.pageIndex === modelData
                                     elide: Text.ElideRight
                                 }
@@ -374,6 +377,7 @@ ApplicationWindow {
                 spacing: 0
 
                 Rectangle {
+                    id: pageHeader
                     visible: !window.systemNavigation && (window.canGoBack || window.carInterface)
                     Layout.fillWidth: true
                     Layout.preferredHeight: visible ? (window.carInterface ? 64 : 48) : 0
@@ -399,7 +403,7 @@ ApplicationWindow {
                             onClicked: window.goBack()
                             contentItem: Label {
                                 text: "←"
-                                color: window.accentColor
+                                color: Theme.accentText(Qt.tint(window.backgroundColor, Qt.alpha(Theme.accent, 0.18)))
                                 font.pixelSize: 28 * appSettings.font_size / 12
                                 horizontalAlignment: Text.AlignHCenter
                                 verticalAlignment: Text.AlignVCenter
@@ -416,16 +420,19 @@ ApplicationWindow {
                             Layout.fillWidth: true
                             text: window.settingsDetail ? settingsPage.titles[settingsPage.section]
                                   : window.pageNames[window.pageIndex]
+                            Accessible.role: Accessible.Heading
                             color: window.primaryTextColor
                             font.pixelSize: 18 * appSettings.font_size / 12
                             font.bold: true
+                            fontSizeMode: Text.HorizontalFit
+                            minimumPixelSize: 14
                             elide: Text.ElideRight
                         }
                         AppButton {
                             objectName: "androidCloseButton"
                             visible: window.carInterface
                             text: qsTr("Close app")
-                            onClicked: backend.initiate_shutdown()
+                            onClicked: shutdownController.request()
                         }
                     }
                 }
@@ -436,17 +443,25 @@ ApplicationWindow {
                     Layout.fillHeight: true
                     currentIndex: window.pageIndex
 
-                    AndroidDownloadsPage { onOpenManager: window.pageIndex = 6 }
+                    AndroidDownloadsPage { id: downloadsPage; onOpenManager: window.pageIndex = 6 }
                     AndroidAccountPage { id: accountsPage }
                     AndroidSettingsPage { id: settingsPage; objectName: "androidSettingsPage" }
-                    AndroidInfoPage { visible: !appSettings.anonymous_mode }
-                    SupportedWebsitesPage { showBackButton: !window.systemNavigation; onBackRequested: window.goBack() }
+                    InfoPage { mobile: true; visible: !appSettings.anonymous_mode }
+                    SupportedWebsitesPage {
+                        showBackButton: false
+                        showHeading: !pageHeader.visible
+                        onBackRequested: window.goBack()
+                    }
                     AndroidMorePage {
                         onOpenActivity: feedback.openActivity()
                         visible: !appSettings.anonymous_mode
                         onOpenPage: function(index) { window.pageIndex = index }
                     }
-                    DownloadManagerPage {}
+                    DownloadManagerPage {
+                        showHeading: !pageHeader.visible
+                        cleanupOnStop: downloadsPage.cleanupOnStop
+                        onQueueRequested: window.pageIndex = 0
+                    }
                     CreatorsPage { id: creatorsPage; showBackButton: !window.systemNavigation }
                 }
 
@@ -470,11 +485,13 @@ ApplicationWindow {
                                 readonly property bool selected: window.pageIndex === modelData
                                     || (modelData === 5 && [3, 4, 5, 6].includes(window.pageIndex))
                                 objectName: "mobileNavigation-" + modelData
+                                Accessible.selected: selected
                                 Layout.fillWidth: true
-                                Layout.preferredWidth: 1
+                                Layout.minimumWidth: 48
+                                Layout.preferredWidth: Math.max(56, mobileCaption.implicitWidth + 4)
                                 Layout.fillHeight: true
                                 Accessible.name: window.pageNames[modelData]
-                                enabled: modelData !== 5 || !appSettings.anonymous_mode
+                                enabled: !appSettings.anonymous_mode || window.availableInPrivateMode(modelData)
                                 Keys.onLeftPressed: mobileNavigation.itemAt(Math.max(0, index - 1)).forceActiveFocus(Qt.TabFocusReason)
                                 Keys.onRightPressed: mobileNavigation.itemAt(Math.min(mobileNavigation.count - 1, index + 1)).forceActiveFocus(Qt.TabFocusReason)
                                 Keys.onUpPressed: window.restorePageFocus(true)
@@ -504,16 +521,19 @@ ApplicationWindow {
                                         Layout.preferredWidth: 28
                                         Layout.preferredHeight: 28
                                         source: window.pageIcons[modelData]
+                                        sourceSize: Qt.size(28, 28)
                                         fillMode: Image.PreserveAspectFit
                                     }
                                     Label {
+                                        id: mobileCaption
                                         Layout.alignment: Qt.AlignHCenter
                                         text: window.pageNames[modelData]
                                         Layout.fillWidth: true
                                         horizontalAlignment: Text.AlignHCenter
+                                        fontSizeMode: Text.HorizontalFit
+                                        minimumPixelSize: 11
                                         elide: Text.ElideRight
-                                        color: selected
-                                               ? window.accentColor : window.secondaryTextColor
+                                        color: selected ? Theme.accentText(window.navigationColor) : window.secondaryTextColor
                                         font.pixelSize: 11 * appSettings.font_size / 12
                                         font.bold: selected
                                     }
@@ -590,7 +610,7 @@ ApplicationWindow {
                 objectName: "vehicleRestrictionCloseButton"
                 Layout.alignment: Qt.AlignHCenter
                 text: qsTr("Close app")
-                onClicked: backend.initiate_shutdown()
+                onClicked: shutdownController.request()
             }
             Item { Layout.fillHeight: true }
         }
@@ -736,6 +756,7 @@ ApplicationWindow {
     Connections {
         target: backend
         function onUpdateAvailable(details) {
+            if (androidUpdateDialog.busy || shutdownController.closing) return
             androidUpdateDialog.downloadedBytes = 0
             androidUpdateDialog.totalBytes = 0
             androidUpdateDialog.details = details
@@ -745,12 +766,19 @@ ApplicationWindow {
             androidChangelogText.clear()
             androidChangelogText.textFormat = details.changelog_format === "markdown" ? TextEdit.MarkdownText : TextEdit.RichText
             androidChangelogText.text = details.changelog || ""
-            if (!details.automatic || appSettings.update_prompts)
+            if (startup.shouldShowUpdate(details.automatic) && !window.vehicleBlocked)
                 androidUpdateDialog.open()
         }
         function onUpdateStatus(status) { androidUpdateDialog.status = status }
         function onUpdateProgress(current, total) { androidUpdateDialog.totalBytes = total; androidUpdateDialog.downloadedBytes = current }
-        function onUpdateCheckStarted() { androidUpdateDialog.details = ({}); androidChangelogText.clear(); androidUpdateDialog.status = ""; androidUpdateDialog.downloadedBytes = 0; androidUpdateDialog.totalBytes = 0 }
+        function onUpdateCheckStarted() {
+            if (androidUpdateDialog.busy) return
+            androidUpdateDialog.details = ({})
+            androidChangelogText.clear()
+            androidUpdateDialog.status = ""
+            androidUpdateDialog.downloadedBytes = 0
+            androidUpdateDialog.totalBytes = 0
+        }
         function onUpdateFinished() { androidUpdateDialog.busy = false }
     }
 

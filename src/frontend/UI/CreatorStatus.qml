@@ -17,5 +17,11 @@ Rectangle {
     color: Theme.highContrast ? Theme.background : Qt.rgba(tone.r, tone.g, tone.b, 0.10)
     border.width: Theme.highContrast ? 1 : 0
     border.color: tone
-    Label { id: badge; anchors.centerIn: parent; text: root.label; color: root.tone; font.pixelSize: 12 * root.fontScale; font.weight: Font.DemiBold }
+    Label {
+        id: badge
+        anchors.centerIn: parent
+        text: root.label; textFormat: Text.PlainText
+        color: Qt.colorEqual(root.tone, Theme.accent) ? Theme.accentText(Qt.tint(Theme.surface, root.color)) : root.tone
+        font.pixelSize: 12 * root.fontScale; font.weight: Font.DemiBold
+    }
 }

@@ -3,6 +3,23 @@ pragma Singleton
 
 // Shared, plain-language explanations for settings.
 QtObject {
+    function outputFolderName(folder) {
+        if (!folder || !folder.trim()) return qsTranslate("AndroidDownloadsPage", "App storage")
+        if (folder === "mediastore:Download/Porn Fetch") return qsTranslate("AndroidDownloadsPage", "Downloads/Porn Fetch")
+        let path
+        try {
+            path = decodeURIComponent(folder).replace(/\/+$/, "")
+        } catch (error) {
+            return qsTranslate("AndroidDownloadsPage", "Selected folder")
+        }
+        const prefix = "/storage/emulated/0/"
+        const start = path.indexOf(prefix)
+        if (start >= 0) return path.slice(start + prefix.length)
+        const colon = path.lastIndexOf(":")
+        if (colon >= 0 && colon < path.length - 1) return path.slice(colon + 1)
+        return path.split("/").pop() || qsTranslate("AndroidDownloadsPage", "Selected folder")
+    }
+
     readonly property string components: [
         "Python · PySide6 · Qt Quick · Rich · Questionary",
         "eaf-base-api · curl-cffi · FFmpeg · PocketBase · SQLite",
@@ -149,18 +166,18 @@ QtObject {
     readonly property string requireEchHelp:
         qsTr("Require Encrypted Client Hello (ECH) and verified HTTPS for provider requests and downloads. This also turns on DNS over HTTPS. A site, redirect or video server without ECH support can stop a download.\n\nRemove any custom proxy before using this option. Tor for all app traffic takes priority and resolves names through Tor.")
 
-    function echStatus(tor, required, proxy, optional, doh) {
-        if (tor)
+    function echStatus(settings) {
+        if (settings.service_transport === "tor_all")
             return qsTr("Tor handles website names and downloads. Your ECH and DNS preferences are saved for other routes.")
-        if (required && proxy)
+        if (settings.require_ech && settings.proxy)
             return qsTr("Media requests are blocked. Remove the custom proxy or turn off required ECH.")
-        if (required)
+        if (settings.require_ech)
             return qsTr("DNS over HTTPS is on. Downloads stop if a site or video server cannot use ECH.")
-        if (/^(https?|socks4a|socks5h):\/\//i.test(proxy))
+        if (settings.proxy_resolves_dns)
             return qsTr("Your proxy resolves website names. DNS settings still apply to the proxy’s own address.")
-        if (!optional)
+        if (!settings.encrypted_ch)
             return qsTr("ECH is off. Your network may see the names of the websites you visit.")
-        if (!doh)
+        if (!settings.dns_over_https && settings.pq_mode !== "strict")
             return qsTr("Turn on DNS over HTTPS to look up ECH support.")
         return qsTr("If ECH is unavailable, the website name may be visible to your network.")
     }

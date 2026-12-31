@@ -63,7 +63,10 @@ ColumnLayout {
                     }
                 }
             }
-            SettingsHelp { helpText: row.help }
+            SettingsHelp {
+                helpText: row.help
+                Accessible.name: qsTranslate("LibraryExportSettings", "Help: %1").arg(label.text)
+            }
         }
         AppTextField {
             id: editor
@@ -76,7 +79,13 @@ ColumnLayout {
             placeholderText: "https://…/dns-query"
             text: row.url
             validator: RegularExpressionValidator { regularExpression: /^https:\/\/\S+$/i }
-            color: acceptableInput || !text.length ? Theme.ink : "#ef4444"
+            color: acceptableInput || !text.length ? Theme.ink : Theme.dark ? "#ff9696" : "#b91c1c"
+            onActiveFocusChanged: {
+                if (!activeFocus && !acceptableInput) {
+                    row.editing = false
+                    text = Qt.binding(() => row.url)
+                }
+            }
             onEditingFinished: {
                 if (acceptableInput)
                     row.save(text)

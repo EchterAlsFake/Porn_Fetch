@@ -1,7 +1,9 @@
 """No Tor-enabled service request may escape through a direct connection."""
+import asyncio
 import tempfile
+import threading
 import unittest
-from contextlib import contextmanager
+from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -17,6 +19,7 @@ from src.shared.service_transport import (
     ServiceFetcher,
     ServicePolicy,
     TorServiceFailure,
+    _write_chunk,
     service_mode,
 )
 from src.shared.tor_runtime import TorBinaryMissing, TorRuntime, TorUnavailable
@@ -30,7 +33,7 @@ class RoutingTests(unittest.TestCase):
         policy = ServicePolicy(SimpleNamespace(service_transport="tor"), manager=manager)
         url, proxy = policy.route("https://licenses.pornfetch.to/v1/accounts/demo/machines")
         self.assertEqual(url, ONION_ORIGIN + "/licensing/v1/accounts/demo/machines")
-        self.assertTrue(proxy.startswith("socks5h://"))
+        self.assertEqual(proxy, manager.ensure_ready.return_value)
         self.assertEqual(policy.route("https://api.pornfetch.to/repo/cli/metadata/root.json")[0],
                          ONION_ORIGIN + "/repo/cli/metadata/root.json")
         with self.assertRaises(TorUnavailable):
@@ -151,6 +154,20 @@ class RoutingTests(unittest.TestCase):
         self.assertEqual(sum(chunks_seen), len(data))
         self.assertTrue(all(options["proxy"] == "" for options in calls))
 
+    def test_tor_control_requires_a_complete_status_reply(self):
+        with tempfile.TemporaryDirectory() as temporary, patch("socket.create_connection") as connect:
+            root = Path(temporary)
+            (root / "control-port").write_text("PORT=127.0.0.1:12345")
+            (root / "control_auth_cookie").write_bytes(bytes(32))
+            recv = connect.return_value.__enter__.return_value.recv
+            partial = (b'250 OK\r\n250-status/bootstrap-phase=NOTICE BOOTSTRAP PROGRESS=100\r\n'
+                       b'250-net/listeners/socks="127.0.0.1:40001"\r\n')
+            recv.side_effect = [partial, b""]
+            with self.assertRaises(TorUnavailable):
+                TorRuntime()._control(root)
+            recv.side_effect = [partial, b"250 OK\r\n", b""]
+            self.assertIn("PROGRESS=100", TorRuntime()._control(root))
+
     def test_missing_runtime_and_owned_process_cleanup(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -223,6 +240,7 @@ class LicenseRoutingTests(unittest.IsolatedAsyncioTestCase):
                 with self.assertRaises(TorServiceFailure):
                     await client.request(self.url)
             send.assert_awaited_once()
+            assert send.await_args is not None
             self.assertEqual(send.await_args.kwargs["proxy"], manager.ensure_ready.return_value)
             self.assertNotIn("dns", send.await_args.kwargs)
             self.assertNotIn("doh_url", send.await_args.kwargs)
@@ -241,6 +259,68 @@ class LicenseRoutingTests(unittest.IsolatedAsyncioTestCase):
 
 
 class AsyncRoutingTests(unittest.IsolatedAsyncioTestCase):
+    def test_short_writes_preserve_all_bytes(self):
+        destination = MagicMock()
+        destination.write.side_effect = [2, 1, 3]
+        _write_chunk(destination, b"update")
+        self.assertEqual([bytes(call.args[0]) for call in destination.write.call_args_list],
+                         [b"update", b"date", b"ate"])
+
+    async def test_cancel_waits_for_off_thread_verification_before_deleting_file(self):
+        started = threading.Event()
+        release = threading.Event()
+        loop_thread = threading.get_ident()
+        payload = b"X" * (1024 * 1024 + 1)
+
+        def verify(source):
+            self.assertNotEqual(threading.get_ident(), loop_thread)
+            self.assertEqual(source.read(), payload)
+            started.set()
+            release.wait(3)
+
+        async def chunks(**kwargs):
+            yield payload[:-1]
+            yield payload[-1:]
+
+        @asynccontextmanager
+        async def stream(*args, **kwargs):
+            yield SimpleNamespace(status_code=200, aiter_content=chunks)
+
+        core = ServiceCore(policy=ServicePolicy(SimpleNamespace(service_transport="direct")))
+        target = SimpleNamespace(length=len(payload), verify_length_and_hashes=verify)
+        with (tempfile.TemporaryDirectory() as temp, patch.object(core, "initialize_session"),
+              patch.object(core, "session", SimpleNamespace(stream=stream))):
+            path = Path(temp) / "archive"
+            task = asyncio.create_task(core.download_verified("https://api.pornfetch.to/repo/file", target, path))
+            try:
+                self.assertTrue(await asyncio.to_thread(started.wait, 2))
+                task.cancel()
+                await asyncio.sleep(0)
+                self.assertFalse(task.done())
+                self.assertFalse(path.exists())
+                self.assertEqual(len(list(path.parent.glob(".update-*"))), 1)
+            finally:
+                release.set()
+            with self.assertRaises(asyncio.CancelledError):
+                await task
+            self.assertFalse(path.exists())
+            self.assertEqual(list(path.parent.iterdir()), [])
+
+    async def test_failed_update_leaves_previous_file_untouched(self):
+        @asynccontextmanager
+        async def stream(*args, **kwargs):
+            yield SimpleNamespace(status_code=404)
+
+        core = ServiceCore()
+        with (tempfile.TemporaryDirectory() as temp, patch.object(core, "initialize_session"),
+              patch.object(core, "session", SimpleNamespace(stream=stream))):
+            path = Path(temp) / "archive"
+            path.write_bytes(b"previous")
+            with self.assertRaises(ValueError):
+                await core.download_verified("https://api.pornfetch.to/repo/file", SimpleNamespace(length=100), path)
+            self.assertEqual(path.read_bytes(), b"previous")
+            self.assertEqual(list(path.parent.iterdir()), [path])
+
     @patch.dict("os.environ", {}, clear=True)
     @patch("src.shared.network_policy.uses_cares", return_value=False)
     async def test_service_dns_fallback_is_bounded_and_never_replays_redirects(self, _):
@@ -303,7 +383,6 @@ class AsyncRoutingTests(unittest.IsolatedAsyncioTestCase):
         await core.close()
 
     async def test_interrupted_download_notifies_and_removes_partial_file(self):
-        from contextlib import asynccontextmanager
         manager = MagicMock()
         manager.ensure_ready.return_value = "socks5h://127.0.0.1:12345"
         core = ServiceCore(policy=ServicePolicy(SimpleNamespace(service_transport="tor"), manager=manager))

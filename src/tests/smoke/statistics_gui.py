@@ -35,7 +35,7 @@ class Dashboard:
         from PySide6.QtCore import QObject, QUrl
         from PySide6.QtQml import QQmlApplicationEngine
 
-        from src.backend.account_diagnostics import UI
+        from src.tests.support.qml_helpers import UI
         self.engine = QQmlApplicationEngine()
         self.warnings = []
         self.engine.warnings.connect(lambda errors: self.warnings.extend(str(error) for error in errors))
@@ -57,7 +57,7 @@ ApplicationWindow {
         assert self.page is not None, "Statistics page disappeared"
 
     def control(self, name):
-        from src.backend.account_diagnostics import visual_items
+        from src.tests.support.qml_helpers import visual_items
         items = [item for item in visual_items(self.window.contentItem()) if item.objectName() == name]
         require(len(items) == 1, f"Expected one {name}, got {len(items)}")
         return items[0]
@@ -68,12 +68,10 @@ ApplicationWindow {
         return value.toVariant() if hasattr(value, "toVariant") else value
 
     def close(self):
-        from PySide6.QtCore import QCoreApplication, QEvent
+        from src.backend.qml_lifecycle import destroy_qml_engine
+
         self.window.close()
-        self.window.deleteLater()
-        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-        self.engine.deleteLater()
-        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        destroy_qml_engine(self.engine)
 
 
 class HistoryChecks:
@@ -149,8 +147,8 @@ class HistoryChecks:
 
     async def verify(self):
         """Compare the REST history and rendered dashboard to actual workflow outcomes."""
-        from src.backend.account_diagnostics import visual_items
         from src.database.constants import ORIGIN_COLLECTION
+        from src.tests.support.qml_helpers import visual_items
         await self.drain()
         records = await self.records()
         require(len(records) == len(self.videos), "Missing history or duplicate records for repeated attempts")
@@ -306,6 +304,10 @@ class HistoryChecks:
         job = model.data(model.index(0, 0), model.JobIdRole)
         video = model.get_video(job)
         require(video.origin_iterator_url == url and bool(video.origin_iterator_name), "Real profile source identity was lost")
+        # Profile rows resolve lazily. Resolve the real watch page before saving
+        # its canonical URL and installing the intentional output-path conflict.
+        await self.gui.backend._preparation.ensure(job, video)
+        require(video.output_path is not None, "Profile preparation did not produce an output path")
         self.videos[video.url] = video
         await self.drain()
         await self.fail(job, video)
@@ -321,7 +323,7 @@ class HistoryChecks:
         return stats
 
     async def privacy(self):
-        from src.backend.account_diagnostics import visual_items
+        from src.tests.support.qml_helpers import visual_items
         original = await self.records()
         for enabled in (True, False):
             self.settings.anonymous_mode = enabled
@@ -406,11 +408,11 @@ async def run(args, directory):
     from PySide6.QtCore import QSettings
 
     from src.backend import clients
-    from src.backend.account_diagnostics import AccountAccessGuard, extend_timeout_for_wait
     from src.backend.config import app_settings
     from src.database.installer import download_and_extract_pocketbase
     from src.database.service import PocketBaseService
     from src.tests.smoke.download_gui import DownloadWindow
+    from src.tests.support.access_guard import AccountAccessGuard, extend_timeout_for_wait
 
     selected = CHECKS[:1] if args.offline_only else CHECKS
     report = {"scope": "Desktop statistics and persisted download history; real providers/media/PocketBase",
@@ -438,7 +440,7 @@ async def run(args, directory):
                        "Performance/pages_concurrency": 1, "Performance/speed_limit": args.bandwidth}.items():
         disk.setValue(key, value)
     app_settings.set_settings_storage(disk)
-    gui = DownloadWindow(args.timeout)
+    gui = DownloadWindow(args.timeout, directory)
     gui.backend.load_clients()
     checks = HistoryChecks(args, directory, app_settings, gui)
     active_timeout = None
@@ -450,7 +452,7 @@ async def run(args, directory):
     operations = (checks.disabled, checks.empty, checks.pending, checks.hls_resume, checks.raw_retry,
                   checks.source, checks.privacy, checks.refresh, checks.restart, checks.disabled_existing, checks.startup_failure)
     try:
-        with args.report.with_suffix(".log").open("w") as log, guard:
+        with args.report.with_suffix(".log").open("w") as log, guard.monitor():
             if not args.offline_only:
                 try:
                     binary = PocketBaseService(directory / "probe").find_binary()

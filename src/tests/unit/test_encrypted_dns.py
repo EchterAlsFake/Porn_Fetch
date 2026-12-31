@@ -32,7 +32,7 @@ class ResolverTests(unittest.TestCase):
                              [failure, failure, failure, success])
 
     def test_doh_passes_the_ca_path_only_through_the_native_option(self):
-        query = b"\x00\x01\x01\x00\x00\x01" + bytes(6)
+        query = b"\x00\x01\x01\x00\x00\x01" + bytes(6) + b"\x06origin\x07invalid\0\0\1\0\1"
         answer = query[:2] + b"\x81\x80" + query[4:]
         with (patch("src.shared.encrypted_dns.certifi.where", return_value="証明書.pem"),
               patch("src.shared.encrypted_dns.curl_ca_path", return_value=b"CERT~1.PEM") as encode,
@@ -40,7 +40,10 @@ class ResolverTests(unittest.TestCase):
             send = session.return_value.__enter__.return_value.post
             send.return_value = Mock(status_code=200, headers={"content-type": "application/dns-message"}, content=answer)
             self.assertEqual(_exchange(query, resolver_endpoint("https://127.0.0.1/query"), None), answer)
-            encode.assert_called_once_with("証明書.pem")
+            send.return_value.content = answer.replace(b"origin", b"others")
+            with self.assertRaises(OSError):
+                _exchange(query, resolver_endpoint("https://127.0.0.1/query"), None)
+            encode.assert_called_with("証明書.pem")
             options = session.call_args.kwargs
             self.assertIs(options["verify"], True)
             self.assertFalse(options["trust_env"])

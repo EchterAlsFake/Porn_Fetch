@@ -3,13 +3,15 @@ from __future__ import annotations
 
 import inspect
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 from importlib import import_module
 from typing import Any, AsyncIterator
 from urllib.parse import parse_qs, urljoin, urlparse
 
-from .public_media import check_public_host, porntrex_image_fragment, require_public_media
+from .async_utils import closing_stream
+from .public_media import check_public_host, page_url_parts, porntrex_image_fragment, require_public_media
+from .youjizz import COLLECTIONS as YOUJIZZ_COLLECTIONS
 
 
 class ContentKind(StrEnum):
@@ -41,6 +43,17 @@ PROVIDER_MODULES = {
     "porn": "porn_api",
     "youjizz": "youjizz_api",
 }
+
+
+_MODULE_PROVIDERS = {module: provider for provider, module in PROVIDER_MODULES.items()}
+
+
+def media_provider(video: Any) -> str | None:
+    """Identify native media, including subclasses such as RedGIFs images."""
+    for cls in type(video).__mro__:
+        if provider := _MODULE_PROVIDERS.get(cls.__module__.partition(".")[0]):
+            return provider
+    return None
 
 
 def provider_client_class(provider: str) -> type:
@@ -88,7 +101,7 @@ PROFILE_SEGMENTS = {
     "beeg": set(),  # Single tag at the root of the site.
     "pornhub": {"pornstar", "model", "users", "user", "channels", "channel"},
     "eporner": {"pornstar", "pornostar", "channel", "channels", "profile"},
-    "xnxx": {"profile", "user", "users", "pornstar"},
+    "xnxx": {"profile", "user", "users", "pornstar", "porn-maker"},
     "xvideos": {"pornstar", "pornstars", "model", "models", "profiles", "channels", "channel", "amateur-channels"},
     "xhamster": {"pornstars", "pornstar", "creators", "creator", "users", "channels", "channel"},
     "spankbang": {"pornstar", "profile", "creator", "channel"},
@@ -111,18 +124,16 @@ COLLECTION_SEGMENTS = {
     "pornhub": {"playlist"}, "xvideos": {"playlist", "favorite"},
     "youporn": {"collections", "collection"}, "redtube": {"playlist"},
     "thumbzilla": {"playlist"},
+    "tnaflix": set(),  # Categories use /<slug>-porn, without a section prefix.
     "porntrex": {"playlists"},
     "redgifs": {"niches", "collections"},
     "porn": set(),
-    "youjizz": {"most-popular", "newest-clips", "top-rated", "top-rated-week",
-                "top-rated-month", "trending", "highdefinition"},
+    "youjizz": set(YOUJIZZ_COLLECTIONS),
 }
 
 
 def _youjizz_route(parsed: Any, url: str, expected: ContentKind | None) -> Route:
-    from src.shared.youjizz import COLLECTIONS
-
-    if parsed.username or parsed.password or parsed.port not in {None, 80, 443} or parsed.fragment:
+    if parsed.fragment:
         raise ValueError("Invalid YouJizz URL")
     if re.fullmatch(r"/videos/(?:embed/[0-9]+|[^/]*-[0-9]+\.html)/?", parsed.path):
         return Route("youjizz", ContentKind.VIDEO, url)
@@ -137,7 +148,7 @@ def _youjizz_route(parsed: Any, url: str, expected: ContentKind | None) -> Route
     elif re.fullmatch(r"/search/[^/]+-[1-9][0-9]*\.html", parsed.path) and not query:
         kind, mode = ContentKind.PROFILE, "pornstar"
     elif (re.fullmatch(r"/[a-z-]+/[1-9][0-9]*\.html", parsed.path)
-          and parsed.path.split('/')[1] in COLLECTIONS and not query):
+          and parsed.path.split('/')[1] in COLLECTION_SEGMENTS["youjizz"] and not query):
         kind = ContentKind.COLLECTION
     else:
         raise ValueError("Enter a YouJizz video, collection, pornstar directory link or public user URL")
@@ -147,8 +158,6 @@ def _youjizz_route(parsed: Any, url: str, expected: ContentKind | None) -> Route
 
 
 def _porn_route(parsed: Any, url: str, container_kind: ContentKind | None) -> Route:
-    if parsed.username or parsed.password or parsed.port not in {None, 80, 443}:
-        raise ValueError("Invalid Porn.com URL")
     if re.fullmatch(r"/scene/[0-9]+(?:/[^/]+)?/?", parsed.path):
         return Route("porn", ContentKind.VIDEO, url)
     parts = parsed.path.strip("/").split("/")
@@ -168,8 +177,6 @@ def _porn_route(parsed: Any, url: str, container_kind: ContentKind | None) -> Ro
 
 def _bellesa_route(parsed: Any, url: str) -> Route:
     """Accept only Bellesa's individual Video, Channel and Performer routes."""
-    if parsed.username or parsed.password or parsed.port not in {None, 80, 443}:
-        raise ValueError("Invalid Bellesa URL")
     if re.fullmatch(r"/videos/[1-9][0-9]*(?:/[^/]+)?/?", parsed.path):
         return Route("bellesa", ContentKind.VIDEO, url)
     if (re.fullmatch(r"/channels/[a-z0-9]+(?:-[a-z0-9]+)*/?", parsed.path)
@@ -180,8 +187,6 @@ def _bellesa_route(parsed: Any, url: str) -> Route:
 
 def _redgifs_route(parsed: Any, url: str) -> Route:
     """Keep nested collections out of the User/profile flow."""
-    if parsed.username or parsed.password or parsed.port not in {None, 80, 443}:
-        raise ValueError("Invalid RedGIFs URL")
     path = parsed.path.strip("/")
     if parsed.hostname.casefold() == "media.redgifs.com":
         if re.fullmatch(r"[a-z0-9_-]+\.mp4", path, re.I):
@@ -206,15 +211,15 @@ def _content_section(provider: str, parts: list[str]) -> str:
     return section
 
 
+def provider_for_host(host: str) -> str | None:
+    """Recognize a provider domain without requiring a routable media path."""
+    return next((name for name, pattern in HOST_PATTERNS.items() if re.search(pattern, host, re.I)), None)
+
+
 def route_url(url: str, *, container_kind: ContentKind | None = None) -> Route:
-    parsed = urlparse(url.strip())
-    if parsed.scheme.casefold() not in {"http", "https"} or not parsed.hostname:
-        raise ValueError("a complete HTTP(S) URL is required")
-    host = parsed.hostname.casefold()
-    provider = next(
-        (name for name, pattern in HOST_PATTERNS.items() if re.search(pattern, host, re.I)),
-        None,
-    )
+    parsed = page_url_parts(url.strip())
+    host = (parsed.hostname or "").casefold()
+    provider = provider_for_host(host)
     if provider is None:
         raise ValueError(f"unsupported provider host: {host}")
     if provider == "youjizz":
@@ -325,15 +330,16 @@ def eporner_video_id(url: str) -> str | None:
     return match.group(1) if match else None
 
 
-async def resolve_video(client: Any, route: Route, *, strict_language: bool | None = None) -> Any:
+async def resolve_video(client: Any, route: Route, *, strict_language: bool | None = None,
+                        defer_playback: bool = False) -> Any:
     check_public_host(route.url)
     require_public_media(client)
-    video = await _resolve_video(client, route, strict_language=strict_language)
+    video = await _resolve_video(client, route, strict_language=strict_language, defer_playback=defer_playback)
     require_public_media(video)
     return video
 
 
-async def _resolve_video(client: Any, route: Route, *, strict_language: bool | None) -> Any:
+async def _resolve_video(client: Any, route: Route, *, strict_language: bool | None, defer_playback: bool) -> Any:
     path = urlparse(route.url).path.casefold()
     configuration = getattr(getattr(client, "core", None), "configuration", None)
     load_api = not (getattr(configuration, "strict_language", False) if strict_language is None else strict_language)
@@ -357,20 +363,67 @@ async def _resolve_video(client: Any, route: Route, *, strict_language: bool | N
     if route.provider == "porntrex" and porntrex_image_fragment(urlparse(route.url)):
         return await client.get_image(route.url)
     if route.provider == "beeg":
+        if defer_playback:
+            return await _await_if_needed(client.get_video(route.url, load_api=True, load_playback=False))
         return await _await_if_needed(client.get_video(route.url, load_api=True))
     if route.provider == "bellesa":
         return await _await_if_needed(client.get_video(route.url, load_api=True, load_html=False))
     if route.provider == "redgifs":
         return await _await_if_needed(client.get_media(route.url, load_html=True))
+    if defer_playback and route.provider in {"redtube", "thumbzilla", "tube8", "youporn"}:
+        return await _await_if_needed(client.get_video(route.url, load_html=True, load_playback=False))
     return await _await_if_needed(client.get_video(route.url, load_html=True))
 
 
-async def resolve_container(client: Any, route: Route, *, pages: int | str = 5, iterator_config: Any = None) -> Any:
+async def resolve_gallery(client: Any, route: Route) -> Any:
+    check_public_host(route.url)
+    require_public_media(client)
+    album = await _await_if_needed(client.get_album(route.url, load_html=True))
+    require_public_media(album)
+    return album
+
+
+def classify_container(route: Route, target: Any) -> Route:
+    """Porn.com slugs need the resolved page to distinguish profiles from collections."""
+    if route.provider != "porn":
+        return route
+    from porn_api import Channel, Pornstar
+    kind = ContentKind.PROFILE if isinstance(target, (Channel, Pornstar)) else ContentKind.COLLECTION
+    return replace(route, kind=kind, profile_mode=None)
+
+
+def listing_config(config=None, *, yield_errors: bool = False):
+    """List in source order without per-item lookups or silent error skipping."""
+    from base_api import ErrorMode, ResultOrder, make_iterator_config
+
+    config = config or make_iterator_config(load_specific_sources=())
+    mode = ErrorMode.YIELD if yield_errors else ErrorMode.RAISE
+    return replace(config, order=ResultOrder.ORIGINAL, load_specific_sources=(), load_specific_fields=(),
+                   page_error_mode=mode, item_error_mode=mode, page_error_handler=None, item_error_handler=None)
+
+
+def _profile_link(base: str, link: str, provider: str, sections: set[str]) -> str | None:
+    """Only follow profile aliases on the originating provider."""
+    try:
+        linked = urljoin(base, link)
+        route = route_url(linked)
+    except ValueError:
+        return None
+    section = urlparse(linked).path.strip("/").split("/")[0].casefold()
+    if route.provider == provider and route.kind == ContentKind.PROFILE and section in sections:
+        return linked
+    return None
+
+
+async def resolve_container(client: Any, route: Route, *, pages: int | str = 5, iterator_config: Any = None,
+                            listing_only: bool = False) -> Any:
     check_public_host(route.url)
     require_public_media(client)
     if route.provider == "beeg":
         if route.kind != ContentKind.PROFILE:
             raise ValueError("A Beeg creator URL is required")
+        if listing_only:
+            return client.creator_videos(route.url, pages=pages, iterator_config=iterator_config)
         return await client.get_creator(route.url)
     if route.provider == "youjizz":
         from src.shared.youjizz import resolve_container as resolve_youjizz_container
@@ -383,7 +436,7 @@ async def resolve_container(client: Any, route: Route, *, pages: int | str = 5, 
         if route.kind != ContentKind.PROFILE:
             raise ValueError("A Bellesa channel or performer URL is required")
         method = "get_channel" if urlparse(route.url).path.startswith("/channels/") else "get_performer"
-        return await _await_if_needed(getattr(client, method)(route.url, load_api=True))
+        return await _await_if_needed(getattr(client, method)(route.url, load_api=not listing_only))
     if route.provider == "redgifs":
         parsed = urlparse(route.url)
         parts = [part for part in parsed.path.split("/") if part]
@@ -393,7 +446,7 @@ async def resolve_container(client: Any, route: Route, *, pages: int | str = 5, 
             return await client.get_collection(parts[1], parts[3], load_api=True)
         if route.kind == ContentKind.PROFILE:
             user_url = parsed._replace(path="/" + "/".join(parts[:2]), fragment="").geturl()
-            return await client.get_user(user_url, load_api=True)
+            return await client.get_user(user_url, load_api=not listing_only)
         raise ValueError("A RedGIFs user, niche or collection URL is required")
     if route.kind == ContentKind.COLLECTION:
         if route.provider == "tnaflix":
@@ -405,7 +458,8 @@ async def resolve_container(client: Any, route: Route, *, pages: int | str = 5, 
         name = {
             "youporn": "get_collection",
         }.get(route.provider, "get_playlist")
-        return await _await_if_needed(getattr(client, name)(route.url, load_html=True))
+        summary = not (listing_only and route.provider in {"youporn", "porntrex", "redtube"})
+        return await _await_if_needed(getattr(client, name)(route.url, load_html=summary))
 
     if route.kind != ContentKind.PROFILE or route.provider not in PROFILE_SEGMENTS:
         raise ValueError(f"profiles are not supported for {route.provider}")
@@ -460,7 +514,18 @@ async def resolve_container(client: Any, route: Route, *, pages: int | str = 5, 
         depth = 1 if route.provider == "xvideos" and section not in PROFILE_SEGMENTS["xvideos"] else 2
         if parts[depth:depth + 1] == ["videos"]:
             target_url = parsed._replace(path="/" + "/".join(original_parts[:depth]), fragment="").geturl()
-    target = await _await_if_needed(getattr(client, method)(target_url, load_html=True))
+    # These listings build page one from the URL. Their own pagination
+    # handles redirects. Keep the identity lookup for aliases and user tabs.
+    independent = route.provider in {
+        "xnxx", "eporner", "youporn", "porntrex", "empflix", "tnaflix", "porndoe",
+    } or (
+        route.provider == "xvideos" and section in {"channels", "pornstars"}
+        or route.provider == "xhamster" and section != "users"
+        or route.provider in {"redtube", "thumbzilla", "tube8"} and method != "get_user"
+        or route.provider == "pornhub" and method == "get_model"
+    )
+    summary = not (listing_only and independent)
+    target = await _await_if_needed(getattr(client, method)(target_url, load_html=summary))
     if route.provider == "xhamster" and section == "users" and hasattr(client, "core"):
         # User pages can link their public Creator identity in the personal-info
         # block. Their own root is not the Creator's video listing.
@@ -469,17 +534,15 @@ async def resolve_container(client: Any, route: Route, *, pages: int | str = 5, 
         html = await client.core.fetch_text(target_url)
         parser = LexborHTMLParser(html)
         for anchor in parser.css(".personal-info-block .user-details a[href]"):
-            linked = urljoin(target_url, anchor.attributes["href"])
-            parsed_link = urlparse(linked)
-            if (parsed_link.path.startswith("/creators/") and parsed_link.hostname
-                    and re.search(HOST_PATTERNS["xhamster"], parsed_link.hostname, re.I)):
+            linked = _profile_link(target_url, anchor.attributes["href"], route.provider, {"creators"})
+            if linked:
                 target = await _await_if_needed(client.get_creator(linked, load_html=True))
                 break
     resolved = getattr(target, "resolved_url", None)
     if route.provider == "xvideos" and section == "profiles" and isinstance(resolved, str):
-        resolved_section = urlparse(resolved).path.strip("/").split("/")[0]
-        if resolved_section in {"channel", "channels", "amateur-channels"}:
-            target = await _await_if_needed(client.get_channel(resolved, load_html=True))
+        linked = _profile_link(target_url, resolved, route.provider, {"channel", "channels", "amateur-channels"})
+        if linked:
+            target = await _await_if_needed(client.get_channel(linked, load_html=True))
     return target
 
 
@@ -496,30 +559,33 @@ def container_stream(
         from src.shared.porn import playable_videos
         return playable_videos(_call_stream(container, "videos", pages, iterator_config))
     if provider == "redgifs":
-        name = "items" if hasattr(container, "collection_id") else "videos"
-        return _redgifs_videos(_call_stream(container, name, pages, iterator_config))
+        return _redgifs_videos(_call_stream(container, redgifs_listing(container), pages, iterator_config))
     if provider == "pornhub" and profile_mode in {"uploads", "both"} and hasattr(container, "get_uploads"):
-        videos = _call_stream(container, "get_videos", pages, iterator_config) if profile_mode == "both" else None
-        uploads = _call_stream(container, "get_uploads", pages, iterator_config)
-        return _chain_streams(*(stream for stream in (videos, uploads) if stream is not None))
+        options = {"iterator_config": iterator_config} if iterator_config is not None else {}
+        return _chain_streams(pornhub_streams(container, profile_mode, pages=pages, **options))
     for name in ("get_videos", "videos"):
         if getattr(container, name, None):
             return _call_stream(container, name, pages, iterator_config)
     raise ValueError(f"{provider} source does not expose a video stream")
 
 
-async def _redgifs_videos(stream: AsyncIterator[Any]) -> AsyncIterator[Any]:
-    """Collections can contain still images; only video/GIF entries belong here."""
+def redgifs_listing(container: Any) -> str:
+    # Users and niches can request videos only. Collections are mixed.
+    return "videos" if callable(getattr(container, "videos", None)) else "items"
+
+
+def redgifs_image(item: Any) -> bool:
     from redgifs_api import Image
 
-    try:
+    return isinstance(item, Image)
+
+
+async def _redgifs_videos(stream: AsyncIterator[Any]) -> AsyncIterator[Any]:
+    """Collections can contain still images; only video/GIF entries belong here."""
+    async with closing_stream(stream):
         async for result in stream:
-            if not isinstance(unwrap_scrape_result(result), Image):
+            if not getattr(result, "succeeded", True) or not redgifs_image(unwrap_scrape_result(result)):
                 yield result
-    finally:
-        close = getattr(stream, "aclose", None)
-        if close:
-            await close()
 
 
 def _call_stream(container: Any, name: str, pages: int | str, iterator_config: Any = None) -> AsyncIterator[Any]:
@@ -530,15 +596,18 @@ def _call_stream(container: Any, name: str, pages: int | str, iterator_config: A
     return method(**options)
 
 
-async def _chain_streams(*streams: AsyncIterator[Any]) -> AsyncIterator[Any]:
+def pornhub_streams(container, mode, **options):
+    """Open each stream only when traversal reaches it."""
+    if mode == "both":
+        yield container.get_videos(**options)
+    yield container.get_uploads(**options)
+
+
+async def _chain_streams(streams) -> AsyncIterator[Any]:
     for stream in streams:
-        try:
+        async with closing_stream(stream):
             async for item in stream:
                 yield item
-        finally:
-            close = getattr(stream, "aclose", None)
-            if close:
-                await close()
 
 
 def unwrap_scrape_result(result: Any) -> Any:
@@ -551,9 +620,7 @@ def unwrap_scrape_result(result: Any) -> Any:
             raise error
         raise RuntimeError("provider returned an unsuccessful scrape result")
     unwrap = getattr(result, "unwrap", None)
-    if unwrap:
-        return unwrap()
-    item = getattr(result, "item", None)
+    item = unwrap() if unwrap else getattr(result, "item", None)
     if item is None:
         raise RuntimeError("successful scrape result contains no media")
     return item

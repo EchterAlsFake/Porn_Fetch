@@ -20,7 +20,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from scripts import build_output  # noqa: E402
-from src.database.installer import resolve_platform  # noqa: E402
+from src.shared.pocketbase_release import platform_asset  # noqa: E402
 from src.shared.version import BUILD_CHANNEL, RELEASE_TIMESTAMP, __version__  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
@@ -162,7 +162,7 @@ def prepare_staging_directory(
     # invalidate the application's code signature.
     pb_bin = pocketbase_binary
     if not pb_bin or not pb_bin.is_file():
-        os_label, _, binary_name = resolve_platform(target_platform, target_arch)
+        os_label, _, binary_name = platform_asset(target_platform, target_arch)
         candidates = [
             PROJECT_ROOT / "third_party" / binary_name,
             PROJECT_ROOT / "packaging" / "pocketbase" / os_label / binary_name,

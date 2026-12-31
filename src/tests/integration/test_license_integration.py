@@ -1,10 +1,12 @@
+import os
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock, patch
 
-from PySide6.QtCore import QCoreApplication, QFile
+from PySide6.QtCore import QCoreApplication, QFile, QUrl
 
 from src.backend.download_manager import DownloadListModel
 from src.backend.license_bridge import LicenseBridge, load_production_config
@@ -69,6 +71,105 @@ class LicenseIntegrationTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(self.bridge.busy)
         self.assertEqual(self.client.check_forces, [True])
 
+    async def test_unchanged_checks_only_notify_busy_observers(self):
+        busy, changes = [], []
+        self.bridge.busyChanged.connect(lambda: busy.append(self.bridge.busy))
+        self.bridge.statusChanged.connect(lambda: changes.append(self.bridge.state))
+        self.bridge.refresh()
+        await self.bridge._task
+        self.assertEqual(busy, [True, False])
+        self.assertEqual(changes, [])
+
+    async def test_error_expiry_and_recovery_publish_each_access_transition_once(self):
+        self.client.clock = Mock(return_value=100)
+        active = LicenseStatus("valid", True, expires_at=200)
+        changes, errors = [], []
+        self.bridge.entitlementChanged.connect(lambda: changes.append(self.bridge.isPremium))
+        self.bridge.operationFailed.connect(errors.append)
+        self.client.check = AsyncMock(side_effect=[active, LicenseError("private"), active, active])
+        for _ in range(3):
+            self.bridge.refresh()
+            await self.bridge._task
+        self.client.clock.return_value = 201
+        await self.bridge._run_check()
+        self.assertEqual(changes, [True, False, True, False])
+        self.assertEqual(len(errors), 1)
+        self.assertNotIn("private", errors[0])
+
+    async def test_immediate_shutdown_resets_busy_and_prevents_restarting(self):
+        self.bridge.start()
+        await self.bridge.close()
+        self.assertFalse(self.bridge.busy)
+        self.assertIsNone(self.bridge._task)
+        self.assertIsNone(self.bridge.start())
+        self.bridge.refresh()
+        self.assertFalse(self.bridge.busy)
+
+    async def test_file_and_paste_finish_once_after_busy_clears(self):
+        finished, activated = [], []
+        self.bridge.importFinished.connect(lambda ok, msg: finished.append((ok, self.bridge.busy)))
+        self.bridge.firstActivation.connect(lambda: activated.append(self.bridge.busy))
+        self.client.status = LicenseStatus("valid", True)
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        path = root / "test license.lic"
+        path.write_bytes(b"valid")
+        self.bridge.installFromPath(QUrl.fromLocalFile(str(path)).toString())
+        await self.bridge._task
+        self.bridge.installFromText("valid")
+        await self.bridge._task
+        self.bridge.installFromText("é" * 17000)
+        await self.bridge._task
+        self.assertEqual(self.client.import_calls, 2)
+        self.assertEqual(finished, [(True, False), (True, False), (False, False)])
+        self.assertEqual(activated, [False])
+        self.assertTrue(self.bridge.isPremium)
+
+    async def test_document_provider_reads_only_the_selected_uri_on_a_worker(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        stale = root / "last_selected_license.dat"
+        stale.write_bytes(b"stale")
+        uri = "content://fixture/selected"
+        main_thread = threading.get_ident()
+        self.client.import_license = AsyncMock(return_value=LicenseStatus("valid", True))
+        source = Mock()
+        source.error.return_value = QFile.FileError.NoError
+
+        def read(limit):
+            self.assertNotEqual(threading.get_ident(), main_thread)
+            self.assertEqual(limit, 32769)
+            return b"selected"
+
+        source.read.side_effect = read
+        with (patch.dict(os.environ, ANDROID_PRIVATE=str(root)),
+              patch("src.backend.license_bridge.QFile", return_value=source) as file_class):
+            file_class.FileError = QFile.FileError
+            self.bridge.installFromPath(uri)
+            await self.bridge._task
+            file_class.assert_called_once_with(uri)
+            source.close.assert_called_once()
+            self.client.import_license.assert_awaited_once_with(b"selected")
+            source.read.side_effect = lambda limit: b"x" * limit
+            self.bridge.installFromPath(uri)
+            await self.bridge._task
+            self.assertEqual(self.client.import_license.await_count, 1)
+        self.assertEqual(stale.read_bytes(), b"stale")
+
+    async def test_unexpected_errors_are_reported_without_private_details(self):
+        errors, imports = [], []
+        self.bridge.operationFailed.connect(errors.append)
+        self.bridge.importFinished.connect(lambda ok, msg: imports.append((ok, msg)))
+        self.client.deactivate = AsyncMock(side_effect=RuntimeError("private-value"))
+        self.client.import_license = AsyncMock(side_effect=RuntimeError("private-value"))
+        with self.assertLogs("src.backend.license_bridge", level="WARNING") as logs:
+            self.bridge.deactivate()
+            await self.bridge._task
+            self.bridge.installFromText("private-value")
+            await self.bridge._task
+        self.assertEqual(len(errors), 1)
+        self.assertEqual(len(imports), 1)
+        self.assertFalse(imports[0][0])
+        self.assertNotIn("private-value", str((errors, imports, logs.output)))
+
     async def test_guest_requires_outage_consent_and_no_other_active_check(self) -> None:
         self.client.check_as_guest = AsyncMock(return_value=LicenseStatus("valid", True, time.time() + 1800))
         self.bridge.verifyAsGuest(True)
@@ -113,7 +214,8 @@ class LicenseIntegrationTests(unittest.IsolatedAsyncioTestCase):
             license_path = Path(directory) / "oversized.license"
             license_path.write_bytes(b"x" * 32769)
 
-            await self.bridge._import_from_path(license_path)
+            self.bridge.installFromPath(str(license_path))
+            await self.bridge._task
 
         self.assertEqual(self.client.import_calls, 0)
         self.assertEqual(self.bridge.state, "unlicensed")
@@ -125,7 +227,8 @@ class LicenseIntegrationTests(unittest.IsolatedAsyncioTestCase):
             license_path = Path(directory) / "bad.license"
             license_path.write_text("not JSON", encoding="utf-8")
 
-            await self.bridge._import_from_path(license_path)
+            self.bridge.installFromPath(str(license_path))
+            await self.bridge._task
 
         self.assertTrue(self.bridge.isPremium)
         self.assertEqual(self.bridge.state, "valid")
@@ -192,7 +295,8 @@ class LicenseIntegrationTests(unittest.IsolatedAsyncioTestCase):
         with tempfile.TemporaryDirectory() as directory:
             license_path = Path(directory) / "test.license"
             license_path.write_text('{"schema": 2}', encoding="utf-8")
-            await self.bridge._import_from_path(license_path)
+            self.bridge.installFromPath(str(license_path))
+            await self.bridge._task
 
         self.assertEqual(len(activations), 2)
 

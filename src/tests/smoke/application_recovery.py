@@ -97,6 +97,8 @@ class NetworkEvidence:
 
 class RecoveryWorker:
     def __init__(self, args, app, loop):
+        from src.tests.support.access_guard import AccountAccessGuard, extend_timeout_for_wait
+
         self.args, self.app, self.loop = args, app, loop
         self.directory = args.workspace
         self.result = {"case": args.case, "phase": args.phase, "passed": False, "child_pids": []}
@@ -106,6 +108,10 @@ class RecoveryWorker:
         self.pending_write_released = False
         self.snapshots = []
         self.stack = ExitStack()
+        self.guard = AccountAccessGuard(
+            max_rate_wait=args.timeout,
+            on_wait=lambda seconds: extend_timeout_for_wait(self.gui.active_timeout, seconds),
+        )
 
     @property
     def gui(self) -> DownloadWindow:
@@ -136,7 +142,6 @@ class RecoveryWorker:
         from PySide6.QtTest import QSignalSpy
 
         from src.backend import clients
-        from src.backend.account_diagnostics import AccountAccessGuard, extend_timeout_for_wait
         from src.backend.config import TEMP_DIRECTORY, app_settings
         from src.database.bridge import DatabaseBridge
         from src.tests.smoke.download_gui import DownloadWindow
@@ -158,24 +163,19 @@ class RecoveryWorker:
                 disk.setValue(key, value)
         disk.setValue("Performance/speed_limit", self.args.bandwidth if self.args.phase == "stop" else 0)
         app_settings.set_settings_storage(disk)
-        self._gui = DownloadWindow(self.args.timeout, application_close=True)
-        def popup_error(text="", *args, **kwargs):
-            self.result.setdefault("notifications", []).append(str(text))
-            self.gui.errors.append(str(text))
-        # Observe genuine GUI notifications without a modal dialog blocking the
-        # unattended worker's shutdown/deadline handling.
-        self.stack.enter_context(patch("src.backend.application.ui_popup", popup_error))
+        self._gui = DownloadWindow(self.args.timeout, self.directory, application_close=True)
         backend = self.gui.backend
-        backend._proxy_test_task = None
-        backend._pending_pocketbase_move = None
-        backend._shutdown_task = None
+
+        def observe_notice(text, urgent):
+            if urgent:
+                self.result.setdefault("notifications", []).append(text)
+                self.gui.errors.append(text)
+
+        backend.notifications.announced.connect(observe_notice)
         backend.load_clients()
         backend.bind_download_recovery()
         self.shutdown = QSignalSpy(backend.shutdown_complete)
         self._evidence = NetworkEvidence(clients)
-        self.guard = self.stack.enter_context(AccountAccessGuard(
-            max_rate_wait=self.args.timeout,
-            on_wait=lambda seconds: extend_timeout_for_wait(self.gui.active_timeout, seconds)))
         self.gui.check_access = self.guard.raise_if_blocked
         self._db = DatabaseBridge(parent=self.gui.engine)
         backend.bind_database_bridge(self.db)
@@ -256,8 +256,6 @@ class RecoveryWorker:
             job, video = await gui.load(fixtures["pornhub"], None, filename="history-move.mp4")
             await gui.wait(lambda: not self.db.busy, "Initial history did not save")
             old, new = self.settings.pocketbase_data_path, str(self.directory / "moved-history")
-            # Capture the notification only; use the actual move-request handler.
-            self.stack.enter_context(patch("src.backend.application.ui_popup", lambda *args, **kwargs: None))
             backend.pocketbase_data_changed(old, new)
             self.settings.pocketbase_data_path = new
             self.result["history_url"] = video.url
@@ -444,6 +442,8 @@ def worker(args):
             loop.add_signal_handler(signum, interrupted)
         except (NotImplementedError, RuntimeError):
             pass
+    # Both the Qt pump and the scenario can initiate work. Give them the same guard.
+    instance.stack.enter_context(instance.guard.monitor())
     pump = loop.create_task(instance.qt_pump(), name="recovery-qt-pump")
     loop.create_task(instance.supervise(), name="recovery-scenario")
     safety = ExitStack()

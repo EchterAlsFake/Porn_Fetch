@@ -3,7 +3,7 @@ from __future__ import annotations
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from PySide6.QtCore import QSettings, QUrl
 
@@ -21,6 +21,130 @@ class TestSettingsManagerComprehensive(unittest.TestCase):
 
     def tearDown(self) -> None:
         self.temp_dir.cleanup()
+
+    def test_invalid_storage_values_are_safe_without_rewriting_the_profile(self):
+        for value in (" 1 ", "YES", "On", " true "):
+            self.qsettings.setValue("Test/bool", value)
+            self.assertTrue(self.manager.get_bool("Test/bool"))
+        for value in (" 0 ", "no", "Off", " false "):
+            self.qsettings.setValue("Test/bool", value)
+            self.assertFalse(self.manager.get_bool("Test/bool", True))
+        self.qsettings.setValue("Privacy/dns_over_https", "invalid")
+        self.assertTrue(self.manager.dns_over_https)
+        self.qsettings.setValue("Privacy/network_choice_pending", "invalid")
+        self.manager.refresh()
+        self.assertTrue(self.manager.network_choice_pending)
+        for value in ("NaN", "-inf", float("inf")):
+            self.qsettings.setValue("Test/number", value)
+            self.assertEqual(self.manager.get_int("Test/number", 9), 9)
+            self.assertEqual(self.manager.get_float("Test/number", 1.5), 1.5)
+        for key, name, invalid, expected in (
+            ("Video/quality", "quality", -5, 5),
+            ("Misc/log_level", "log_level", 999, 0),
+            ("Video/locale", "locale", "unsupported", "en-US"),
+            ("Library/metadata_layout", "metadata_layout", "broken", "alongside"),
+            ("Misc/http_version", "http_version", "invalid", "v2"),
+            ("UI/core_style", "core_style", "unknown", "Material"),
+            ("UI/accent_color", "accent_color", "invalid", "#6366f1"),
+            ("UI/accent_color", "accent_color", "#00ff9800", "#6366f1"),
+        ):
+            with self.subTest(key=key):
+                self.qsettings.setValue(key, invalid)
+                self.assertEqual(getattr(self.manager, name), expected)
+                self.assertEqual(self.qsettings.value(key), invalid)
+
+    def test_custom_opaque_accents_are_normalized_before_notifying(self):
+        changes = []
+        self.manager.accentColorChanged.connect(changes.append)
+        self.manager.accent_color = "#AB12CD"
+        self.manager.accent_color = "#ab12cd"
+        self.assertEqual(self.manager.accent_color, "#ab12cd")
+        self.manager.accent_color = "transparent"
+        self.assertEqual(self.qsettings.value("UI/accent_color"), "#6366f1")
+        self.assertEqual(changes, ["#ab12cd", "#6366f1"])
+
+    def test_performance_bounds_on_read_and_write(self):
+        for name in ("download_workers", "videos_concurrency", "pages_concurrency", "parallel_downloads", "timeout"):
+            with self.subTest(name=name):
+                key = "Performance/" + ("semaphore" if name == "parallel_downloads" else name)
+                self.qsettings.setValue(key, 0)
+                self.assertEqual(getattr(self.manager, name), 1)
+                setattr(self.manager, name, 5)
+                setattr(self.manager, name, -2)
+                self.assertEqual(self.qsettings.value(key), 1)
+        self.manager.download_workers = 9999
+        self.assertEqual(self.manager.download_workers, 100)
+        self.manager.speed_limit = float("nan")
+        self.assertEqual(self.manager.speed_limit, 0.0)
+        for name in ("processing_delay", "network_delay", "result_limit", "retries", "response_cache_size",
+                     "segment_cache_ttl", "speed_limit"):
+            setattr(self.manager, name, 0)
+            self.assertEqual(getattr(self.manager, name), 0)
+
+    def test_accessibility_no_ops_and_processing_delay_do_not_refresh_clients(self):
+        changes, reloads = [], []
+        self.manager.accessibilityChanged.connect(lambda: changes.append(True))
+        self.manager.reloadClients.connect(reloads.append)
+        for name in ("car_controls", "high_contrast", "reduced_motion"):
+            setattr(self.manager, name, False)
+            setattr(self.manager, name, True)
+            setattr(self.manager, name, True)
+        self.assertEqual(len(changes), 3)
+        self.manager.processing_delay = 1
+        self.assertEqual(reloads, [])
+        self.manager.download_workers = 4
+        self.assertEqual(reloads, [4])
+
+    def test_invalid_video_selection_can_be_replaced(self):
+        valid = {"title": {"op": "contains", "literal": "test"}}
+        for saved in ("{bad", "null", "[]", '{"title":3}', '{"date":{"op":"max","hi":[]}}'):
+            with self.subTest(saved=saved):
+                self.qsettings.setValue("VideoSelection/v1", saved)
+                self.assertEqual(self.manager.video_selection(), {})
+                self.manager.edit_video_selection(valid)
+                self.assertEqual(self.manager.video_selection(), valid)
+
+    def test_failed_writes_do_not_announce_or_keep_unsaved_choices(self):
+        self.ini_path.touch()
+        storage = QSettings(str(self.ini_path / "blocked.ini"), QSettings.IniFormat)
+        manager = SettingsManager(storage)
+        changes = []
+        manager.setupChanged.connect(lambda: changes.append("setup"))
+        manager.reloadClients.connect(changes.append)
+        manager.accept_application_license("test")
+        manager.mark_license_offer_seen()
+        manager.set_error_reporting_consent(True)
+        self.assertFalse(manager.finish_setup(False))
+        self.assertFalse(manager.license_accepted or manager.error_reporting_decided or manager.enable_logging)
+        self.assertFalse(manager.apply_proxy_settings("https://proxy.invalid:443", True))
+        self.assertEqual(manager.proxy, "")
+        storage.setValue("Performance/download_workers", 3)
+        self.assertFalse(manager.reset())
+        self.assertEqual(manager.download_workers, 3)
+        self.assertEqual(changes, [])
+        with self.assertRaises(OSError):
+            manager.sync()
+
+    def test_malformed_ini_cannot_be_overwritten_by_reset(self):
+        path = self.ini_path.with_name("malformed.ini")
+        original = b"[Misc\nnetwork_logging=true\n[Video]\nquality=9\n"
+        path.write_bytes(original)
+        settings = SettingsManager(QSettings(str(path), QSettings.IniFormat))
+        with self.assertRaises(OSError):
+            settings.sync()
+        self.assertFalse(settings.reset())
+        self.assertEqual(path.read_bytes(), original)
+
+    def test_proxy_save_failure_never_reports_applied(self):
+        from src.backend.network_controller import apply_proxy
+
+        backend = Mock()
+        backend._proxy_ca.return_value = ""
+        with patch.object(self.manager, "sync", side_effect=OSError("read only")):
+            apply_proxy(backend, self.manager, "https://proxy.invalid:443", True)
+        backend.proxyTestFailed.emit.assert_called_once()
+        backend.proxyApplied.emit.assert_not_called()
+        self.assertEqual(self.manager.proxy, "")
 
     def test_android_tracking_stays_disabled_with_old_settings(self) -> None:
         self.qsettings.setValue("Video/track_videos", True)

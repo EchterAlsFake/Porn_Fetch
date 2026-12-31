@@ -12,8 +12,9 @@ The bridge sources and build instructions are also available in the application'
 source release at <https://github.com/EchterAlsFake/Porn_Fetch>.
 
 On an ARM64 Mac with Xcode, use the application source for the release you
-received. From the repository root run `python ios-lab/toolchain/kit.py /path/to/kit`
-using the release's `.python-version`. This downloads and verifies the matching
+received. From the repository root run
+`python ios-lab/toolchain/kit.py /path/to/kit --project ios-lab`
+using the version in `ios-lab/.python-version`. This downloads and verifies the matching
 CPython framework and Qt wheels. Rebuilding this
 extension and replacing it in your existing IPA does not need the private lab
 snapshot, an original app signing key or a premium credential.

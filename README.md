@@ -233,9 +233,12 @@ Porn Fetch is tested actively on the following devices and systems:
 
 ## 🌐 Supported Websites
 
-Porn Fetch 4.1 supports videos from 21 websites, account lists on 14 sites
-and creator imports from 10. See the [website guide](docs/WEBSITES.md) for
-supported links, account features and limits. Keyword search is unavailable.
+Porn Fetch 4.1 accepts video links from 21 websites. It supports account lists
+on 14 sites and creator imports from 10. Keyword search is unavailable.
+
+**Porn.com** support is limited to videos that play directly on the site.
+I couldn’t confirm that downloads still work. See the [website guide](docs/WEBSITES.md)
+for supported links, account features and limits.
 
 ### For Developers
 If you want to develop on Porn Fetch and do local changes, contribute code or do whatever, please

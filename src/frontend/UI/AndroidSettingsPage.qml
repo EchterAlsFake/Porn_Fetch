@@ -7,7 +7,7 @@ import QtQuick.Layouts
 Pane {
     id: root
     readonly property bool mediaTor: appSettings.service_transport === "tor_all"
-    readonly property bool remoteDns: mediaTor || /^(https?|socks4a|socks5h):\/\//i.test(appSettings.proxy)
+    readonly property bool remoteDns: mediaTor || appSettings.proxy_resolves_dns
     padding: 0
     property int section: -1
     readonly property bool tablet: width >= 740
@@ -30,6 +30,14 @@ Pane {
     }
 
     background: Rectangle { color: Theme.settingsCanvas }
+
+    component SettingsScroll: FormScrollView {
+        id: view
+        rightPadding: 0
+        ScrollBar.vertical.width: 6
+        ScrollBar.vertical.padding: 1
+        ScrollBar.vertical.active: view.contentItem.moving || ScrollBar.vertical.pressed || ScrollBar.vertical.hovered
+    }
 
     component ToggleRow: RowLayout {
         id: row
@@ -59,14 +67,21 @@ Pane {
                 wrapMode: Text.Wrap
             }
         }
-        SettingsHelp { visible: row.helpText !== ""; helpText: row.helpText }
+        SettingsHelp {
+            visible: row.helpText !== ""
+            helpText: row.helpText
+            Accessible.name: qsTranslate("LibraryExportSettings", "Help: %1").arg(row.label)
+        }
         Switch {
             Layout.minimumHeight: Theme.carMode ? 64 : 48
             Layout.minimumWidth: Theme.carMode ? 64 : 0
             checked: row.value
             Accessible.name: row.label
             Accessible.description: row.detail || row.helpText
-            onToggled: row.changed(checked)
+            onToggled: {
+                row.changed(checked)
+                if (checked !== row.value) checked = Qt.binding(() => row.value)
+            }
         }
     }
 
@@ -76,7 +91,8 @@ Pane {
         property string helpText: ""
         property int number: 0
         property int minimum: 0
-        property int maximum: 9999
+        required property int maximum
+        property string controlName: ""
         signal changed(int number)
         Layout.fillWidth: true
         columns: width < 310 * appSettings.font_size / 12 ? 1 : 2
@@ -90,16 +106,22 @@ Pane {
                 color: root.textColor
                 wrapMode: Text.Wrap
             }
-            SettingsHelp { visible: row.helpText !== ""; helpText: row.helpText }
+            SettingsHelp {
+                visible: row.helpText !== ""
+                helpText: row.helpText
+                Accessible.name: qsTranslate("LibraryExportSettings", "Help: %1").arg(row.label)
+            }
         }
         AppSpinBox {
-            Layout.preferredWidth: 132
+            objectName: row.controlName
+            Layout.preferredWidth: Math.max(132, implicitWidth)
             Layout.fillWidth: row.columns === 1
             from: row.minimum
             to: row.maximum
             value: row.number
             editable: true
             Accessible.name: row.label
+            Accessible.description: row.helpText
             onValueModified: row.changed(value)
         }
     }
@@ -110,103 +132,49 @@ Pane {
         property string helpText: ""
         property var choices: []
         property int selected: 0
-        property var allowed: null
         signal chosen(int index)
         Layout.fillWidth: true
         spacing: 4
         RowLayout {
             Layout.fillWidth: true
             Label { Layout.fillWidth: true; text: row.label; color: root.textColor; wrapMode: Text.Wrap }
-            SettingsHelp { visible: row.helpText !== ""; helpText: row.helpText }
+            SettingsHelp {
+                visible: row.helpText !== ""
+                helpText: row.helpText
+                Accessible.name: qsTranslate("LibraryExportSettings", "Help: %1").arg(row.label)
+            }
         }
         AppComboBox {
-            id: choiceCombo
             Layout.fillWidth: true
             model: row.choices
             currentIndex: row.selected
             Accessible.name: row.label
-            delegate: ItemDelegate {
-                id: choiceDelegate
-                required property var modelData
-                required property int index
-                width: choiceCombo.width
-                enabled: !row.allowed || row.allowed(index)
-                contentItem: RowLayout {
-                    spacing: 8
-                    Label {
-                        Layout.fillWidth: true
-                        text: String(choiceDelegate.modelData)
-                        color: choiceDelegate.enabled ? root.textColor : root.mutedColor
-                        verticalAlignment: Text.AlignVCenter
-                    }
-                    Image {
-                        source: "qrc:/images/graphics/lock.png"
-                        visible: row.allowed && !row.allowed(choiceDelegate.index)
-                        Layout.preferredWidth: 16
-                        Layout.preferredHeight: 16
-                        fillMode: Image.PreserveAspectFit
-                        Layout.alignment: Qt.AlignVCenter
-                    }
-                }
-            }
-            onActivated: {
-                if (row.allowed && !row.allowed(currentIndex)) {
-                    currentIndex = Qt.binding(function() { return row.selected })
-                    return
-                }
-                row.chosen(currentIndex)
-            }
+            Accessible.description: row.helpText
+            onActivated: index => row.chosen(index)
         }
     }
 
-    component TextRow: ColumnLayout {
-        id: row
-        property string label: ""
-        property string helpText: ""
-        property string value: ""
-        property bool locked: false
-        signal submitted(string value)
+    component DefaultQuality: ColumnLayout {
         Layout.fillWidth: true
         spacing: 4
         RowLayout {
             Layout.fillWidth: true
-            Label { Layout.fillWidth: true; text: row.label; color: root.textColor; wrapMode: Text.Wrap }
-            SettingsHelp { visible: row.helpText !== ""; helpText: row.helpText }
-        }
-        AppTextField {
-            Layout.fillWidth: true
-            text: row.value
-            readOnly: row.locked
-            Accessible.name: row.label
-            onEditingFinished: {
-                if (!row.locked && text.trim() !== "") row.submitted(text.trim())
+            Label {
+                id: qualityLabel
+                Layout.fillWidth: true
+                text: qsTr("Default quality")
+                color: root.textColor
+                wrapMode: Text.Wrap
+            }
+            SettingsHelp {
+                helpText: AppStrings.videoQualityHelp
+                Accessible.name: qsTranslate("LibraryExportSettings", "Help: %1").arg(qualityLabel.text)
             }
         }
+        DefaultQualityComboBox { Accessible.name: qualityLabel.text }
     }
 
-    component DefaultQuality: ChoiceRow {
-        label: qsTr("Default quality"); helpText: AppStrings.videoQualityHelp
-        choices: [qsTr("Best available"), qsTr("Middle quality"), qsTr("Lowest quality"), "2160p", "1440p", "1080p", "720p",
-                  "540p", "480p", "360p", "250p", "240p", "144p"]
-        selected: appSettings.quality
-        allowed: function(index) {
-            return bridge.isPremium || [0, 1, 3, 4, 5].indexOf(index) === -1
-        }
-        onChosen: function(index) { backend.set_default_quality(index) }
-    }
-
-    ProxyWindow {
-        id: proxyWindow
-        onProxyTestRequested: function(proxyUrl, verifySsl) { backend.testProxy(proxyUrl, verifySsl) }
-        onProxyAccepted: function(proxyUrl, verifySsl) { backend.applyProxy(proxyUrl, verifySsl) }
-        onProxyDisabled: backend.applyProxy("", true)
-    }
-    Connections {
-        target: backend
-        function onProxyTestSucceeded(proxyUrl, stats) { proxyWindow.showTestSuccess(proxyUrl, stats) }
-        function onProxyTestFailed(proxyUrl, message) { proxyWindow.showTestFailure(proxyUrl, message) }
-        function onProxySslError(proxyUrl, message) { proxyWindow.showSslWarning(proxyUrl, message) }
-    }
+    SettingsProxyDialog { id: proxyWindow }
 
     Dialogs.FileDialog {
         id: licenseFileDialog
@@ -221,25 +189,8 @@ Pane {
         onAccepted: backend.set_android_output_folder(selectedFolder.toString())
     }
 
-    readonly property string currentOutputFolderName: {
-        var folder = appSettings.android_output_folder
-        if (!folder || folder.trim() === "") return qsTr("App storage")
-        if (folder === "mediastore:Download/Porn Fetch") return qsTr("Downloads/Porn Fetch")
-        var decoded = decodeURIComponent(folder).replace(/\/+$/, "")
-        if (decoded.indexOf("/storage/emulated/0/") !== -1) {
-            return decoded.substring(decoded.indexOf("/storage/emulated/0/") + 20)
-        }
-        if (decoded.indexOf(":") !== -1) {
-            var afterColon = decoded.substring(decoded.lastIndexOf(":") + 1)
-            if (afterColon.length > 0) return afterColon
-        }
-        var parts = decoded.split("/")
-        return parts[parts.length - 1] || qsTr("Selected folder")
-    }
-
-    function outputFolderName() {
-        return root.currentOutputFolderName
-    }
+    readonly property string currentOutputFolderName: appSettings.anonymous_mode
+        ? "" : AppStrings.outputFolderName(appSettings.android_output_folder)
 
     component CategoryRow: SettingsDestination {
         required property int sectionIndex
@@ -259,15 +210,13 @@ Pane {
         anchors.topMargin: 8
         spacing: root.tablet ? 24 : 0
 
-        ScrollView {
+        SettingsScroll {
             id: categoryScroll
             visible: root.tablet || root.section < 0
             Layout.preferredWidth: root.tablet ? Math.min(root.width * 0.34, 340) : 0
             Layout.fillWidth: !root.tablet
             Layout.minimumWidth: 0
             Layout.fillHeight: true
-            contentWidth: availableWidth
-            clip: true
 
             ColumnLayout {
                 width: categoryScroll.availableWidth
@@ -280,7 +229,7 @@ Pane {
                     Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.settingsDivider }
                     SettingsDestination {
                         text: appSettings.anonymous_mode ? qsTr("Choose download folder") : qsTr("Save videos to")
-                        detail: appSettings.anonymous_mode ? "" : root.currentOutputFolderName
+                        detail: root.currentOutputFolderName
                         icon.source: "qrc:/images/graphics/download.svg"
                         showArrow: true
                         leftPadding: 0
@@ -329,7 +278,7 @@ Pane {
             RowLayout {
                 visible: root.tablet
                 Layout.fillWidth: true
-                Layout.preferredHeight: visible ? 52 : 0
+                Layout.minimumHeight: 52
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 0
@@ -361,12 +310,10 @@ Pane {
                 wrapMode: Text.Wrap
             }
 
-            ScrollView {
+            SettingsScroll {
                 id: detailScroll
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                contentWidth: availableWidth
-                clip: true
                 Loader {
                     id: sectionLoader
                     onLoaded: detailScroll.contentItem.contentY = 0
@@ -450,25 +397,102 @@ Pane {
             spacing: 20
             SettingsGroup {
                 heading: qsTr("Download speed")
-                NumberRow { label: qsTr("Parallel downloads"); helpText: AppStrings.parallelDownloadsHelp; number: appSettings.parallel_downloads; minimum: 1; maximum: bridge.isPremium ? 20 : 1; onChanged: function(n) { backend.set_parallel_downloads(n) } }
-                NumberRow { label: qsTr("Download workers"); helpText: AppStrings.downloadWorkersHelp; number: appSettings.download_workers; minimum: 1; maximum: 64; onChanged: function(n) { appSettings.download_workers = n } }
-                TextRow {
-                    label: qsTr("Speed limit (MB/s, 0 for unlimited)"); helpText: AppStrings.speedLimitHelp
-                    value: String(appSettings.speed_limit)
-                    onSubmitted: function(value) {
-                        var speed = Number(value)
-                        if (isFinite(speed) && speed >= 0 && speed <= 100) appSettings.speed_limit = speed
+                NumberRow {
+                    controlName: "parallelDownloadsSpinBox"
+                    label: qsTr("Parallel downloads")
+                    helpText: AppStrings.parallelDownloadsHelp
+                    number: appSettings.parallel_downloads
+                    minimum: 1
+                    maximum: bridge.isPremium ? appSettings.performance_limits.concurrency : 1
+                    onChanged: function(n) { backend.set_parallel_downloads(n) }
+                }
+                NumberRow {
+                    controlName: "downloadWorkersSpinBox"
+                    label: qsTr("Download workers")
+                    helpText: AppStrings.downloadWorkersHelp
+                    number: appSettings.download_workers
+                    minimum: 1
+                    maximum: appSettings.performance_limits.concurrency
+                    onChanged: function(n) { appSettings.download_workers = n }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Label {
+                        id: speedLabel
+                        Layout.fillWidth: true
+                        text: qsTranslate("SettingsPage", "Speed limit (MB/s) · 0 means unlimited")
+                        wrapMode: Text.Wrap
+                        color: root.textColor
                     }
+                    SettingsHelp {
+                        helpText: AppStrings.speedLimitHelp
+                        Accessible.name: qsTranslate("LibraryExportSettings", "Help: %1").arg(speedLabel.text)
+                    }
+                }
+                DecimalSpinBox {
+                    objectName: "speedLimitSpinBox"
+                    Layout.fillWidth: true
+                    Accessible.name: speedLabel.text
+                    Accessible.description: AppStrings.speedLimitHelp
+                    realTo: appSettings.performance_limits.speed_limit
+                    realStepSize: 0.25
+                    realValue: appSettings.speed_limit
+                    onRealValueModified: value => appSettings.speed_limit = value
                 }
             }
             SettingsGroup {
                 heading: qsTr("Requests")
-                NumberRow { label: qsTr("Retries"); helpText: AppStrings.retriesHelp; number: appSettings.retries; maximum: 30; onChanged: function(n) { appSettings.retries = n } }
-                NumberRow { label: qsTr("Timeout in seconds"); helpText: AppStrings.timeoutHelp; number: appSettings.timeout; minimum: 1; maximum: 600; onChanged: function(n) { appSettings.timeout = n } }
-                NumberRow { label: qsTr("Delay between requests"); helpText: AppStrings.networkDelayHelp; number: appSettings.network_delay; maximum: 120; onChanged: function(n) { appSettings.network_delay = n } }
-                NumberRow { label: qsTr("Processing delay"); helpText: AppStrings.processingDelay; number: appSettings.processing_delay; maximum: 100; onChanged: function(n) { appSettings.processing_delay = n } }
-                NumberRow { label: qsTr("Video requests at once"); helpText: AppStrings.videosConcurrencyHelp; number: appSettings.videos_concurrency; minimum: 1; maximum: 100; onChanged: function(n) { appSettings.videos_concurrency = n } }
-                NumberRow { label: qsTr("Page requests at once"); helpText: AppStrings.pagesConcurrencyHelp; number: appSettings.pages_concurrency; minimum: 1; maximum: 100; onChanged: function(n) { appSettings.pages_concurrency = n } }
+                NumberRow {
+                    controlName: "retriesSpinBox"
+                    label: qsTr("Retries")
+                    helpText: AppStrings.retriesHelp
+                    number: appSettings.retries
+                    maximum: appSettings.performance_limits.retries
+                    onChanged: function(n) { appSettings.retries = n }
+                }
+                NumberRow {
+                    controlName: "timeoutSpinBox"
+                    label: qsTr("Timeout in seconds")
+                    helpText: AppStrings.timeoutHelp
+                    number: appSettings.timeout
+                    minimum: 1
+                    maximum: appSettings.performance_limits.timeout
+                    onChanged: function(n) { appSettings.timeout = n }
+                }
+                NumberRow {
+                    controlName: "networkDelaySpinBox"
+                    label: qsTr("Delay between requests")
+                    helpText: AppStrings.networkDelayHelp
+                    number: appSettings.network_delay
+                    maximum: appSettings.performance_limits.network_delay
+                    onChanged: function(n) { appSettings.network_delay = n }
+                }
+                NumberRow {
+                    controlName: "processingDelaySpinBox"
+                    label: qsTr("Processing delay")
+                    helpText: AppStrings.processingDelay
+                    number: appSettings.processing_delay
+                    maximum: appSettings.performance_limits.processing_delay
+                    onChanged: function(n) { appSettings.processing_delay = n }
+                }
+                NumberRow {
+                    controlName: "videosConcurrencySpinBox"
+                    label: qsTr("Video requests at once")
+                    helpText: AppStrings.videosConcurrencyHelp
+                    number: appSettings.videos_concurrency
+                    minimum: 1
+                    maximum: appSettings.performance_limits.concurrency
+                    onChanged: function(n) { appSettings.videos_concurrency = n }
+                }
+                NumberRow {
+                    controlName: "pagesConcurrencySpinBox"
+                    label: qsTr("Page requests at once")
+                    helpText: AppStrings.pagesConcurrencyHelp
+                    number: appSettings.pages_concurrency
+                    minimum: 1
+                    maximum: appSettings.performance_limits.concurrency
+                    onChanged: function(n) { appSettings.pages_concurrency = n }
+                }
             }
             Item { Layout.preferredHeight: 14 }
         }
@@ -527,8 +551,7 @@ Pane {
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
                     color: root.textColor
-                    text: AppStrings.echStatus(root.mediaTor, appSettings.require_ech, appSettings.proxy,
-                                               appSettings.encrypted_ch, appSettings.dns_over_https || appSettings.pq_mode === "strict")
+                    text: AppStrings.echStatus(appSettings)
                 }
                 ToggleRow {
                     label: qsTr("DNS over HTTPS")
@@ -661,7 +684,7 @@ Pane {
                 ToggleRow { label: qsTr("Check for updates at startup"); value: appSettings.update_checks; onChanged: function(v) { appSettings.update_checks = v } }
                 ToggleRow { label: qsTr("Show a dialog when an update is available"); value: appSettings.update_prompts; onChanged: function(v) { appSettings.update_prompts = v } }
                 AppButton { Layout.fillWidth: true; text: qsTr("Check for app updates"); onClicked: backend.check_for_updates() }
-                AppButton { Layout.fillWidth: true; text: qsTr("Reset settings"); onClicked: backend.reset_pornfetch() }
+                AppButton { objectName: "resetSettingsButton"; Layout.fillWidth: true; text: qsTr("Reset settings"); onClicked: backend.reset_pornfetch() }
             }
             Item { Layout.preferredHeight: 14 }
         }

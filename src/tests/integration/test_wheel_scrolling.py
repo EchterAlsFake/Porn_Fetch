@@ -7,12 +7,14 @@ from PySide6.QtGui import QInputDevice, QPointingDevice, QWheelEvent
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtTest import QTest
 
+from src.backend.qml_lifecycle import destroy_qml_engine
 from src.tests.integration.settings_support import _app
 
 
 class WheelScrollingTests(unittest.TestCase):
     def test_pixel_and_angle_updates_move_immediately(self):
         engine = QQmlApplicationEngine()
+        self.addCleanup(destroy_qml_engine, engine)
         ui = Path(__file__).resolve().parents[2] / "frontend/UI"
         engine.loadData(b"""
             import QtQuick

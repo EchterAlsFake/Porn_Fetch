@@ -18,9 +18,19 @@ backend, UI, and release notes through [AGENTS.md](../AGENTS.md).
 | `src/tests` | Offline tests and opt-in live checks |
 | `scripts`, `packaging` | Build helpers and platform templates |
 
-`main.py` and `Porn_Fetch_CLI.py` are launchers. GUI startup lives in
-`src/backend/application.py`. Keep CLI, shared code, licensing and
-`src/database/core.py` free of Qt imports. Use `base_api` for provider networking
+`main.py` and `Porn_Fetch_CLI.py` are launchers. Use `python main.py --version`
+for the release number and `python main.py --diagnostics` for the Python and
+dependency report. Neither command opens a window.
+
+In `src/backend`, `application_startup.py` creates the GUI and binds QML services.
+`application.py` exposes the QML interface and coordinates tasks. Account,
+network and library operations live in their respective controller modules.
+`download_executor.py` handles one download attempt. Once the file is complete,
+interrupting finalization must preserve it. `application_shutdown.py` drains
+writers before closing services and moving history.
+
+Keep CLI, shared code, licensing and database services free of Qt imports.
+The database GUI adapter lives in `src/database/bridge.py`. Use `base_api` for provider networking
 and downloads. Close clients and async iterators when work ends or is cancelled.
 Do not add QThread workers or nested GUI event loops.
 
@@ -35,9 +45,12 @@ uv run --no-sync python scripts/compile_qml.py
 ```
 
 The frontend `update.sh` and `update.ps1` scripts run these steps too.
-After async shutdown, `src/backend/qml_lifecycle.py` destroys QML windows before
-engine-owned Python adapters. Keep this explicit order: reference cycles can
-otherwise leave bindings alive after their context objects disappear.
+After async shutdown, call `destroy_qml_engine()` from
+`src/backend/qml_lifecycle.py` on the GUI thread. It destroys QML roots before
+engine-owned Python adapters. Keep external context objects and any separate
+host windows alive until it returns. In tests, prefer `engine.load()` or
+`engine.loadData()` so the engine tracks the roots. Check QML warnings after
+cleanup to catch errors from destruction handlers.
 
 Do not edit generated `resources.py` or QM files by hand. See the
 [GUI translation workflow](TRANSLATING.md) for generation and previews.
@@ -66,9 +79,12 @@ App icon artwork lives in `src/frontend/graphics/logo_artwork.png`. After changi
 it, run `python scripts/generate_app_icons.py` in the GUI environment before
 rebuilding resources. Commit the generated square PNGs, multi-size Windows ICO,
 macOS ICNS, Android adaptive foreground and opaque iOS asset catalog. Desktop
-artwork fills 92% of its square canvas; Android keeps separate padding for its
-launcher mask. Windows icon frames must not exceed 256px. The runtime window and
-tray share `app_icon.py`, with an additional 1024px PNG for large/high-DPI requests.
+icons use 98% of the canvas height through 48px and 96% at larger sizes. A thin
+highlight keeps the outline visible on dark backgrounds. Windows icon frames
+must not exceed 256px. The runtime window and tray share `app_icon.py` and use
+the Linux launcher image (`logo_transparent.png`) for high-DPI requests above
+256px. Splash screens and Android UI use the original `logo.png` framing.
+Android launcher assets have separate padding for the launcher mask.
 The iOS staging script attaches the catalog to Xcode's Resources build phase.
 
 Use the shared notification presenter for messages and decisions. It keeps a
@@ -87,12 +103,12 @@ into a dark Material theme. Content-language selectors share
 `ContentLanguageComboBox.qml`; bundle its flag SVGs and their MIT notice instead
 of depending on platform emoji fonts.
 
-Profiles with the retired SNI setting enabled must save a connection in
-`NetworkMigration.qml` before startup can continue. Both layouts then use
-`FirstRunSetup.qml` before the main interface. It shows the full
-bundled license, requires an unchecked acceptance box, presents the premium offer,
-asks for Off/Basic/Full reporting, then shows the Ukraine message. Android also
-requires an accessible output folder through the system picker. Cancelling the
+Both layouts use `ApplicationStartup.qml`. Profiles with the retired SNI setting
+enabled must save a connection in `NetworkMigration.qml` before startup can
+continue. `FirstRunSetup.qml` shows the full bundled license, requires explicit
+acceptance, presents the Premium offer and asks for Off/Basic/Full reporting.
+Mobile setup also shows the Ukraine message. Android requires an output folder
+through the system picker or shared Downloads when available. Cancelling the
 picker keeps setup open. The shared content is in `LicenseOfferContent.qml` and
 `UkraineMessageContent.qml`; their external links open only when clicked.
 
@@ -103,18 +119,19 @@ and `license_accepted_at` record the text, digest and UTC time of acceptance.
 choices and the Android folder survive preference resets and updates. Deleting
 application settings removes them. `Backend.start_configured_services()` waits for
 completion before starting licensing, history and pending startup update requests.
-`--smoke-test` uses temporary settings/cache/licensing storage, skips the wizard,
-and starts no async services, so building cannot consume first-use state.
+`--smoke-test` puts preferences, caches, saved account sessions, licensing data
+and logs in one temporary directory. It skips the wizard and starts no async
+services, so a build check leaves the user's first-use state intact.
 
 Optional error reports use `src/shared/error_reporting.py` for the GUI and CLI.
-Basic mode omits exception messages, URLs, paths and tracebacks. Separately opting
-into Full mode adds full Python tracebacks, exception chains and diagnostic context,
-including failing video URLs and query strings. Reports remain private and are used
-only for debugging; the disclosure explicitly disclaims interest in viewing habits.
+Basic mode omits exception messages, URLs, paths and tracebacks. Full mode adds
+filtered tracebacks with file names, functions, line numbers and exception types.
+Both modes exclude video URLs, query strings, local directories and raw exception
+messages. Both also sample the duration of 1% of successful lookups.
 GUI settings and `--[no-]error-reporting-full-traceback` can change that scope.
-Consent version 2 invalidates older opt-ins; existing v2 detailed opt-ins keep their
-previously consented scope and opt-outs remain disabled. Keep the shared disclosure
-and both settings interfaces consistent. Local notification redaction is separate.
+Consent version 3 invalidates older opt-ins. Existing opt-outs remain in effect.
+Keep the shared disclosure and both settings interfaces consistent. Local
+notification redaction is separate.
 The receiver in the adjacent Server project needs its matching hook, 1 MiB proxy
 limit and `1793750400_full_error_reports.js` migration deployed before release.
 Reports beyond that request limit are skipped, never silently truncated.
@@ -123,6 +140,12 @@ Failed download rows keep the full Python traceback, exception chain and video
 URL in session memory for the user-opened error dialog and its Copy text action,
 independently of reporting consent. Anonymous Mode hides and closes this details
 view. Activity and system notifications still use redacted summaries.
+
+Recent activity keeps a snapshot while the user reads. Copy uses that snapshot.
+Refresh loads the latest messages. Clear removes only the occurrences in the
+snapshot and shows any that arrived later, including repeats of the same error.
+Use `entriesChanged` to detect updates because grouped messages and history
+eviction can leave the entry count unchanged.
 
 Startup update checks open the update dialog by default. `Misc/update_prompts`
 stores the user's opt-out separately from `Misc/update_checks`; manual checks and
@@ -148,6 +171,12 @@ add another database backend for mobile. Queue checkpoints use the writable cach
 on desktop and private application data on Android, separate from history.
 Clearing temporary files can destroy saved
 progress; active downloads receive a warning with an option to continue anyway.
+
+Import PocketBase services from `src.database`. The older `src.database.core`
+module remains available for compatibility. Collection names live in
+`src/database/constants.py`. Desktop and Android share the migration sequence
+in `src/database/migrations.py`. PocketBase tracks applied scripts by filename,
+so keep released files unchanged and append new migrations in filename order.
 
 Installation changes belong to Qt Maintenance Tool. Never copy a running app's
 single executable or delete its app-data directory to simulate installation.

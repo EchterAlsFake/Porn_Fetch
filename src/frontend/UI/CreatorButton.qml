@@ -7,14 +7,11 @@ AppButton {
     readonly property real fontScale: typeof appSettings !== "undefined" && appSettings ? Math.max(1, appSettings.font_size / 12) : 1
     readonly property bool motionEnabled: !Theme.highContrast && !(typeof appSettings !== "undefined" && appSettings && appSettings.reduced_motion)
     readonly property color primaryFill: Theme.highContrast ? Theme.accent : Qt.tint(Theme.accent, Theme.dark ? Qt.rgba(1, 1, 1, 0.36) : Qt.rgba(0, 0, 0, 0.28))
-    function readableInk(color) {
-        function linear(c) { return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4) }
-        var luminance = 0.2126 * linear(color.r) + 0.7152 * linear(color.g) + 0.0722 * linear(color.b)
-        return (luminance + 0.05) / 0.05 >= 1.05 / (luminance + 0.05) ? "#000000" : "#ffffff"
-    }
     implicitHeight: Math.max(48, caption.implicitHeight + 28)
     implicitWidth: caption.implicitWidth + 36
     padding: 14
+    leftPadding: 14
+    rightPadding: 14
     hoverEnabled: true
     property real animatedScale: !root.enabled ? 1 : root.down ? 0.98 : root.hovered ? 1.025 : 1
     scale: root.motionEnabled ? animatedScale : 1
@@ -44,7 +41,8 @@ AppButton {
         id: caption
         text: root.text
         textFormat: Text.PlainText
-        color: !root.enabled ? Theme.disabledInk : root.highlighted ? (Theme.highContrast ? Theme.selectionInk : root.readableInk(buttonSurface.color)) : Theme.ink
+        wrapMode: Text.Wrap
+        color: !root.enabled ? Theme.disabledInk : root.highlighted ? Theme.readableInk(buttonSurface.color) : Theme.ink
         font.pixelSize: 14 * root.fontScale
         font.weight: Font.DemiBold
         horizontalAlignment: Text.AlignHCenter

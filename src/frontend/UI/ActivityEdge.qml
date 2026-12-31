@@ -15,44 +15,39 @@ Item {
     property int pulseDuration: 2000
     property real cornerRadius: 0
     property var outline: ({})
-    readonly property bool hasOutline: outline && outline.width > 0 && outline.height > 0
-                                       && outline.corners && outline.corners.length === 4
+    readonly property bool hasOutline: !!outline && outline.width > 0 && outline.height > 0
+                                       && !!outline.corners && outline.corners.length === 4
     onOutlineChanged: outlineCanvas.requestPaint()
     onAccentColorChanged: outlineCanvas.requestPaint()
     onGlowWidthChanged: outlineCanvas.requestPaint()
     onLineWidthChanged: outlineCanvas.requestPaint()
     property real pulse: 0.35
     property bool showing: false
+    readonly property bool canShow: enabled && animationAllowed
 
     Accessible.ignored: true
+    enabled: appSettings.activity_glow_enabled && !appSettings.reduced_motion
     clip: true
     opacity: showing ? 1 : 0
-    visible: enabled && opacity > 0
+    visible: canShow && opacity > 0
 
     Behavior on opacity {
-        NumberAnimation { duration: appSettings.reduced_motion ? 0 : 240; easing.type: Easing.InOutSine }
+        enabled: edge.canShow && edge.animated
+        NumberAnimation { duration: 240; easing.type: Easing.InOutSine }
     }
 
-    onActiveChanged: {
-        activationDelay.stop()
-        if (active)
-            activationDelay.start()
-        else
-            showing = false
-    }
-    Component.onCompleted: {
-        if (active)
-            activationDelay.start()
-    }
-
+    // Short tasks and work that finished in the background should never flash.
+    onActiveChanged: if (!active) showing = false
+    onCanShowChanged: if (!canShow) showing = false
     Timer {
-        id: activationDelay
+        objectName: "activityDelay"
         interval: 280
-        onTriggered: edge.showing = edge.active
+        running: edge.canShow && edge.active && !edge.showing
+        onTriggered: edge.showing = true
     }
 
     SequentialAnimation on pulse {
-        running: edge.animated && edge.animationAllowed && edge.visible
+        running: edge.animated && edge.visible
         loops: Animation.Infinite
         NumberAnimation {
             to: 1
@@ -128,9 +123,10 @@ Item {
                     for (var i = 0; i < 4; i++) {
                         var c = corners[i]
                         var r = Math.max(0, c.r - inset)
-                        // Square fallback corners move inward with each stroke.
-                        var x = c.r > 0 ? c.x : c.x + (i === 0 || i === 3 ? inset : -inset)
-                        var y = c.r > 0 ? c.y : c.y + (i < 2 ? inset : -inset)
+                        // Past a small corner's radius each remaining stroke is square.
+                        var offset = Math.max(0, inset - c.r)
+                        var x = c.x + (i === 0 || i === 3 ? offset : -offset)
+                        var y = c.y + (i < 2 ? offset : -offset)
                         var angle = Math.PI + i * Math.PI / 2
                         var startX = x + r * Math.cos(angle)
                         var startY = y + r * Math.sin(angle)

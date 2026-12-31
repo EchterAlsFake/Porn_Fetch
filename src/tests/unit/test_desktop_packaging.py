@@ -1,14 +1,43 @@
 """Unit tests validating desktop deployment specifications and build scripts."""
 import configparser
+import os
 import plistlib
 import shutil
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
+from src.shared import paths
+
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
+
+
+class ExecutablePathTests(unittest.TestCase):
+    def test_prefers_onefile_then_appimage_then_launch_file(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        original, image, launch = root / "original", root / "app.AppImage", root / "launch"
+        for path in (original, image, launch):
+            path.touch()
+        compiled = SimpleNamespace(original_argv0=str(original))
+        with (patch.object(paths, "__compiled__", compiled, create=True),
+              patch.dict(os.environ, APPIMAGE=str(image)), patch.object(sys, "argv", [str(launch)])):
+            self.assertEqual(paths.get_original_executable_path(), original.resolve())
+            original.unlink()
+            self.assertEqual(paths.get_original_executable_path(), image.resolve())
+            image.unlink()
+            self.assertEqual(paths.get_original_executable_path(), launch.resolve())
+
+    def test_invalid_candidates_never_resolve_to_a_directory(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        compiled = SimpleNamespace(original_argv0=object())
+        with (patch.object(paths, "__compiled__", compiled, create=True),
+              patch.dict(os.environ, APPIMAGE=str(root))):
+            for argv in ([], [""], [str(root)], [str(root / "missing")]):
+                with self.subTest(argv=argv), patch.object(sys, "argv", argv):
+                    self.assertIsNone(paths.get_original_executable_path())
 
 
 class DesktopPackagingSpecTests(unittest.TestCase):
@@ -31,6 +60,15 @@ class DesktopPackagingSpecTests(unittest.TestCase):
                         config = Config(relocated, PROJECT_ROOT / "main.py",
                                         dry_run=True, existing_config_file=True)
                     self.assertEqual(config.project_dir, PROJECT_ROOT)
+
+    def test_python_diagnostics_keep_qt_test_even_without_qml_imports(self):
+        for platform in ("linux", "windows"):
+            with self.subTest(platform=platform):
+                parser = configparser.ConfigParser()
+                parser.read(PROJECT_ROOT / "packaging" / f"pysidedeploy_{platform}.spec", encoding="utf-8")
+                exclusions = parser.get("qt", "excluded_qml_plugins").strip()
+                self.assertTrue(exclusions, "Automatic exclusions remove QtTest")
+                self.assertNotIn("QtTest", {name.strip() for name in exclusions.split(",")})
 
     def test_linux_spec_configuration(self):
         spec_path = PROJECT_ROOT / "packaging" / "pysidedeploy_linux.spec"
@@ -76,9 +114,6 @@ class DesktopPackagingSpecTests(unittest.TestCase):
         self.assertEqual(parser.get("nuitka", "mode"), "standalone")
         extra_args = parser.get("nuitka", "extra_args")
         self.assertIn("--windows-console-mode=attach", extra_args)
-        exclusions = parser.get("qt", "excluded_qml_plugins").split(",")
-        self.assertNotIn("QtTest", exclusions)
-        self.assertNotEqual(exclusions, [""], "Automatic exclusions remove QtTest")
         self.assertNotIn("--windows-disable-console", extra_args)
 
     def test_macos_spec_configuration(self):
@@ -130,6 +165,32 @@ class DesktopPackagingSpecTests(unittest.TestCase):
 
 
 class QtIFWStagingTests(unittest.TestCase):
+    def test_linux_launcher_follows_the_desktop_data_directory(self):
+        from PySide6.QtCore import QCoreApplication
+        from PySide6.QtQml import QJSEngine
+
+        self.app = QCoreApplication.instance() or QCoreApplication([])
+        engine = QJSEngine()
+        script = PROJECT_ROOT / "packaging/installer/packages/to.pornfetch.echteralsfake/meta/installscript.qs"
+        result = engine.evaluate(script.read_text() + """
+            var systemInfo = {kernelType: "linux"};
+            var installer = {environmentVariable: function(name) { return env[name]; }};
+            var component = {
+                createOperations: function() {},
+                addOperation: function(operation, path) { paths[operation] = path; }
+            };
+        """)
+        self.assertFalse(result.isError(), result.toString())
+        default = "@HomeDir@/.local/share"
+        for value, expected in (("", default), ("relative", default), ("/custom data", "/custom data")):
+            with self.subTest(data_home=value):
+                engine.globalObject().setProperty("env", engine.toScriptValue({"XDG_DATA_HOME": value}))
+                result = engine.evaluate("var paths = {}; new Component().createOperations(); paths;")
+                self.assertFalse(result.isError(), result.toString())
+                self.assertEqual(result.property("Mkdir").toString(), expected + "/applications")
+                self.assertEqual(result.property("CreateDesktopEntry").toString(),
+                                 expected + "/applications/pornfetch.desktop")
+
     def test_optional_tools_are_excluded_from_core_on_desktop_platforms(self):
         import importlib.util
         import xml.etree.ElementTree as ET
@@ -197,6 +258,8 @@ class QtIFWStagingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             target = Path(directory)
             executable = target / "Porn Fetch.app/Contents/MacOS/Porn Fetch"
+            executable.parent.mkdir(parents=True)
+            executable.touch()
             tools = target / "third_party"
             tools.mkdir()
             for tool in ("pocketbase", "ffmpeg"):
@@ -204,7 +267,8 @@ class QtIFWStagingTests(unittest.TestCase):
                 (tools / tool).chmod(0o755)
             with patch("src.shared.ffmpeg._find_original_executable", return_value=executable):
                 self.assertEqual(find_ffmpeg(), (tools / "ffmpeg").resolve())
-            with patch("src.database.service._find_original_executable", return_value=executable):
+            with (patch.dict(os.environ, APPIMAGE=directory, PORN_FETCH_POCKETBASE_BINARY=""),
+                  patch.object(sys, "argv", [str(executable)]), patch.object(sys, "platform", "darwin")):
                 self.assertEqual(PocketBaseService(target / "data").find_binary(), (tools / "pocketbase").resolve())
 
 
@@ -214,7 +278,6 @@ if __name__ == "__main__":
 
 class LocalDesktopBuilderTests(unittest.TestCase):
     def test_macos_legal_inventory_is_kept_out_of_code_directories_before_signing(self):
-        from types import SimpleNamespace
         from zipfile import ZipFile
 
         from scripts import build_desktop

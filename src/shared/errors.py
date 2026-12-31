@@ -1,6 +1,5 @@
-from typing import Awaitable, Callable, ParamSpec, TypeVar
+from collections.abc import Iterator
 
-from base_api import is_resource_gone
 from base_api.modules.errors import MetadataWriteError as _BaseMetadataWriteError
 
 
@@ -14,8 +13,6 @@ class _Messages:
 
 
 TRANSLATE_ERRORS = _Messages()
-P = ParamSpec("P") # Needed for safe_api_call function
-R = TypeVar("R")
 
 
 class InvalidInput(Exception):
@@ -72,23 +69,23 @@ class AppBotBlocked(Exception):
     pass
 
 
-class AppDownloadFailed(Exception):
-    pass
-
-
-async def safe_api_call(func: Callable[P, Awaitable[R]], *args: P.args, **kwargs: P.kwargs) -> R: # Most likely this return type
-    """A wrapper that translates any provider's error into your app's standard error."""
-    try:
-        return await func(*args, **kwargs)
-    except Exception as e:
-        name = type(e).__name__
-        if "Network" in name or "Proxy" in name:
-            raise AppNetworkError(str(e)) from e
-        elif "NotFound" in name or is_resource_gone(e):
-            raise AppNotFoundError(str(e)) from e
-        elif "BotProtection" in name:
-            raise AppBotBlocked(str(e)) from e
-        elif "DownloadFailed" in name:
-            raise AppDownloadFailed(str(e)) from e
-
-        raise
+def provider_errors(error: BaseException, *, include_context: bool = False) -> Iterator[BaseException]:
+    """Walk explicit causes and provider item, page, source and retry wrappers."""
+    pending = [error]
+    seen = set()
+    while pending:
+        current = pending.pop()
+        if id(current) in seen:
+            continue
+        seen.add(id(current))
+        yield current
+        if include_context and current.__context__ is not None:
+            pending.append(current.__context__)
+        if isinstance(current, BaseExceptionGroup):
+            pending.extend(current.exceptions)
+        for cause in (current.__cause__, getattr(current, "original_error", None), getattr(current, "last_error", None)):
+            if isinstance(cause, BaseException):
+                pending.append(cause)
+        sources = getattr(current, "errors", None)
+        if isinstance(sources, (tuple, list)):
+            pending.extend(source for source in sources if isinstance(source, BaseException))

@@ -14,10 +14,10 @@ The experimental RISC-V job uses GCC 14 explicitly. Ubuntu 24.04's default
 GCC 13 rejects the `-mno-omit-leaf-frame-pointer` flag inherited from Python 3.15
 when compiling native dependencies.
 
-The iOS build uses the project Python from `.python-version` for both the
-deployment environment and the embedded framework. It selects the project's
-Qt version, resolves current dependencies for ARM64 iOS, and compiles missing
-extensions from source. Run `uv run --no-sync python ios-lab/device/dependencies.py --check`
+The iOS build uses `ios-lab/.python-version` for the deployment environment
+and embedded framework. It selects Qt from `ios-lab/pyproject.toml`,
+resolves current app dependencies for ARM64 iOS, and compiles missing
+extensions from source. Run `uv run --no-project --python "$(cat ios-lab/.python-version)" python ios-lab/device/dependencies.py --check`
 to check imports before release. See the [device build guide](iOS.md) for kit
 updates, build artifacts and local testing.
 
@@ -27,9 +27,9 @@ after setup and records dependency information with its legal/build output.
 GitHub Actions are pinned to verified commits, with daily Dependabot updates.
 Keep this latest-dependency policy and python-for-android's `develop`/`HEAD`
 selection: Qt currently requires that branch. Release jobs deliberately do not
-use `uv.lock`. PocketBase build downloads are checked against the committed
-`packaging/pocketbase_checksums.json`; update that manifest when changing its
-version. Both build-time fetch entry points share the verified downloader.
+use `uv.lock`. The CLI and both build scripts verify PocketBase archives against
+`CHECKSUMS` in `src/shared/pocketbase_release.py`. Update the release version
+and all platform hashes together in that module.
 Native mobile wheels and checksum-verified tool/source downloads keep matching
 versions and hashes. Review and update those together.
 
@@ -210,7 +210,7 @@ a signed maintenance component, not just a signed setup EXE. CI installs it in a
 temporary folder, checks the installed maintenance binary, then uninstalls it.
 Windows ARM64 currently uses the portable GUI build.
 
-The application pins `eaf-base-api==5.0.0` in `pyproject.toml` and `buildozer.spec`.
+The application pins `eaf-base-api==5.1.0` in `pyproject.toml` and `buildozer.spec`.
 Keep both pins in sync and publish the matching library release to PyPI before
 building the app. The Windows FFmpeg fixture checks include a real
 windowless child process with an invalid inherited input handle, matching the

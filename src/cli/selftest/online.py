@@ -3,8 +3,11 @@ from __future__ import annotations
 
 import asyncio
 import time
+from contextlib import aclosing
 
-from ..media import prepare_video
+from src.shared.error_reporting import redact_log_text
+from src.shared.media_preparation import prepare_video
+
 from ..providers import ClientPool, route_url
 from .models import TestResult
 
@@ -22,7 +25,7 @@ async def gallery_metadata(album) -> list[str]:
 def _error(error: Exception, timeout: float) -> str:
     if isinstance(error, (TimeoutError, asyncio.TimeoutError)):
         return f"Timed out after {timeout:.0f}s"
-    return (str(error).strip() or type(error).__name__).splitlines()[0][:160]
+    return (redact_log_text(error, hide_urls=True).strip() or type(error).__name__).splitlines()[0][:160]
 
 
 async def test_video(name: str, url: str, pool: ClientPool, timeout: float = 60.0) -> TestResult:
@@ -56,9 +59,8 @@ async def test_stream(category: str, name: str, url: str, pool: ClientPool, time
     started = time.perf_counter()
     try:
         async def first_item():
-            async for item in pool.media_stream(url, pages=1):
-                return item
-            return None
+            async with aclosing(pool.media_stream(url, pages=1)) as stream:
+                return await anext(stream, None)
 
         item = await asyncio.wait_for(first_item(), timeout)
         assert item is not None

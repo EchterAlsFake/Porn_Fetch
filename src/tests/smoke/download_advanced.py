@@ -18,11 +18,11 @@ from unittest.mock import AsyncMock, patch
 
 from src.shared.download_options import video_file_path
 from src.shared.media import VideoFilters, VideoObject
+from src.shared.video_selection import QUALITIES
 from src.tests.provider_cases import HLS_TEST_PROVIDER
 from src.tests.smoke.download_lifecycle import lifecycle_fixtures, require, validate_media
 from src.tests.unit.test_download_options import TITLES
 
-QUALITIES = ("Any", "144p", "240p", "360p", "480p", "720p", "1080p", "1440p", "4k")
 LIVE = ("real-metadata", "real-regexes", "real-numeric-date-filters", "real-combined-filters", "real-gui-submit", "real-video-range", "real-formatted-download")
 OFFLINE = ("input-validation", "unusual-title-fixtures", "output-templates", "options-and-shortcuts")
 
@@ -102,11 +102,9 @@ class AdvancedChecks:
         Re-fetching a channel page for every regex adds upstream failures without
         improving matcher coverage. Full GUI URL preparation is checked separately.
         """
-        from src.backend.video_processor import ProcessVideos
         self.configure(values)
         filters = VideoFilters(**self.filters())
-        processor = ProcessVideos(None, "$title", filters, self.gui.backend.download_manager, False, asyncio.Event())
-        require(processor.process_filter(filters, video) == accepted, f"Real metadata matched incorrectly: {values}")
+        require(filters.matches(video) == accepted, f"Real metadata matched incorrectly: {values}")
 
     async def regexes(self):
         checks = []
@@ -135,7 +133,7 @@ class AdvancedChecks:
                     await self.evaluate(video, accepted, values)
                     cases.append({"url": video.url, "filters": values, "accepted": accepted})
             highest = max(video.qualities)
-            limits = [(label, VideoFilters.quality_value(label)) for label in QUALITIES[1:]]
+            limits = [(label, VideoFilters.quality_value(label)) for label in QUALITIES]
             lower = max((item for item in limits if item[1] <= highest), key=lambda item: item[1])
             upper = next((item for item in limits if item[1] > highest), None)
             tests = [({"quality_minimum": lower[0]}, True)]
@@ -215,10 +213,14 @@ class AdvancedChecks:
         self.configure({"start_index": 2, "end_index": 50})
         editor = self.control("videoSelection")
         editor.change("scope", {"hi": ""})
+        require(self.control("listRangeButton").property("checked"), "The pending list range is hidden")
         require(not editor.property("valid") and self.filters()["end_index"] == 50,
                 "Clearing the optional end committed an unconfirmed range")
         require(not self.control("getVideoButton").isEnabled(), "Pending range allowed loading")
-        editor.setDraft(self.settings.video_selection(), False)
+        editor.change("scope", {"hi": "<b>invalid</b>"})
+        require(not editor.property("valid") and "<b>" not in editor.property("scopeSummary"),
+                "The range summary displayed an invalid draft as an applied filter")
+        editor.restoreDraft()
         require(editor.property("valid") and self.filters()["end_index"] == 50,
                 "Undo did not restore the last applied range")
         self.gui.errors.clear()
@@ -254,17 +256,16 @@ class AdvancedChecks:
             require(path.is_file() and row.title == title, "Filename creation modified original metadata")
             paths.append(path.name)
         # Calendar-day inclusivity, 4K boundaries and missing metadata are deterministic here.
-        processor = ProcessVideos(None, "$title", VideoFilters(), self.gui.backend.download_manager, False, asyncio.Event())
-        require(processor.process_filter(VideoFilters(published_before="2026-10-27", quality_minimum="4k"), metadata),
+        require(VideoFilters(published_before="2026-10-27", quality_minimum="4k").matches(metadata),
                 "Same-day/4K boundary was rejected")
-        require(processor.process_filter(VideoFilters(title_regex="русский", author_regex="émilie", tags_regex="日本語"),
-                                         replace(metadata, title="РУССКИЙ タイトル", author="Émilie")),
+        require(VideoFilters(title_regex="русский", author_regex="émilie", tags_regex="日本語").matches(
+                    replace(metadata, title="РУССКИЙ タイトル", author="Émilie")),
                 "Unicode case-insensitive title/author/tag matching failed")
         for rules, absent in ((VideoFilters(duration_maximum=20), replace(metadata, length=None)),
                               (VideoFilters(published_after="2026-10-01"), replace(metadata, publish_date=None)),
                               (VideoFilters(tags_regex=".*"), replace(metadata, tags=[])),
                               (VideoFilters(quality_maximum="720p"), replace(metadata, qualities=[]))):
-            require(not processor.process_filter(rules, absent), "Missing metadata bypassed an active filter")
+            require(not rules.matches(absent), "Missing metadata bypassed an active filter")
         return {"data_kind": "synthetic-metadata", "fixtures": len(TITLES), "actual_filenames": paths,
                 "no_media_fabricated": True, "missing_metadata_rejected": True}
 
@@ -319,9 +320,9 @@ async def run(args, directory):
     from PySide6.QtCore import QSettings
 
     from src.backend import clients
-    from src.backend.account_diagnostics import AccountAccessGuard, extend_timeout_for_wait
     from src.backend.config import app_settings
     from src.tests.smoke.download_gui import DownloadWindow
+    from src.tests.support.access_guard import AccountAccessGuard, extend_timeout_for_wait
     old, custom = app_settings._settings, app_settings._custom_settings
     disk = QSettings(str(directory / "settings.ini"), QSettings.Format.IniFormat)
     for key, value in {"Video/output_path": str(directory / "media"), "Video/result_limit": 1,
@@ -332,7 +333,7 @@ async def run(args, directory):
                        "Video/write_metadata": False}.items():
         disk.setValue(key, value)
     app_settings.set_settings_storage(disk)
-    gui = DownloadWindow(args.timeout)
+    gui = DownloadWindow(args.timeout, directory)
     gui.backend.load_clients()
     checks = AdvancedChecks(gui, app_settings, directory, args)
     names = OFFLINE if args.offline_only else LIVE + OFFLINE
@@ -356,7 +357,7 @@ async def run(args, directory):
                                  extend_timeout_for_wait(gui.active_timeout, seconds)))
     gui.check_access = guard.raise_if_blocked
     try:
-        with args.report.with_suffix(".log").open("w") as log, guard:
+        with args.report.with_suffix(".log").open("w") as log, guard.monitor():
             for row in report["results"]:
                 print("RUN " + row["check"], flush=True)
                 try:

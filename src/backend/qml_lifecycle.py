@@ -4,7 +4,11 @@ from shiboken6 import delete, isValid
 
 
 def destroy_qml_engine(engine: QQmlApplicationEngine) -> None:
-    """Call after async shutdown, while context-property owners are still alive.
+    """Destroy roots and engine synchronously on the GUI thread.
+
+    Stop any running async services first and keep context-property owners
+    alive until this returns. Callers own any standalone objects they created
+    with QQmlComponent.create() and did not parent to a root or the engine.
 
     Assigning None is insufficient: Qt adapters can retain the engine through
     Python reference cycles. Delete windows first so engine-owned backend

@@ -12,9 +12,9 @@ if sys.platform == "ios":
 else:
     os.environ.setdefault("QT_QUICK_BACKEND", "software")
 
+from PySide6.QtCore import QTimer
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
-from PySide6.QtCore import QTimer
 
 app = QGuiApplication(sys.argv)
 engine = QQmlApplicationEngine()

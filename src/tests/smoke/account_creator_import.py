@@ -14,22 +14,17 @@ from unittest.mock import patch
 async def run(provider, binary, directory):
     from PySide6.QtCore import QSettings
 
-    from src.backend import application, clients, config, creator_bridge, login_manager
-    from src.backend.account_diagnostics import make_account_backend
+    from src.backend import application, clients, config, creator_bridge
     from src.database.creators import SUBSCRIPTIONS
     from src.database.tracker import PocketBaseTracker
+    from src.shared import browser_cookies
+    from src.tests.support.backend import make_account_backend
 
     settings = config.SettingsManager(QSettings(str(directory / "settings.ini"), QSettings.IniFormat))
     settings.output_path = str(directory)
-    load = login_manager.get_site_cookies
-
-    def read_brave(site, *, browser_name=None):
-        if browser_name in {None, "brave"}:
-            return load(provider + ".com", browser_name="brave")
-
     with (patch.object(application, "app_settings", settings), patch.object(config, "app_settings", settings),
-          patch.object(creator_bridge, "app_settings", settings), patch.object(login_manager, "get_site_cookies", read_brave)):
-        backend = make_account_backend()
+          patch.object(creator_bridge, "app_settings", settings), patch.object(browser_cookies, "BROWSERS", ("brave",))):
+        backend = make_account_backend(directory)
         tracker = PocketBaseTracker(directory / "db", enabled=False, binary_path=binary)
         bridge = creator_bridge.CreatorBridge(backend, tracker)
         try:

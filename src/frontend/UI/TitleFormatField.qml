@@ -15,8 +15,12 @@ Basic.TextArea {
     selectedTextColor: Theme.selectionInk
     placeholderTextColor: Theme.disabledInk
     placeholderText: "$title"
+    readonly property string validationError: backend.inputErrors?.template || ""
+    onTextEdited: {
+        if (validationError) backend.clear_input_error("template")
+    }
     Accessible.name: qsTr("Custom title formatting")
-    Accessible.description: qsTr("Valid placeholders are highlighted. Unknown placeholders and incomplete dollar expressions have a wavy underline. Use $$ for a dollar sign.")
+    Accessible.description: validationError || qsTr("Valid placeholders are highlighted. Unknown placeholders and incomplete dollar expressions have a wavy underline. Use $$ for a dollar sign.")
 
     function updateHighlighting() {
         backend.highlight_title_format(textDocument, Theme.dark, Theme.highContrast);

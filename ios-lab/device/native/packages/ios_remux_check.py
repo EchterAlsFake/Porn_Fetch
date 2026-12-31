@@ -1,7 +1,5 @@
 """Explicit, one-shot on-device remux diagnostic; no media/network requests."""
-import base64
 import json
-from pathlib import Path
 import struct
 import sys
 import time

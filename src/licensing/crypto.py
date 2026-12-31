@@ -48,11 +48,10 @@ def verify_license_key(key: str, public_key: Ed25519PublicKey, *, account_id: st
             raise ValueError
         message, signature = key.rsplit(".", 1)
         # Untrusted inspection is used ONLY to reject known beta material, never to grant access.
-        candidate = json.loads(decode(message[4:], url=True))
-        if isinstance(candidate, dict) and (candidate.get("account", {}).get("id") == BETA_ACCOUNT or candidate.get("policy", {}).get("id") == BETA_POLICY):
+        payload = json.loads(decode(message[4:], url=True))
+        if isinstance(payload, dict) and (payload.get("account", {}).get("id") == BETA_ACCOUNT or payload.get("policy", {}).get("id") == BETA_POLICY):
             raise BetaLicenseError(BETA_MESSAGE)
         public_key.verify(decode(signature, url=True), message.encode("ascii"))
-        payload = json.loads(decode(message[4:], url=True))
         if (
             payload["account"]["id"] != account_id
             or payload["product"]["id"] != product_id
@@ -68,7 +67,7 @@ def verify_license_key(key: str, public_key: Ed25519PublicKey, *, account_id: st
         return payload
     except BetaLicenseError:
         raise
-    except (ValueError, KeyError, TypeError, AttributeError, UnicodeError, InvalidSignature):
+    except (ValueError, KeyError, TypeError, AttributeError, RecursionError, InvalidSignature):
         raise LicenseError("License signature or signed claims are invalid") from None
 
 
@@ -119,5 +118,5 @@ def verify_emergency_permit(token: str, public_key: Ed25519PublicKey, *, key: st
                 or claims["iat"] > now + 300):
             raise ValueError
         return claims  # Expiry is checked by callers so expired caches remain readable.
-    except (jwt.InvalidTokenError, ValueError, TypeError, KeyError, AttributeError, UnicodeError):
+    except (jwt.InvalidTokenError, ValueError, TypeError, KeyError, AttributeError, RecursionError):
         raise LicenseError("Emergency permit could not be verified") from None

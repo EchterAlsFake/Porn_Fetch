@@ -8,6 +8,8 @@ Controls.TextField {
     Layout.minimumHeight: Theme.carMode ? 64 : 0
     Material.containerStyle: Theme.highContrast ? Material.Filled : Material.Outlined
     placeholderTextColor: Theme.muted
+    selectionColor: Theme.accent
+    selectedTextColor: Theme.selectionInk
     ContrastOutline { control: inputControl }
     Binding {
         target: inputControl

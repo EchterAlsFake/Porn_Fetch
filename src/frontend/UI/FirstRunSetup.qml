@@ -16,17 +16,24 @@ Dialog {
     property bool requireOutputFolder: Qt.platform.os === "android"
     readonly property bool sharedDownloadsAvailable: requireOutputFolder && backend.android_shared_downloads_available === true
     property var steps: []
+    property string saveError: ""
+    Connections {
+        target: root.settings
+        enabled: root.active
+        function onSaveFailed(message) { root.saveError = message }
+    }
     property int currentIndex: 0
     property int reportingChoice: -1
     property bool importAfterSetup: false
     readonly property string step: steps.length ? steps[currentIndex] : ""
     readonly property bool active: !settings.smoke_test && (!settings.setup_completed || visible)
     readonly property bool compactHeight: height < 480
-    readonly property real textScale: Math.max(1, settings.font_size / 12)
+    readonly property real textScale: Math.max(1, font.pointSize / 12)
     readonly property string stepTitle: step === "license" ? qsTr("Review the license")
         : step === "offer" ? qsTr("Choose how you use Porn Fetch")
         : step === "reporting" ? qsTr("Make error reporting your choice")
-        : step === "ukraine" ? qsTr("A personal message from me") : qsTr("Choose where your videos are saved")
+        : step === "ukraine" ? qsTr("A personal message from me")
+        : step === "finish" ? qsTr("Finish setup") : qsTr("Choose where your videos are saved")
     readonly property bool canContinue: step === "license" ? acceptLicense.checked
         : step === "reporting" ? reportingChoice >= 0
         : step === "folder" ? !!settings.android_output_folder : true
@@ -35,6 +42,10 @@ Dialog {
 
     function begin() {
         if (settings.smoke_test || settings.setup_completed) return false
+        if (opened) return true
+        saveError = ""
+        importAfterSetup = false
+        currentIndex = 0
         var pending = []
         if (!settings.license_accepted) pending.push("license")
         if (!settings.license_offer_seen) pending.push("offer")
@@ -42,21 +53,25 @@ Dialog {
         if ((fullScreen || requireOutputFolder) && !settings.ukraine_message_seen) pending.push("ukraine")
         if (requireOutputFolder && !settings.android_output_folder) pending.push("folder")
         steps = pending
-        currentIndex = 0
         if (!steps.length) {
-            if (settings.finish_setup(requireOutputFolder)) finished()
-            return false
+            if (settings.finish_setup(requireOutputFolder)) {
+                finished()
+                return false
+            }
+            // All answers are durable. Only the completion marker needs a retry.
+            steps = ["finish"]
         }
         open()
         return true
     }
 
     function advance() {
-        if (!canContinue) return
-        if (step === "license") settings.accept_application_license(licenseText)
-        else if (step === "offer") settings.mark_license_offer_seen()
-        else if (step === "reporting") settings.set_error_reporting_options(reportingChoice !== 0, reportingChoice === 2)
-        else if (step === "ukraine") settings.mark_ukraine_message_seen()
+        if (!visible || settings.setup_completed || !canContinue) return
+        saveError = ""
+        if (step === "license" && !settings.accept_application_license(licenseText)) return
+        if (step === "offer" && !settings.mark_license_offer_seen()) return
+        if (step === "reporting" && !settings.set_error_reporting_options(reportingChoice !== 0, reportingChoice === 2)) return
+        if (step === "ukraine" && !settings.mark_ukraine_message_seen()) return
         if (currentIndex + 1 < steps.length) {
             currentIndex += 1
         } else if (settings.finish_setup(requireOutputFolder)) {
@@ -67,6 +82,7 @@ Dialog {
 
     function resetScroll() {
         Qt.callLater(function() {
+            if (!root.visible) return
             pageScroll.contentItem.contentY = 0
             if (root.keyboardNavigation) readerFocus.forceActiveFocus(Qt.TabFocusReason)
             else root.contentItem.forceActiveFocus(Qt.OtherFocusReason)
@@ -154,10 +170,15 @@ Dialog {
             else backButton.forceActiveFocus(Qt.TabFocusReason)
         }
     }
-    onCurrentIndexChanged: resetScroll()
+    onCurrentIndexChanged: {
+        saveError = ""
+        resetScroll()
+    }
+    onSaveErrorChanged: if (saveError && visible) resetScroll()
     onAboutToShow: resetScroll()
     onOpened: resetScroll()
-    font.pointSize: settings.font_size
+    // Keep the footer usable when a large desktop font is restored on a phone.
+    font.pointSize: Math.min(settings.font_size, Math.max(16, Math.floor(width / 30)))
     Material.theme: settings.dark_mode ? Material.Dark : Material.Light
     Material.accent: Theme.accent
     Material.foreground: Theme.ink
@@ -199,14 +220,18 @@ Dialog {
             Layout.rightMargin: root.rightPadding
             Layout.topMargin: root.topPadding
             Label {
+                visible: root.availableWidth >= implicitWidth + counter.implicitWidth + (discoveryButton.visible ? 68 : 16)
                 text: qsTr("PORN FETCH")
-                color: Theme.accent
+                color: Theme.accentText(Theme.background)
                 font.bold: true
                 font.letterSpacing: 2
                 font.pixelSize: 12 * root.textScale
             }
             Item { Layout.fillWidth: true }
             Label {
+                id: counter
+                Layout.maximumWidth: root.availableWidth - (discoveryButton.visible ? 56 : 0)
+                wrapMode: Text.Wrap
                 objectName: "setupStepCounter"
                 text: qsTr("Setup %1 of %2").arg(root.currentIndex + 1).arg(root.steps.length)
                 color: Theme.muted
@@ -253,31 +278,10 @@ Dialog {
             value: root.currentIndex + 1
             Accessible.name: qsTr("Setup progress")
         }
-        Label {
-            Layout.fillWidth: true
-            Layout.leftMargin: root.leftPadding
-            Layout.rightMargin: root.rightPadding
-            text: root.stepTitle
-            color: Theme.ink
-            font.pixelSize: (root.width < 480 || root.compactHeight ? 23 : 30) * root.textScale
-            font.weight: Font.DemiBold
-            wrapMode: Text.Wrap
-            Accessible.role: Accessible.Heading
-        }
-        Label {
-            Layout.fillWidth: true
-            Layout.leftMargin: root.leftPadding
-            Layout.rightMargin: root.rightPadding
-            Layout.bottomMargin: 8
-            text: root.compactHeight ? qsTr("One-time setup. Your choices are saved on this device.")
-                : qsTr("A one-time setup for this device. Your choices are saved, and this setup will not appear again after you finish. You can change reporting and storage in Settings.")
-            color: Theme.muted
-            font.pixelSize: 13 * root.textScale
-            wrapMode: Text.Wrap
-        }
     }
 
     contentItem: ColumnLayout {
+        id: setupBody
         Keys.onPressed: event => root.navigationPressed(event, pageScroll)
         Keys.onReleased: event => root.navigationReleased(event, pageScroll)
         spacing: 12
@@ -300,8 +304,36 @@ Dialog {
             }
             ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
             ColumnLayout {
+                id: pageBody
                 width: pageScroll.availableWidth
-                spacing: 18
+                spacing: 14
+                Label {
+                    Layout.fillWidth: true
+                    text: root.stepTitle
+                    color: Theme.ink
+                    font.pixelSize: (root.width < 480 || root.compactHeight ? 23 : 30) * root.textScale
+                    font.weight: Font.DemiBold
+                    wrapMode: Text.Wrap
+                    Accessible.role: Accessible.Heading
+                }
+                Label {
+                    Layout.fillWidth: true
+                    visible: root.step === "license" && !root.compactHeight
+                    text: qsTr("A one-time setup for this device. Your choices are saved, and this setup will not appear again after you finish. You can change reporting and storage in Settings.")
+                    color: Theme.muted
+                    font.pixelSize: 13 * root.textScale
+                    wrapMode: Text.Wrap
+                }
+                Label {
+                    objectName: "setupSaveError"
+                    Layout.fillWidth: true
+                    visible: root.saveError.length > 0
+                    text: root.saveError
+                    color: Theme.ink
+                    font.bold: true
+                    wrapMode: Text.Wrap
+                    Accessible.role: Accessible.AlertMessage
+                }
                 Rectangle {
                     visible: root.step === "license"
                     Layout.fillWidth: true
@@ -330,7 +362,8 @@ Dialog {
                 Label {
                     visible: root.step === "offer"
                     Layout.fillWidth: true
-                    text: qsTr("Free plan · Up to 720p and the first 5 videos per channel or playlist.")
+                    text: qsTr("Free plan · Up to %1p and the first %2 videos per channel or playlist.")
+                        .arg(root.settings.free_maximum_quality).arg(root.settings.free_collection_preview)
                     font.bold: true
                     wrapMode: Text.Wrap
                 }
@@ -447,12 +480,27 @@ Dialog {
                     visible: root.step === "folder"
                     Layout.fillWidth: true
                     spacing: 18
-                    Image { source: "qrc:/images/graphics/download.png"; Layout.preferredWidth: 56; Layout.preferredHeight: 56 }
                     Label {
                         Layout.fillWidth: true
                         text: qsTr("Choose a shared folder so you can open your completed videos in a player or file manager.")
                         color: Theme.ink
                         font.bold: true
+                        wrapMode: Text.Wrap
+                    }
+                    SetupButton {
+                        id: chooseFolderButton
+                        objectName: "setupChooseFolderButton"
+                        Layout.fillWidth: true
+                        text: root.settings.android_output_folder ? qsTr("Choose another folder") : qsTr("Choose output folder")
+                        onClicked: folderPicker.open()
+                    }
+                    Label {
+                        objectName: "setupFolderStatus"
+                        Layout.fillWidth: true
+                        text: root.settings.android_output_folder
+                            ? qsTr("Folder selected. Completed videos will be saved there automatically.")
+                            : qsTr("Choose an output folder to finish setup.")
+                        color: root.settings.android_output_folder ? Theme.accentText(Theme.background) : Theme.ink
                         wrapMode: Text.Wrap
                     }
                     Label {
@@ -474,36 +522,24 @@ Dialog {
                         color: Theme.muted
                         wrapMode: Text.Wrap
                     }
-                    Label {
-                        objectName: "setupFolderStatus"
+                    SetupButton {
+                        id: sharedDownloadsButton
+                        objectName: "setupSharedDownloadsButton"
+                        visible: root.sharedDownloadsAvailable
                         Layout.fillWidth: true
-                        text: root.settings.android_output_folder
-                            ? qsTr("Folder selected. Completed videos will be saved there automatically.")
-                            : qsTr("Choose an output folder to finish setup.")
-                        color: root.settings.android_output_folder ? Theme.accent : Theme.ink
-                        wrapMode: Text.Wrap
+                        text: qsTr("Use shared Downloads/Porn Fetch")
+                        onClicked: {
+                            root.saveError = ""
+                            backend.use_android_shared_downloads()
+                        }
                     }
                 }
             }
         }
-        SetupButton {
-            id: chooseFolderButton
-            objectName: "setupChooseFolderButton"
-            visible: root.step === "folder"
-            Layout.fillWidth: true
-            text: root.settings.android_output_folder ? qsTr("Choose another folder") : qsTr("Choose output folder")
-            onClicked: folderPicker.open()
-        }
-        SetupButton {
-            id: sharedDownloadsButton
-            objectName: "setupSharedDownloadsButton"
-            visible: root.step === "folder" && root.sharedDownloadsAvailable
-            Layout.fillWidth: true
-            text: qsTr("Use shared Downloads/Porn Fetch")
-            onClicked: backend.use_android_shared_downloads()
-        }
         AppCheckBox {
             id: acceptLicense
+            parent: root.compactHeight ? pageBody : setupBody
+            onActiveFocusChanged: root.revealControl(acceptLicense)
             objectName: "setupAcceptLicenseCheckBox"
             visible: root.step === "license"
             Layout.fillWidth: true
@@ -537,6 +573,14 @@ Dialog {
 
     component SetupButton: AppButton {
         id: control
+        Layout.minimumHeight: 48
+        contentItem: Label {
+            text: control.text
+            wrapMode: Text.Wrap
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            color: !control.enabled ? Theme.disabledInk : control.highlighted ? Theme.selectionInk : Theme.ink
+        }
         Keys.onPressed: event => root.navigationPressed(event, control)
         Keys.onReleased: event => root.navigationReleased(event, control)
         onActiveFocusChanged: root.revealControl(control)
@@ -563,15 +607,21 @@ Dialog {
         id: folderPicker
         objectName: "setupFolderPicker"
         title: qsTr("Choose where to save videos")
-        onAccepted: backend.set_android_output_folder(selectedFolder.toString())
+        onAccepted: {
+            root.saveError = ""
+            const error = backend.set_android_output_folder(selectedFolder.toString())
+            if (error) root.saveError = error
+        }
         onVisibleChanged: if (!visible && root.visible) Qt.callLater(function() {
-            if (root.keyboardNavigation) chooseFolderButton.forceActiveFocus(Qt.TabFocusReason)
+            if (root.keyboardNavigation && !root.saveError) chooseFolderButton.forceActiveFocus(Qt.TabFocusReason)
         })
     }
 
     footer: ColumnLayout {
         spacing: 8
-        RowLayout {
+        GridLayout {
+            id: actions
+            columns: backButton.implicitWidth + continueButton.implicitWidth + 2 * columnSpacing > root.availableWidth ? 1 : 3
             Layout.fillWidth: true
             Layout.leftMargin: root.leftPadding
             Layout.rightMargin: root.rightPadding
@@ -579,15 +629,18 @@ Dialog {
             Layout.bottomMargin: root.bottomPadding
             SetupButton {
                 id: backButton
+                Layout.fillWidth: actions.columns === 1
                 objectName: "setupBackButton"
                 text: root.currentIndex ? qsTr("Back") : root.step === "license" ? qsTr("Decline and exit") : qsTr("Exit setup")
                 onClicked: root.currentIndex ? root.currentIndex -= 1 : root.quitRequested()
             }
-            Item { Layout.fillWidth: true }
+            Item { visible: actions.columns > 1; Layout.fillWidth: true }
             SetupButton {
                 id: continueButton
+                Layout.fillWidth: actions.columns === 1
                 objectName: "setupContinueButton"
-                text: root.currentIndex === root.steps.length - 1 ? qsTr("Finish setup")
+                text: root.step === "finish" ? qsTranslate("CreatorsPage", "Try again")
+                    : root.currentIndex === root.steps.length - 1 ? qsTr("Finish setup")
                     : root.step === "offer" ? qsTr("Continue free") : qsTr("Continue")
                 enabled: root.canContinue
                 highlighted: true

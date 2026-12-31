@@ -15,15 +15,17 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
-from unittest.mock import Mock, call, patch
+from unittest.mock import AsyncMock, Mock, call, patch
 
 from rich.console import Console
 from rich.progress import Progress
 from tuf.api.exceptions import DownloadError, LengthOrHashMismatchError, UnsignedMetadataError
 from tuf.ngclient import Updater
+from tuf.ngclient.urllib3_fetcher import Urllib3Fetcher
 
-from src.cli import self_update
-from src.cli.self_update import _apply_update, _stage_bundle, target_name, version_parts
+from src.cli import batch, self_update
+from src.cli.self_update import target_name, version_parts
+from src.cli.update_installer import apply_update, prepare_helper, stage_bundle
 
 
 def load_script(name: str):
@@ -37,6 +39,17 @@ def load_script(name: str):
 
 keys_script = load_script("init_cli_updates")
 publisher = load_script("publish_cli_updates")
+
+
+class LocalFetcher(Urllib3Fetcher):
+    """Serve the local HTTP fixture with the production progress interface."""
+    on_chunk = None
+
+    def _fetch(self, url):
+        for chunk in super()._fetch(url):
+            if self.on_chunk:
+                self.on_chunk(len(chunk))
+            yield chunk
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -122,11 +135,15 @@ class CliUpdateTests(unittest.TestCase):
             executable.write_text("old cli", encoding="utf-8")
             stage = base / ".pornfetch-update-test"
             stage.mkdir()
-            _stage_bundle(archive, stage, "linux/amd64.zip", "3.9.2", executable)
-            self.assertEqual(_apply_update(stage, executable), 0)
+            stage_bundle(archive, stage, "linux/amd64.zip", "3.9.2", executable)
+            with patch("src.cli.update_installer.data_dir", return_value=base / "data"):
+                self.assertEqual(apply_update(stage, executable, prepare_helper(stage, executable, None)), 0)
             self.assertEqual(executable.read_text(encoding="utf-8"), "new cli")
             self.assertEqual((base / "pocketbase").read_text(encoding="utf-8"), "new pocketbase")
             self.assertEqual((stage / "previous" / "installed-cli").read_text(encoding="utf-8"), "old cli")
+            if os.name != "nt":
+                self.assertTrue(os.access(executable, os.X_OK))
+                self.assertTrue(os.access(base / "pocketbase", os.X_OK))
 
     def test_signed_repository_round_trip(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -150,7 +167,7 @@ class CliUpdateTests(unittest.TestCase):
                     publisher.publish(artifact_dir, url, first, private_dir / "online.pem", "3.9.1")
                     shutil.copytree(first, public, dirs_exist_ok=True)
 
-                    fetcher = self_update._ProgressFetcher(chunk_size=64)
+                    fetcher = LocalFetcher(chunk_size=64)
                     updater = Updater(
                         metadata_dir=str(base / "cache"),
                         metadata_base_url=url + "metadata/",
@@ -183,7 +200,7 @@ class CliUpdateTests(unittest.TestCase):
                             patch.object(self_update, "REPOSITORY_URL", url), \
                             patch.object(self_update, "user_cache_dir", return_value=str(base / "cli-cache")), \
                             patch("src.licensing.service.create_license_service", side_effect=AssertionError("Updates must not contact licensing")) as license_service, \
-                            patch("src.shared.service_transport.ServiceFetcher", lambda settings: self_update._ProgressFetcher()), \
+                            patch("src.shared.service_transport.ServiceFetcher", lambda settings: LocalFetcher()), \
                             redirect_stdout(io.StringIO()) as output:
                         on_staged = Mock()
                         self.assertEqual(self_update.run_self_update(
@@ -198,19 +215,20 @@ class CliUpdateTests(unittest.TestCase):
                     executable = base / "installed-cli"
                     executable.write_bytes(b"previous cli")
                     on_staged = Mock()
-                    def confirm_download(_prompt):
+                    def confirm_download(_prompt, *, default):
+                        self.assertFalse(default)
                         self.assertIn(f"Download size: {self_update.decimal(target.length)}", staged_output.getvalue())
-                        return "y"
+                        return Mock(ask_async=AsyncMock(return_value=True))
 
                     with patch.object(self_update, "BUILD_FILE", build), \
                             patch.object(self_update, "ROOT_FILE", root_file), \
                             patch.object(self_update, "REPOSITORY_URL", url), \
                             patch.object(self_update, "user_cache_dir", return_value=str(base / "cli-cache")), \
-                            patch("src.shared.service_transport.ServiceFetcher", lambda settings: self_update._ProgressFetcher()), \
+                            patch("src.shared.service_transport.ServiceFetcher", lambda settings: LocalFetcher()), \
                             patch.object(self_update, "_installation_path", return_value=executable), \
                             patch.object(self_update.sys.stdin, "isatty", return_value=True), \
-                            patch("builtins.input", side_effect=confirm_download) as confirm, \
-                            patch.object(self_update.subprocess, "Popen") as launch, \
+                            patch.object(self_update.prompts, "confirm", side_effect=confirm_download) as confirm, \
+                            patch.object(self_update.subprocess, "Popen", return_value=Mock(pid=os.getpid())) as launch, \
                             redirect_stdout(io.StringIO()) as staged_output:
                         self.assertEqual(self_update.run_self_update(check_only=True, assume_yes=False, channel="stable"), 0)
                         self.assertIn("Download size:", staged_output.getvalue())
@@ -226,6 +244,15 @@ class CliUpdateTests(unittest.TestCase):
                     self.assertTrue(helper.is_file())
                     self.assertTrue((helper.parent / "plan.json").is_file())
                     self.assertIn("Closing the CLI to finish installation.", staged_output.getvalue())
+
+                    args = launch.call_args.args[0]
+                    self.assertEqual(launch.call_args.kwargs["env"]["PYINSTALLER_RESET_ENVIRONMENT"], "1")
+                    with patch.object(self_update.sys, "frozen", True, create=True), \
+                            patch.object(self_update.sys, "executable", str(helper)), \
+                            patch("src.cli.update_installer.data_dir", return_value=base / "data"):
+                        self.assertEqual(batch.main(args[1:]), 0)
+                    self.assertEqual(executable.read_bytes(), b"version one")
+                    self.assertEqual((helper.parent / "previous" / executable.name).read_bytes(), b"previous cli")
 
                     # Progress reporting must not bypass TUF's payload verification.
                     remote_bundle = next((public / "targets").rglob("*.zip"))

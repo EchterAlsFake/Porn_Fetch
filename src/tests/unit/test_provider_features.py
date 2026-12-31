@@ -13,10 +13,11 @@ from unittest.mock import AsyncMock, Mock
 
 from src.cli.batch import build_parser
 from src.cli.downloads import download_gallery
-from src.cli.media import available_qualities, prepare_video
 from src.cli.providers import ClientPool
 from src.shared import provider_routing
 from src.shared.media import xfreehd_quality
+from src.shared.media_preparation import prepare_video
+from src.shared.media_qualities import available_qualities
 from src.shared.provider_accounts import connect_pornhub_cookies
 from src.shared.provider_routing import (
     PROVIDER_MODULES,
@@ -34,6 +35,19 @@ async def items(*values):
 
 
 class RoutingTests(unittest.IsolatedAsyncioTestCase):
+    async def test_only_same_provider_profile_aliases_are_followed(self):
+        route = route_url("https://xvideos.com/profiles/sample")
+        for host in ("other.invalid", "user@xvideos.com", "xvideos.com:9090", "xvideos.com"):
+            target = SimpleNamespace(resolved_url=f"https://{host}/channels/name")
+            client = SimpleNamespace(get_pornstar=AsyncMock(return_value=target), get_channel=AsyncMock())
+            await resolve_container(client, route)
+            self.assertEqual(client.get_channel.await_count, int(host == "xvideos.com"))
+
+    def test_all_routes_check_page_authorities(self):
+        for host in ("@pornhub.com", "example.com\\.eporner.com", "xvideos.com:bad", "xhamster.com:9999"):
+            with self.subTest(host=host), self.assertRaises(ValueError):
+                route_url(f"https://{host}/videos/example")
+
     def test_directories_and_unsupported_tabs_are_rejected(self):
         for url in (
             "https://pornhub.com/",
@@ -177,6 +191,7 @@ class MediaTests(unittest.IsolatedAsyncioTestCase):
         media = await prepare_video(video, "redtube")
         self.assertEqual(media.tags, ["example"])
         self.assertEqual(media.length, 1)
+        assert media.publish_date is not None
         self.assertEqual(media.publish_date.year, 2023)
 
     def test_xfreehd_quality_names(self):
@@ -191,7 +206,7 @@ class MediaTests(unittest.IsolatedAsyncioTestCase):
             for index in range(pages):
                 yield {"download_url": f"https://images.test/{index}.jpg"}
         album = SimpleNamespace(loader_methods={}, title="Example album", total_pages=2,
-                                get_photos=photos, core=SimpleNamespace(fetch_bytes=AsyncMock(return_value=b"image")))
+                                get_photos=photos, core=SimpleNamespace(fetch_bytes=AsyncMock(return_value=b"\xff\xd8\xffimage")))
         with tempfile.TemporaryDirectory() as directory:
             outcome = await download_gallery(album, directory)
             self.assertEqual(outcome.status, "completed")

@@ -1,8 +1,8 @@
 """Embedded Python + static PySide Core/Gui test on the physical phone."""
 import json
 import os
-from pathlib import Path
 import sys
+from pathlib import Path
 
 documents = Path.home() / "Documents"
 documents.mkdir(parents=True, exist_ok=True)
@@ -10,9 +10,10 @@ sys.stdout = (documents / "python-qt-runtime.log").open("w", buffering=1)
 sys.stderr = sys.stdout
 os.environ["QT_LOGGING_RULES"] = "qt.rhi.*=true;qt.qpa.backingstore=true"
 
-import PySide6
-from PySide6.QtCore import QRect, Qt, QTimer, qInstallMessageHandler, qVersion
-from PySide6.QtGui import QBackingStore, QColor, QFont, QGuiApplication, QPainter, QRegion, QWindow
+# The device probe must capture output and configure Qt logging before loading PySide.
+import PySide6  # noqa: E402
+from PySide6.QtCore import QRect, Qt, QTimer, qInstallMessageHandler, qVersion  # noqa: E402
+from PySide6.QtGui import QBackingStore, QColor, QFont, QGuiApplication, QPainter, QRegion, QWindow  # noqa: E402
 
 qInstallMessageHandler(lambda kind, context, message: print(message, flush=True))
 app = QGuiApplication(sys.argv)

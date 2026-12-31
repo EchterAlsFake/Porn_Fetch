@@ -90,6 +90,7 @@ ItemDelegate {
                     id: detailLabel
                     Layout.fillWidth: true; Layout.minimumWidth: 0
                     text: control.detail
+                    textFormat: Text.PlainText
                     color: Theme.muted
                     font.pixelSize: Math.round(13 * appSettings.font_size / 12)
                     wrapMode: Text.WordWrap

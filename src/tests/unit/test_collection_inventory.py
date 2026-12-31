@@ -6,13 +6,49 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from src.shared.provider_routing import COLLECTION_SEGMENTS, PROFILE_SEGMENTS
+from src.shared.provider_routing import (
+    COLLECTION_SEGMENTS,
+    HOST_PATTERNS,
+    PROFILE_SEGMENTS,
+    PROVIDER_MODULES,
+    provider_for_host,
+)
+from src.shared.supported_websites import WEBSITES, supported_websites
 from src.tests.collection_cases import collection_cases
 from src.tests.helper import MEDIA, ONLINE, SUITES
 from src.tests.smoke.collections_gui import first_new_page_position, video_key
 
 
 class CollectionInventoryTests(unittest.TestCase):
+    def test_catalog_matches_public_routes_and_primary_domains(self):
+        sites = supported_websites()
+        self.assertEqual(set(WEBSITES), set(PROVIDER_MODULES))
+        self.assertEqual(set(WEBSITES), set(HOST_PATTERNS))
+        self.assertEqual([site["name"] for site in sites], sorted((site["name"] for site in sites), key=str.casefold))
+        for site in sites:
+            self.assertEqual(provider_for_host(site["domain"]), site["id"])
+        self.assertIsNone(provider_for_host("tube8.fr.example.org"))
+        cases = collection_cases()
+        for flag, kind in (("profiles", "model"), ("collections", "playlist")):
+            self.assertEqual({site["id"] for site in sites if site[flag]},
+                             {case["provider"] for case in cases if case["kind"] == kind})
+
+    def test_catalog_accepts_partial_names_and_resolves_pasted_public_addresses(self):
+        self.assertEqual(supported_websites("  "), supported_websites())
+        self.assertGreater(len(supported_websites("PoRn")), 1)
+        for query, expected in (
+            (" redgi ", "redgifs"), ("redgifs.c", "redgifs"), ("pornhat.one", "pornhat"),
+            ("//tube8.fr/profile", "tube8"), ("www.youtube.example.org", None),
+            ("https://de.xvideos.com:443/example", "xvideos"), ("media.redgifs.com/video.mp4", "redgifs"),
+            ("http://pornhub", None), ("https://", None), ("https://[", None),
+            ("https://tube8.fr.example.org", None), ("ftp://tube8.fr", None),
+            ("https://user@tube8.fr", None), ("tube8.fr:8080", None),
+            ("pornhubpremium.com", None), ("https://www.pornhubpremium.com/watch", None),
+        ):
+            with self.subTest(query=query):
+                matches = [site["id"] for site in supported_websites(query)]
+                self.assertEqual(matches, [expected] if expected else [])
+
     def test_pornhub_identity_preserves_viewkey_without_tracking_parameters(self):
         first = "https://www.pornhub.com/view_video.php?viewkey=first"
         second = "https://www.pornhub.com/view_video.php?viewkey=second"
@@ -38,7 +74,7 @@ class CollectionInventoryTests(unittest.TestCase):
         self.assertEqual({row["id"] for row in cases if row["status"] == "UNVERIFIED"},
                          {"thumbzilla.playlist"})
         for case in cases:
-            if case["id"] in {"beeg.model", "porntrex.playlist"}:
+            if case["id"] in {"beeg.model", "porntrex.playlist", "tnaflix.playlist"}:
                 self.assertEqual(case["status"], "AUTOMATED")
                 self.assertEqual(collection_cases({case["id"]: case["url"]}), cases)
         self.assertTrue(all(row["url"] for row in cases if row["status"] == "AUTOMATED"))

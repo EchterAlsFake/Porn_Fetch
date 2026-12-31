@@ -20,16 +20,17 @@ class DesktopShortcutTests(unittest.TestCase):
 sys.argv = ["main.py", "--smoke-test"]
 from src.backend.config import app_settings
 app_settings.language = 1
-from src.backend import application
+from src.backend import application_startup as application
+gui = application.initialize_gui()
 from src.tests.integration.test_desktop_shortcuts import run_workflow
-run_workflow(application)
+run_workflow(application, gui)
 """
             proc = subprocess.run([sys.executable, "-c", bootstrap],
                                   cwd=ROOT, env=env, text=True, capture_output=True, timeout=60)
         self.assertEqual(proc.returncode, 0, proc.stdout[-2000:] + proc.stderr[-6000:])
 
 
-def run_workflow(application):
+def run_workflow(application, gui):
     import traceback
     from unittest.mock import patch
 
@@ -47,11 +48,17 @@ def run_workflow(application):
     def fetch(backend, url, title, filters):
         assert url == "https://www.pornhub.com/playlist/1234"
         for i in range(3):
-            video = VideoObject(url, f"Sample {i}", "Creator", 2, [], "", str(i), None, [480], "pending")
+            video = VideoObject(url, f"Sample {i}", "Creator", 2, [], "", f"media-{i}", None, [480], "pending",
+                                identifier=str(i))
             backend._downloads_model.add_video(video, "480")
         return True
 
     def exercise(window):
+        available = window.screen().availableGeometry()
+        assert 0 < window.width() <= available.width(), (window.size(), available)
+        assert 0 < window.height() <= available.height(), (window.size(), available)
+        assert window.minimumWidth() <= window.width()
+        assert window.minimumHeight() <= window.height()
         key = Qt.Key
         ctrl = Qt.ControlModifier
         def press(code, modifier=Qt.NoModifier):
@@ -80,8 +87,13 @@ def run_workflow(application):
         search = obj("actionSearch")
         tabs = obj("mainNavigation")
         rows = obj("downloadList")
-        backend = application.engine.rootContext().contextProperty("backend")
+        backend = gui.engine.rootContext().contextProperty("backend")
         model = backend._downloads_model
+        # A notification must dismiss Websites even with Queue already selected underneath.
+        window.openDesktopPage(7)
+        assert window.property("showingWebsites") and tabs.property("currentIndex") == 0
+        gui.engine.rootContext().contextProperty("systemNotifier").activated.emit()
+        assert not window.property("showingWebsites") and tabs.property("currentIndex") == 0
         tabs.setProperty("currentIndex", 4)
         window.requestActivate()
         press(key.Key_L, ctrl)
@@ -93,7 +105,7 @@ def run_workflow(application):
         palette("playlist url")
         playlist = obj("videoUrlInput")
         assert window.activeFocusItem() == playlist
-        application.app.clipboard().setText("https://www.pornhub.com/playlist/1234")
+        gui.app.clipboard().setText("https://www.pornhub.com/playlist/1234")
         press(key.Key_V, ctrl)
         press(key.Key_Return, ctrl)
         assert not model.rowCount(), "Modified Enter started an ordinary URL fetch"
@@ -104,7 +116,7 @@ def run_workflow(application):
         assert rows.property("activeFocus"), window.activeFocusItem().objectName()
         press(key.Key_Space)
         held = QKeyEvent(QEvent.KeyPress, key.Key_Space, Qt.NoModifier, " ", True)
-        application.app.sendEvent(window, held)
+        gui.app.sendEvent(window, held)
         assert model.selected_job_ids() == ["0"]
         press(key.Key_Down)
         press(key.Key_Down)
@@ -205,7 +217,7 @@ def run_workflow(application):
 
         screenshots = os.environ.get("PF_SHORTCUT_PREVIEWS")
         if screenshots:
-            settings = application.engine.rootContext().contextProperty("appSettings")
+            settings = gui.engine.rootContext().contextProperty("appSettings")
             for width, height, dark, contrast, query, name in [
                 (1360, 800, True, False, "folder", "dark"),
                 (900, 600, False, False, "settings", "light"),
@@ -230,10 +242,11 @@ def run_workflow(application):
                 errors.append(traceback.format_exc())
         QTimer.singleShot(30, check)
 
-    application.engine.objectCreated.connect(opened)
-    with patch.object(application.Backend, "process_playlist_url", fetch), \
-         patch.object(application.Backend, "download_video", lambda self, job, cleanup: downloaded.append(job)), \
-         patch.object(application.Backend, "open_output_folder", lambda self: opened_folders.append(True)):
-        application.main()
+    gui.engine.objectCreated.connect(opened)
+    from src.backend.application import Backend
+    with patch.object(Backend, "process_playlist_url", fetch), \
+         patch.object(Backend, "download_video", lambda self, job, cleanup: downloaded.append(job)), \
+         patch.object(Backend, "open_output_folder", lambda self: opened_folders.append(True)):
+        application.main(gui)
     if errors:
         raise AssertionError(errors[0])

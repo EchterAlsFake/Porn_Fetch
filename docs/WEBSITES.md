@@ -10,7 +10,7 @@ unlisted sites such as MissAV and HQporner are unsupported.
 
 ## What you can load
 
-Every row supports individual videos. A dash means that the additional feature
+Every row accepts individual video links. A dash means that the additional feature
 is unavailable. The last column shows whether you can copy followed creators
 into [Creators](CREATORS.md) on desktop and Android.
 
@@ -20,7 +20,7 @@ into [Creators](CREATORS.md) on desktop and Android.
 | Bellesa | Channels, performers | — | — |
 | EMPFlix | Profiles, performers, channels | Watch Later, history, likes, favorites, playlists, subscriptions | Yes |
 | EPorner | User uploads, performers, channels | Subscriptions, Watch Later, favorites, history, playlists | Yes |
-| Porn.com | Channels, performers, collections | — | — |
+| Porn.com (native videos only, downloads unverified) | Channels, performers, collections | — | — |
 | Porndoe | Performers, channels | — | — |
 | Pornhat | Models, sites | — | — |
 | PornHub | Shorts, models, performers, users, channels, playlists | History, recommendations, subscription feed, favorites | Yes |
@@ -64,7 +64,7 @@ into [Creators](CREATORS.md) on desktop and Android.
 | --- | --- |
 | Bellesa | Use `/videos/<id>`, `/channels/<handle>` or `/performers/<handle>` on bellesa.co. A quality listed as 480 on the site may be measured as 450p. |
 | EPorner | Use `/profile/<name>` or its uploaded videos tab. |
-| Porn.com | Native videos use `/scene/<id>` with an optional title. Channels, performers and collections share the same single-slug format. External referrals are excluded. |
+| Porn.com | Only videos that play directly on Porn.com are supported. **I couldn’t confirm that downloads still work.** Video links use `/scene/<id>` with an optional title. If a link redirects to another supported site, paste that site’s direct video link instead. Channels, performers and collections use `/<slug>` and may be empty when all videos are referrals. |
 | Porndoe | Use `/watch/<id>`, `/pornstars-profile/<slug>` or `/channel-profile/<slug>`. |
 | Pornhat | Use `/video/<slug>`, `/models/<slug>` or `/sites/<slug>` on pornhat.com or pornhat.one. Localized .com domains include de, fr, es, it, pt and hi. |
 | PornTrex | Use `/members/<id>/videos` for uploads and `/playlists/<id>/<slug>` for playlists. Keep the `#image-<id>` fragment when linking an album image. |

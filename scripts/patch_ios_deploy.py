@@ -18,8 +18,8 @@ def main() -> None:
     build_output.configure(args)
     import PySide6
 
-    project = tomllib.loads((Path(__file__).resolve().parents[1] / "pyproject.toml").read_text())["project"]
-    expected, = [req.split("==")[1] for req in project["optional-dependencies"]["gui"]
+    project = tomllib.loads((Path(__file__).resolve().parents[1] / "ios-lab/pyproject.toml").read_text())["project"]
+    expected, = [req.split("==")[1] for req in project["dependencies"]
                  if req.lower().startswith("pyside6==")]
     if PySide6.__version__ != expected:
         raise SystemExit(f"The iOS deployment tools must use the project's PySide6 {expected}")

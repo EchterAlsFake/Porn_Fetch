@@ -1,10 +1,13 @@
 import QtQuick
 
-// Session-only UI fixture. Replace this adapter when the dashboard backend is ready.
+// Session-only UI fixture for CreatorsPreview.qml.
 QtObject {
     id: root
     signal aboutToChange()
     readonly property bool isPreview: true
+    readonly property string viewState: "ready"
+    readonly property int videoPageSize: 12
+    readonly property var qualityValues: ["best", "half", "worst", "2160", "1440", "1080", "720", "540", "480", "360", "250", "240", "144"]
     readonly property bool available: true
     readonly property string availability: "ready"
     readonly property string availabilityError: ""
@@ -52,7 +55,15 @@ QtObject {
             {id: "s4", name: "Northlight", initials: "N", provider: "Tube8", kind: qsTr("Channel"), url: "https://www.tube8.com/channel/northlight/", scan: "incomplete", lastScan: qsTr("Today, 09:35"), startup: false, automatic: false, quality: "720p", folder: "Downloads/Porn Fetch/Northlight", videos: makeVideos(46, 6)}
         ]
     }
-    Component.onCompleted: seed()
+    // The production page also owns this fixture. Build sample rows only for a preview.
+    property bool initialized: false
+    function initialize() {
+        if (initialized || !active) return
+        initialized = true
+        seed()
+    }
+    Component.onCompleted: initialize()
+    onActiveChanged: initialize()
     function source(id) { return sources.find(function(s) { return s.id === id }) || null }
     function fullVerification() {
         integrityMessage = qsTr("Sample full verification. No local files are read in this preview.")

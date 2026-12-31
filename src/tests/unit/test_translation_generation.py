@@ -8,10 +8,22 @@ from argparse import Namespace
 from unittest.mock import patch
 
 from scripts import translation_ai
-from scripts.translations import ROOT
+from scripts.translations import ROOT, fresh_catalog
 
 
 class TranslationGenerationTests(unittest.TestCase):
+    def test_extraction_rejects_python_expressions_as_translation_contexts(self):
+        def extract(paths, locations):
+            paths[0].write_text(
+                f"<TS><context><name>{context}</name><message><source>Warning</source></message></context></TS>",
+                encoding="utf-8",
+            )
+
+        with patch("scripts.translations.extract_catalogs", side_effect=extract):
+            for context in ("self.bridge", "QCoreApplication.QCoreApplication.self"):
+                with self.subTest(context=context), self.assertRaisesRegex(SystemExit, "Invalid Qt translation context"):
+                    fresh_catalog()
+
     def test_generation_retries_changed_placeholders_and_preserves_finished_entries(self):
         source = "%n record(s) checked"
         pending = f'<message numerus="yes"><source>{source}</source>{{}}</message>'

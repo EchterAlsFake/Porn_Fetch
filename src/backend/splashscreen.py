@@ -1,40 +1,69 @@
-from PySide6.QtCore import QUrl
+"""Desktop startup window, separate from Nuitka's Windows unpacking splash."""
+
+from PySide6.QtCore import QObject, Qt, QTimer, QUrl, Slot
+from PySide6.QtGui import QCursor, QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
-from PySide6.QtGui import QGuiApplication, QCursor
+from PySide6.QtQuick import QQuickWindow
+from shiboken6 import isValid
+
+HANDOFF_TIMEOUT_MS = 2000
 
 
-class SplashController:
-    """
-    Splashscreen is used to show the loading animation for Porn Fetch on startup.
-    This is a DIFFERENT splashscreen from the Nuitka Splashscreen on Windows while unpacking.
-    """
+class SplashController(QObject):
     def __init__(self, engine: QQmlApplicationEngine, qml_path: str):
+        existing = engine.rootObjects()
+        engine.load(QUrl.fromLocalFile(qml_path))
+        roots = [root for root in engine.rootObjects() if root not in existing]
+        if len(roots) != 1 or not isinstance(roots[0], QQuickWindow):
+            raise RuntimeError(f"Expected one new Qt Quick splash window from {qml_path}")
+
+        window = roots[0]
+        meta = window.metaObject()
+        if not meta.property(meta.indexOfProperty("message")).isWritable():
+            raise RuntimeError(f"Splash window needs a writable message property in {qml_path}")
+
+        # Deleting the splash disconnects the frame signal and cancels the fallback.
+        super().__init__(window)
         self.engine = engine
-        self.engine.load(QUrl.fromLocalFile(qml_path))
+        self.splash_window: QQuickWindow | None = window
+        self._position(window)
+        window.show()
 
-        # Grab the newly created splash window
-        self.splash_window = self.engine.rootObjects()[0]
-        self.center_on_screen()
+    @staticmethod
+    def _position(window: QQuickWindow) -> None:
+        wayland = QGuiApplication.platformName().startswith("wayland")
+        screen = window.screen() if wayland else QGuiApplication.screenAt(QCursor.pos())
+        screen = screen or QGuiApplication.primaryScreen()
+        if screen is None:
+            return
 
-    def center_on_screen(self):
-        current_cursor_pos = QCursor.pos()
-        screen = QGuiApplication.screenAt(current_cursor_pos)
-        if not screen:
-            screen = QGuiApplication.primaryScreen()
+        area = screen.availableGeometry()
+        width = min(window.width(), max(1, area.width() - 32))
+        height = min(window.height(), max(1, area.height() - 32))
+        window.resize(width, height)
+        if not wayland:
+            window.setScreen(screen)
+            window.setPosition(area.x() + (area.width() - width) // 2,
+                               area.y() + (area.height() - height) // 2)
 
-        screen_geometry = screen.availableGeometry()
-        window_width = self.splash_window.property("width")
-        window_height = self.splash_window.property("height")
+    def showMessage(self, message: str) -> None:
+        window = self.splash_window
+        if window is not None and isValid(window):
+            window.setProperty("message", message)
+            QGuiApplication.processEvents()
 
-        x = screen_geometry.x() + (screen_geometry.width() - window_width) // 2
-        y = screen_geometry.y() + (screen_geometry.height() - window_height) // 2
+    def finish_after_first_frame(self, main_window: QQuickWindow) -> None:
+        """Keep the splash visible until the GUI thread receives the first frame notification."""
+        if self.splash_window is None:
+            return
+        main_window.frameSwapped.connect(self.finish, Qt.ConnectionType.QueuedConnection)
+        # A minimized or obscured window may never swap a frame.
+        QTimer.singleShot(HANDOFF_TIMEOUT_MS, self, self.finish)
+        main_window.update()
 
-        self.splash_window.setX(x) # type: ignore
-        self.splash_window.setY(y) # type: ignore
-
-    def showMessage(self, message: str):
-        self.splash_window.setProperty("message", message)
-        QGuiApplication.processEvents()
-
-    def finish(self):
-        self.splash_window.close() # type: ignore
+    @Slot()
+    def finish(self) -> None:
+        window, self.splash_window = self.splash_window, None
+        if window is not None and isValid(window):
+            window.close()
+            window.deleteLater()

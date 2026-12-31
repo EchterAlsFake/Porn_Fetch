@@ -25,8 +25,12 @@ ColumnLayout {
         Accessible.name: title.text
         Accessible.description: explanation.text
         model: [qsTr("Automatic"), qsTr("Prefer"), qsTr("Strict")]
-        currentIndex: root.modes.indexOf(appSettings.pq_mode)
-        onActivated: index => appSettings.pq_mode = root.modes[index]
+        readonly property int savedIndex: root.modes.indexOf(appSettings.pq_mode)
+        currentIndex: savedIndex
+        onActivated: index => {
+            appSettings.pq_mode = root.modes[index]
+            if (currentIndex !== savedIndex) currentIndex = Qt.binding(() => savedIndex)
+        }
     }
     Label {
         id: explanation

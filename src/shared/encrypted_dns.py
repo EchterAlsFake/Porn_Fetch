@@ -51,7 +51,7 @@ def resolver_endpoint(url):
         parts = urlsplit(url)
         host = parts.hostname
         if (parts.scheme != "https" or not host or parts.username is not None or parts.port == 0
-                or not re.fullmatch(r"[a-z0-9.:-]+", host) or any(c.isspace() for c in url)):
+                or not re.fullmatch(r"[a-z0-9.:-]+", host) or not url.isprintable() or any(c.isspace() for c in url)):
             raise ValueError
         if ":" in host:
             ipaddress.IPv6Address(host)
@@ -149,13 +149,34 @@ def _exchange(query, endpoint, interface, guard=None, pq_mode="prefer", *, sessi
             with connection as client:
                 response = client.post(url, content=query, timeout=(2, 4), allow_redirects=False,
                                        headers={"Accept": _TYPE, "Content-Type": _TYPE})
+                if guard:
+                    guard.check()
+                question = _question(query)
                 answer = response.content
-                if (response.status_code == 200 and response.headers.get("content-type", "").split(";")[0] == _TYPE
-                        and 12 <= len(answer) <= 65507 and answer[:2] == query[:2] and answer[2] & 128):
+                if (response.status_code == 200 and response.headers.get("content-type", "").split(";")[0].strip().lower() == _TYPE
+                        and 12 <= len(answer) <= 65507 and answer[:2] == query[:2] and answer[2] & 128
+                        and question is not None and _question(answer) == question):
                     return answer
         except requests.exceptions.RequestException:
             continue
     raise OSError("Encrypted DNS unavailable")
+
+
+def _question(message):
+    """The loopback stub accepts a single uncompressed question."""
+    if message[4:6] != b"\0\1":
+        return None
+    offset = 12
+    while offset < len(message) and offset < 12 + 255:
+        size = message[offset]
+        if size > 63:
+            return None
+        if not size:
+            if offset == 12 or offset + 5 > len(message):
+                return None
+            return message[12:offset].lower(), message[offset + 1:offset + 5]
+        offset += size + 1
+    return None
 
 
 def _wire_name(host):
@@ -191,17 +212,19 @@ class _Resolver:
     def accepts(self, query):
         # c-ares can append the local DNS search domain to a name when
         # only one address family exists. Keep that suffix on the device.
-        end = query.find(b"\0", 12)
-        if end < 13 or end + 5 > len(query):
+        question = _question(query)
+        if question is None:
             return False
-        name = query[12:end].lower()
+        name, _ = question
         if name == self.host:
             return True
         if b"\x06_https" in name:
             name = name.split(b"\x06_https", 1)[1]
             if name == self.host:
                 return True
-        if self.proxy_only or any(name.startswith(previous) and name != previous for previous in self.queried):
+        if name in self.queried:
+            return True
+        if self.proxy_only or any(name.startswith(previous) for previous in self.queried):
             return False
         # Native redirects can request another host during the same transfer.
         if len(self.queried) >= 64:

@@ -1,271 +1,116 @@
 """Pure provider value normalization shared by frontend adapters."""
 from __future__ import annotations
 
+import math
 import re
-from datetime import datetime, timedelta, timezone
-from typing import Any, Optional
+from datetime import UTC, datetime, timedelta
 
 from dateutil.relativedelta import relativedelta
 
-_RELATIVE_RE = re.compile(
-    r"^\s*(?P<num>\d+)\s*(?P<unit>second|minute|hour|day|week|month|year)s?\s+ago\s*$",
-    re.IGNORECASE,
-)
-_PUBLISHED_ON_RE = re.compile(
-    r"^\s*published\s+on\s+(?P<date>.+?)\s*$",
-    re.IGNORECASE,
-)
-_NOT_AVAILABLE_RE = re.compile(r"^\s*(not\s+available|n/?a|none|null)?\s*$", re.IGNORECASE)
+_RELATIVE_RE = re.compile(r"(\d+)\s*(second|minute|hour|day|week|month|year)s?\s+ago", re.I)
+_DATE_FORMATS = ("%B %d, %Y", "%b %d, %Y", "%a, %d %b %Y %H:%M:%S %z", "%d.%m.%Y")
 
 
-def parse_publish_date(value: Any) -> Optional[datetime]:
-    if value is None:
+def absolute_date(value: object) -> datetime | None:
+    """Preserve the provider's calendar date and offset for library exports."""
+    if value is None or isinstance(value, bool):
         return None
     if isinstance(value, (int, float)):
         try:
-            return datetime.fromtimestamp(value, timezone.utc)
+            return datetime.fromtimestamp(value, UTC)
         except (ValueError, OverflowError, OSError):
             return None
-
-    s = str(value).strip()
-    if _NOT_AVAILABLE_RE.match(s):
+    if isinstance(value, datetime):
+        return value
+    text = re.sub(r"^published\s+on\s+", "", str(value).strip(), flags=re.I)
+    if not text or not any(c.isdigit() for c in text):
         return None
-
-    now_utc = datetime.now(timezone.utc)
-    if now_utc.tzinfo is None:
-        now_utc = now_utc.replace(tzinfo=timezone.utc)
-    else:
-        now_utc = now_utc.astimezone(timezone.utc)
-
-    # 1) Relative: "7 days ago", "4 months ago", etc.
-    m = _RELATIVE_RE.match(s)
-    if m:
-        num = int(m.group("num"))
-        unit = m.group("unit").lower()
-
-        if unit in ("second", "minute", "hour", "day", "week"):
-            seconds = {
-                "second": 1,
-                "minute": 60,
-                "hour": 3600,
-                "day": 86400,
-                "week": 7 * 86400,
-            }[unit]
-            return now_utc - timedelta(seconds=num * seconds)
-
-        # month/year need calendar arithmetic
-        if relativedelta is None:
-            raise ImportError(
-                "Parsing 'months ago'/'years ago' requires python-dateutil. "
-                "Install with: pip install python-dateutil"
-            )
-
-        if unit == "month":
-            return now_utc - relativedelta(months=num)
-        if unit == "year":
-            return now_utc - relativedelta(years=num)
-
-    # 2) "Published on September 17, 2024"
-    m = _PUBLISHED_ON_RE.match(s)
-    if m:
-        s = m.group("date").strip()
-
-    # 3) Try ISO 8601 (handles "2025-10-17T22:56:30+00:00")
-    # datetime.fromisoformat also accepts "YYYY-MM-DD" and "YYYY-MM-DD HH:MM:SS" in many cases.
     try:
-        dt = datetime.fromisoformat(s.replace("Z", "+00:00"))
-        if dt.tzinfo is None:
-            # Assume naive timestamps are UTC. Change this if you prefer local time.
-            dt = dt.replace(tzinfo=timezone.utc)
-        return dt.astimezone(timezone.utc)
+        return datetime.fromisoformat(text)
     except ValueError:
         pass
-
-    # 4) Try common long-form date (after stripping "Published on")
-    # Example: "September 17, 2024"
-    for fmt in ("%B %d, %Y", "%b %d, %Y", "%a, %d %b %Y %H:%M:%S %z"):
+    for fmt in _DATE_FORMATS:
         try:
-            dt = datetime.strptime(s, fmt)
-            return dt.astimezone(timezone.utc) if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+            return datetime.strptime(text, fmt)
         except ValueError:
             continue
-
     return None
 
 
-def parse_length(
-    length: str | int | float | None,
-    video_source: str | None = None,
-) -> int | None:
-    """
-    Parse a video duration and return its length in rounded minutes.
-
-    Supported examples:
-        16:19
-        123
-        12.5
-        9 Min
-        247min 02sec
-        59m 40s
-        1h 2m 3s
-        24 seconds
-        PT00H11M42S
-        PT11M42S
-        PT2H
-        PT42S
-
-    Digits-only strings depend on `video_source`:
-        - PornHub, Eporner, xHamster, SpankBang, YouPorn, Beeg, Redtube,
-          Tube8, Thumbzilla, XFreeHD, EMPFlix, TNAFlix, Porn.com, Porndoe, Pornhat, RedGIFs, Bellesa, and YouJizz values are
-          interpreted as seconds.
-        - Other provider values are interpreted as minutes.
-
-    Returns:
-        int:
-            Rounded duration in minutes.
-            Positive durations below 0.5 minutes are returned as 1.
-
-        None:
-            If no duration was provided or the format could not be parsed.
-    """
-
-    def rounded_minutes(minutes: float) -> int:
-        """Round minutes, but keep any positive duration at at least 1 minute."""
-        result = round(minutes)
-        return max(1, result) if minutes > 0 else 0
-
-    if length is None or length == "" or str(length).casefold() == "not available":
+def parse_publish_date(value: object) -> datetime | None:
+    """Normalize absolute or relative listing timestamps to UTC."""
+    try:
+        if isinstance(value, str) and (match := _RELATIVE_RE.fullmatch(value.strip())):
+            count, unit = int(match[1]), match[2].lower() + "s"
+            delta = (relativedelta(**{unit: count}) if unit in {"months", "years"}
+                     else timedelta(**{unit: count}))
+            return datetime.now(UTC) - delta
+        parsed = absolute_date(value)
+        if parsed is None:
+            return None
+        return parsed.astimezone(UTC) if parsed.tzinfo else parsed.replace(tzinfo=UTC)
+    except (ValueError, OverflowError):
         return None
 
-    seconds_sources = {
-        "pornhub", "phub", "eporner", "xhamster", "spankbang", "youporn", "beeg",
-        "redtube", "tube8", "thumbzilla", "xfreehd", "empflix", "tnaflix", "porn", "porndoe", "pornhat", "redgifs", "bellesa", "youjizz",
-    }
-    source = (video_source or "").casefold()
 
-    # Numeric values from several providers are documented as seconds.
-    if isinstance(length, (int, float)):
-        value = float(length)
-        return rounded_minutes(value / 60 if source in seconds_sources else value)
+_SECONDS_SOURCES = frozenset({
+    "pornhub", "phub", "eporner", "xhamster", "spankbang", "youporn", "beeg",
+    "redtube", "tube8", "thumbzilla", "xfreehd", "empflix", "tnaflix", "porn",
+    "porndoe", "pornhat", "redgifs", "bellesa", "youjizz",
+})
+_ISO_DURATION = re.compile(r"PT(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?", re.I)
+_CLOCK_DURATION = re.compile(r"(?:(\d+):)?(\d+):(\d{1,2})")
+_UNIT_DURATION = re.compile(
+    r"(?:(\d+(?:\.\d+)?)\s*(?:hours?|hrs?|h)\s*)?"
+    r"(?:(\d+(?:\.\d+)?)\s*(?:minutes?|mins?|m)\s*)?"
+    r"(?:(\d+(?:\.\d+)?)\s*(?:seconds?|secs?|s))?", re.I,
+)
 
-    s = str(length).strip()
-    s_lower = s.lower()
 
-    if not s:
+def parse_duration_seconds(raw: object, video_source: str | None = None, *, precise: bool = False) -> float | None:
+    """Read provider durations, retaining fractional seconds when available.
+
+    Bare numbers from minute-based providers and minute-only display labels
+    are useful for filtering but do not establish an exact library runtime.
+    """
+    if raw is None or isinstance(raw, bool):
         return None
-
-    # ---------------------------------------------------------
-    # ISO 8601 duration:
-    # PT00H11M42S
-    # PT11M42S
-    # PT2H
-    # PT42S
-    # PT1H2.5M
-    iso_match = re.fullmatch(
-        r"PT"
-        r"(?:(?P<hours>\d+(?:\.\d+)?)H)?"
-        r"(?:(?P<minutes>\d+(?:\.\d+)?)M)?"
-        r"(?:(?P<seconds>\d+(?:\.\d+)?)S)?",
-        s,
-        flags=re.IGNORECASE,
-    )
-
-    if iso_match and any(iso_match.groupdict().values()):
-        hours = float(iso_match.group("hours") or 0)
-        minutes = float(iso_match.group("minutes") or 0)
-        seconds = float(iso_match.group("seconds") or 0)
-
-        total_minutes = (
-            hours * 60
-            + minutes
-            + seconds / 60
-        )
-
-        return rounded_minutes(total_minutes)
-
-    # ---------------------------------------------------------
-    # Colon format:
-    # 16:19 -> 16 minutes, 19 seconds
-    #
-    # Also handles:
-    # 1:02:03 -> 1 hour, 2 minutes, 3 seconds
-    parts = s.split(":")
-
-    if len(parts) in (2, 3) and all(part.isdigit() for part in parts):
-        if len(parts) == 2:
-            minutes, seconds = map(int, parts)
-            total_minutes = minutes + seconds / 60
-
+    text = raw.strip() if isinstance(raw, str) else ""
+    if isinstance(raw, (int, float)) or re.fullmatch(r"\d+(?:\.\d+)?", text):
+        try:
+            seconds = float(raw if isinstance(raw, (int, float)) else text)
+        except OverflowError:
+            return None
+        if (video_source or "").casefold() not in _SECONDS_SOURCES:
+            if precise:
+                return None
+            seconds *= 60
+    elif text:
+        match = _CLOCK_DURATION.fullmatch(text)
+        if match:
+            hours, minutes, seconds_part = match.groups()
+            if float(seconds_part) >= 60 or (hours is not None and float(minutes) >= 60):
+                return None
         else:
-            hours, minutes, seconds = map(int, parts)
-            total_minutes = hours * 60 + minutes + seconds / 60
+            match = _ISO_DURATION.fullmatch(text)
+            if not match:
+                match = _UNIT_DURATION.fullmatch(text)
+                if precise and match and not match[3]:
+                    return None
+            if not match or not any(match.groups()):
+                return None
+        seconds = sum(float(part or 0) * scale for part, scale in zip(match.groups(), (3600, 60, 1)))
+    else:
+        return None
 
-        return rounded_minutes(total_minutes)
+    if not math.isfinite(seconds) or seconds < 0 or (precise and not 0 < seconds < 864000):
+        return None
+    return seconds
 
-    # ---------------------------------------------------------
-    # Digits only.
-    if s.isdigit():
-        value = int(s)
-        if source in seconds_sources:
-            return rounded_minutes(value / 60)
 
-        # xnxx and unknown sources are interpreted as minutes.
-        return value
-
-    # ---------------------------------------------------------
-    # Plain decimal -> assume minutes.
-    #
-    # Examples:
-    # 12.5
-    # 0.25
-    if re.fullmatch(r"\d+(?:\.\d+)?", s):
-        return rounded_minutes(float(s) / 60 if source == "redgifs" else float(s))
-
-    # ---------------------------------------------------------
-    # Human-readable units.
-    #
-    # Examples:
-    # 59m 40s
-    # 1h 2m 3s
-    # 247min 02sec
-    # 24 seconds
-    # 17 min
-    # 1 hour 24 minutes
-    unit_multipliers = {
-        # Hours
-        "h": 60,
-        "hr": 60,
-        "hrs": 60,
-        "hour": 60,
-        "hours": 60,
-
-        # Minutes
-        "m": 1,
-        "min": 1,
-        "mins": 1,
-        "minute": 1,
-        "minutes": 1,
-
-        # Seconds
-        "s": 1 / 60,
-        "sec": 1 / 60,
-        "secs": 1 / 60,
-        "second": 1 / 60,
-        "seconds": 1 / 60,
-    }
-
-    matches = re.findall(
-        r"(\d+(?:\.\d+)?)\s*"
-        r"(hours?|hrs?|h|minutes?|mins?|m|seconds?|secs?|s)\b",
-        s_lower,
-    )
-
-    if matches:
-        total_minutes = sum(
-            float(value) * unit_multipliers[unit]
-            for value, unit in matches
-        )
-
-        return rounded_minutes(total_minutes)
-
-    return None
+def parse_length(length: str | int | float | None, video_source: str | None = None) -> int | None:
+    """Round to display minutes, keeping positive durations at one minute or more."""
+    seconds = parse_duration_seconds(length, video_source)
+    if seconds is None:
+        return None
+    return max(1, round(seconds / 60)) if seconds else 0

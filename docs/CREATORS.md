@@ -98,6 +98,9 @@ from before metadata caching need one initial hash pass to populate the cache.
 Existing files without a checksum receive an explicitly reported first baseline,
 which cannot detect earlier corruption or prove the original download was valid.
 
+CLI gallery history records point to whole album folders. File verification,
+Move and Locate leave those folders and their history entries untouched.
+
 **Full verification** is manual only: its button reads every file regardless of
 metadata. There is no periodic full scan or automatic full-scan resume on launch.
 **Quick check** can also be run manually, for example after restoring files from
@@ -109,9 +112,10 @@ Content hashing is sequential, limited to 64 MiB/s, and pauses during active
 GUI downloads or library storage operations. It runs in asyncio's worker pool
 with cooperative shutdown. Database updates are coalesced into batches of up to
 100 records; unchanged records, including repeated missing-file verdicts, are
-not rewritten. Updates are rechecked under the library/history locks so a move,
-import or retry cannot receive a stale verdict. The UI shows progress and pause
-status without blocking navigation.
+not rewritten. Before saving each batch, the verifier checks the file metadata
+and affected records again under the library and history locks. If either changed,
+the verifier skips that file. Run the check again after transfers finish. The UI
+shows progress and pause status without blocking navigation.
 
 Missing files and checksum mismatches become failed/attention records, correcting
 completed counts. Mismatches retain the original expected checksum and are
@@ -137,10 +141,16 @@ requires an empty Downloads queue.
 Choose an old root and a new root, preserving filenames and relative subfolders:
 
 - **Move files** copies completed media and known NFO, manifest and poster
-  sidecars. Existing destination files are refused. All matching creator output
+  sidecars. Choose separate folders and avoid symbolic links in the paths being
+  moved. If the files change between preview and confirmation, preview again.
+  The app checks each copy against the source bytes and any saved SHA-256
+  checksum before updating paths. A mismatch stops the move and keeps the
+  originals. Existing destination files are refused. All matching creator output
   paths, completed history paths, completed snapshots and subscription destinations
-  are updated in one PocketBase transaction before originals are removed. The
-  global output folder follows the move if it is under the old root. A progress
+  are updated in one PocketBase transaction before originals are removed. If
+  PocketBase cannot confirm the transaction, both copies stay in place. Check
+  the recorded paths before retrying. If a source or destination changes during
+  cleanup, the app keeps the corresponding original. The global output folder follows the move if it is under the old root. A progress
   bar remains visible at the top of the dialog throughout the move, with byte-based
   copying percentages and a persistent result/error display. The preview reports
   files missing at both locations; confirming **Move available files** moves the
@@ -173,14 +183,17 @@ history already exist, the dialog offers **Merge**, **Replace** and **Cancel**:
 
 - Merge matches subscriptions/origins/history by URL and creator videos by stable
   identity, remapping relations when IDs differ. It preserves local preferences
-  and memberships, and preserves completion from either library.
+  and memberships. Completed records take precedence unless the local record
+  has an active or paused transfer or a saved recovery snapshot.
 - Replace replaces application library records and history. It leaves downloaded
   media, application settings and licensing untouched.
 
 Both modes import data into the app's current schema; they do not execute schema
 or migration code from the archive. Imported subscriptions have automatic
 and startup scanning disabled, interrupted scans become cancelled, and imported
-active downloads become paused without old device jobs/checkpoints. A failed
+active downloads become paused without old device jobs/checkpoints. Imported
+checksums remain available. The next Quick check reads the local files to verify
+them before it can reuse their metadata. A failed
 record transaction rolls back the whole import, including replacement deletions.
 A native safety backup is retained in the active PocketBase data folder's
 `backups/` directory before import or relocation. No restart is required. Move
@@ -198,6 +211,14 @@ creator storage works when optional history recording is disabled. Its authentic
 loopback batch API commits up to 25 discoveries per transaction. The dashboard
 requests twelve expanded membership rows per page.
 
+Desktop startup uses the JavaScript runtime in the standard PocketBase build.
+For a custom executable, use a build with JavaScript hooks and migrations enabled.
+The app loads its own scripts from a temporary directory and passes a fresh
+admin password through the child process environment. It checks the server's
+startup identifier before signing in. If the process exits, the next request
+can restart it. The client never automatically resends a write after losing
+its response.
+
 `src/shared/creator_library.py` persists identities before preparing downloads.
 Scans restart from page one and reconcile membership; moving page numbers and
 already-known first pages are never used as an early stopping rule. Scans preserve
@@ -212,13 +233,21 @@ async-generator facades without a public summary use the strict all-pages contra
 errors are unwrapped and raised instead of being skipped. RedGIFs still images and
 Porn.com outbound referral cards are excluded.
 
-`src/backend/creator_bridge.py` dispatches at most twice the configured parallel
-limit into the existing GUI engine. It resolves player metadata at execution,
+`src/backend/creator_bridge.py` exposes the library to QML. Selecting a page or
+refreshing progress only updates the view. `creator_dispatcher.py` wakes when
+work is queued, capacity changes or a worker finishes. It rechecks ownership
+and pause state before claiming a video and starting a transfer. Up to twice
+the parallel download limit can be in preparation or in the existing GUI
+engine, with one active job per creator. It resolves player metadata at execution,
 reconciles ordinary queue rows and completed history, and stores a local metadata
 snapshot before transfer. Numeric subscription quality is a ceiling; it must not
 be silently replaced by a higher global preference. Native completion is captured
 before the engine removes its completed row. Fresh provider metadata is resolved
-when a restored job resumes; signed media URLs and cookies are never persisted.
+when a restored job resumes. Signed media URLs and cookies are never persisted.
+
+`creator_download_state.py` combines progress events into bounded PocketBase
+transactions and retries failed writes while the app runs. `creator_storage.py`
+coordinates file verification, backups, imports, exports and relocation.
 
 ## Android runtime and resume
 

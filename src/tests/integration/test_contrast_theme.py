@@ -24,7 +24,8 @@ app_settings.track_videos = False
 app_settings.mark_license_offer_seen()
 app_settings.mark_ukraine_message_seen()
 app_settings.set_error_reporting_consent(False)
-from src.backend import application
+from src.backend import application_startup as application
+gui = application.initialize_gui()
 from PySide6.QtCore import QMetaObject, QObject, QTimer
 from PySide6.QtGui import QImage, QPalette
 from PySide6.QtQml import QQmlExpression, QQmlProperty
@@ -33,14 +34,13 @@ from unittest.mock import patch
 errors = []
 cases = iter(((True, True), (False, True), (False, False), (True, False)))
 state = {}
-single_shot = QTimer.singleShot
 def checked(callback):
     def run():
         try:
             callback()
         except Exception as error:
             errors.append(repr(error))
-            application.app.quit()
+            gui.app.quit()
     return run
 
 def next_case():
@@ -52,10 +52,10 @@ def next_case():
     state.update(dark=dark, contrast=contrast)
     app_settings.dark_mode = dark
     app_settings.high_contrast = contrast
-    single_shot(350, checked(verify_case))
+    QTimer.singleShot(350, checked(verify_case))
 
 def verify_case():
-    window = application.engine.rootObjects()[-1]
+    window = gui.engine.rootObjects()[-1]
     dark, contrast = state['dark'], state['contrast']
     window.findChild(QObject, 'videoUrlInput').setProperty('text', 'https://example.invalid/video')
     button = window.findChild(QObject, 'getVideoButton')
@@ -75,21 +75,63 @@ def verify_case():
         stats = window.findChild(QObject, 'statisticsPage')
         assert stats.property('cardColor').name() == base
         assert stats.property('foregroundColor').name() == ink
-        assert application.app.palette().color(QPalette.Window).name() == base
-        assert application.app.palette().color(QPalette.HighlightedText).name() == selected
-    single_shot(30, checked(next_case))
+        assert gui.app.palette().color(QPalette.Window).name() == base
+        assert gui.app.palette().color(QPalette.HighlightedText).name() == selected
+    else:
+        verify_accents(window, button, dark)
+    QTimer.singleShot(30, checked(next_case))
+
+def verify_accents(window, button, dark):
+    palette = gui.app.palette()
+    assert palette.window().color() == window.property('background').property('color')
+    assert palette.button().color().name() == ('#1e1e24' if dark else '#ffffff')
+    assert palette.text().color().name() == ('#f0f2f8' if dark else '#202431')
+    assert palette.placeholderText().color().name() == ('#b9c0cf' if dark else '#566176')
+    assert palette.color(QPalette.Disabled, QPalette.Text).name() == ('#b3b3b3' if dark else '#555555')
+    for accent in ('#6366f1', '#f44336', '#4caf50', '#ff9800', '#9c27b0'):
+        selected = '#ffffff' if accent == '#9c27b0' else '#000000'
+        app_settings.accent_color = accent
+        palette = gui.app.palette()
+        assert palette.color(QPalette.Accent).name() == accent
+        assert palette.highlight().color().name() == accent
+        assert palette.highlightedText().color().name() == selected
+        for name in ('videoUrlInput', 'downloadTitlePattern'):
+            field = window.findChild(QObject, name)
+            assert field.property('selectionColor').name() == accent, name
+            assert field.property('selectedTextColor').name() == selected, name
+        if style == 'Material':
+            assert button.property('contentItem').property('color').name() == selected, accent
 
 def verify_brightness():
+    window = gui.engine.rootObjects()[-1]
+    manager = gui.engine.rootContext().contextProperty('themeManager')
+    app_settings.core_style = 'Fusion' if style == 'Material' else 'Material'
+    assert manager.activeStyle == style
+    for name in ('downloadsPage', 'statisticsPage'):
+        assert window.findChild(QObject, name).property('materialStyle') == (style == 'Material'), name
+    app_settings.core_style = style
+    with patch.object(gui.app, 'setPalette', wraps=gui.app.setPalette) as apply:
+        app_settings.light_theme_brightness = 77
+        app_settings.reduced_motion = True
+        app_settings.car_controls = True
+        apply.assert_not_called()
+        app_settings.high_contrast = True
+        app_settings.accent_color = '#ff9800'
+        app_settings.light_theme_brightness = 85
+        apply.assert_called_once()
+    app_settings.reduced_motion = False
+    app_settings.car_controls = False
     app_settings.dark_mode = False
     app_settings.high_contrast = False
+    assert gui.app.palette().highlight().color().name() == '#ff9800'
     app_settings.light_theme_brightness = 80
-    single_shot(100, checked(verify_dimmed))
+    QTimer.singleShot(100, checked(verify_dimmed))
 
 def verify_dimmed():
-    window = application.engine.rootObjects()[-1]
+    window = gui.engine.rootObjects()[-1]
     assert window.property('background').property('color').name() == '#cccccc'
-    assert application.app.palette().color(QPalette.Window).name() == '#cccccc'
-    assert application.app.palette().color(QPalette.Base).name() == '#cccccc'
+    assert gui.app.palette().color(QPalette.Window).name() == '#cccccc'
+    assert gui.app.palette().color(QPalette.Base).name() == '#cccccc'
     assert window.findChild(QObject, 'statisticsPage').property('cardColor').name() == '#cccccc'
     slider = window.findChild(QObject, 'lightThemeBrightnessSlider')
     assert slider.property('value') == 80
@@ -101,7 +143,7 @@ def verify_dimmed():
     verify_flags()
 
 def verify_flags():
-    window = application.engine.rootObjects()[-1]
+    window = gui.engine.rootObjects()[-1]
     app_settings.dark_mode = False
     app_settings.high_contrast = True
     combo = window.findChild(QObject, 'contentLanguageComboBox')
@@ -113,23 +155,23 @@ def verify_flags():
     for code in ('cz', 'de', 'us', 'es', 'ph', 'fr', 'it', 'nl', 'jp', 'pl', 'pt', 'ru', 'ua', 'cn'):
         assert not QImage(':/images/graphics/flags/' + code + '.svg').isNull(), code
     window.findChild(QObject, 'mainNavigation').setProperty('currentIndex', 4)
-    expression = QQmlExpression(application.engine.rootContext(), combo, 'popup.open()')
+    expression = QQmlExpression(gui.engine.rootContext(), combo, 'popup.open()')
     expression.evaluate()
     assert not expression.hasError(), expression.error().toString()
-    single_shot(350, checked(finish))
+    QTimer.singleShot(350, checked(finish))
 
 def finish():
-    window = application.engine.rootObjects()[-1]
+    window = gui.engine.rootObjects()[-1]
     combo = window.findChild(QObject, 'contentLanguageComboBox')
     surface = combo.findChild(QObject, 'contrastPopupSurface')
     assert surface.property('visible') and surface.property('color').name() == '#ffffff'
-    QQmlExpression(application.engine.rootContext(), combo, 'popup.close()').evaluate()
+    QQmlExpression(gui.engine.rootContext(), combo, 'popup.close()').evaluate()
     window.resize(605, 500)
     app_settings.font_size = 72
-    single_shot(350, checked(verify_large_text))
+    QTimer.singleShot(350, checked(verify_large_text))
 
 def verify_large_text():
-    window = application.engine.rootObjects()[-1]
+    window = gui.engine.rootObjects()[-1]
     for name in ('cleanupButton', 'resetTextSizeButton', 'openOutputFolderButton'):
         action = window.findChild(QObject, name)
         assert action.isVisible() and action.width() + 1 >= action.implicitWidth(), name
@@ -137,16 +179,15 @@ def verify_large_text():
     window.findChild(QObject, 'resetTextSizeButton').clicked.emit()
     assert app_settings.font_size == 12
     print('Contrast schemes and flag images verified', flush=True)
-    application.app.quit()
+    gui.app.quit()
 
 def window_created(window, url):
     if url.fileName() == "Main.qml":
-        single_shot(150, checked(next_case))
-application.engine.objectCreated.connect(window_created)
-def delay_smoke_exit(delay, *args):
-    return single_shot(10000 if delay == 250 else delay, *args)
-with patch.object(QTimer, 'singleShot', side_effect=delay_smoke_exit):
-    application.main()
+        QTimer.singleShot(150, checked(next_case))
+gui.engine.objectCreated.connect(window_created)
+# This interactive test drives the offline window until the last assertion.
+with patch.object(application, '_run_smoke_loop', lambda app: app.exec()):
+    application.main(gui)
 assert not errors, errors
 '''
         root = Path(__file__).resolve().parents[3]

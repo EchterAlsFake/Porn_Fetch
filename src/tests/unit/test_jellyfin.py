@@ -54,3 +54,26 @@ class JellyfinTests(unittest.IsolatedAsyncioTestCase):
             save_api_key("")
             with self.assertRaises(ValueError):
                 api_key()
+
+    async def test_cancel_before_flush_removes_only_cancelled_path(self):
+        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {"PORNFETCH_JELLYFIN_API_KEY": "test-key"}):
+            settings = SimpleNamespace(jellyfin_url="http://localhost:8096", jellyfin_local_root=directory,
+                                       jellyfin_server_root="/media")
+            tasks = [asyncio.create_task(notify_jellyfin(Path(directory) / name, settings))
+                     for name in ("first.mp4", "second.mp4")]
+            await asyncio.sleep(0)
+            for index, task in enumerate(tasks):
+                task.cancel()
+                with self.assertRaises(asyncio.CancelledError):
+                    await task
+                if index == 0:
+                    self.assertEqual(next(iter(_batches.values()))[0], ["/media/second.mp4"])
+            self.assertFalse(_batches)
+
+    @unittest.skipIf(os.name == "nt", "Backslashes are native separators on Windows")
+    def test_windows_mapping_cannot_change_root(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with self.assertRaises(ValueError):
+                server_path(Path(directory) / r"D:\other.mp4", directory, r"C:\media")
+            self.assertEqual(server_path(Path(directory) / "name.mp4", directory, r"C:\media"),
+                             r"C:\media\name.mp4")

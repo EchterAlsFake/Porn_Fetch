@@ -19,11 +19,11 @@ from urllib.parse import urlencode
 from base_api.modules.config import RuntimeConfig
 
 from src.cli.downloads import DownloadController, download_video
-from src.cli.media import prepare_video
 from src.cli.providers import ClientPool
 from src.cli.settings import CliSettings
 from src.shared.access import public_collection_items
 from src.shared.media import select_allowed_quality
+from src.shared.media_preparation import prepare_video
 from src.shared.provider_routing import route_url
 
 

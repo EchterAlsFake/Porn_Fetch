@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from PySide6.QtCore import Property, QMetaObject, QObject, QSettings, QUrl, Slot
+from PySide6.QtCore import Property, QObject, QSettings, QUrl, Slot
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtTest import QTest
 
@@ -35,7 +35,7 @@ class FolderBackend(QObject):
                                                if folder.startswith("/") else folder)
 
 
-class MobileOnboardingTests(unittest.TestCase):
+class OnboardingFixture(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
@@ -63,6 +63,8 @@ class MobileOnboardingTests(unittest.TestCase):
         QTest.qWait(250)
         return self.engine.rootObjects()[0]
 
+
+class MobileOnboardingTests(OnboardingFixture):
     def test_mobile_message_fills_window_in_both_orientations(self):
         window = self.load("UkraineMessageDialog { id: dialog; settings: appSettings; fullScreen: true }")
         dialog = window.findChild(QObject, "ukraineMessageDialog")
@@ -74,28 +76,4 @@ class MobileOnboardingTests(unittest.TestCase):
             self.assertEqual(dialog.property("x"), 0)
             self.assertEqual(dialog.property("y"), 0)
             self.assertEqual(dialog.property("background").property("radius"), 0)
-        self.assertEqual(self.warnings, [])
-
-    def test_folder_setup_survives_cancellation_and_saves_selection(self):
-        window = self.load("AndroidOutputSetupDialog { id: dialog; settings: appSettings }")
-        dialog = window.findChild(QObject, "androidOutputSetupDialog")
-        picker = window.findChild(QObject, "androidSetupFolderPicker")
-        QMetaObject.invokeMethod(picker, "open")
-        QTest.qWait(100)
-        QMetaObject.invokeMethod(picker, "reject")
-        self.assertTrue(dialog.property("visible"))
-        self.assertEqual(self.backend.selections, [])
-        self.assertEqual(self.settings.android_output_folder, "")
-        folder = QUrl.fromLocalFile(self.temporary.name)
-        QMetaObject.invokeMethod(picker, "open")
-        QTest.qWait(100)
-        picker.setProperty("currentFolder", folder)
-        picker.setProperty("selectedFolder", folder)
-        picker.accepted.emit()
-        QMetaObject.invokeMethod(picker, "close")
-        QTest.qWait(250)
-        self.assertFalse(dialog.property("visible"))
-        saved = SettingsManager(QSettings(self.path, QSettings.IniFormat))
-        self.assertEqual(QUrl(saved.android_output_folder), folder)
-        self.assertEqual(len(self.backend.selections), 1)
         self.assertEqual(self.warnings, [])

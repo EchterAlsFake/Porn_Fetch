@@ -52,7 +52,7 @@ jobs:
         run: uv sync --upgrade --extra gui --group dev
 
       - name: Resolve iOS dependencies and import providers in isolation
-        run: uv run --no-sync python ios-lab/device/dependencies.py --check
+        run: uv run --no-project --python "$(cat ios-lab/.python-version)" python ios-lab/device/dependencies.py --check
 
       - name: Apply and verify required QtAsyncio compatibility patch
         run: |
@@ -101,8 +101,10 @@ jobs:
       - name: Verify packaged version metadata
         run: uv run --no-sync python -c "from importlib.metadata import version; from src.shared.version import __version__; assert version('Porn_Fetch') == __version__"
 
-      - name: Build wheel and source archive
-        run: uv build
+      - name: Build and verify wheel and source archive
+        run: |
+          uv build
+          uv run --no-sync python -m src.tests.smoke.python_packages dist
 
       - name: Upload Python Package Artifacts
         uses: ./.github/actions/upload-artifact

@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import ipaddress
+from collections.abc import Callable
 from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import TypedDict
 from urllib.parse import urlsplit
@@ -18,6 +20,14 @@ from .route_guard import RouteGuard, guard_for
 
 # Never use this sentinel as a live proxy, even if a service happens to listen there.
 FAIL_CLOSED_PROXY = "socks5h://127.0.0.1:9"
+
+# Resolve at send time so a reused session never captures another task's wrapper.
+request_wrapper: ContextVar[Callable[[Callable], Callable] | None] = ContextVar("request_wrapper", default=None)
+
+
+def request_sender(send):
+    wrapper = request_wrapper.get()
+    return wrapper(send) if wrapper is not None else send
 
 
 def remote_dns(proxy: str | None) -> bool:

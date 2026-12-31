@@ -1,66 +1,117 @@
 """Install the GUI language before creating any user-facing objects."""
+import logging
 import os
 
-from PySide6.QtCore import Property, QCoreApplication, QFile, QLibraryInfo, QLocale, QObject, QTranslator
+from PySide6.QtCore import Property, QFile, QLibraryInfo, QLocale, QObject, QTranslator
+from PySide6.QtGui import QGuiApplication
 
-from src.backend.ui_languages import LANGUAGES, RELEASE_LOCALES, catalog_for_locale
+from src.backend.ui_languages import LANGUAGE_INDEX, LANGUAGES, RELEASE_LOCALES, resolve_locale
+
+logger = logging.getLogger(__name__)
+_CATALOG_DIR = ":/translations"
+
+
+def _load_catalog(code: str, preview: bool) -> QTranslator | None:
+    """Only offer catalogs that Qt can read, including opt-in previews."""
+    path = f"{_CATALOG_DIR}/{code}.qm"
+    if not QFile.exists(path):
+        draft = f"{_CATALOG_DIR}/drafts/{code}.qm"
+        if not QFile.exists(draft):
+            logger.warning("Missing interface translation for %s", code)
+            return None
+        if not preview:
+            return None
+        path = draft
+
+    translator = QTranslator()
+    if not translator.load(path) or translator.isEmpty() or translator.language() != code:
+        logger.warning("Invalid interface translation at %s", path)
+        return None
+    return translator
+
+
+def _install_qt_catalog(parent: QObject, module: str, locale: QLocale, catalog: str) -> None:
+    # Prefer native regional strings, then try the app's translation region
+    # (for example, qtbase_pt_BR when pt_PT is unavailable).
+    path = QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)
+    translator = QTranslator(parent)
+    for candidate in dict.fromkeys((locale, QLocale(catalog))):
+        if translator.load(candidate, module, "_", path) and not translator.isEmpty():
+            if QGuiApplication.installTranslator(translator):
+                return
+            logger.warning("Could not install %s translation for %s", module, candidate.name())
+    logger.debug("No %s translation for %s", module, locale.name())
 
 
 class UiTranslation(QObject):
     def __init__(self, settings, engine):
         super().__init__(engine)
-        self.translator = QTranslator(self)
-        self.source_translator = QTranslator(self)
-        self.qt_translator = QTranslator(self)
-        self.quick_translator = QTranslator(self)
-        self._options = []
-        paths = {}
         preview = os.environ.get("PORN_FETCH_PREVIEW_TRANSLATIONS") == "1"
-        for index, (code, label, catalog) in enumerate(LANGUAGES):
-            if catalog in RELEASE_LOCALES:
-                path = f":/translations/{catalog}.qm"
-                if preview and not QFile.exists(path):
-                    path = f":/translations/drafts/{catalog}.qm"
-                if not QFile.exists(path):
-                    continue
-                paths[catalog] = path
-            elif code not in {"system", "en"}:
-                continue
-            if code != "system":
-                self._options.append({"index": index, "label": label})
+        catalogs = {code: loaded for code in RELEASE_LOCALES if (loaded := _load_catalog(code, preview))}
 
-        app = QCoreApplication.instance()
-        if self.source_translator.load(":/translations/en.qm"):
-            app.installTranslator(self.source_translator)
+        # Install English plural forms first. Only the selected translators
+        # stay alive as children of this engine's adapter.
+        source = _load_catalog("en", False)
+        if source is not None:
+            source.setParent(self)
+            if not QGuiApplication.installTranslator(source):
+                logger.warning("Could not install English plural forms")
+
         self._startup_preference = settings.language
-        code = LANGUAGES[self._startup_preference][0]
-        candidates = QLocale.system().uiLanguages() if code == "system" else [code]
-        locale = QLocale("en")
+        code = LANGUAGES[self._startup_preference].code
+        system = QLocale.system()
+        if code == "system":
+            preferences = system.uiLanguages()
+        elif "_" not in code and system.name().partition("_")[0] == code:
+            # An explicit language-only choice such as English should keep
+            # the matching system region even when it isn't the first UI language.
+            preferences = [system.name()]
+        else:
+            preferences = [code]
         self.catalog_loaded = False
-        for candidate in candidates:
-            catalog = catalog_for_locale(candidate)
+        while True:
+            catalog, candidate = resolve_locale(preferences, catalogs)
+            locale = QLocale(candidate)
             if catalog == "en":
                 break
-            if catalog in paths and self.translator.load(paths[catalog]) and not self.translator.isEmpty():
-                locale = QLocale(candidate)
+            translator = catalogs[catalog]
+            for module in ("qtbase", "qtdeclarative"):
+                _install_qt_catalog(translator, module, locale, catalog)
+            # Install app strings last, so they have priority over Qt's own.
+            if QGuiApplication.installTranslator(translator):
+                translator.setParent(self)
+                self.catalog_loaded = True
                 break
+            logger.warning("Could not install interface translation for %s", catalog)
+            for child in translator.findChildren(QTranslator):
+                QGuiApplication.removeTranslator(child)
+            del catalogs[catalog]
 
-        QLocale.setDefault(locale)
-        app.setLayoutDirection(locale.textDirection())
-        qt_path = QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)
-        if self.qt_translator.load(locale, "qtbase", "_", qt_path):
-            app.installTranslator(self.qt_translator)
-        if self.quick_translator.load(locale, "qtdeclarative", "_", qt_path):
-            app.installTranslator(self.quick_translator)
-        # Install app strings last so they can also cover missing Qt contexts.
-        if not self.translator.isEmpty():
-            self.catalog_loaded = app.installTranslator(self.translator)
-
-        #: Option in Appearance settings. Follow the operating system's preferred UI languages.
-        self._options.insert(0, {"index": 0, "label": self.tr("System default")})
-        if all(option["index"] != self._startup_preference for option in self._options):
-            self._startup_preference = 1
+        self._apply_locale(locale)
         engine.setUiLanguage(locale.name())
+        #: Option in Appearance settings. Follow the operating system's preferred UI languages.
+        system_label = self.tr("System default")
+        self._options = [
+            {"index": index, "label": system_label if language.code == "system" else language.label}
+            for index, language in enumerate(LANGUAGES)
+            if language.code in {"system", "en"} or language.code in catalogs
+        ]
+        if code not in {"system", "en"} and code not in catalogs:
+            self._startup_preference = LANGUAGE_INDEX["en"]
+
+    def _apply_locale(self, locale: QLocale) -> None:
+        previous_locale = QLocale()
+        previous_direction = QGuiApplication.layoutDirection()
+
+        def restore():
+            # Qt unregisters the child translators on destruction. Its
+            # process-wide formatting and layout defaults need explicit reset.
+            QLocale.setDefault(previous_locale)
+            QGuiApplication.setLayoutDirection(previous_direction)
+
+        self.destroyed.connect(restore)
+        QLocale.setDefault(locale)
+        QGuiApplication.setLayoutDirection(locale.textDirection())
 
     @Property("QVariantList", constant=True)
     def languages(self):

@@ -1,9 +1,9 @@
 """Complete the iOS metadata normally supplied by an Xcode build, then sign."""
-from pathlib import Path
 import plistlib
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 
 device = Path(__file__).resolve().parent
 app = Path(sys.argv[1]).resolve()

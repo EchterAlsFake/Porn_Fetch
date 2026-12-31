@@ -8,7 +8,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
 
-from src.shared.download_options import filename_component, title_template, video_file_path, video_output_path
+from src.shared.download_options import (
+    filename_component,
+    title_path_errors,
+    title_template,
+    video_file_path,
+    video_output_path,
+)
 from src.shared.media import VideoFilters
 
 TITLES = (
@@ -87,6 +93,21 @@ class DownloadOptionsTests(unittest.TestCase):
                 title_template(pattern)
         with tempfile.TemporaryDirectory() as directory, self.assertRaises(ValueError):
             video_output_path(self.video(), 1, "../$title", directory)
+
+    def test_editor_path_ranges_match_template_validation(self):
+        for pattern in ("../$title", "😀/../../$title/", "$author\\", "folder//../$title",
+                        "sub\\..\\$title", "$title..mp4", "$author/$title", ""):
+            with self.subTest(pattern=pattern):
+                errors = title_path_errors(pattern)
+                self.assertEqual(bool(errors), ".." in Path(pattern).parts or pattern.endswith(("/", "\\")))
+                if errors:
+                    with self.assertRaises(ValueError) as error:
+                        title_template(pattern)
+                    self.assertEqual(str(error.exception), errors[-1][2])
+                else:
+                    self.assertEqual(title_template(pattern).template, pattern or "$title")
+        pattern = "😀/../../$title/"
+        self.assertEqual([pattern[start:end] for start, end, _ in title_path_errors(pattern)], ["..", "..", "/"])
 
     def test_media_extension_survives_dots_and_long_unicode(self):
         self.assertEqual(video_file_path(Path("Dr. Example. Part 2")).name, "Dr. Example. Part 2.mp4")

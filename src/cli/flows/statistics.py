@@ -1,10 +1,13 @@
 """Interactive PocketBase statistics and history flow."""
 from __future__ import annotations
 
+from src.database import PocketBaseError
+
 from .. import prompts as questionary
 from ..tracker import (
     close_cli_tracker,
-    get_cli_tracker,
+    dashboard_stats,
+    load_cli_history,
     print_dashboard_stats,
     print_failed_downloads,
     print_origin_iterators,
@@ -49,8 +52,7 @@ async def handle_statistics_dashboard(ctx: WizardContext) -> None:
             new_state = not ctx.settings.track_videos
             if not new_state:
                 await close_cli_tracker()
-            ctx.settings = ctx.settings.overridden(track_videos=new_state)
-            ctx.settings_store.save(ctx.settings)
+            await ctx.edit_settings(track_videos=new_state)
             ctx.console.print(
                 f"[bold green]Download tracking {'enabled' if new_state else 'disabled'}.[/]"
             )
@@ -64,8 +66,7 @@ async def handle_statistics_dashboard(ctx: WizardContext) -> None:
             ).ask_async()
             if new_path and new_path.strip():
                 await close_cli_tracker()
-                ctx.settings = ctx.settings.overridden(pocketbase_data_path=new_path.strip())
-                ctx.settings_store.save(ctx.settings)
+                await ctx.edit_settings(pocketbase_data_path=new_path.strip())
                 print_success(ctx.console, "Configuration Saved", f"Data path set to: {new_path.strip()}")
             continue
 
@@ -79,44 +80,27 @@ async def handle_statistics_dashboard(ctx: WizardContext) -> None:
             if not ask_start:
                 continue
 
-        with ctx.console.status("[bold cyan]Connecting to PocketBase service...[/]"):
-            try:
-                from src.database import PocketBaseError
-                tracker = await get_cli_tracker(ctx.settings)
-                await tracker.start()
-                await tracker.refresh_cache()
-            except PocketBaseError as exc:
-                print_error(
-                    ctx.console,
-                    "PocketBase Unavailable",
-                    str(exc),
-                )
-                if "binary was not found" in str(exc).lower():
-                    should_install = await questionary.confirm(
-                        "PocketBase executable was not found. Would you like to auto-install it now?",
-                        default=True,
-                        style=WIZARD_STYLE,
-                    ).ask_async()
-                    if should_install:
-                        from .settings import handle_pocketbase_install_flow
-                        installed = await handle_pocketbase_install_flow(ctx)
-                        if installed:
-                            continue
-                continue
-            except Exception as exc:
-                print_error(ctx.console, "Database Error", str(exc))
-                continue
-
         try:
+            with ctx.console.status("[bold cyan]Connecting to PocketBase service...[/]"):
+                tracker = await load_cli_history(ctx.settings)
             if action == "overview":
-                stats = {**tracker.get_dashboard_stats(), "enabled": ctx.settings.track_videos}
-                print_dashboard_stats(stats, ctx.console)
+                print_dashboard_stats(dashboard_stats(tracker, ctx.settings), ctx.console)
             elif action == "failed":
-                failed = tracker.get_failed_videos()
-                print_failed_downloads(failed, ctx.console)
+                print_failed_downloads(tracker.get_failed_videos(), ctx.console)
             elif action == "origins":
-                iterators = tracker.get_available_iterators()
-                print_origin_iterators(iterators, ctx.console)
+                print_origin_iterators(tracker.get_available_iterators(), ctx.console)
+        except PocketBaseError as exc:
+            print_error(ctx.console, "PocketBase Unavailable", str(exc))
+            if "binary was not found" in str(exc).lower():
+                should_install = await questionary.confirm(
+                    "PocketBase executable was not found. Would you like to auto-install it now?",
+                    default=True, style=WIZARD_STYLE,
+                ).ask_async()
+                if should_install:
+                    from .settings import handle_pocketbase_install_flow
+                    await handle_pocketbase_install_flow(ctx)
+        except Exception as exc:
+            print_error(ctx.console, "Database Error", str(exc))
         finally:
             if not ctx.settings.track_videos:
                 await close_cli_tracker()

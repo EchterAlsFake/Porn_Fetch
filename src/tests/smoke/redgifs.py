@@ -14,10 +14,10 @@ from pathlib import Path
 from base_api.modules.config import RuntimeConfig
 
 from src.cli.downloads import download_video
-from src.cli.media import prepare_video
 from src.cli.providers import ClientPool
 from src.cli.settings import CliSettings
 from src.shared.media import select_allowed_quality
+from src.shared.media_preparation import prepare_video
 from src.shared.provider_routing import ContentKind, container_stream, route_url, unwrap_scrape_result
 from src.shared.redgifs import rendition_map
 

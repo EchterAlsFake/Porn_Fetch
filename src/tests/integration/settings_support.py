@@ -11,11 +11,13 @@ os.environ["QML_DISABLE_DISK_CACHE"] = "1"
 
 from PySide6.QtCore import Property, QObject, QSettings, QUrl, Signal, Slot
 from PySide6.QtGui import QGuiApplication
-from PySide6.QtQml import QQmlApplicationEngine, QQmlComponent
+from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuickControls2 import QQuickStyle
 
 from src.backend.config import SettingsManager
+from src.backend.qml_lifecycle import destroy_qml_engine
 from src.frontend.UI import resources
+from src.shared.media import quality_requires_premium
 
 resources.qInitResources()
 QQuickStyle.setStyle("Material")
@@ -60,8 +62,7 @@ class _TestBackend(QObject):
         quality = self.settings.mappings_quality.get(index)
         if quality is None:
             return
-        requires_license = index in (0, 1, 3, 4, 5)
-        if requires_license and not (self.bridge and self.bridge.isPremium):
+        if quality_requires_premium(quality) and not (self.bridge and self.bridge.isPremium):
             return
         self.settings.quality = index
 
@@ -72,10 +73,6 @@ class _TestBackend(QObject):
     @Slot(str, bool)
     def applyProxy(self, proxy_url: str, verify_ssl: bool) -> None:
         self.settings.apply_proxy_settings(proxy_url, verify_ssl)
-
-    @Slot()
-    def reset_pornfetch(self) -> None:
-        self.settings.reset()
 
     @Slot()
     def clear_temporary_files(self) -> None:
@@ -107,6 +104,7 @@ class _TestTorStatus(QObject):
 class SettingsGUITestBase(unittest.TestCase):
     def setUp(self) -> None:
         self.temp_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp_dir.cleanup)
         self.ini_path = Path(self.temp_dir.name) / "test_settings.ini"
         self.qsettings = QSettings(str(self.ini_path), QSettings.Format.IniFormat)
         self.settings_manager = SettingsManager(self.qsettings)
@@ -114,6 +112,10 @@ class SettingsGUITestBase(unittest.TestCase):
         self.backend = _TestBackend(self.settings_manager, self.bridge)
 
         self.engine = QQmlApplicationEngine()
+        self.qml_warnings = []
+        self.addCleanup(self.assertEqual, self.qml_warnings, [])
+        self.addCleanup(destroy_qml_engine, self.engine)
+        self.engine.warnings.connect(lambda errors: self.qml_warnings.extend(e.toString() for e in errors))
         self.engine.rootContext().setContextProperty("appSettings", self.settings_manager)
         self.engine.rootContext().setContextProperty("backend", self.backend)
         self.engine.rootContext().setContextProperty("bridge", self.bridge)
@@ -122,25 +124,16 @@ class SettingsGUITestBase(unittest.TestCase):
 
         ui_dir = Path("src/frontend/UI").resolve()
         self.engine.addImportPath(str(ui_dir))
+        self.qml_url = QUrl.fromLocalFile(str(ui_dir / "SettingsPage.qml"))
+        self.root = self.load_settings_page()
 
-        qml_path = ui_dir / "SettingsPage.qml"
-        self.component = QQmlComponent(self.engine, QUrl.fromLocalFile(str(qml_path)))
-        if self.component.isError():
-            errors = "\n".join(e.toString() for e in self.component.errors())
-            self.fail(f"Failed to load SettingsPage.qml:\n{errors}")
-
-        self.root = self.component.create()
-        self.assertIsNotNone(self.root, "SettingsPage root item should not be None")
-
-    def tearDown(self) -> None:
-        del self.root
-        del self.component
-        del self.engine
-        del self.backend
-        del self.bridge
-        del self.settings_manager
-        del self.qsettings
-        self.temp_dir.cleanup()
+    def load_settings_page(self) -> QObject:
+        # Engine-loaded pages participate in the same root-first cleanup as the app.
+        count = len(self.engine.rootObjects())
+        self.engine.load(self.qml_url)
+        roots = self.engine.rootObjects()
+        self.assertEqual(len(roots), count + 1, "\n".join(self.qml_warnings))
+        return roots[-1]
 
     # --- Simulation helpers ---
 

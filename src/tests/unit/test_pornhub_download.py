@@ -4,9 +4,12 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
 from base_api import DownloadConfigHLS, DownloadConfigRAW
+from base_api.modules.errors import RateLimitError
+from pornhub_api import Video
 from pornhub_api.modules.errors import SourcesUnavailable
 
 from src.shared.pornhub_download import PornHubSourcesUnavailable, download
+from src.shared.public_media import RestrictedMediaError
 
 
 class PornHubRecoveryTests(unittest.IsolatedAsyncioTestCase):
@@ -31,3 +34,13 @@ class PornHubRecoveryTests(unittest.IsolatedAsyncioTestCase):
         video = SimpleNamespace(download=AsyncMock(side_effect=OSError('Disk full')))
         with self.assertRaisesRegex(OSError, 'Disk full'):
             await download(video, DownloadConfigHLS(720), DownloadConfigRAW(720))
+
+    async def test_playback_restrictions_and_cooldowns_stay_actionable(self):
+        for error in (RestrictedMediaError(), RateLimitError("Wait", url="", retry_after=120)):
+            with self.subTest(error=type(error).__name__):
+                core = SimpleNamespace(download=AsyncMock(side_effect=error))
+                video = Video(core=core, url="https://example.test/video", title="Example",
+                              m3u8_base_url="https://cdn.example.test/master.m3u8")
+                with self.assertRaises(type(error)) as caught:
+                    await download(video, DownloadConfigHLS(144), DownloadConfigRAW(144))
+                self.assertIs(caught.exception, error)

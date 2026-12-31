@@ -2,13 +2,31 @@
 import re
 from datetime import date, datetime
 
-from src.shared.media import VideoFilters
+from .download_options import RESOLUTIONS
+from .media import VideoFilters
 
 TEXT_FIELDS = {"title": "title_regex", "author": "author_regex", "tags": "tags_regex"}
 BOUNDS = {"duration": ("duration_minimum", "duration_maximum"),
           "quality": ("quality_minimum", "quality_maximum"),
           "date": ("published_after", "published_before"), "scope": ("start_index", "end_index")}
-QUALITIES = ("144p", "240p", "360p", "480p", "720p", "1080p", "1440p", "4k")
+WIRE_KEYS = set(TEXT_FIELDS.values()).union(*BOUNDS.values())
+QUALITY_LABELS = {height: "4k" if height == 2160 else f"{height}p" for height in reversed(RESOLUTIONS)}
+QUALITIES = tuple(QUALITY_LABELS.values())
+
+
+def restore_selection(values):
+    """Keep editable mistakes visible. The editor validates them before use."""
+    if not isinstance(values, dict):
+        return {}
+    if values.keys() & WIRE_KEYS:
+        # Older profiles store filters in the backend wire format.
+        values = from_filters(values) | {k: v for k, v in values.items() if k not in WIRE_KEYS}
+    return {field: row for field, row in values.items()
+            if (field in TEXT_FIELDS or field in BOUNDS) and _is_row(row)}
+
+
+def _is_row(row):
+    return isinstance(row, dict) and all(isinstance(value, str) for value in row.values())
 
 
 def from_filters(values):
@@ -20,7 +38,7 @@ def from_filters(values):
     for field, (low, high) in BOUNDS.items():
         a, b = values.get(low), values.get(high)
         if field == "scope":
-            a, b = a or None, b or None
+            a, b = (None if item in (0, "0", "") else item for item in (a, b))
         if a is None and b is None:
             continue
         op = "between"
@@ -36,14 +54,14 @@ def from_filters(values):
 def display_bound(field, value):
     if value is None:
         return ""
-    if field == "quality":
-        height = VideoFilters.quality_value(value)
-        return "4k" if height == 2160 else f"{height}p"
-    if field == "date":
-        try:
+    try:
+        if field == "quality":
+            height = VideoFilters.quality_value(value)
+            return QUALITY_LABELS.get(height, f"{height}p")
+        if field == "date":
             return datetime.fromisoformat(value).date().isoformat()
-        except ValueError:
-            pass  # Keep a malformed draft visible for correction.
+    except (TypeError, ValueError):
+        pass  # Keep a malformed draft visible for correction.
     return str(value)
 
 
@@ -74,7 +92,10 @@ def text_pattern(row):
     if not text:
         raise ValueError("required")
     if op == "regex":
-        re.compile(text, re.IGNORECASE)
+        try:
+            VideoFilters.compile_pattern("Filter", text)
+        except ValueError as exc:
+            raise ValueError("regex") from exc
         return text
     anchors = {"contains": ("", ""), "starts": (r"\A", ""),
                "ends": ("", r"\Z"), "exact": (r"\A", r"\Z")}
@@ -106,19 +127,21 @@ def range_values(field, row):
 
 
 def compile_selection(rows):
+    """Validate the entire editor draft before exposing any executable filters."""
+    if not isinstance(rows, dict):
+        return {"filters": {}, "errors": {"filters": "invalid"}}
     values, errors = {}, {}
     for field, row in rows.items():
+        if not _is_row(row):
+            errors[field] = "invalid"
+            continue
         try:
             if field in TEXT_FIELDS:
                 values[TEXT_FIELDS[field]] = text_pattern(row)
             else:
                 values.update(range_values(field, row))
-        except (re.error, OverflowError, RecursionError):
-            errors[field] = "regex"
         except ValueError as exc:
             errors[field] = str(exc)
         except (KeyError, TypeError):
             errors[field] = "invalid"
-    if not errors:
-        VideoFilters(**values).validate()
     return {"filters": {} if errors else values, "errors": errors}

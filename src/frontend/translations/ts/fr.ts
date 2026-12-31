@@ -4,7 +4,7 @@
 <context>
     <name>AccountDetail</name>
     <message>
-        <location filename="../../UI/AccountDetail.qml" line="+42"/>
+        <location filename="../../UI/AccountDetail.qml" line="+54"/>
         <source>No usable browser session was found. Sign in on the website first.</source>
         <translation>Aucune session de navigateur utilisable. Connectez-vous d’abord sur le site.</translation>
     </message>
@@ -19,7 +19,7 @@
         <translation>Cette session a expiré. Reconnectez-vous.</translation>
     </message>
     <message>
-        <location line="-4"/>
+        <location line="-10"/>
         <source>The session could not be saved. Check your unlock method and try again.</source>
         <translation>Impossible d’enregistrer la session. Vérifiez la méthode de déverrouillage et réessayez.</translation>
     </message>
@@ -32,6 +32,36 @@
         <location line="+1"/>
         <source>The saved session could not be removed.</source>
         <translation>Impossible de supprimer la session enregistrée.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Authentication cancelled.</source>
+        <translation>Authentification annulée.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Unlock your device with its passcode, then try again.</source>
+        <translation>Déverrouillez votre appareil avec son code, puis réessayez.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Face ID or Touch ID is unavailable. Check your device settings.</source>
+        <translation>Face ID ou Touch ID est indisponible. Vérifiez les réglages de votre appareil.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The saved key is no longer available. Sign in again.</source>
+        <translation>La clé enregistrée n’est plus disponible. Reconnectez-vous.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Authentication failed. Try again.</source>
+        <translation>Échec de l’authentification. Réessayez.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Could not access the Keychain. Try again later.</source>
+        <translation>Impossible d’accéder au trousseau. Réessayez plus tard.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -54,7 +84,7 @@
         <translation>Impossible de vérifier la connexion. Réessayez.</translation>
     </message>
     <message>
-        <location line="+86"/>
+        <location line="+92"/>
         <source>Connected as %1</source>
         <translation>Connecté en tant que %1</translation>
     </message>
@@ -83,34 +113,35 @@
         <translation>À partir de 1080p, connectez-vous à EPorner et utilisez Porn Fetch Premium.</translation>
     </message>
     <message>
-        <location line="+10"/>
-        <location line="+23"/>
+        <location line="+11"/>
+        <location line="+33"/>
+        <location filename="../../UI/AccountVault.qml" line="+174"/>
         <source>Sign in again</source>
         <translation>Se reconnecter</translation>
     </message>
     <message>
-        <location line="-22"/>
+        <location line="-32"/>
         <source>Try again</source>
         <translation>Réessayer</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+25"/>
+        <location line="+35"/>
         <source>Check connection</source>
         <translation>Vérifier la connexion</translation>
     </message>
     <message>
-        <location line="-25"/>
+        <location line="-35"/>
         <source>Connect account</source>
         <translation>Connecter le compte</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+20"/>
         <source>Manage connection</source>
         <translation>Gérer la connexion</translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+19"/>
         <source>Disconnect locally</source>
         <translation>Déconnecter sur cet appareil</translation>
     </message>
@@ -125,14 +156,14 @@
         <translation>Supprimer cette session de Porn Fetch ? Votre navigateur restera connecté.</translation>
     </message>
     <message>
-        <location line="+4"/>
-        <location line="+87"/>
-        <location line="+16"/>
+        <location line="+5"/>
+        <location line="+89"/>
+        <location line="+17"/>
         <source>Cancel</source>
         <translation>Annuler</translation>
     </message>
     <message>
-        <location line="-101"/>
+        <location line="-104"/>
         <source>Disconnect</source>
         <translation>Déconnecter</translation>
     </message>
@@ -198,7 +229,7 @@
         <translation>En-tête Cookie</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+22"/>
         <source>Reuse sign-in</source>
         <translation>Réutiliser la session</translation>
     </message>
@@ -208,7 +239,7 @@
         <translation>Se connecter</translation>
     </message>
     <message>
-        <location line="+43"/>
+        <location line="+45"/>
         <source>Videos and albums from your account</source>
         <translation>Vidéos et albums de votre compte</translation>
     </message>
@@ -238,7 +269,7 @@
         <translation>XNXX stocke les mentions J’aime et les vues récentes dans le navigateur. Collez les liens ou identifiants séparés par des espaces. Laissez l’historique vide pour lire uniquement celui du serveur.</translation>
     </message>
     <message>
-        <location line="+49"/>
+        <location line="+47"/>
         <source>Enter links</source>
         <translation>Saisir les liens</translation>
     </message>
@@ -288,7 +319,7 @@
         <translation>yjHistory d’un autre onglet (facultatif)</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+17"/>
         <source>Stopped. Items added: %1</source>
         <translation>Arrêté. Éléments ajoutés : %1</translation>
     </message>
@@ -332,12 +363,12 @@
         <translation type="vanished">Les vidéos chargées apparaissent dans Téléchargements.</translation>
     </message>
     <message>
-        <location line="-126"/>
+        <location line="-125"/>
         <source>Another list is loading. You can load this list afterwards.</source>
         <translation>Une autre liste est en cours de chargement. Vous pourrez charger celle-ci ensuite.</translation>
     </message>
     <message>
-        <location line="+51"/>
+        <location line="+49"/>
         <location line="+29"/>
         <source>Load videos</source>
         <translation>Charger les vidéos</translation>
@@ -348,12 +379,12 @@
         <translation>Actualiser la liste</translation>
     </message>
     <message>
-        <location line="-232"/>
+        <location line="-245"/>
         <source>Connect this account to add these lists to the queue.</source>
         <translation>Connectez ce compte pour ajouter ces listes à la file.</translation>
     </message>
     <message>
-        <location line="+168"/>
+        <location line="+183"/>
         <source>GIFs and images from your account</source>
         <translation>GIF et images de votre compte</translation>
     </message>
@@ -362,7 +393,7 @@
         <translation type="vanished">Les éléments chargés apparaissent dans Téléchargements.</translation>
     </message>
     <message>
-        <location line="+64"/>
+        <location line="+62"/>
         <source>Browse</source>
         <translation>Parcourir</translation>
     </message>
@@ -388,7 +419,7 @@
         <translation>URL de la playlist</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+27"/>
         <source>This list is empty.</source>
         <translation>Cette liste est vide.</translation>
     </message>
@@ -562,6 +593,11 @@
     </message>
     <message>
         <location line="+1"/>
+        <source>Removing session</source>
+        <translation>Suppression de la session</translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>Unlocking session</source>
         <translation>Déverrouillage de la session</translation>
     </message>
@@ -601,12 +637,12 @@
         <translation>Non connecté</translation>
     </message>
     <message>
-        <location line="+105"/>
+        <location line="+111"/>
         <source>Accounts</source>
         <translation>Comptes</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+18"/>
         <source>Account ban risk</source>
         <translation>Risque de bannissement du compte</translation>
     </message>
@@ -625,7 +661,7 @@
         <translation>Rechercher un fournisseur</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+16"/>
         <source>Selected provider</source>
         <translation>Fournisseur sélectionné</translation>
     </message>
@@ -645,17 +681,17 @@
         <translation>Autres fournisseurs</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="-75"/>
         <source>Back to providers</source>
         <translation>Retour aux fournisseurs</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+97"/>
         <source>Choose a provider to manage your account.</source>
         <translation>Choisissez un fournisseur pour gérer votre compte.</translation>
     </message>
     <message>
-        <location filename="../../../shared/account_capabilities.py" line="+32"/>
+        <location filename="../../../shared/account_capabilities.py" line="+45"/>
         <source>Watch history</source>
         <translation>Historique de visionnage</translation>
     </message>
@@ -666,13 +702,13 @@
     </message>
     <message>
         <location line="+6"/>
-        <location line="+41"/>
+        <location line="+42"/>
         <location line="+9"/>
         <source>Favorite videos</source>
         <translation>Vidéos favorites</translation>
     </message>
     <message>
-        <location line="-38"/>
+        <location line="-39"/>
         <source>Recommendations</source>
         <translation>Recommandations</translation>
     </message>
@@ -683,15 +719,15 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+56"/>
+        <location line="+57"/>
         <location line="+8"/>
-        <location line="+10"/>
-        <location line="+29"/>
+        <location line="+16"/>
+        <location line="+30"/>
         <source>Favorites</source>
         <translation>Favoris</translation>
     </message>
     <message>
-        <location line="-97"/>
+        <location line="-104"/>
         <source>Following feed</source>
         <translation>Fil des abonnements</translation>
     </message>
@@ -746,38 +782,38 @@
         <translation>Comptes suivis</translation>
     </message>
     <message>
-        <location line="-62"/>
-        <location line="+42"/>
+        <location line="-63"/>
+        <location line="+43"/>
         <location line="+6"/>
         <location line="+22"/>
         <source>Playlists</source>
         <translation>Listes de lecture</translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+31"/>
         <source>Account playlist</source>
         <translation>Playlist du compte</translation>
     </message>
     <message>
-        <location line="-98"/>
-        <location line="+28"/>
+        <location line="-106"/>
+        <location line="+29"/>
         <location line="+15"/>
-        <location line="+63"/>
+        <location line="+70"/>
         <source>Watch later</source>
         <translation>À regarder plus tard</translation>
     </message>
     <message>
-        <location line="-41"/>
-        <location line="+54"/>
+        <location line="-48"/>
+        <location line="+61"/>
         <source>Collections</source>
         <translation>Collections</translation>
     </message>
     <message>
-        <location line="-114"/>
-        <location line="+37"/>
+        <location line="-122"/>
+        <location line="+38"/>
         <location line="+33"/>
         <location line="+7"/>
-        <location line="+39"/>
+        <location line="+46"/>
         <source>Subscriptions</source>
         <translation>Abonnements</translation>
     </message>
@@ -785,13 +821,13 @@
 <context>
     <name>AccountVault</name>
     <message>
-        <location filename="../../UI/AccountVault.qml" line="+35"/>
-        <location line="+78"/>
+        <location filename="../../UI/AccountVault.qml" line="-134"/>
+        <location line="+83"/>
         <source>Passphrase</source>
         <translation>Phrase secrète</translation>
     </message>
     <message>
-        <location line="-77"/>
+        <location line="-82"/>
         <source>PIN and system credential store</source>
         <translation>Code PIN et coffre d’identifiants du système</translation>
     </message>
@@ -824,7 +860,7 @@
         <translation type="vanished">Mémoriser la session sur cet appareil</translation>
     </message>
     <message>
-        <location line="+42"/>
+        <location line="+44"/>
         <source>Lock account</source>
         <translation>Verrouiller le compte</translation>
     </message>
@@ -844,12 +880,12 @@
         <translation type="vanished">Cette méthode de déverrouillage est indisponible. Vous pouvez supprimer la session enregistrée et vous reconnecter.</translation>
     </message>
     <message>
-        <location line="-58"/>
+        <location line="-60"/>
         <source>Biometrics or device lock</source>
         <translation>Biométrie ou verrouillage de l’appareil</translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+18"/>
         <source>Save sign-in</source>
         <translation>Enregistrer la connexion</translation>
     </message>
@@ -879,7 +915,7 @@
         <translation>Session temporaire. La connexion enregistrée reste verrouillée.</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+6"/>
         <source>End temporary session</source>
         <translation>Fermer la session temporaire</translation>
     </message>
@@ -894,7 +930,7 @@
         <translation>Déverrouiller avec votre appareil</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+12"/>
         <source>This unlock method is unavailable. Sign in another way below.</source>
         <translation>Méthode indisponible. Choisissez un autre mode de connexion ci-dessous.</translation>
     </message>
@@ -910,8 +946,12 @@
     </message>
     <message>
         <location line="+1"/>
+        <source>Use 15–256 characters. Include at least one non-digit.</source>
+        <translation>Utilisez 15 à 256 caractères, dont au moins un caractère non numérique.</translation>
+    </message>
+    <message>
         <source>Use a passphrase of at least 15 characters.</source>
-        <translation>Utilisez une phrase secrète d’au moins 15 caractères.</translation>
+        <translation type="vanished">Utilisez une phrase secrète d’au moins 15 caractères.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -929,7 +969,7 @@
         <translation>Approuvez la demande sur votre appareil.</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+9"/>
         <source>Security key PIN (if required)</source>
         <translation>Code PIN de la clé de sécurité (si nécessaire)</translation>
     </message>
@@ -944,7 +984,17 @@
         <translation>Répéter pour confirmer</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+11"/>
+        <source>The PINs don’t match.</source>
+        <translation>Les codes PIN ne correspondent pas.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The passphrases don’t match.</source>
+        <translation>Les phrases secrètes ne correspondent pas.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
         <source>Unlock account</source>
         <translation>Déverrouiller le compte</translation>
     </message>
@@ -959,7 +1009,7 @@
         <translation>Annuler</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+16"/>
         <source>Can’t unlock? Use credentials instead</source>
         <translation>Déverrouillage impossible ? Utilisez vos identifiants</translation>
     </message>
@@ -983,6 +1033,7 @@
     </message>
     <message>
         <location line="+65"/>
+        <location filename="../../UI/NotificationPanel.qml" line="+327"/>
         <source>Close</source>
         <translation>Fermer</translation>
     </message>
@@ -1005,7 +1056,7 @@
 <context>
     <name>AndroidDownloadsPage</name>
     <message>
-        <location filename="../../UI/AndroidDownloadsPage.qml" line="+25"/>
+        <location filename="../../UI/AppStrings.qml" line="+7"/>
         <source>App storage</source>
         <translation>Stockage de l’application</translation>
     </message>
@@ -1015,29 +1066,29 @@
         <translation>Downloads/Porn Fetch</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+5"/>
+        <location line="+7"/>
         <source>Selected folder</source>
         <translation>Dossier sélectionné</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location filename="../../UI/AndroidDownloadsPage.qml" line="+29"/>
         <source>Choose where to save videos</source>
         <translation>Choisir où enregistrer les vidéos</translation>
     </message>
     <message>
-        <location line="+18"/>
         <source>Download failed</source>
-        <translation>Échec du téléchargement</translation>
+        <translation type="vanished">Échec du téléchargement</translation>
     </message>
     <message>
-        <location line="+44"/>
-        <location line="+171"/>
-        <location line="+275"/>
+        <location line="+53"/>
+        <location line="+188"/>
+        <location line="+256"/>
         <source>Add videos</source>
         <translation>Ajouter des vidéos</translation>
     </message>
     <message>
-        <location line="-441"/>
+        <location line="-439"/>
         <source>Close</source>
         <translation>Fermer</translation>
     </message>
@@ -1063,11 +1114,12 @@
     </message>
     <message>
         <location line="+11"/>
+        <location line="+1"/>
         <source>Paste a video, model or playlist URL</source>
         <translation>Coller l’URL d’une vidéo, d’un modèle ou d’une playlist</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+16"/>
         <source>Get Video</source>
         <translation>Obtenir la vidéo</translation>
     </message>
@@ -1077,7 +1129,7 @@
         <translation>Charger les vidéos</translation>
     </message>
     <message>
-        <location line="+70"/>
+        <location line="+61"/>
         <source>Choose folder</source>
         <translation>Choisir un dossier</translation>
     </message>
@@ -1087,12 +1139,12 @@
         <translation>Utiliser le dossier partagé Downloads/Porn Fetch</translation>
     </message>
     <message>
-        <location line="-45"/>
+        <location line="-48"/>
         <source>Download behavior</source>
         <translation>Comportement des téléchargements</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+12"/>
         <source>Delete partial files when stopping</source>
         <translation>Supprimer les fichiers partiels à l’arrêt</translation>
     </message>
@@ -1102,27 +1154,24 @@
         <translation>Sortie</translation>
     </message>
     <message>
-        <location line="+52"/>
         <source>Downloads</source>
-        <translation>Téléchargements</translation>
+        <translation type="vanished">Téléchargements</translation>
     </message>
     <message>
-        <location line="+7"/>
         <source>Manager</source>
-        <translation>Gestionnaire</translation>
+        <translation type="vanished">Gestionnaire</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>Download manager</source>
-        <translation>Gestionnaire de téléchargements</translation>
+        <translation type="vanished">Gestionnaire de téléchargements</translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location line="+121"/>
         <source>Cancel loading</source>
         <translation>Annuler le chargement</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+11"/>
         <source>Clear list</source>
         <translation>Vider la liste</translation>
     </message>
@@ -1132,83 +1181,85 @@
         <translation>Retirer toutes les vidéos de la liste. Les fichiers téléchargés et l’historique seront conservés.</translation>
     </message>
     <message>
-        <location line="+55"/>
+        <location line="+131"/>
         <source>Remove video from list</source>
         <translation>Retirer la vidéo de la liste</translation>
     </message>
     <message>
-        <location line="+58"/>
+        <location filename="../../UI/DownloadDetailsButton.qml" line="+9"/>
         <source>Hide details</source>
         <translation>Masquer les détails</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="+1"/>
         <source>Show details</source>
         <translation>Afficher les détails</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location filename="../../UI/AndroidDownloadsPage.qml" line="+45"/>
+        <source>Loading…</source>
+        <translation>Chargement…</translation>
+    </message>
+    <message>
         <source>Ready</source>
-        <translation>Prêt</translation>
+        <translation type="vanished">Prêt</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <source>Listed</source>
+        <translation type="vanished">En liste</translation>
+    </message>
+    <message>
         <source>Queued</source>
-        <translation>En attente</translation>
+        <translation type="vanished">En attente</translation>
     </message>
     <message>
-        <location line="+0"/>
         <source>Waiting for connection</source>
-        <translation>En attente de connexion</translation>
+        <translation type="vanished">En attente de connexion</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>Downloading</source>
-        <translation>Téléchargement en cours</translation>
+        <translation type="vanished">Téléchargement en cours</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>Remuxing</source>
-        <translation>Remultiplexage</translation>
+        <translation type="vanished">Remultiplexage</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>Finishing</source>
-        <translation>Finalisation</translation>
+        <translation type="vanished">Finalisation</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>Stopping</source>
-        <translation>Arrêt en cours</translation>
+        <translation type="vanished">Arrêt en cours</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>Stopped</source>
-        <translation>Arrêté</translation>
+        <translation type="vanished">Arrêté</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>Failed</source>
-        <translation>Échec</translation>
+        <translation type="vanished">Échec</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <location line="+9"/>
         <source>Completed</source>
-        <translation>Terminé</translation>
+        <translation type="vanished">Terminé</translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location line="-9"/>
         <source>Quality</source>
         <translation>Qualité</translation>
     </message>
     <message>
-        <location line="+8"/>
-        <source>Video quality</source>
-        <translation>Qualité vidéo</translation>
+        <location line="+9"/>
+        <source>Load quality options</source>
+        <translation>Charger les qualités disponibles</translation>
     </message>
     <message>
-        <location line="+47"/>
+        <source>Video quality</source>
+        <translation type="vanished">Qualité vidéo</translation>
+    </message>
+    <message>
+        <location line="+20"/>
         <source>Your downloads start here</source>
         <translation>Vos téléchargements commencent ici</translation>
     </message>
@@ -1218,42 +1269,41 @@
         <translation>Ajoutez un lien vers une vidéo, un modèle ou une playlist. Choisissez la qualité, puis lancez le téléchargement.</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+23"/>
         <source>Select all</source>
         <translation>Tout sélectionner</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+7"/>
         <source>Clear selection</source>
         <translation>Effacer la sélection</translation>
     </message>
     <message>
-        <location line="-115"/>
         <source>Retry</source>
-        <translation>Réessayer</translation>
+        <translation type="vanished">Réessayer</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="-74"/>
         <source>Error details</source>
         <translation>Détails de l’erreur</translation>
     </message>
     <message>
-        <location line="+114"/>
+        <location line="+90"/>
         <source>Download selected</source>
         <translation>Télécharger la sélection</translation>
     </message>
     <message>
-        <location line="-340"/>
+        <location line="-348"/>
         <source>Title formatting options</source>
         <translation>Options de format du titre</translation>
     </message>
     <message>
-        <location line="+46"/>
+        <location line="+78"/>
         <source>%1 videos</source>
         <translation>%1 vidéos</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+27"/>
         <source>Done</source>
         <translation>Terminé</translation>
     </message>
@@ -1263,7 +1313,7 @@
         <translation>Sélectionner</translation>
     </message>
     <message>
-        <location line="+65"/>
+        <location line="+72"/>
         <source>Select %1</source>
         <translation>Sélectionner %1</translation>
     </message>
@@ -1284,37 +1334,35 @@
     </message>
     <message>
         <location line="+7"/>
-        <location line="+9"/>
+        <location line="+10"/>
         <source>[redacted]</source>
         <translation>[masqué]</translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+18"/>
+        <location filename="../../UI/DownloadManagerPage.qml" line="+239"/>
         <source>Download %1 progress</source>
         <translation>Progression du téléchargement %1</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+30"/>
         <source>Download %1: %2</source>
         <translation>Téléchargement %1 : %2</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>Download</source>
-        <translation>Télécharger</translation>
+        <translation type="vanished">Télécharger</translation>
     </message>
     <message>
-        <location line="+0"/>
         <source>Stop</source>
-        <translation>Arrêter</translation>
+        <translation type="vanished">Arrêter</translation>
     </message>
     <message>
-        <location line="+0"/>
         <source>Resume</source>
-        <translation>Reprendre</translation>
+        <translation type="vanished">Reprendre</translation>
     </message>
     <message>
-        <location line="-234"/>
+        <location line="-273"/>
         <source>Output folder: %1</source>
         <translation>Dossier de destination : %1</translation>
     </message>
@@ -1322,87 +1370,75 @@
 <context>
     <name>AndroidInfoPage</name>
     <message>
-        <location filename="../../UI/AndroidInfoPage.qml" line="+22"/>
         <source>Help translate</source>
-        <translation>Aider à traduire</translation>
+        <translation type="vanished">Aider à traduire</translation>
     </message>
     <message>
-        <location line="+5"/>
         <source>Porn Fetch</source>
-        <translation>Porn Fetch</translation>
+        <translation type="vanished">Porn Fetch</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>Version %1</source>
-        <translation>Version %1</translation>
+        <translation type="vanished">Version %1</translation>
     </message>
     <message>
-        <location line="+3"/>
         <source>Copyright © 2023-2026 Johannes Habel (EchterAlsFake)</source>
-        <translation>Copyright © 2023-2026 Johannes Habel (EchterAlsFake)</translation>
+        <translation type="vanished">Copyright © 2023-2026 Johannes Habel (EchterAlsFake)</translation>
     </message>
     <message>
-        <location line="+4"/>
-        <location line="+46"/>
         <source>Application license</source>
-        <translation>Licence de l’application</translation>
+        <translation type="vanished">Licence de l’application</translation>
     </message>
     <message>
-        <location line="-43"/>
         <source>Porn Fetch Source-Available License 1.0. See the full license for terms.</source>
-        <translation>Porn Fetch Source-Available License 1.0. Consultez le texte complet pour connaître les conditions.</translation>
+        <translation type="vanished">Porn Fetch Source-Available License 1.0. Consultez le texte complet pour connaître les conditions.</translation>
     </message>
     <message>
-        <location line="+6"/>
         <source>Show application license</source>
-        <translation>Afficher la licence de l’application</translation>
+        <translation type="vanished">Afficher la licence de l’application</translation>
     </message>
     <message>
-        <location line="+5"/>
         <source>Show third-party notices</source>
-        <translation>Afficher les mentions des tiers</translation>
+        <translation type="vanished">Afficher les mentions des tiers</translation>
     </message>
     <message>
-        <location line="+3"/>
         <source>Credits</source>
-        <translation>Remerciements</translation>
+        <translation type="vanished">Remerciements</translation>
     </message>
     <message>
-        <location line="+3"/>
         <source>Thanks to Egsagon for the original PHUB API and to all contributors and translators.</source>
-        <translation>Merci à Egsagon pour l’API PHUB originale, ainsi qu’à toutes les personnes qui ont contribué au projet et à sa traduction.</translation>
+        <translation type="vanished">Merci à Egsagon pour l’API PHUB originale, ainsi qu’à toutes les personnes qui ont contribué au projet et à sa traduction.</translation>
     </message>
     <message>
-        <location line="+26"/>
         <source>Third-party notices</source>
-        <translation>Mentions des tiers</translation>
+        <translation type="vanished">Mentions des tiers</translation>
     </message>
 </context>
 <context>
     <name>AndroidMain</name>
     <message>
         <location filename="../../UI/AndroidMain.qml" line="+11"/>
-        <location line="+289"/>
+        <location line="+283"/>
         <source>Porn Fetch</source>
         <translation>Porn Fetch</translation>
     </message>
     <message>
-        <location line="-232"/>
         <source>Downloads</source>
-        <translation>Téléchargements</translation>
+        <translation type="vanished">Téléchargements</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-227"/>
         <source>Account</source>
         <translation>Compte</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location filename="../../../backend/application.py" line="+1378"/>
+        <location filename="../../UI/AndroidMain.qml" line="+0"/>
         <source>Settings</source>
         <translation>Paramètres</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location filename="../../UI/AndroidMain.qml" line="+1"/>
         <source>Info</source>
         <translation>Informations</translation>
     </message>
@@ -1417,23 +1453,22 @@
         <translation>Plus</translation>
     </message>
     <message>
-        <location line="+0"/>
         <source>Download manager</source>
-        <translation>Gestionnaire de téléchargements</translation>
+        <translation type="vanished">Gestionnaire de téléchargements</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="+1"/>
         <source>Creators</source>
         <translation>Créateurs</translation>
     </message>
     <message>
-        <location line="+329"/>
+        <location line="+333"/>
         <source>Back</source>
         <translation>Retour</translation>
     </message>
     <message>
-        <location line="+29"/>
-        <location line="+165"/>
+        <location line="+32"/>
+        <location line="+178"/>
         <source>Close app</source>
         <translation>Fermer l’application</translation>
     </message>
@@ -1545,12 +1580,12 @@
         <translation>Créateurs</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+8"/>
         <source>Recent activity</source>
         <translation>Activité récente</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+8"/>
         <source>About Porn Fetch</source>
         <translation>À propos de Porn Fetch</translation>
     </message>
@@ -1560,7 +1595,7 @@
         <translation>Version, licences et remerciements</translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+8"/>
         <source>Supported websites</source>
         <translation>Sites pris en charge</translation>
     </message>
@@ -1573,40 +1608,41 @@
 <context>
     <name>AndroidOutputSetupDialog</name>
     <message>
-        <location filename="../../UI/AndroidOutputSetupDialog.qml" line="+35"/>
         <source>Choose your video folder</source>
-        <translation>Choisissez votre dossier vidéo</translation>
+        <translation type="vanished">Choisissez votre dossier vidéo</translation>
     </message>
     <message>
-        <location line="+9"/>
         <source>Choose where to save videos</source>
-        <translation>Choisir où enregistrer les vidéos</translation>
+        <translation type="vanished">Choisir où enregistrer les vidéos</translation>
     </message>
     <message>
-        <location line="+35"/>
         <source>Choose a folder where Porn Fetch will save your completed videos so you can find them outside the app.</source>
-        <translation>Choisissez où Porn Fetch enregistrera les vidéos terminées pour pouvoir les retrouver en dehors de l’application.</translation>
+        <translation type="vanished">Choisissez où Porn Fetch enregistrera les vidéos terminées pour pouvoir les retrouver en dehors de l’application.</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <source>In the system picker, open or create a folder, then allow Porn Fetch to use it. You can change this later in %1 → %2.</source>
+        <extracomment>%1 and %2 are the Android Settings and Downloads menu labels.</extracomment>
+        <translation type="vanished">Dans le sélecteur système, ouvrez ou créez un dossier, puis autorisez Porn Fetch à l’utiliser. Vous pourrez le modifier dans %1 → %2.</translation>
+    </message>
+    <message>
         <source>In the system picker, open or create a folder, then allow Porn Fetch to use it. You can change this later in Settings → Video.</source>
-        <translation>Dans le sélecteur système, ouvrez ou créez un dossier, puis autorisez Porn Fetch à l’utiliser. Vous pourrez le modifier dans Paramètres → Vidéo.</translation>
+        <translation type="vanished">Dans le sélecteur système, ouvrez ou créez un dossier, puis autorisez Porn Fetch à l’utiliser. Vous pourrez le modifier dans Paramètres → Vidéo.</translation>
     </message>
     <message>
-        <location line="+18"/>
         <source>Choose folder</source>
-        <translation>Choisir un dossier</translation>
+        <translation type="vanished">Choisir un dossier</translation>
     </message>
 </context>
 <context>
     <name>AndroidSettingsPage</name>
     <message>
+        <location filename="../../../backend/application.py" line="+1"/>
         <location filename="../../UI/AndroidSettingsPage.qml" line="+18"/>
         <source>Downloads</source>
         <translation>Téléchargements</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location filename="../../UI/AndroidSettingsPage.qml" line="+0"/>
         <source>Performance</source>
         <translation>Performances</translation>
     </message>
@@ -1636,13 +1672,13 @@
         <translation>Accès Premium</translation>
     </message>
     <message>
-        <location line="+191"/>
-        <location line="+497"/>
+        <location line="+159"/>
+        <location line="+552"/>
         <source>Import license file</source>
         <translation>Importer un fichier de licence</translation>
     </message>
     <message>
-        <location line="-496"/>
+        <location line="-551"/>
         <source>All files (*)</source>
         <translation>Tous les fichiers (*)</translation>
     </message>
@@ -1657,27 +1693,25 @@
         <translation>Choisir où enregistrer les vidéos</translation>
     </message>
     <message>
-        <location line="+6"/>
         <source>App storage</source>
-        <translation>Stockage de l’application</translation>
+        <translation type="vanished">Stockage de l’application</translation>
     </message>
     <message>
-        <location line="+11"/>
         <source>Selected folder</source>
-        <translation>Dossier sélectionné</translation>
+        <translation type="vanished">Dossier sélectionné</translation>
     </message>
     <message>
-        <location line="+150"/>
+        <location line="+146"/>
         <source>Video preferences</source>
         <translation>Préférences vidéo</translation>
     </message>
     <message>
-        <location line="-199"/>
+        <location line="-169"/>
         <source>Default quality</source>
         <translation>Qualité par défaut</translation>
     </message>
     <message>
-        <location line="+202"/>
+        <location line="+172"/>
         <source>Model videos</source>
         <translation>Vidéos du modèle</translation>
     </message>
@@ -1722,32 +1756,28 @@
         <translation>Enregistrer les vidéos terminées dans</translation>
     </message>
     <message>
-        <location line="-194"/>
         <source>Downloads/Porn Fetch</source>
-        <translation>Downloads/Porn Fetch</translation>
+        <translation type="vanished">Downloads/Porn Fetch</translation>
     </message>
     <message>
-        <location line="+131"/>
+        <location line="-61"/>
         <source>Restart Porn Fetch to apply your changed settings.</source>
         <translation>Redémarrez Porn Fetch pour appliquer les modifications.</translation>
     </message>
     <message>
-        <location line="-169"/>
         <source>Best available</source>
-        <translation>Meilleure disponible</translation>
+        <translation type="vanished">Meilleure disponible</translation>
     </message>
     <message>
-        <location line="+0"/>
         <source>Middle quality</source>
-        <translation>Qualité intermédiaire</translation>
+        <translation type="vanished">Qualité intermédiaire</translation>
     </message>
     <message>
-        <location line="+0"/>
         <source>Lowest quality</source>
-        <translation>Qualité la plus basse</translation>
+        <translation type="vanished">Qualité la plus basse</translation>
     </message>
     <message>
-        <location line="+213"/>
+        <location line="+42"/>
         <source>Prefer content language</source>
         <translation>Privilégier la langue du contenu</translation>
     </message>
@@ -1772,57 +1802,56 @@
         <translation>Vitesse de téléchargement</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+3"/>
         <source>Parallel downloads</source>
         <translation>Téléchargements parallèles</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+9"/>
         <source>Download workers</source>
         <translation>Tâches de téléchargement</translation>
     </message>
     <message>
-        <location line="+2"/>
         <source>Speed limit (MB/s, 0 for unlimited)</source>
-        <translation>Limite de débit (Mo/s, 0 pour illimité)</translation>
+        <translation type="vanished">Limite de débit (Mo/s, 0 pour illimité)</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+33"/>
         <source>Requests</source>
         <translation>Demandes</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+3"/>
         <source>Retries</source>
         <translation>Nouvelles tentatives</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+8"/>
         <source>Timeout in seconds</source>
         <translation>Délai d’expiration en secondes</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+9"/>
         <source>Delay between requests</source>
         <translation>Délai entre les requêtes</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+8"/>
         <source>Processing delay</source>
         <translation>Délai de traitement</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+8"/>
         <source>Video requests at once</source>
         <translation>Requêtes vidéo simultanées</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+9"/>
         <source>Page requests at once</source>
         <translation>Requêtes de pages simultanées</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+18"/>
         <source>Privacy</source>
         <translation>Confidentialité</translation>
     </message>
@@ -1865,7 +1894,7 @@
         <translation>Protection de la connexion</translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+23"/>
         <source>DNS over HTTPS</source>
         <translation>DNS via HTTPS</translation>
     </message>
@@ -1954,7 +1983,7 @@
         <translation>Réduire les animations</translation>
     </message>
     <message>
-        <location line="-585"/>
+        <location line="-608"/>
         <source>Video options and saved files</source>
         <translation>Options vidéo et fichiers enregistrés</translation>
     </message>
@@ -1979,7 +2008,7 @@
         <translation>Notifications, mises à jour et réinitialisation</translation>
     </message>
     <message>
-        <location line="+256"/>
+        <location line="+205"/>
         <source>Download defaults</source>
         <translation>Réglages de téléchargement par défaut</translation>
     </message>
@@ -2014,7 +2043,7 @@
         <translation>Application</translation>
     </message>
     <message>
-        <location line="+189"/>
+        <location line="+264"/>
         <source>Include filtered Python tracebacks</source>
         <translation>Inclure les traces Python filtrées</translation>
     </message>
@@ -2034,7 +2063,7 @@
         <translation>Exiger ECH pour les médias</translation>
     </message>
     <message>
-        <location line="+44"/>
+        <location line="+43"/>
         <source>Light</source>
         <translation>Clair</translation>
     </message>
@@ -2099,12 +2128,12 @@
         <translation>Rechercher une mise à jour de l’application</translation>
     </message>
     <message>
-        <location line="-363"/>
+        <location line="-437"/>
         <source>Clear temporary files</source>
         <translation>Effacer les fichiers temporaires</translation>
     </message>
     <message>
-        <location line="+364"/>
+        <location line="+438"/>
         <source>Reset settings</source>
         <translation>Réinitialiser les paramètres</translation>
     </message>
@@ -2202,7 +2231,7 @@
 <context>
     <name>AppStrings</name>
     <message>
-        <location filename="../../UI/AppStrings.qml" line="+30"/>
+        <location filename="../../UI/AppStrings.qml" line="+27"/>
         <source>The media folder as Porn Fetch sees it. Choose the shared parent folder containing the videos you want Jellyfin to scan, not an individual video.
 
 For example, Porn Fetch may save videos under /home/user/Videos while Jellyfin in Docker sees the same files under /media. Enter /home/user/Videos here. This setting translates paths for notifications; it does not share a folder or transfer files.</source>
@@ -3056,22 +3085,27 @@ Par exemple, 0,5 ajoute jusqu’à une demi-seconde. Réglez sur 0 pour supprime
 <context>
     <name>AutoUpdater</name>
     <message>
-        <location filename="../../../backend/update_service.py" line="+253"/>
+        <location filename="../../../backend/update_service.py" line="+256"/>
         <source>Update cancelled.</source>
         <translation>Mise à jour annulée.</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+8"/>
+        <source>Not enough free space for the update. Free up space and try again.</source>
+        <translation>Espace insuffisant pour la mise à jour. Libérez de l’espace et réessayez.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>Could not prepare the update: %s: %s</source>
         <translation>Impossible de préparer la mise à jour : %s : %s</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+12"/>
         <source>Downloading and verifying the Android update…</source>
         <translation>Téléchargement et vérification de la mise à jour Android…</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+13"/>
         <source>APK verified. Waiting for Android&apos;s installation confirmation…</source>
         <translation>APK vérifié. En attente de la confirmation d’installation par Android…</translation>
     </message>
@@ -3086,12 +3120,22 @@ Par exemple, 0,5 ajoute jusqu’à une demi-seconde. Réglez sur 0 pour supprime
         <translation>Aucune mise à jour disponible.</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+7"/>
         <source>Preparing the verified update…</source>
         <translation>Préparation de la mise à jour vérifiée…</translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+4"/>
+        <source>Launching Qt Maintenance Tool…</source>
+        <translation>Démarrage de Qt Maintenance Tool…</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Updater launched. Closing Porn Fetch…</source>
+        <translation>Outil de mise à jour lancé. Fermeture de Porn Fetch…</translation>
+    </message>
+    <message>
+        <location line="+17"/>
         <source>Downloading and verifying the update…</source>
         <translation>Téléchargement et vérification de la mise à jour…</translation>
     </message>
@@ -3099,46 +3143,43 @@ Par exemple, 0,5 ajoute jusqu’à une demi-seconde. Réglez sur 0 pour supprime
 <context>
     <name>Backend</name>
     <message>
-        <location filename="../../../backend/application.py" line="+1342"/>
         <source>Warning: The SSL connection or certificate verification failed. Continuing without verification can expose your traffic and credentials to interception.</source>
-        <translation>Attention : échec de la connexion SSL ou de la vérification du certificat. Sans vérification, votre trafic et vos identifiants risquent d’être interceptés.</translation>
+        <translation type="vanished">Attention : échec de la connexion SSL ou de la vérification du certificat. Sans vérification, votre trafic et vos identifiants risquent d’être interceptés.</translation>
     </message>
     <message>
-        <location line="+8"/>
         <source>The SSL connection failed even with certificate verification disabled.</source>
-        <translation>La connexion SSL a échoué même sans vérification du certificat.</translation>
+        <translation type="vanished">La connexion SSL a échoué même sans vérification du certificat.</translation>
     </message>
     <message>
-        <location line="+11"/>
         <source>Could not connect through this proxy. Check the address and credentials.</source>
-        <translation>Connexion via ce proxy impossible. Vérifiez l’adresse et les identifiants.</translation>
+        <translation type="vanished">Connexion via ce proxy impossible. Vérifiez l’adresse et les identifiants.</translation>
     </message>
     <message>
-        <location line="+175"/>
+        <location filename="../../../backend/application.py" line="+38"/>
         <source>No permitted quality is available for this video.</source>
         <translation>Aucune qualité autorisée disponible pour cette vidéo.</translation>
     </message>
     <message>
-        <location line="-1221"/>
-        <location line="+310"/>
+        <location line="-1024"/>
+        <location line="+165"/>
         <location line="+9"/>
-        <location line="+35"/>
-        <location line="+27"/>
+        <location line="+37"/>
+        <location line="+32"/>
         <source>App updates</source>
         <translation>Mises à jour de l’application</translation>
     </message>
     <message>
-        <location line="-322"/>
+        <location line="-388"/>
         <source>Preparing your download list. Items added: %s</source>
         <translation>Préparation de votre liste de téléchargements. Éléments ajoutés : %s</translation>
     </message>
     <message>
-        <location line="+119"/>
+        <location line="+149"/>
         <source>License rejected</source>
         <translation>Licence refusée</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+5"/>
         <source>License imported</source>
         <translation>Licence importée</translation>
     </message>
@@ -3148,28 +3189,48 @@ Par exemple, 0,5 ajoute jusqu’à une demi-seconde. Réglez sur 0 pour supprime
         <translation>Échec de l’importation de la licence</translation>
     </message>
     <message>
-        <location line="+127"/>
+        <location line="+5"/>
+        <source>License</source>
+        <translation>Licence</translation>
+    </message>
+    <message>
+        <location line="+145"/>
+        <source>The update repository is unavailable. Try again later.</source>
+        <translation>Le dépôt de mises à jour est indisponible. Réessayez plus tard.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Could not verify the update information. No update was installed.</source>
+        <translation>Impossible de vérifier les informations de mise à jour. Aucune mise à jour n’a été installée.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>The update check failed. Check your connection and try again later.</source>
         <translation>Échec de la recherche de mises à jour. Vérifiez votre connexion et réessayez plus tard.</translation>
     </message>
     <message>
-        <location line="+56"/>
+        <location line="+28"/>
+        <source>One channel was unavailable. A newer release may exist there.</source>
+        <translation>Un canal était indisponible. Une version plus récente pourrait y être proposée.</translation>
+    </message>
+    <message>
+        <location line="+32"/>
         <source>Turn off Hide sensitive details on screen to view the Python traceback and video URL.</source>
         <translation>Désactivez le masquage des données sensibles pour voir la trace Python et l’URL vidéo.</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+18"/>
         <source>Automatic updates are only available in installed builds. Use the download link instead.</source>
         <translation>Seules les versions installées se mettent à jour automatiquement. Utilisez le lien de téléchargement.</translation>
     </message>
     <message>
-        <location line="+57"/>
+        <location line="+78"/>
         <source>Open the configured output folder using your file manager.</source>
         <translation>Ouvrir le dossier de destination dans le gestionnaire de fichiers.</translation>
     </message>
     <message>
-        <location line="-4"/>
-        <location line="+5"/>
+        <location line="-7"/>
+        <location line="+8"/>
         <source>Output folder</source>
         <translation>Dossier de sortie</translation>
     </message>
@@ -3186,28 +3247,28 @@ Par exemple, 0,5 ajoute jusqu’à une demi-seconde. Réglez sur 0 pour supprime
         <translation type="vanished">Les fichiers de téléchargement temporaires ont été supprimés.</translation>
     </message>
     <message>
-        <location line="+182"/>
+        <location line="+165"/>
         <source>Cleanup complete</source>
         <translation>Nettoyage terminé</translation>
     </message>
     <message>
-        <location line="+28"/>
+        <location line="+61"/>
         <source>Settings have been reset to their defaults. Restart the application to apply them.</source>
         <translation>Les paramètres par défaut ont été rétablis. Redémarrez l’application pour les appliquer.</translation>
     </message>
     <message>
-        <location line="+13"/>
-        <location line="+19"/>
+        <location line="-16"/>
+        <location line="+26"/>
         <source>Installation</source>
         <translation>Installation</translation>
     </message>
     <message>
-        <location line="-20"/>
+        <location line="-27"/>
         <source>This copy has no Qt Maintenance Tool. Use an official installer to manage an installation. For a portable or source copy, remove its application folder when it is no longer needed.</source>
         <translation>Cette copie ne contient pas Qt Maintenance Tool. Gérez l’installation avec un programme d’installation officiel. Pour une copie portable ou issue des sources, supprimez le dossier de l’application quand vous n’en avez plus besoin.</translation>
     </message>
     <message>
-        <location line="-343"/>
+        <location line="-358"/>
         <source>No newer update is available on the selected channel. Stable subscribers receive only newer Stable releases.</source>
         <translation>Aucune version plus récente sur le canal choisi. Le canal Stable ne propose que les nouvelles versions stables.</translation>
     </message>
@@ -3232,7 +3293,7 @@ Par exemple, 0,5 ajoute jusqu’à une demi-seconde. Réglez sur 0 pour supprime
         <translation>Téléchargez le dernier IPA et installez-le avec votre outil de sideloading.</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+21"/>
         <source>Version %s is available.</source>
         <translation>La version %s est disponible.</translation>
     </message>
@@ -3241,17 +3302,17 @@ Par exemple, 0,5 ajoute jusqu’à une demi-seconde. Réglez sur 0 pour supprime
         <translation type="vanished">Désactivez le mode anonyme pour voir la trace Python et l’URL de la vidéo.</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+14"/>
         <source>No error details are available for this download.</source>
         <translation>Aucun détail d’erreur disponible pour ce téléchargement.</translation>
     </message>
     <message>
-        <location line="+66"/>
+        <location line="+87"/>
         <source>Completed files are in shared Downloads/Porn Fetch. Open them in a file manager or media player.</source>
         <translation>Les fichiers terminés se trouvent dans le dossier partagé Downloads/Porn Fetch. Ouvrez-les avec un gestionnaire de fichiers ou un lecteur multimédia.</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+21"/>
         <source>Search for PornFetch.log in your file manager.</source>
         <translation>Recherchez PornFetch.log dans votre gestionnaire de fichiers.</translation>
     </message>
@@ -3261,7 +3322,12 @@ Par exemple, 0,5 ajoute jusqu’à une demi-seconde. Réglez sur 0 pour supprime
         <translation>Impossible d’ouvrir le dossier des journaux</translation>
     </message>
     <message>
-        <location line="+82"/>
+        <location line="+13"/>
+        <source>Could not use that folder. Choose another folder and try again.</source>
+        <translation>Impossible d’utiliser ce dossier. Choisissez un autre dossier et réessayez.</translation>
+    </message>
+    <message>
+        <location line="+56"/>
         <source>Finish or stop active work before restarting.</source>
         <translation>Terminez ou arrêtez les tâches avant de redémarrer.</translation>
     </message>
@@ -3271,17 +3337,22 @@ Par exemple, 0,5 ajoute jusqu’à une demi-seconde. Réglez sur 0 pour supprime
         <translation>Redémarrer plus tard</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+20"/>
+        <source>Choose a folder outside the current PocketBase directory to move existing history.</source>
+        <translation>Pour déplacer l’historique existant, choisissez un dossier en dehors du répertoire actuel de PocketBase.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
         <source>The selected PocketBase data directory already exists. It will be used after restart, but the current data will not be moved into it.</source>
         <translation>Le dossier de données PocketBase choisi existe déjà. Il sera utilisé au redémarrage, sans déplacement des données actuelles.</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+5"/>
         <source>The PocketBase data directory will be moved after the application shuts down.</source>
         <translation>Le dossier de données PocketBase sera déplacé après la fermeture de l’application.</translation>
     </message>
     <message>
-        <location line="+38"/>
+        <location line="+31"/>
         <source>Finish or stop downloads before cleaning up.</source>
         <translation>Terminez ou arrêtez les téléchargements avant le nettoyage.</translation>
     </message>
@@ -3291,7 +3362,7 @@ Par exemple, 0,5 ajoute jusqu’à une demi-seconde. Réglez sur 0 pour supprime
         <translation>Libérer de l’espace</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+7"/>
         <source>Space freed: %s</source>
         <translation>Espace libéré : %s</translation>
     </message>
@@ -3312,7 +3383,7 @@ Par exemple, 0,5 ajoute jusqu’à une demi-seconde. Réglez sur 0 pour supprime
         <translation>Supprimer jusqu’à %s de fragments et de doublons vérifiés ? Certains téléchargements devront reprendre à zéro. La file et les fichiers exportés seront conservés.</translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+33"/>
         <source>Open Qt Maintenance Tool?</source>
         <translation>Ouvrir Qt Maintenance Tool ?</translation>
     </message>
@@ -3322,7 +3393,7 @@ Par exemple, 0,5 ajoute jusqu’à une demi-seconde. Réglez sur 0 pour supprime
         <translation>Porn Fetch enregistrera la progression des téléchargements puis se fermera. L’outil de maintenance vous permettra de choisir les éléments à modifier ou supprimer.</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+21"/>
         <source>Downloading and verifying installation components. Qt Maintenance Tool will open when they are ready.</source>
         <translation>Téléchargement et vérification des composants. Qt Maintenance Tool s’ouvrira dès qu’ils seront prêts.</translation>
     </message>
@@ -3342,7 +3413,7 @@ Par exemple, 0,5 ajoute jusqu’à une demi-seconde. Réglez sur 0 pour supprime
         <translation>Cookies des sites effacés. Les identifiants enregistrés sont verrouillés.</translation>
     </message>
     <message>
-        <location line="+117"/>
+        <location line="+115"/>
         <source>Parallel downloads require an active premium license. Free use allows one download at a time.</source>
         <translation>Les téléchargements simultanés nécessitent une licence Premium active. L’utilisation gratuite permet un téléchargement à la fois.</translation>
     </message>
@@ -3352,22 +3423,27 @@ Par exemple, 0,5 ajoute jusqu’à une demi-seconde. Réglez sur 0 pour supprime
         <translation>Fonction Premium</translation>
     </message>
     <message>
-        <location line="+78"/>
+        <location line="+81"/>
         <source>Finish active work to apply the new connection settings.</source>
         <translation>Terminez les tâches pour appliquer les nouveaux paramètres de connexion.</translation>
     </message>
     <message>
-        <location line="+80"/>
+        <location line="+46"/>
         <source>Review the certificate warning and wait 30 seconds.</source>
         <translation>Lisez l’avertissement du certificat et patientez 30 secondes.</translation>
     </message>
     <message>
-        <location line="+71"/>
+        <location filename="../../../backend/network_controller.py" line="+75"/>
+        <source>Certificate verification failed. Check the proxy address and trusted certificate. Continuing without verification can expose your traffic and credentials to interception.</source>
+        <translation>La vérification du certificat a échoué. Vérifiez l’adresse du proxy et le certificat de confiance. Si vous continuez sans vérification, votre trafic et vos identifiants risquent d’être interceptés.</translation>
+    </message>
+    <message>
+        <location line="+67"/>
         <source>Review the certificate warning and test this proxy again.</source>
         <translation>Lisez l’avertissement du certificat et testez à nouveau ce proxy.</translation>
     </message>
     <message>
-        <location line="+78"/>
+        <location filename="../../../backend/application.py" line="+87"/>
         <source>Stop downloads and clear the list?</source>
         <translation>Arrêter les téléchargements et vider la liste ?</translation>
     </message>
@@ -3377,7 +3453,7 @@ Par exemple, 0,5 ajoute jusqu’à une demi-seconde. Réglez sur 0 pour supprime
         <translation>Les téléchargements en cours et en attente seront arrêtés et toutes les vidéos retirées de la liste. Les fichiers terminés et l’historique seront conservés.</translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+51"/>
         <source>Cleanup in progress…</source>
         <translation>Nettoyage en cours…</translation>
     </message>
@@ -3387,33 +3463,35 @@ Par exemple, 0,5 ajoute jusqu’à une demi-seconde. Réglez sur 0 pour supprime
         <translation>Attendez la fin de l’opération de stockage de la bibliothèque avant de télécharger.</translation>
     </message>
     <message>
-        <location line="+4"/>
         <source>Choose an output folder in Settings → Video before downloading. Android&apos;s private app directory cannot be opened by normal file managers or video players.</source>
-        <translation>Avant de télécharger, choisissez un dossier dans Paramètres → Vidéo. Les gestionnaires de fichiers et lecteurs vidéo ordinaires ne peuvent pas ouvrir le dossier privé de l’application sur Android.</translation>
+        <translation type="vanished">Avant de télécharger, choisissez un dossier dans Paramètres → Vidéo. Les gestionnaires de fichiers et lecteurs vidéo ordinaires ne peuvent pas ouvrir le dossier privé de l’application sur Android.</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+11"/>
         <source>Output folder required</source>
         <translation>Dossier de destination requis</translation>
     </message>
     <message>
-        <location line="+16"/>
         <source>Downloading beyond the first 5 videos of a public model, channel or playlist requires an active premium license.</source>
-        <translation>Une licence Premium active est nécessaire pour télécharger au-delà des 5 premières vidéos d’un modèle, d’une chaîne ou d’une playlist publique.</translation>
+        <translation type="vanished">Une licence Premium active est nécessaire pour télécharger au-delà des 5 premières vidéos d’un modèle, d’une chaîne ou d’une playlist publique.</translation>
     </message>
     <message>
-        <location line="+19"/>
-        <location line="+253"/>
+        <location line="+29"/>
+        <location filename="../../../backend/download_executor.py" line="+327"/>
         <source>PornTrex only offers the original image. This resolution requires Premium.</source>
         <translation>PornTrex propose uniquement l’image originale. Cette résolution exige Premium.</translation>
     </message>
     <message>
-        <location line="-116"/>
         <source>This public-collection download requires an active premium license. The free preview includes the first 5 videos.</source>
-        <translation>Ce téléchargement d’une collection publique nécessite une licence Premium active. L’aperçu gratuit comprend les 5 premières vidéos.</translation>
+        <translation type="vanished">Ce téléchargement d’une collection publique nécessite une licence Premium active. L’aperçu gratuit comprend les 5 premières vidéos.</translation>
     </message>
     <message>
-        <location line="+67"/>
+        <location filename="../../../backend/download_executor.py" line="-236"/>
+        <source>This public-collection download requires an active premium license. The free preview includes the first %s videos.</source>
+        <translation>Ce téléchargement d’une collection publique nécessite une licence Premium active. L’aperçu gratuit comprend les %s premières vidéos.</translation>
+    </message>
+    <message>
+        <location line="+149"/>
         <source>An existing file was kept in your output folder.</source>
         <translation>Le fichier existant a été conservé dans le dossier de destination.</translation>
     </message>
@@ -3423,14 +3501,14 @@ Par exemple, 0,5 ajoute jusqu’à une demi-seconde. Réglez sur 0 pour supprime
         <translation>Téléchargement ignoré</translation>
     </message>
     <message>
-        <location line="+184"/>
-        <location line="+305"/>
-        <location line="+4"/>
+        <location line="+133"/>
+        <location filename="../../../backend/library_controller.py" line="+125"/>
+        <location line="+3"/>
         <source>Metadata export</source>
         <translation>Exportation des métadonnées</translation>
     </message>
     <message>
-        <location line="-259"/>
+        <location line="+28"/>
         <source>Connect EPorner in Accounts for 1080p and higher, or select 720p or lower.</source>
         <translation>Pour 1080p et plus, connectez EPorner dans Comptes ou choisissez 720p ou moins.</translation>
     </message>
@@ -3445,7 +3523,7 @@ Par exemple, 0,5 ajoute jusqu’à une demi-seconde. Réglez sur 0 pour supprime
         <translation>Aucun des flux PornHub disponibles n’a fonctionné. Veuillez réessayer plus tard.</translation>
     </message>
     <message>
-        <location line="+64"/>
+        <location filename="../../../backend/application.py" line="+163"/>
         <source>Loading stopped. Items added: %s</source>
         <translation>Chargement arrêté. Éléments ajoutés : %s</translation>
     </message>
@@ -3464,7 +3542,7 @@ Par exemple, 0,5 ajoute jusqu’à une demi-seconde. Réglez sur 0 pour supprime
         <translation type="vanished">Saisissez une URL de vidéo prise en charge.</translation>
     </message>
     <message>
-        <location line="+31"/>
+        <location line="+33"/>
         <source>Enter a supported profile or channel URL.</source>
         <translation>Saisissez une URL de profil ou de chaîne prise en charge.</translation>
     </message>
@@ -3474,7 +3552,7 @@ Par exemple, 0,5 ajoute jusqu’à une demi-seconde. Réglez sur 0 pour supprime
         <translation>Saisissez une URL de playlist ou de collection publique prise en charge.</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location filename="../../../backend/library_controller.py" line="+14"/>
         <source>The API key could not be saved.</source>
         <translation>Impossible d’enregistrer la clé API.</translation>
     </message>
@@ -3484,7 +3562,7 @@ Par exemple, 0,5 ajoute jusqu’à une demi-seconde. Réglez sur 0 pour supprime
         <translation>Clé API Jellyfin enregistrée sur cet appareil.</translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="-109"/>
         <location line="+3"/>
         <location line="+8"/>
         <location line="+1"/>
@@ -3573,17 +3651,17 @@ Par exemple, 0,5 ajoute jusqu’à une demi-seconde. Réglez sur 0 pour supprime
         <translation>Impossible de préparer les métadonnées. Vérifiez le fichier et l’URL source ou choisissez un fichier dont les métadonnées Porn Fetch sont enregistrées.</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+22"/>
         <source>Library metadata saved. The video file was kept.</source>
         <translation>Métadonnées de bibliothèque enregistrées. La vidéo a été conservée.</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+4"/>
         <source>Metadata was saved, but Jellyfin notification failed. Check the connection and retry.</source>
         <translation>Métadonnées enregistrées, mais échec de la notification à Jellyfin. Vérifiez la connexion et réessayez.</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+3"/>
         <source>Premium access is required.</source>
         <translation>Accès Premium requis.</translation>
     </message>
@@ -3593,40 +3671,68 @@ Par exemple, 0,5 ajoute jusqu’à une demi-seconde. Réglez sur 0 pour supprime
         <translation>Échec de l’exportation des métadonnées. La vidéo et les métadonnées existantes ont été conservées.</translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location line="+44"/>
         <source>Library export and notification completed.</source>
         <translation>Exportation de la bibliothèque et notification terminées.</translation>
     </message>
     <message>
-        <location line="+51"/>
-        <location line="+32"/>
-        <location line="+26"/>
+        <location filename="../../../backend/application.py" line="+77"/>
+        <location line="+36"/>
+        <location line="+28"/>
+        <location filename="../../../backend/preparation.py" line="+168"/>
         <source>Lookup failed</source>
         <translation>Échec de la recherche</translation>
     </message>
     <message>
-        <location line="-21"/>
-        <location line="+26"/>
         <source>Free preview: only the first 5 videos from this model, channel or playlist can be loaded. Activate a premium license for bulk downloading. Account collections are not limited by this preview.</source>
-        <translation>Aperçu gratuit : seules les 5 premières vidéos de ce modèle, de cette chaîne ou de cette playlist peuvent être chargées. Activez Premium pour le téléchargement groupé. Les collections de compte ne sont pas soumises à cette limite.</translation>
+        <translation type="vanished">Aperçu gratuit : seules les 5 premières vidéos de ce modèle, de cette chaîne ou de cette playlist peuvent être chargées. Activez Premium pour le téléchargement groupé. Les collections de compte ne sont pas soumises à cette limite.</translation>
     </message>
     <message>
-        <location line="-829"/>
-        <location line="+156"/>
-        <location line="+648"/>
-        <location line="+26"/>
+        <location line="-351"/>
+        <location filename="../../../backend/download_executor.py" line="-338"/>
         <source>Bulk downloading</source>
         <translation>Téléchargement groupé</translation>
     </message>
     <message>
-        <location line="-248"/>
+        <location line="-21"/>
+        <source>Choose an output folder in %(settings)s → %(downloads)s before downloading. Android&apos;s private app directory cannot be opened by normal file managers or video players.</source>
+        <extracomment>The placeholders are the Android Settings and Downloads menu labels.</extracomment>
+        <translation>Avant de télécharger, choisissez un dossier dans %(settings)s → %(downloads)s. Les gestionnaires de fichiers et lecteurs vidéo ordinaires ne peuvent pas ouvrir le dossier privé de l’application sur Android.</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Downloading beyond the first %s videos of a public model, channel or playlist requires an active premium license.</source>
+        <translation>Une licence Premium active est nécessaire pour télécharger au-delà des %s premières vidéos d’un modèle, d’une chaîne ou d’une playlist publique.</translation>
+    </message>
+    <message>
+        <location line="+210"/>
         <source>Enter a supported video, channel or playlist link.</source>
         <translation>Saisissez un lien vidéo, de chaîne ou de playlist pris en charge.</translation>
     </message>
     <message>
-        <location line="+129"/>
+        <location filename="../../../backend/library_controller.py" line="-3"/>
         <source>Export or notification is still unavailable. Check Premium access, the file and connection settings.</source>
         <translation>L’exportation ou la notification reste indisponible. Vérifiez l’accès Premium, le fichier et les paramètres de connexion.</translation>
+    </message>
+    <message>
+        <location filename="../../../backend/preparation.py" line="-75"/>
+        <source>Loading…</source>
+        <translation>Chargement…</translation>
+    </message>
+    <message>
+        <location line="+74"/>
+        <source>Could not load video details. Try again.</source>
+        <translation>Impossible de charger les détails de la vidéo. Réessayez.</translation>
+    </message>
+    <message>
+        <location filename="../../../backend/application.py" line="-706"/>
+        <source>Reset settings to defaults?</source>
+        <translation>Rétablir les paramètres par défaut&#xa0;?</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>This clears saved preferences, including proxy, Tor and DNS settings. Your downloaded files and error reporting choice stay intact. Restart Porn Fetch afterwards to apply all changes.</source>
+        <translation>Les préférences enregistrées, notamment celles du proxy, de Tor et du DNS, seront effacées. Vos fichiers téléchargés et votre choix concernant les rapports d’erreur seront conservés. Redémarrez ensuite Porn Fetch pour appliquer toutes les modifications.</translation>
     </message>
 </context>
 <context>
@@ -3655,7 +3761,7 @@ Par exemple, 0,5 ajoute jusqu’à une demi-seconde. Réglez sur 0 pour supprime
         <translation>Échecs : %1</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+7"/>
         <source>Importing…</source>
         <translation>Importation…</translation>
     </message>
@@ -3732,12 +3838,12 @@ Par exemple, 0,5 ajoute jusqu’à une demi-seconde. Réglez sur 0 pour supprime
 <context>
     <name>CreatorBridge</name>
     <message>
-        <location filename="../../../backend/creator_bridge.py" line="+133"/>
+        <location filename="../../../backend/creator_bridge.py" line="+149"/>
         <source>Creator subscriptions need a native PocketBase runtime. This is not available on iOS yet.</source>
         <translation>Les abonnements aux créateurs nécessitent une version native de PocketBase, encore indisponible sur iOS.</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+3"/>
         <source>1. Install an updated Porn Fetch APK for your device architecture. PocketBase is included in the APK.
 2. Reopen Porn Fetch and choose Check again.
 If you build from source, use scripts/build_android.py so the PocketBase library is compiled and bundled.</source>
@@ -3746,7 +3852,7 @@ If you build from source, use scripts/build_android.py so the PocketBase library
 Si vous compilez les sources, utilisez scripts/build_android.py pour compiler et intégrer la bibliothèque PocketBase.</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+4"/>
         <source>1. Choose Manage components below.
 2. Select the PocketBase component and finish the installation. Close Porn Fetch if the installer asks.
 3. Return to Creators and choose Check again.</source>
@@ -3755,7 +3861,7 @@ Si vous compilez les sources, utilisez scripts/build_android.py pour compiler et
 3. Revenez dans Créateurs et sélectionnez Vérifier à nouveau.</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+3"/>
         <source>1. For a source checkout, run this command from the project folder:
 uv run python Porn_Fetch_CLI.py --install-pocketbase
 2. For a portable copy, place the PocketBase executable in third_party beside Porn Fetch, or install it on PATH. You can also set PORN_FETCH_POCKETBASE_BINARY to its full path.
@@ -3766,158 +3872,182 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
 3. Sélectionnez Vérifier à nouveau. Si PocketBase est déjà installé, ouvrez les détails de l’erreur et vérifiez les permissions de l’exécutable et du dossier de la base.</translation>
     </message>
     <message>
-        <location line="+56"/>
+        <location line="+129"/>
+        <source>Creator operation failed. Try again.</source>
+        <translation>L’opération sur le créateur a échoué. Réessayez.</translation>
+    </message>
+    <message>
+        <location line="+282"/>
+        <source>Could not save this subscription. Try again.</source>
+        <translation>Impossible d’enregistrer cet abonnement. Réessayez.</translation>
+    </message>
+    <message>
+        <location filename="../../../backend/creator_storage.py" line="+71"/>
         <source>Copying files…</source>
         <translation>Copie des fichiers…</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="+2"/>
         <source>Saving new destinations…</source>
         <translation>Enregistrement des nouvelles destinations…</translation>
     </message>
     <message>
-        <location line="+55"/>
+        <location line="+27"/>
         <source>Full verification: reading every file and comparing SHA-256 checksums…</source>
         <translation>Vérification complète : lecture de chaque fichier et comparaison des sommes SHA-256…</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="+4"/>
         <source>Quick check: checking file metadata and hashing only new or changed files…</source>
         <translation>Vérification rapide : lecture des métadonnées et calcul des empreintes des fichiers nouveaux ou modifiés uniquement…</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+36"/>
         <source>Checked files: %(checked)d. Missing: %(missing)d. Changed: %(changed)d. Unreadable: %(unreadable)d.</source>
         <translation>Fichiers vérifiés : %(checked)d. Manquants : %(missing)d. Modifiés : %(changed)d. Illisibles : %(unreadable)d.</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+11"/>
         <source>Quick check. Unchanged since the last checksum check: %(unchanged)d. Hashed: %(hashed)d.</source>
         <translation>Vérification rapide. Inchangés depuis le dernier contrôle des empreintes : %(unchanged)d. Empreintes calculées : %(hashed)d.</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-3"/>
         <source>Full verification: %s files hashed.</source>
         <translation>Vérification complète : empreinte calculée pour %s fichiers.</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+15"/>
         <source>Saved %s first-time checksums. These establish a baseline; they cannot detect earlier corruption.</source>
         <translation>%s empreintes initiales enregistrées. Elles serviront de référence mais ne détectent pas les dommages antérieurs.</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+9"/>
         <source>Skipped %s files that changed during the check; check again when transfers and moves have finished.</source>
         <translation>%s fichiers modifiés pendant le contrôle ont été ignorés. Relancez-le après les transferts et les déplacements.</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+10"/>
         <source>Download integrity</source>
         <translation>Intégrité des téléchargements</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+7"/>
         <source>Could not complete the integrity check: %s</source>
         <translation>Impossible de terminer la vérification d’intégrité : %s</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+19"/>
         <source>Preparing storage operation…</source>
         <translation>Préparation de l’opération de stockage…</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+8"/>
         <source>Library migration and file relocation currently require desktop filesystem access.</source>
         <translation>La migration de la bibliothèque et le déplacement des fichiers nécessitent actuellement un accès au système de fichiers d’un ordinateur.</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+14"/>
         <source>Stop scans and pause downloads before managing library storage.</source>
         <translation>Arrêtez les analyses et suspendez les téléchargements avant de gérer le stockage de la bibliothèque.</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+11"/>
+        <source>Could not complete the storage operation.</source>
+        <translation>Impossible de terminer l’opération de stockage.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
         <source>Storage operation stopped</source>
         <translation>Opération de stockage arrêtée</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+20"/>
         <source>Exported %s library records. Video files are not included.</source>
         <translation>%s entrées de bibliothèque exportées. Les fichiers vidéo ne sont pas inclus.</translation>
     </message>
     <message>
-        <location line="+34"/>
+        <location line="+68"/>
         <source>Preview the operation first.</source>
         <translation>Affichez d’abord l’aperçu de l’opération.</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+33"/>
+        <source>Files or destinations changed since the preview. Review the locations again.</source>
+        <translation>Des fichiers ou des destinations ont changé depuis l’aperçu. Vérifiez à nouveau les emplacements.</translation>
+    </message>
+    <message>
+        <location line="-48"/>
         <source>Clear the Downloads queue before importing a library. Saved completed files are kept.</source>
         <translation>Videz la file de téléchargements avant d’importer une bibliothèque. Les fichiers terminés sont conservés.</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+38"/>
         <source>Library imported. Imported subscriptions have startup scans and automatic downloads turned off. Use Locate moved files to update paths on this device.</source>
         <translation>Bibliothèque importée. Les analyses au démarrage et téléchargements automatiques sont désactivés pour les abonnements importés. Utilisez Localiser les fichiers déplacés pour mettre à jour les chemins sur cet appareil.</translation>
     </message>
     <message>
-        <location line="+5"/>
         <source>Files changed since the preview. Preview the move again before continuing.</source>
-        <translation>Les fichiers ont changé depuis l’aperçu. Vérifiez à nouveau le déplacement avant de continuer.</translation>
+        <translation type="vanished">Les fichiers ont changé depuis l’aperçu. Vérifiez à nouveau le déplacement avant de continuer.</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+22"/>
         <source>Updated completed video records: %(videos)d. Updated subscription destinations: %(folders)d.</source>
         <translation>Vidéos terminées mises à jour : %(videos)d. Destinations d’abonnement mises à jour : %(folders)d.</translation>
     </message>
     <message>
-        <location line="+325"/>
+        <location filename="../../../backend/creator_bridge.py" line="+63"/>
         <source>This video belongs to a different subscription.</source>
         <translation>Cette vidéo appartient à un autre abonnement.</translation>
     </message>
     <message>
-        <location line="+140"/>
+        <location filename="../../../backend/creator_dispatcher.py" line="+201"/>
         <source>Choose a download destination in this subscription&apos;s settings.</source>
         <translation>Choisissez une destination dans les paramètres de cet abonnement.</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+14"/>
         <source>This video does not offer a stream at 720p or below for the free preview. Higher resolutions require Premium.</source>
         <translation>Aucun flux en 720p ou moins n’est proposé pour l’aperçu gratuit. Les résolutions supérieures nécessitent Premium.</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+5"/>
         <source>This video does not offer the requested quality.</source>
         <translation>Cette qualité n’est pas disponible pour cette vidéo.</translation>
     </message>
     <message>
-        <location line="+45"/>
+        <location line="+37"/>
         <source>The saved quality is no longer available. Choose another quality in Downloads; existing progress was kept.</source>
         <translation>La qualité enregistrée n’est plus disponible. Choisissez-en une autre dans Téléchargements. La progression a été conservée.</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+19"/>
         <source>The download could not be started. Check the selected quality and destination.</source>
         <translation>Échec du démarrage du téléchargement. Vérifiez la qualité et la destination choisies.</translation>
     </message>
     <message>
-        <location line="-533"/>
+        <location filename="../../../backend/creator_storage.py" line="+7"/>
         <source>%s missing files were marked for retry. Choose Download all videos to fetch them into the new destination.</source>
         <translation>%s fichiers manquants marqués pour une nouvelle tentative. Sélectionnez Télécharger toutes les vidéos pour les charger dans la nouvelle destination.</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+5"/>
         <source>Some originals could not be removed; the new copies and paths are saved.</source>
         <translation>Certains originaux n’ont pas pu être supprimés. Les nouvelles copies et les chemins sont enregistrés.</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+6"/>
+        <source>Changes were saved. Restart the app to reload the library before making further changes.</source>
+        <translation>Modifications enregistrées. Redémarrez l’application pour recharger la bibliothèque avant toute autre modification.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
         <source>A safety backup was saved in the PocketBase backups folder: %s</source>
         <translation>Copie de sauvegarde enregistrée dans le dossier de sauvegardes PocketBase : %s</translation>
     </message>
     <message>
-        <location line="-63"/>
-        <location line="+66"/>
+        <location line="-140"/>
+        <location line="+146"/>
         <source>Storage operation complete</source>
         <translation>Opération de stockage terminée</translation>
     </message>
@@ -3925,7 +4055,7 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
 <context>
     <name>CreatorPreviewModel</name>
     <message>
-        <location filename="../../UI/CreatorPreviewModel.qml" line="+25"/>
+        <location filename="../../UI/CreatorPreviewModel.qml" line="+28"/>
         <source>A page could not be reached. Scan again to retry.</source>
         <translation>Une page est inaccessible. Relancez l’analyse pour réessayer.</translation>
     </message>
@@ -4041,7 +4171,7 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>Aujourd’hui, 09:35</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+14"/>
         <source>Sample full verification. No local files are read in this preview.</source>
         <translation>Exemple de vérification complète. Aucun fichier local n’est lu dans cet aperçu.</translation>
     </message>
@@ -4236,7 +4366,7 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
 <context>
     <name>CreatorSubscriptionDialog</name>
     <message>
-        <location filename="../../UI/CreatorSubscriptionDialog.qml" line="+33"/>
+        <location filename="../../UI/CreatorSubscriptionDialog.qml" line="+56"/>
         <source>Subscription settings</source>
         <translation>Paramètres d’abonnement</translation>
     </message>
@@ -4246,12 +4376,12 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>Ajouter un abonnement</translation>
     </message>
     <message>
-        <location line="+129"/>
+        <location line="+175"/>
         <source>Best available</source>
         <translation>Meilleure disponible</translation>
     </message>
     <message>
-        <location line="-112"/>
+        <location line="-155"/>
         <source>Enter a full profile or collection URL from a supported provider.</source>
         <translation>Saisissez l’URL complète d’un profil ou d’une collection d’un fournisseur pris en charge.</translation>
     </message>
@@ -4271,22 +4401,21 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>Cette URL figure déjà dans vos abonnements.</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+19"/>
         <source>Could not save. Reveal details to review the subscription.</source>
         <translation>Échec de l’enregistrement. Affichez les détails pour vérifier l’abonnement.</translation>
     </message>
     <message>
-        <location line="+56"/>
+        <location line="+48"/>
         <source>Follow a creator, channel, playlist or collection.</source>
         <translation>Suivre un créateur, une chaîne, une playlist ou une collection.</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>Premium unlocks full creator archives, higher resolutions and automatic downloads. Try five videos per subscription free at up to 720p.</source>
-        <translation>Premium donne accès aux archives complètes, aux résolutions supérieures et aux téléchargements automatiques. Essayez gratuitement cinq vidéos par abonnement jusqu’en 720p.</translation>
+        <translation type="vanished">Premium donne accès aux archives complètes, aux résolutions supérieures et aux téléchargements automatiques. Essayez gratuitement cinq vidéos par abonnement jusqu’en 720p.</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+7"/>
         <source>Hide details</source>
         <translation>Masquer les détails</translation>
     </message>
@@ -4297,12 +4426,12 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
     </message>
     <message>
         <location line="+3"/>
-        <location line="+1"/>
+        <location line="+10"/>
         <source>Source URL</source>
         <translation>URL source</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+9"/>
         <source>Supported websites</source>
         <translation>Sites pris en charge</translation>
     </message>
@@ -4323,23 +4452,23 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
     </message>
     <message>
         <location line="+1"/>
-        <location line="+1"/>
+        <location line="+10"/>
         <source>Display name</source>
         <translation>Nom affiché</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-2"/>
         <source>e.g. My favourite studio</source>
         <translation>Par ex. Mon studio préféré</translation>
     </message>
     <message>
-        <location line="+5"/>
-        <location line="+1"/>
+        <location line="+15"/>
+        <location line="+6"/>
         <source>Source type</source>
         <translation>Type de source</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="+6"/>
         <source>Creator</source>
         <translation>Créateur</translation>
     </message>
@@ -4364,18 +4493,19 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>Collection</translation>
     </message>
     <message>
+        <location line="+1"/>
         <location line="+0"/>
         <source>Automatic</source>
         <translation>Automatique</translation>
     </message>
     <message>
-        <location line="+4"/>
-        <location line="+1"/>
+        <location line="+5"/>
+        <location line="+5"/>
         <source>Quality</source>
         <translation>Qualité</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="+6"/>
         <source>Middle quality</source>
         <translation>Qualité intermédiaire</translation>
     </message>
@@ -4385,22 +4515,22 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>Qualité la plus basse</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+4"/>
         <source>Save videos to</source>
         <translation>Enregistrer les vidéos dans</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+9"/>
         <source>Download destination</source>
         <translation>Destination des téléchargements</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+11"/>
         <source>Use current app download folder</source>
         <translation>Utiliser le dossier de téléchargement actuel</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+5"/>
         <source>Choose a shared download folder in app Settings. This subscription keeps its destination when you resume it.</source>
         <translation>Choisissez un dossier partagé dans les paramètres. L’abonnement conserve sa destination à la reprise.</translation>
     </message>
@@ -4429,12 +4559,17 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation type="vanished">La première analyse crée votre bibliothèque. Sélectionnez Télécharger toutes les vidéos pour récupérer les vidéos existantes. Les nouvelles vidéos pourront être téléchargées après les prochaines analyses au démarrage ou manuelles.</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+10"/>
         <source>Cancel</source>
         <translation>Annuler</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+0"/>
+        <source>Close</source>
+        <translation>Fermer</translation>
+    </message>
+    <message>
+        <location line="+17"/>
         <source>Save changes</source>
         <translation>Enregistrer les modifications</translation>
     </message>
@@ -4452,28 +4587,28 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
 <context>
     <name>CreatorsPage</name>
     <message>
-        <location filename="../../UI/CreatorsPage.qml" line="+79"/>
+        <location filename="../../UI/CreatorsPage.qml" line="+103"/>
         <source>Not yet</source>
         <translation>Pas encore</translation>
     </message>
     <message>
-        <location line="+135"/>
+        <location line="+148"/>
         <source>Remove subscription?</source>
         <translation>Supprimer l’abonnement ?</translation>
     </message>
     <message>
-        <location line="+4"/>
-        <location line="+317"/>
+        <location line="+5"/>
+        <location line="+374"/>
         <source>Remove subscription</source>
         <translation>Supprimer l’abonnement</translation>
     </message>
     <message>
-        <location line="-316"/>
+        <location line="-371"/>
         <source>This removes the subscription from your library. Downloaded files and history are kept.</source>
         <translation>Cet abonnement sera retiré de la bibliothèque. Les téléchargements terminés et l’historique seront conservés.</translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+23"/>
         <source>Your creator library</source>
         <translation>Votre bibliothèque de créateurs</translation>
     </message>
@@ -4483,17 +4618,27 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>Abonnez-vous une fois et gardez votre collection à jour.</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+13"/>
         <source>+ Add subscription</source>
         <translation>+ Ajouter un abonnement</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+25"/>
         <source>Follow creators from your accounts</source>
         <translation>Suivre les créateurs de vos comptes</translation>
     </message>
     <message>
-        <location line="+145"/>
+        <location line="+24"/>
+        <source>The subscription could not be saved. Open the form and try again.</source>
+        <translation>Impossible d’enregistrer l’abonnement. Ouvrez le formulaire et réessayez.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Library message hidden in anonymous mode.</source>
+        <translation>Message de la bibliothèque masqué en mode anonyme.</translation>
+    </message>
+    <message>
+        <location line="+129"/>
         <source>Download 1 preview video</source>
         <translation>Télécharger 1 vidéo de l’aperçu</translation>
     </message>
@@ -4503,7 +4648,22 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>Télécharger %1 vidéos de l’aperçu</translation>
     </message>
     <message>
-        <location line="+142"/>
+        <location line="+134"/>
+        <source>Loading videos…</source>
+        <translation>Chargement des vidéos…</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Discovered videos will appear here as the scan progresses.</source>
+        <translation>Les vidéos trouvées s’afficheront ici au fil de l’analyse.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>No videos found. Choose Scan now to check again.</source>
+        <translation>Aucune vidéo trouvée. Sélectionnez «&#xa0;Analyser maintenant&#xa0;» pour relancer la recherche.</translation>
+    </message>
+    <message>
+        <location line="+26"/>
         <source>Startup scans run for subscriptions with that option enabled. Choose Scan now for a manual scan.</source>
         <translation>L’analyse au démarrage concerne les abonnements où elle est activée. Choisissez Analyser maintenant pour une analyse manuelle.</translation>
     </message>
@@ -4518,7 +4678,12 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>Intégrité des téléchargements</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+1"/>
+        <source>Verification details hidden in anonymous mode.</source>
+        <translation>Détails de la vérification masqués en mode anonyme.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
         <source>Checking downloaded files</source>
         <translation>Vérification des fichiers téléchargés</translation>
     </message>
@@ -4559,12 +4724,23 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>Ouvrez pornfetch.to dans votre navigateur. Activez votre licence dans les paramètres.</translation>
     </message>
     <message>
-        <location line="-307"/>
+        <location line="-339"/>
         <source>INTERACTIVE PREVIEW  ·  Sample subscriptions and videos. Changes reset when the app closes; scans and downloads are simulated.</source>
         <translation>APERÇU INTERACTIF  ·  Abonnements et vidéos de démonstration. Les modifications sont perdues à la fermeture ; les analyses et téléchargements sont simulés.</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="-287"/>
+        <source>The library could not be refreshed. Try again.</source>
+        <translation>Impossible d’actualiser la bibliothèque. Réessayez.</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <location filename="../../UI/FirstRunSetup.qml" line="+642"/>
+        <source>Try again</source>
+        <translation>Réessayer</translation>
+    </message>
+    <message>
+        <location line="+304"/>
         <source>Checking PocketBase…</source>
         <translation>Vérification de PocketBase…</translation>
     </message>
@@ -4619,8 +4795,8 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>Détails de l’erreur PocketBase</translation>
     </message>
     <message>
-        <location line="+9"/>
-        <location line="+14"/>
+        <location line="+10"/>
+        <location line="+17"/>
         <source>Subscriptions</source>
         <translation>Abonnements</translation>
     </message>
@@ -4629,26 +4805,26 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation type="vanished">Nouvelles vidéos</translation>
     </message>
     <message>
-        <location line="-14"/>
-        <location line="+114"/>
-        <location line="+44"/>
+        <location line="-17"/>
+        <location line="+118"/>
+        <location line="+45"/>
         <source>Downloaded</source>
         <translation>Téléchargé</translation>
     </message>
     <message>
-        <location line="-158"/>
-        <location line="+15"/>
-        <location line="+143"/>
+        <location line="-163"/>
+        <location line="+18"/>
+        <location line="+145"/>
         <source>Needs attention</source>
         <translation>Attention requise</translation>
     </message>
     <message>
-        <location line="-158"/>
+        <location line="-163"/>
         <source>Newly discovered</source>
         <translation>Nouveautés</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+18"/>
         <source>All sources</source>
         <translation>Toutes les sources</translation>
     </message>
@@ -4698,7 +4874,7 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>‹ Tous les abonnements</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+6"/>
         <source>Hidden subscription</source>
         <translation>Abonnement masqué</translation>
     </message>
@@ -4832,7 +5008,7 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>Terminé : %1</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+8"/>
         <source>Video library</source>
         <translation>Bibliothèque vidéo</translation>
     </message>
@@ -4842,14 +5018,14 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>Toutes les vidéos</translation>
     </message>
     <message>
-        <location line="-41"/>
-        <location line="+41"/>
+        <location line="-42"/>
+        <location line="+42"/>
         <source>New</source>
         <translation>Nouveau</translation>
     </message>
     <message>
-        <location line="-43"/>
-        <location line="+43"/>
+        <location line="-44"/>
+        <location line="+44"/>
         <source>Queued</source>
         <translation>En attente</translation>
     </message>
@@ -4859,13 +5035,13 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>Téléchargement en cours</translation>
     </message>
     <message>
-        <location line="-42"/>
-        <location line="+42"/>
+        <location line="-43"/>
+        <location line="+43"/>
         <source>Paused</source>
         <translation>En pause</translation>
     </message>
     <message>
-        <location line="-449"/>
+        <location line="-527"/>
         <source>Best available</source>
         <translation>Meilleure disponible</translation>
     </message>
@@ -4880,7 +5056,7 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>Qualité la plus basse</translation>
     </message>
     <message numerus="yes">
-        <location line="+24"/>
+        <location line="+45"/>
         <source>%n video(s) found</source>
         <extracomment>Number of video links found during a creator scan, including links already in the library.</extracomment>
         <translation>
@@ -4915,23 +5091,22 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>Publié le %1</translation>
     </message>
     <message>
-        <location line="+166"/>
         <source>+ Add</source>
         <comment>Short button that opens the creator subscription form</comment>
-        <translation>+ Ajouter</translation>
+        <translation type="vanished">+ Ajouter</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+204"/>
         <source>Import library</source>
         <translation>Importer la bibliothèque</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+7"/>
         <source>Export library</source>
         <translation>Exporter la bibliothèque</translation>
     </message>
     <message>
-        <location line="+315"/>
+        <location line="+349"/>
         <source>Content verification is paused during downloads or library storage operations.</source>
         <translation>La vérification du contenu est suspendue pendant les téléchargements ou opérations de stockage.</translation>
     </message>
@@ -4951,7 +5126,7 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>Vérification complète</translation>
     </message>
     <message>
-        <location line="-167"/>
+        <location line="-188"/>
         <source>Download all videos</source>
         <translation>Télécharger toutes les vidéos</translation>
     </message>
@@ -5000,7 +5175,7 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>Les analyses complètes nécessitent Premium.</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+24"/>
         <source>Ignored</source>
         <translation>Ignoré</translation>
     </message>
@@ -5010,7 +5185,7 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>Filtrer les vidéos</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+15"/>
         <source>Hidden video</source>
         <translation>Vidéo masquée</translation>
     </message>
@@ -5030,7 +5205,7 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>Connexion interrompue. Prêt à réessayer.</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+8"/>
         <source>Pause</source>
         <translation>Suspendre</translation>
     </message>
@@ -5056,7 +5231,7 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
     </message>
     <message>
         <location line="+2"/>
-        <location line="+5"/>
+        <location line="+6"/>
         <source>video</source>
         <translation>vidéo</translation>
     </message>
@@ -5071,17 +5246,16 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>Ignorer %1</translation>
     </message>
     <message>
-        <location line="+7"/>
         <source>Your first scan is getting started. Discovered videos will appear here.</source>
-        <translation>La première analyse démarre. Les vidéos découvertes apparaîtront ici.</translation>
+        <translation type="vanished">La première analyse démarre. Les vidéos découvertes apparaîtront ici.</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="+12"/>
         <source>No videos in this view. Choose another status to explore the library.</source>
         <translation>Aucune vidéo dans cette vue. Choisissez un autre état pour explorer la bibliothèque.</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+7"/>
         <source>Previous</source>
         <translation>Précédent</translation>
     </message>
@@ -5116,12 +5290,12 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
 <context>
     <name>DatabaseBridge</name>
     <message>
-        <location filename="../../../database/bridge.py" line="+92"/>
+        <location filename="../../../database/bridge.py" line="+135"/>
         <source>Could not save download history: %s</source>
         <translation>Impossible d’enregistrer l’historique des téléchargements : %s</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="-1"/>
         <source>Could not refresh download history: %s</source>
         <translation>Impossible d’actualiser l’historique des téléchargements : %s</translation>
     </message>
@@ -5338,7 +5512,7 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>Désactivé</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+24"/>
         <source>Fallback DNS over HTTPS Server</source>
         <translation>Serveur DNS sur HTTPS de secours</translation>
     </message>
@@ -5348,7 +5522,7 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>Serveur DNS sur HTTPS principal</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+29"/>
         <source>Strict requires encrypted DNS. Each DNS server you use must support hybrid key exchange.</source>
         <translation>Le mode strict exige un DNS chiffré. Chaque serveur DNS utilisé doit prendre en charge l’échange de clés hybride.</translation>
     </message>
@@ -5361,12 +5535,13 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
 <context>
     <name>DownloadListModel</name>
     <message>
-        <location filename="../../../backend/download_manager.py" line="+197"/>
+        <location filename="../../../backend/download_manager.py" line="+217"/>
         <source>Image</source>
         <translation>Image</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location filename="../../../backend/diagnostic_rows.py" line="+71"/>
+        <location filename="../../../backend/download_manager.py" line="+1"/>
         <source>%d min</source>
         <translation>%d min</translation>
     </message>
@@ -5378,22 +5553,31 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation type="vanished">Gestionnaire de téléchargements</translation>
     </message>
     <message>
-        <location filename="../../UI/DownloadManagerPage.qml" line="+17"/>
+        <location filename="../../UI/AndroidDownloadsPage.qml" line="+68"/>
+        <location filename="../../UI/AndroidMain.qml" line="-681"/>
+        <location filename="../../UI/DownloadManagerPage.qml" line="-206"/>
+        <location line="+43"/>
         <source>Transfers</source>
         <translation>Transferts</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location filename="../../UI/DownloadManagerPage.qml" line="-31"/>
         <source>Downloads from this session stay here when the main list is cleared. This list resets when you close Porn Fetch.</source>
         <translation>Les téléchargements de cette session restent ici lorsque vous videz la liste principale. Cette liste se réinitialise à la fermeture de Porn Fetch.</translation>
     </message>
     <message>
         <location line="+5"/>
+        <location line="+1"/>
         <source>Open output folder</source>
         <translation>Ouvrir le dossier de destination</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="-1"/>
+        <source>Open folder</source>
+        <translation>Ouvrir le dossier</translation>
+    </message>
+    <message>
+        <location line="+10"/>
         <source>%1 downloads this session</source>
         <translation>%1 téléchargements cette session</translation>
     </message>
@@ -5403,89 +5587,103 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>1 téléchargement cette session</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+129"/>
+        <source>Removed from queue</source>
+        <translation>Retiré de la file d’attente</translation>
+    </message>
+    <message>
+        <location line="+72"/>
+        <source>Go to queue</source>
+        <translation>Voir la file</translation>
+    </message>
+    <message>
         <source>Queued</source>
-        <translation>En attente</translation>
+        <translation type="vanished">En attente</translation>
     </message>
     <message>
-        <location line="+0"/>
         <source>Downloading</source>
-        <translation>Téléchargement en cours</translation>
+        <translation type="vanished">Téléchargement en cours</translation>
     </message>
     <message>
-        <location line="+0"/>
         <source>Waiting for connection</source>
-        <translation>En attente de connexion</translation>
+        <translation type="vanished">En attente de connexion</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>Remuxing</source>
-        <translation>Remultiplexage</translation>
+        <translation type="vanished">Remultiplexage</translation>
     </message>
     <message>
-        <location line="+0"/>
         <source>Finishing</source>
-        <translation>Finalisation</translation>
+        <translation type="vanished">Finalisation</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>Stopping</source>
-        <translation>Arrêt en cours</translation>
+        <translation type="vanished">Arrêt en cours</translation>
     </message>
     <message>
-        <location line="+0"/>
         <source>Stopped</source>
-        <translation>Arrêté</translation>
+        <translation type="vanished">Arrêté</translation>
     </message>
     <message>
-        <location line="+0"/>
         <source>Failed</source>
-        <translation>Échec</translation>
+        <translation type="vanished">Échec</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>Completed</source>
-        <translation>Terminé</translation>
+        <translation type="vanished">Terminé</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location filename="../../UI/DownloadRowState.qml" line="+26"/>
         <source>Skipped existing file</source>
         <translation>Fichier existant ignoré</translation>
     </message>
     <message>
-        <location line="+17"/>
         <source>[redacted]</source>
-        <translation>[masqué]</translation>
+        <translation type="vanished">[masqué]</translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location filename="../../UI/DownloadManagerPage.qml" line="-45"/>
         <source>Show in folder</source>
         <translation>Afficher dans le dossier</translation>
     </message>
     <message>
-        <location line="+6"/>
         <source>Resume</source>
-        <translation>Reprendre</translation>
+        <translation type="vanished">Reprendre</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>Retry</source>
-        <translation>Réessayer</translation>
+        <translation type="vanished">Réessayer</translation>
     </message>
     <message>
-        <location line="+0"/>
         <source>Stop</source>
-        <translation>Arrêter</translation>
+        <translation type="vanished">Arrêter</translation>
     </message>
     <message>
-        <location line="+13"/>
         <source>Download progress</source>
-        <translation>Progression du téléchargement</translation>
+        <translation type="vanished">Progression du téléchargement</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+37"/>
         <source>No downloads started this session.</source>
         <translation>Aucun téléchargement lancé pendant cette session.</translation>
+    </message>
+</context>
+<context>
+    <name>DownloadRecovery</name>
+    <message>
+        <location filename="../../../backend/download_recovery.py" line="+64"/>
+        <source>Some downloads could not be restored. The original queue was backed up as %s.</source>
+        <translation>Certains téléchargements n’ont pas pu être restaurés. La file d’attente d’origine a été sauvegardée sous le nom %s.</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>The saved download queue could not be recovered safely. The original file is unchanged. Queue changes will not be saved this session.</source>
+        <translation>Impossible de restaurer la file de téléchargement enregistrée en toute sécurité. Le fichier d’origine est intact. Les modifications de la file ne seront pas enregistrées pendant cette session.</translation>
+    </message>
+    <message>
+        <location line="+56"/>
+        <source>Could not save the download queue. Recent changes may be lost after restarting.</source>
+        <translation>Impossible d’enregistrer la file de téléchargement. Les modifications récentes risquent d’être perdues au redémarrage.</translation>
     </message>
 </context>
 <context>
@@ -5499,7 +5697,7 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation type="vanished">Saisissez l’URL d’une vidéo</translation>
     </message>
     <message>
-        <location filename="../../UI/DownloadsPage.qml" line="+276"/>
+        <location filename="../../UI/DownloadsPage.qml" line="+223"/>
         <source>Get Video</source>
         <translation>Obtenir la vidéo</translation>
     </message>
@@ -5524,7 +5722,7 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation type="vanished">Saisissez l’URL d’une playlist</translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location line="+26"/>
         <source>Downloads</source>
         <translation>Téléchargements</translation>
     </message>
@@ -5549,12 +5747,13 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>Télécharger la sélection</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location filename="../../UI/AndroidDownloadsPage.qml" line="+302"/>
+        <location filename="../../UI/DownloadsPage.qml" line="+0"/>
         <source>Download selected (%1)</source>
         <translation>Télécharger la sélection (%1)</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location filename="../../UI/DownloadsPage.qml" line="+26"/>
         <source>Select / Download</source>
         <translation>Sélectionner / Télécharger</translation>
     </message>
@@ -5569,68 +5768,70 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>Auteur</translation>
     </message>
     <message>
-        <location line="-406"/>
-        <location line="+413"/>
+        <location line="+7"/>
         <source>Duration</source>
         <translation>Durée</translation>
     </message>
     <message>
         <location line="+7"/>
+        <location line="+217"/>
         <source>Quality</source>
         <translation>Qualité</translation>
     </message>
     <message>
-        <location line="+56"/>
+        <location line="-159"/>
         <source>Download queue</source>
         <translation>File de téléchargements</translation>
     </message>
     <message>
-        <location line="+38"/>
+        <location filename="../../UI/DownloadRowState.qml" line="-9"/>
         <source>Ready</source>
         <translation>Prêt</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="+1"/>
         <source>Queued</source>
         <translation>En attente</translation>
     </message>
     <message>
-        <location line="-512"/>
-        <location line="+512"/>
+        <location line="+2"/>
+        <location filename="../../UI/DownloadsPage.qml" line="-424"/>
         <source>Downloading</source>
         <translation>Téléchargement en cours</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+3"/>
         <source>Stopping</source>
         <translation>Arrêt en cours</translation>
     </message>
     <message>
-        <location line="-511"/>
-        <location line="+511"/>
+        <location line="+1"/>
+        <location filename="../../UI/DownloadsPage.qml" line="+0"/>
         <source>Stopped</source>
         <translation>Arrêté</translation>
     </message>
     <message>
-        <location line="+0"/>
-        <location line="+223"/>
+        <location line="+1"/>
+        <location filename="../../UI/DownloadsPage.qml" line="+621"/>
         <source>Failed</source>
         <translation>Échec</translation>
     </message>
     <message>
-        <location line="-223"/>
+        <location line="+2"/>
+        <location filename="../../UI/DownloadsPage.qml" line="-630"/>
         <source>Completed</source>
         <translation>Terminé</translation>
     </message>
     <message>
-        <location line="-518"/>
-        <location line="+244"/>
-        <location line="+326"/>
+        <location filename="../../UI/AndroidDownloadsPage.qml" line="-427"/>
+        <location filename="../../UI/DownloadRowState.qml" line="-18"/>
+        <location filename="../../UI/DownloadsPage.qml" line="+0"/>
+        <location line="+195"/>
         <source>Retry</source>
         <translation>Réessayer</translation>
     </message>
     <message>
-        <location line="-526"/>
+        <location filename="../../UI/DownloadLookup.qml" line="+51"/>
         <source>Lookup stopped.</source>
         <translation>Recherche arrêtée.</translation>
     </message>
@@ -5645,23 +5846,24 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>Média indisponible. Modifiez le lien ou réessayez.</translation>
     </message>
     <message>
-        <location line="+134"/>
-        <location line="+440"/>
+        <location filename="../../UI/DownloadsPage.qml" line="-41"/>
+        <location line="+410"/>
         <source>Video details</source>
         <translation>Détails de la vidéo</translation>
     </message>
     <message>
-        <location line="-395"/>
+        <location line="-384"/>
         <source>Paste a video, channel or playlist link</source>
         <translation>Collez un lien vidéo, de chaîne ou de playlist</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location filename="../../UI/AndroidDownloadsPage.qml" line="-15"/>
+        <location filename="../../UI/DownloadsPage.qml" line="+3"/>
         <source>Paste link</source>
         <translation>Coller le lien</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location filename="../../UI/DownloadsPage.qml" line="+12"/>
         <source>Load channel</source>
         <translation>Charger la chaîne</translation>
     </message>
@@ -5671,29 +5873,42 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>Charger la playlist</translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="+36"/>
         <source>Check filters</source>
         <translation>Vérifier les filtres</translation>
     </message>
     <message>
-        <location line="-27"/>
+        <location filename="../../UI/AndroidDownloadsPage.qml" line="+210"/>
+        <location filename="../../UI/DownloadsPage.qml" line="-28"/>
         <source>Looking up link…</source>
         <translation>Recherche du lien…</translation>
     </message>
     <message>
-        <location line="-247"/>
-        <location line="+512"/>
+        <location filename="../../UI/DownloadRowState.qml" line="+12"/>
+        <location filename="../../UI/DownloadsPage.qml" line="-195"/>
         <source>Remuxing</source>
         <translation>Remultiplexage</translation>
     </message>
     <message>
-        <location line="-512"/>
-        <location line="+512"/>
+        <location line="+1"/>
+        <location filename="../../UI/DownloadsPage.qml" line="+0"/>
         <source>Finishing</source>
         <translation>Finalisation</translation>
     </message>
     <message>
-        <location line="-264"/>
+        <location line="-7"/>
+        <location filename="../../UI/DownloadsPage.qml" line="+1"/>
+        <source>Loading…</source>
+        <translation>Chargement…</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <location filename="../../UI/DownloadsPage.qml" line="+0"/>
+        <source>Listed</source>
+        <translation>En liste</translation>
+    </message>
+    <message>
+        <location filename="../../UI/DownloadsPage.qml" line="+196"/>
         <source>For new links only · %1</source>
         <translation>Nouveaux liens uniquement · %1</translation>
     </message>
@@ -5738,44 +5953,57 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>Fermer</translation>
     </message>
     <message>
-        <location line="+197"/>
+        <location filename="../../UI/DownloadRowState.qml" line="+3"/>
         <source>Waiting for connection</source>
         <translation>En attente de connexion</translation>
     </message>
     <message>
-        <location line="+74"/>
+        <location filename="../../UI/DownloadManagerPage.qml" line="-154"/>
+        <location filename="../../UI/DownloadsPage.qml" line="+263"/>
         <source>Hidden video %1</source>
         <translation>Vidéo masquée %1</translation>
     </message>
     <message>
-        <location line="-591"/>
-        <location line="+571"/>
+        <location filename="../../UI/DownloadRowState.qml" line="-9"/>
+        <location filename="../../UI/DownloadsPage.qml" line="-535"/>
         <source>Resume</source>
         <translation>Reprendre</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location filename="../../UI/DownloadManagerPage.qml" line="+127"/>
+        <location filename="../../UI/DownloadsPage.qml" line="+519"/>
         <source>Download %1: %2</source>
         <translation>Téléchargement %1 : %2</translation>
     </message>
     <message>
-        <location line="-572"/>
-        <location line="+569"/>
+        <location filename="../../UI/DownloadRowState.qml" line="-2"/>
+        <location filename="../../UI/DownloadsPage.qml" line="-519"/>
         <source>Stop</source>
         <translation>Arrêter</translation>
     </message>
     <message>
-        <location line="+200"/>
+        <location filename="../../UI/DownloadsPage.qml" line="+658"/>
         <source>Download %1 progress</source>
         <translation>Progression du téléchargement %1</translation>
     </message>
     <message>
-        <location line="-27"/>
+        <location filename="../../UI/DownloadManagerPage.qml" line="-16"/>
+        <location filename="../../UI/DownloadsPage.qml" line="-27"/>
         <source>Error details</source>
         <translation>Détails de l’erreur</translation>
     </message>
     <message>
-        <location line="+49"/>
+        <location filename="../../UI/DownloadsPage.qml" line="-39"/>
+        <source>Load</source>
+        <translation>Charger</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Load quality options</source>
+        <translation>Charger les qualités disponibles</translation>
+    </message>
+    <message>
+        <location line="+85"/>
         <source>Paste a link from a supported website.</source>
         <translation>Collez un lien d’un site pris en charge.</translation>
     </message>
@@ -5790,12 +6018,12 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>Sites pris en charge</translation>
     </message>
     <message>
-        <location line="-445"/>
+        <location line="-382"/>
         <source>Running transfers, saved files and history are kept.</source>
         <translation>Transferts en cours, fichiers et historique conservés.</translation>
     </message>
     <message>
-        <location line="+467"/>
+        <location line="+402"/>
         <source>Download behavior</source>
         <translation>Comportement des téléchargements</translation>
     </message>
@@ -5809,30 +6037,28 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation type="vanished">Arrêter / Reprendre</translation>
     </message>
     <message>
-        <location line="-821"/>
-        <location line="+423"/>
+        <location line="-333"/>
         <source>Progress</source>
         <translation>Progression</translation>
     </message>
     <message>
-        <location line="-430"/>
-        <location line="+571"/>
+        <location filename="../../UI/DownloadRowState.qml" line="+3"/>
+        <location filename="../../UI/DownloadsPage.qml" line="-382"/>
         <source>Download</source>
         <translation>Télécharger</translation>
     </message>
     <message>
-        <location line="-563"/>
-        <location line="+429"/>
+        <location filename="../../UI/DownloadsPage.qml" line="+389"/>
         <source>Remove</source>
         <translation>Supprimer</translation>
     </message>
     <message>
-        <location line="-378"/>
+        <location line="-337"/>
         <source>Title formatting options</source>
         <translation>Options de format du titre</translation>
     </message>
     <message>
-        <location line="+86"/>
+        <location filename="../../UI/DownloadErrorDialog.qml" line="+5"/>
         <source>Download failed</source>
         <translation>Échec du téléchargement</translation>
     </message>
@@ -5841,7 +6067,7 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation type="vanished">Aperçu gratuit : les liens de modèle, de chaîne et de playlist affichent les 5 premières vidéos. Activez Premium pour le téléchargement groupé.</translation>
     </message>
     <message>
-        <location line="+135"/>
+        <location filename="../../UI/DownloadsPage.qml" line="+180"/>
         <source>Video selection</source>
         <translation>Sélection des vidéos</translation>
     </message>
@@ -5863,17 +6089,17 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation type="vanished">Sélectionner la vidéo</translation>
     </message>
     <message>
-        <location line="+254"/>
+        <location line="+246"/>
         <source>[redacted]</source>
         <translation>[masqué]</translation>
     </message>
     <message>
-        <location line="+39"/>
+        <location filename="../../UI/DownloadQuality.qml" line="+9"/>
         <source>Video quality</source>
         <translation>Qualité vidéo</translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+10"/>
         <source>License required</source>
         <translation>Licence requise</translation>
     </message>
@@ -5886,7 +6112,7 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation type="vanished">Reprendre le téléchargement</translation>
     </message>
     <message>
-        <location line="+58"/>
+        <location filename="../../UI/DownloadsPage.qml" line="+72"/>
         <source>%1%</source>
         <translation>%1%</translation>
     </message>
@@ -5905,7 +6131,7 @@ uv run python Porn_Fetch_CLI.py --install-pocketbase
         <translation>Aucun téléchargement</translation>
     </message>
     <message>
-        <location line="+50"/>
+        <location line="+48"/>
         <source>Output</source>
         <translation>Sortie</translation>
     </message>
@@ -5997,7 +6223,7 @@ Si vous aviez activé les rapports dans une version antérieure, choisissez à n
 Confidentialité : https://pornfetch.to/privacy_policy</translation>
     </message>
     <message>
-        <location filename="../../../shared/error_reporting.py" line="+34"/>
+        <location filename="../../../shared/error_reporting.py" line="+42"/>
         <source>Error reports are optional and disabled until you explicitly enable them. If enabled, Porn Fetch automatically sends a report after an operation fails. Both reporting levels also share the duration of a random 1% of successful video metadata lookups, with app version and platform. These timings contain no video, provider, URL, account or device identifier. You can decline and still use all app features.
 
 Your reports stay private with me. I never publish them or share them with anyone. I am not interested in what you watch or download. I use diagnostic information only to reproduce and fix application errors.
@@ -6050,7 +6276,7 @@ Confidentialité : https://pornfetch.to/privacy_policy</translation>
 <context>
     <name>FirstRunSetup</name>
     <message>
-        <location filename="../../UI/FirstRunSetup.qml" line="+26"/>
+        <location filename="../../UI/FirstRunSetup.qml" line="-610"/>
         <source>Review the license</source>
         <translation>Lire la licence</translation>
     </message>
@@ -6070,22 +6296,22 @@ Confidentialité : https://pornfetch.to/privacy_policy</translation>
         <translation>Un message personnel de ma part</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="+1"/>
         <source>Choose where your videos are saved</source>
         <translation>Choisissez où enregistrer vos vidéos</translation>
     </message>
     <message>
-        <location line="+156"/>
+        <location line="+170"/>
         <source>Set up Porn Fetch</source>
         <translation>Configurer Porn Fetch</translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+18"/>
         <source>PORN FETCH</source>
         <translation>PORN FETCH</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+12"/>
         <source>Setup %1 of %2</source>
         <translation>Configuration : %1 sur %2</translation>
     </message>
@@ -6110,22 +6336,26 @@ Confidentialité : https://pornfetch.to/privacy_policy</translation>
         <translation>Progression de la configuration</translation>
     </message>
     <message>
-        <location line="+18"/>
         <source>One-time setup. Your choices are saved on this device.</source>
-        <translation>Configuration unique. Vos choix sont enregistrés sur cet appareil.</translation>
+        <translation type="vanished">Configuration unique. Vos choix sont enregistrés sur cet appareil.</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+43"/>
         <source>A one-time setup for this device. Your choices are saved, and this setup will not appear again after you finish. You can change reporting and storage in Settings.</source>
         <translation>Une seule configuration par appareil. Vos choix seront enregistrés et cet écran ne reviendra plus une fois terminé. Vous pourrez modifier les rapports et le stockage dans les paramètres.</translation>
     </message>
     <message>
-        <location line="+54"/>
+        <location line="+37"/>
         <source>Full application license</source>
         <translation>Licence complète de l’application</translation>
     </message>
     <message>
-        <location line="+39"/>
+        <location line="+6"/>
+        <source>Free plan · Up to %1p and the first %2 videos per channel or playlist.</source>
+        <translation>Offre gratuite · Jusqu’à %1p et les %2 premières vidéos par chaîne ou playlist.</translation>
+    </message>
+    <message>
+        <location line="+34"/>
         <source>Off · No reports or timing samples</source>
         <translation>Désactivé · Aucun rapport ni mesure de durée</translation>
     </message>
@@ -6195,12 +6425,12 @@ Confidentialité : https://pornfetch.to/privacy_policy</translation>
         <translation>Je soutiens l’Ukraine.</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+15"/>
         <source>Choose a shared folder so you can open your completed videos in a player or file manager.</source>
         <translation>Choisissez un dossier partagé pour ouvrir vos vidéos dans un lecteur ou un gestionnaire de fichiers.</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+23"/>
         <source>Without an output folder, videos stay in Android&apos;s private app directory. Your normal file manager and other apps cannot open them there; accessing that directory generally requires root. You need to choose a different folder before using the downloader.</source>
         <translation>Sans dossier de destination, les vidéos restent dans le répertoire privé de l’application Android. Les autres applications et gestionnaires de fichiers ordinaires ne peuvent pas y accéder. L’accès nécessite généralement les droits root. Choisissez un autre dossier avant d’utiliser le téléchargeur.</translation>
     </message>
@@ -6215,7 +6445,7 @@ Confidentialité : https://pornfetch.to/privacy_policy</translation>
         <translation>Si l’appareil ne propose pas de sélecteur de dossiers, utilisez le dossier partagé Downloads/Porn Fetch. Les fichiers terminés resteront accessibles aux autres applications, même après désinstallation de Porn Fetch.</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="-27"/>
         <source>Choose another folder</source>
         <translation>Choisir un autre dossier</translation>
     </message>
@@ -6225,17 +6455,16 @@ Confidentialité : https://pornfetch.to/privacy_policy</translation>
         <translation>Choisir le dossier de destination</translation>
     </message>
     <message>
-        <location line="-13"/>
+        <location line="+7"/>
         <source>Folder selected. Completed videos will be saved there automatically.</source>
         <translation>Dossier choisi. Les vidéos terminées y seront enregistrées automatiquement.</translation>
     </message>
     <message>
-        <location line="-148"/>
         <source>Free plan · Up to 720p and the first 5 videos per channel or playlist.</source>
-        <translation>Offre gratuite · Jusqu’à 720p et les 5 premières vidéos par chaîne ou playlist.</translation>
+        <translation type="vanished">Offre gratuite · Jusqu’à 720p et les 5 premières vidéos par chaîne ou playlist.</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="-127"/>
         <source>I have a license</source>
         <translation>J’ai une licence</translation>
     </message>
@@ -6253,27 +6482,27 @@ Confidentialité : https://pornfetch.to/privacy_policy</translation>
         <translation type="vanished">Les rapports complets m’aident beaucoup : ils me donnent souvent de quoi identifier immédiatement un problème et le corriger bien plus vite. Chaque correction profite à tous les utilisateurs de Porn Fetch.</translation>
     </message>
     <message>
-        <location line="+128"/>
+        <location line="+115"/>
         <source>Choose an output folder to finish setup.</source>
         <translation>Choisissez un dossier de destination pour terminer la configuration.</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+28"/>
         <source>Use shared Downloads/Porn Fetch</source>
         <translation>Utiliser le dossier partagé Downloads/Porn Fetch</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+16"/>
         <source>I have read and accept the Porn Fetch Source-Available License 1.0.</source>
         <translation>J’ai lu et j’accepte la licence Porn Fetch Source-Available License 1.0.</translation>
     </message>
     <message>
-        <location line="+55"/>
+        <location line="+63"/>
         <source>Choose where to save videos</source>
         <translation>Choisir où enregistrer les vidéos</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+25"/>
         <source>Back</source>
         <translation>Retour</translation>
     </message>
@@ -6288,7 +6517,8 @@ Confidentialité : https://pornfetch.to/privacy_policy</translation>
         <translation>Quitter la configuration</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="-598"/>
+        <location line="+607"/>
         <source>Finish setup</source>
         <translation>Terminer la configuration</translation>
     </message>
@@ -6391,6 +6621,7 @@ Confidentialité : https://pornfetch.to/privacy_policy</translation>
     <message>
         <location filename="../../UI/GuiLanguageSelector.qml" line="+13"/>
         <location line="+6"/>
+        <location filename="../../UI/SettingsPage.qml" line="+1222"/>
         <source>Interface language</source>
         <translation>Langue de l’interface</translation>
     </message>
@@ -6413,32 +6644,37 @@ Confidentialité : https://pornfetch.to/privacy_policy</translation>
 <context>
     <name>InfoPage</name>
     <message>
-        <location filename="../../UI/InfoPage.qml" line="+42"/>
+        <location filename="../../UI/InfoPage.qml" line="+38"/>
         <source>ABOUT THE PROJECT</source>
         <translation>À PROPOS DU PROJET</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+18"/>
         <source>Version %1 · By Johannes Habel (EchterAlsFake)</source>
         <translation>Version %1 · Par Johannes Habel (EchterAlsFake)</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+9"/>
         <source>Website</source>
         <translation>Site web</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+5"/>
         <source>Source code</source>
         <translation>Code source</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+5"/>
         <source>Report a problem</source>
         <translation>Signaler un problème</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+4"/>
+        <source>Help translate</source>
+        <translation>Aider à traduire</translation>
+    </message>
+    <message>
+        <location line="+24"/>
         <source>People behind Porn Fetch</source>
         <translation>L’équipe derrière Porn Fetch</translation>
     </message>
@@ -6482,22 +6718,27 @@ Each component keeps its own license. The third-party notices contain the licens
 Chaque composant conserve sa propre licence. Les mentions des tiers contiennent les informations de licence.</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+16"/>
         <source>A personal message from the developer</source>
         <translation>Un message personnel du développeur</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+7"/>
         <source>Copyright © 2023-2026 Johannes Habel</source>
         <translation>Copyright © 2023-2026 Johannes Habel</translation>
     </message>
     <message>
-        <location line="-28"/>
+        <location line="-19"/>
         <source>Licenses and attribution</source>
         <translation>Licences et attributions</translation>
     </message>
     <message>
-        <location line="-7"/>
+        <location line="-98"/>
+        <source>Could not open link</source>
+        <translation>Impossible d’ouvrir le lien</translation>
+    </message>
+    <message>
+        <location line="+91"/>
         <source>Thank you for the code, bug reports, ideas and translations contributed to earlier versions.
 
 [Egsagon](https://github.com/Egsagon) · [RSDCFGVHBJNKML](https://github.com/RSDCFGVHBJNKML) · [Joshua-auhsoj](https://github.com/Joshua-auhsoj) · [RonLar1132](https://github.com/RonLar1132) · [xxIndirect](https://github.com/xxIndirect) · [efraxs](https://github.com/efraxs) · [omar-st](https://github.com/omar-st) · [SShattered](https://github.com/SShattered) · [journeym](https://github.com/journeym) · [Joly0](https://github.com/Joly0) · [FatalPuppet](https://github.com/FatalPuppet) · [HeathenSkwerl](https://github.com/HeathenSkwerl)</source>
@@ -6515,24 +6756,22 @@ Thanks to the authors of the libraries, icons and other assets used by Porn Fetc
 Merci aux auteurs des bibliothèques, icônes et autres ressources utilisées par Porn Fetch. Tous les crédits figurent dans le dépôt.</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="-32"/>
         <source>Application license</source>
         <translation>Licence de l’application</translation>
     </message>
     <message>
-        <location line="+4"/>
-        <location line="+26"/>
+        <location line="+9"/>
         <source>Third-party notices</source>
         <translation>Mentions des tiers</translation>
     </message>
     <message>
-        <location filename="../../UI/AndroidInfoPage.qml" line="-14"/>
-        <location filename="../../UI/InfoPage.qml" line="-18"/>
+        <location line="+29"/>
         <source>Full credits</source>
         <translation>Crédits complets</translation>
     </message>
     <message>
-        <location filename="../../UI/InfoPage.qml" line="+18"/>
+        <location line="-36"/>
         <source>Porn Fetch application license</source>
         <translation>Licence de l’application Porn Fetch</translation>
     </message>
@@ -6540,7 +6779,7 @@ Merci aux auteurs des bibliothèques, icônes et autres ressources utilisées pa
 <context>
     <name>LibraryExportSettings</name>
     <message>
-        <location filename="../../UI/LibraryExportSettings.qml" line="+78"/>
+        <location filename="../../UI/LibraryExportSettings.qml" line="+77"/>
         <source>Preview ready. Review the available metadata before exporting.</source>
         <translation>Aperçu prêt. Vérifiez les métadonnées disponibles avant l’exportation.</translation>
     </message>
@@ -6554,7 +6793,7 @@ Merci aux auteurs des bibliothèques, icônes et autres ressources utilisées pa
         <translation>Opération sur les métadonnées terminée. La confidentialité de l’écran masque les détails.</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+11"/>
         <source>Choose a completed video</source>
         <translation>Choisir une vidéo téléchargée</translation>
     </message>
@@ -6564,7 +6803,7 @@ Merci aux auteurs des bibliothèques, icônes et autres ressources utilisées pa
         <translation>Vidéos (*.mp4 *.mkv *.webm *.mov *.m4v *.ts)</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+10"/>
         <source>Media Library Export · Premium</source>
         <translation>Exportation de la médiathèque · Premium</translation>
     </message>
@@ -6579,7 +6818,13 @@ Merci aux auteurs des bibliothèques, icônes et autres ressources utilisées pa
         <translation>Activez Premium pour exporter les métadonnées de la médiathèque. Les balises MP4 déjà intégrées restent disponibles.</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location filename="../../UI/AndroidSettingsPage.qml" line="-712"/>
+        <location line="+39"/>
+        <location line="+32"/>
+        <location line="+27"/>
+        <location line="+258"/>
+        <location filename="../../UI/DnsProviders.qml" line="-39"/>
+        <location filename="../../UI/LibraryExportSettings.qml" line="+10"/>
         <location line="+30"/>
         <location line="+30"/>
         <location line="+25"/>
@@ -6594,11 +6839,12 @@ Merci aux auteurs des bibliothèques, icônes et autres ressources utilisées pa
         <location line="+25"/>
         <location line="+45"/>
         <location line="+24"/>
+        <location filename="../../UI/SettingsPage.qml" line="-948"/>
         <source>Help: %1</source>
         <translation>Aide : %1</translation>
     </message>
     <message>
-        <location line="-364"/>
+        <location filename="../../UI/LibraryExportSettings.qml" line="-364"/>
         <source>Automatic library export</source>
         <translation>Exportation automatique de la médiathèque</translation>
     </message>
@@ -6747,17 +6993,16 @@ Merci aux auteurs des bibliothèques, icônes et autres ressources utilisées pa
 <context>
     <name>LibraryStorageDialog</name>
     <message>
-        <location filename="../../UI/LibraryStorageDialog.qml" line="+136"/>
+        <location filename="../../UI/LibraryStorageDialog.qml" line="+195"/>
         <source>Choose a video folder</source>
         <translation>Choisir un dossier de vidéos</translation>
     </message>
     <message>
-        <location line="+9"/>
         <source>Export PocketBase library</source>
-        <translation>Exporter la bibliothèque PocketBase</translation>
+        <translation type="vanished">Exporter la bibliothèque PocketBase</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+15"/>
         <location line="+11"/>
         <source>Porn Fetch library (*.zip)</source>
         <translation>Bibliothèque Porn Fetch (*.zip)</translation>
@@ -6768,33 +7013,100 @@ Merci aux auteurs des bibliothèques, icônes et autres ressources utilisées pa
         <translation>Importer une bibliothèque PocketBase</translation>
     </message>
     <message>
-        <location line="+24"/>
         <source>Moving files and library migration currently require the desktop app and local filesystem folders.</source>
-        <translation>Le déplacement des fichiers et la migration de la bibliothèque nécessitent actuellement l’application de bureau et des dossiers du système de fichiers local.</translation>
+        <translation type="vanished">Le déplacement des fichiers et la migration de la bibliothèque nécessitent actuellement l’application de bureau et des dossiers du système de fichiers local.</translation>
     </message>
     <message>
-        <location line="-153"/>
-        <location line="+158"/>
         <source>Move or locate downloaded videos</source>
-        <translation>Déplacer ou retrouver des vidéos téléchargées</translation>
+        <translation type="vanished">Déplacer ou retrouver des vidéos téléchargées</translation>
     </message>
     <message>
-        <location line="-135"/>
+        <location line="+65"/>
         <source>Working…</source>
         <translation>Opération en cours…</translation>
     </message>
     <message>
-        <location line="+136"/>
         <source>Keep filenames and subfolders unchanged. This updates all completed records and subscription destinations under the old folder, including shared history. Paused downloads keep their original locations.</source>
-        <translation>Les noms de fichiers et les sous-dossiers sont conservés. Toutes les entrées terminées et destinations d’abonnement sous l’ancien dossier sont mises à jour, y compris dans l’historique partagé. Les téléchargements en pause gardent leur emplacement d’origine.</translation>
+        <translation type="vanished">Les noms de fichiers et les sous-dossiers sont conservés. Toutes les entrées terminées et destinations d’abonnement sous l’ancien dossier sont mises à jour, y compris dans l’historique partagé. Les téléchargements en pause gardent leur emplacement d’origine.</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="-237"/>
+        <source>Replace your library?</source>
+        <translation>Remplacer votre bibliothèque&#xa0;?</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Review library import</source>
+        <translation>Vérifier l’importation de la bibliothèque</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Review file move</source>
+        <translation>Vérifier le déplacement</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Review new location</source>
+        <translation>Vérifier le nouvel emplacement</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Move or locate videos</source>
+        <translation>Déplacer ou localiser des vidéos</translation>
+    </message>
+    <message>
+        <location line="+37"/>
+        <source>Choose an archive on the local filesystem.</source>
+        <translation>Choisissez une archive sur le système de fichiers local.</translation>
+    </message>
+    <message>
+        <location line="+120"/>
+        <source>Export private library archive</source>
+        <translation>Exporter une archive privée de la bibliothèque</translation>
+    </message>
+    <message>
+        <location line="+37"/>
+        <source>Browse…</source>
+        <translation>Parcourir…</translation>
+    </message>
+    <message>
+        <location line="+29"/>
+        <source>Moving files and transferring a library require the desktop app and local folders.</source>
+        <translation>Pour déplacer des fichiers ou transférer une bibliothèque, utilisez l’application de bureau et des dossiers locaux.</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Storage operation stopped</source>
+        <translation>Opération de stockage arrêtée</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Library storage progress</source>
+        <translation>Progression de l’opération de stockage de la bibliothèque</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Operation details hidden in anonymous mode.</source>
+        <translation>Détails de l’opération masqués en mode anonyme.</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Reveal details</source>
+        <translation>Afficher les détails</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Stop scans and pause downloads first. Keep filenames and subfolders unchanged.</source>
+        <translation>Arrêtez d’abord les analyses et mettez les téléchargements en pause. Conservez les noms de fichiers et les sous-dossiers.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <location line="+70"/>
         <source>Old folder</source>
         <translation>Ancien dossier</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-66"/>
         <source>Old video folder</source>
         <translation>Ancien dossier des vidéos</translation>
     </message>
@@ -6804,12 +7116,13 @@ Merci aux auteurs des bibliothèques, icônes et autres ressources utilisées pa
         <translation>Choisir l’ancien dossier</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+2"/>
+        <location line="+68"/>
         <source>New folder</source>
         <translation>Nouveau dossier</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-64"/>
         <source>New video folder</source>
         <translation>Nouveau dossier des vidéos</translation>
     </message>
@@ -6819,104 +7132,207 @@ Merci aux auteurs des bibliothèques, icônes et autres ressources utilisées pa
         <translation>Choisir le nouveau dossier</translation>
     </message>
     <message>
+        <location line="+4"/>
+        <source>Changes apply to all subscriptions and download history under the old folder. Paused downloads keep their paths.</source>
+        <translation>Les modifications concernent tous les abonnements et l’historique des téléchargements de l’ancien dossier. Les téléchargements en pause conservent leurs chemins.</translation>
+    </message>
+    <message>
         <location line="+3"/>
+        <source>Move files from the old folder or locate files you already moved. Review the changes before applying them.</source>
+        <translation>Déplacez les fichiers de l’ancien dossier ou localisez ceux que vous avez déjà déplacés. Vérifiez les modifications avant de les appliquer.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Move files…</source>
+        <translation>Déplacer les fichiers…</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Locate moved files…</source>
+        <translation>Localiser les fichiers déplacés…</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Keep the archive private. It includes a database backup and your history, without video files.</source>
+        <translation>Gardez cette archive confidentielle. Elle contient une sauvegarde de la base de données et votre historique, sans les fichiers vidéo.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The archive contains library records. Your local video files stay in place.</source>
+        <translation>L’archive contient des entrées de la bibliothèque. Vos fichiers vidéo locaux restent à leur emplacement.</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Replace removes all %1 local records, including subscriptions, download history and saved progress. Only records in the archive will remain. Video files stay on disk.</source>
+        <translation>Le remplacement supprime les %1 entrées locales, y compris les abonnements, l’historique des téléchargements et la progression enregistrée. Seules les entrées de l’archive seront conservées. Les fichiers vidéo restent sur le disque.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>In the archive</source>
+        <translation>Dans l’archive</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <location line="+6"/>
+        <source>Subscriptions (%1) · Creator videos (%2) · History records (%3)</source>
+        <translation>Abonnements (%1) · Vidéos des créateurs (%2) · Entrées de l’historique (%3)</translation>
+    </message>
+    <message>
+        <location line="-1"/>
+        <source>On this device</source>
+        <translation>Sur cet appareil</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <location line="+5"/>
+        <source>Hidden</source>
+        <translation>Masqué</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Completed videos (%1) · Subscription destinations (%2)</source>
+        <translation>Vidéos téléchargées (%1) · Destinations des abonnements (%2)</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Merge adds records while keeping local preferences and partial downloads. New subscriptions start with automatic scans and downloads off.</source>
+        <translation>La fusion ajoute des entrées et conserve vos préférences locales et les téléchargements partiels. Les analyses et téléchargements automatiques sont désactivés par défaut pour les nouveaux abonnements.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>New subscriptions start with automatic scans and downloads off.</source>
+        <translation>Les analyses et téléchargements automatiques sont désactivés par défaut pour les nouveaux abonnements.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Copies videos and their saved artwork and metadata, verifies each copy, then removes the originals. Existing files are never overwritten.</source>
+        <translation>Copie les vidéos, leurs illustrations et leurs métadonnées enregistrées, vérifie chaque copie, puis supprime les originaux. Les fichiers existants ne sont jamais écrasés.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Checks the new location and updates saved paths. No files will be moved or deleted.</source>
+        <translation>Vérifie le nouvel emplacement et met à jour les chemins enregistrés. Aucun fichier ne sera déplacé ni supprimé.</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>This also changes your default download folder.</source>
+        <translation>Votre dossier de téléchargement par défaut sera également modifié.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Missing files (%1) will be marked for retry. Use Download all videos later to fetch them again.</source>
+        <translation>Les fichiers manquants (%1) seront marqués pour un nouvel essai. Sélectionnez ensuite «&#xa0;Télécharger toutes les vidéos&#xa0;» pour les récupérer.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>A safety backup of the database will be saved before any changes.</source>
+        <translation>Une copie de sauvegarde de la base de données sera créée avant toute modification.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Replace instead…</source>
+        <translation>Remplacer au lieu de fusionner…</translation>
+    </message>
+    <message>
+        <location line="+33"/>
+        <source>Back</source>
+        <translation>Retour</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Replace library</source>
+        <translation>Remplacer la bibliothèque</translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>Move files</source>
         <translation>Déplacer les fichiers</translation>
     </message>
     <message>
         <location line="+1"/>
+        <source>Update paths</source>
+        <translation>Mettre à jour les chemins</translation>
+    </message>
+    <message>
         <source>Locate moved files</source>
-        <translation>Retrouver les fichiers déplacés</translation>
+        <translation type="vanished">Retrouver les fichiers déplacés</translation>
     </message>
     <message>
-        <location line="+2"/>
         <source>Move files copies completed videos and known metadata/artwork, saves the new paths, then removes the originals. Existing destination files are never overwritten. Locate moved files only verifies and updates paths.</source>
-        <translation>Déplacer les fichiers copie les vidéos terminées et leurs métadonnées et illustrations connues, enregistre les nouveaux chemins puis supprime les originaux. Aucun fichier existant à destination n’est écrasé. Retrouver les fichiers déplacés vérifie et met à jour les chemins uniquement.</translation>
+        <translation type="vanished">Déplacer les fichiers copie les vidéos terminées et leurs métadonnées et illustrations connues, enregistre les nouveaux chemins puis supprime les originaux. Aucun fichier existant à destination n’est écrasé. Retrouver les fichiers déplacés vérifie et met à jour les chemins uniquement.</translation>
     </message>
     <message>
-        <location line="-176"/>
+        <location line="-430"/>
         <source>Import library</source>
         <translation>Importer la bibliothèque</translation>
     </message>
     <message>
-        <location line="+240"/>
+        <location line="+429"/>
         <source>Move available files</source>
         <translation>Déplacer les fichiers disponibles</translation>
     </message>
     <message>
-        <location line="-223"/>
         <source>Library storage operation in progress</source>
-        <translation>Opération en cours sur le stockage de la bibliothèque</translation>
+        <translation type="vanished">Opération en cours sur le stockage de la bibliothèque</translation>
     </message>
     <message>
-        <location line="-17"/>
+        <location line="-430"/>
         <source>Export library</source>
         <translation>Exporter la bibliothèque</translation>
     </message>
     <message>
-        <location line="+154"/>
         <source>Stop scans and pause downloads before continuing.</source>
-        <translation>Arrêtez les analyses et suspendez les téléchargements avant de continuer.</translation>
+        <translation type="vanished">Arrêtez les analyses et suspendez les téléchargements avant de continuer.</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+259"/>
         <source>Hide details</source>
         <translation>Masquer les détails</translation>
     </message>
     <message>
-        <location line="+0"/>
         <source>Reveal details for editing</source>
-        <translation>Afficher les détails pour modifier</translation>
+        <translation type="vanished">Afficher les détails pour modifier</translation>
     </message>
     <message>
-        <location line="+22"/>
         <source>The archive includes your library and download history, without video files. Keep it private.</source>
-        <translation>L’archive contient votre bibliothèque et votre historique de téléchargement, sans les fichiers vidéo. Gardez-la confidentielle.</translation>
+        <translation type="vanished">L’archive contient votre bibliothèque et votre historique de téléchargement, sans les fichiers vidéo. Gardez-la confidentielle.</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>Review the import preview before continuing. A safety backup is created before changes are applied.</source>
-        <translation>Vérifiez l’aperçu de l’importation avant de continuer. Une copie de sauvegarde sera créée avant toute modification.</translation>
+        <translation type="vanished">Vérifiez l’aperçu de l’importation avant de continuer. Une copie de sauvegarde sera créée avant toute modification.</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+149"/>
         <source>Close</source>
         <translation>Fermer</translation>
     </message>
     <message>
-        <location line="+12"/>
         <source>Import this library?</source>
-        <translation>Importer cette bibliothèque ?</translation>
+        <translation type="vanished">Importer cette bibliothèque ?</translation>
     </message>
     <message>
-        <location line="+0"/>
         <source>Update video locations?</source>
-        <translation>Mettre à jour les emplacements des vidéos ?</translation>
+        <translation type="vanished">Mettre à jour les emplacements des vidéos ?</translation>
     </message>
     <message>
-        <location line="+19"/>
         <source>The export contains %1 subscriptions and %2 creator videos. This device has %3 subscriptions and %4 history records. Choose how to import. Replace removes current library records and history; video files are kept.</source>
-        <translation>L’export contient %1 abonnements et %2 vidéos de créateurs. Cet appareil compte %3 abonnements et %4 entrées d’historique. Choisissez un mode d’importation. Remplacer supprime les entrées de bibliothèque et l’historique actuels et conserve les fichiers vidéo.</translation>
+        <translation type="vanished">L’export contient %1 abonnements et %2 vidéos de créateurs. Cet appareil compte %3 abonnements et %4 entrées d’historique. Choisissez un mode d’importation. Remplacer supprime les entrées de bibliothèque et l’historique actuels et conserve les fichiers vidéo.</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>Update %1 completed video records and %2 subscription destinations? %3</source>
-        <translation>Mettre à jour %1 entrées de vidéos terminées et %2 destinations d’abonnement ? %3</translation>
+        <translation type="vanished">Mettre à jour %1 entrées de vidéos terminées et %2 destinations d’abonnement ? %3</translation>
     </message>
     <message>
-        <location line="+0"/>
         <source>Files will be moved after copying them safely.</source>
-        <translation>Les fichiers seront déplacés après vérification de leur copie.</translation>
+        <translation type="vanished">Les fichiers seront déplacés après vérification de leur copie.</translation>
     </message>
     <message>
-        <location line="+0"/>
         <source>Files are already at the new location; only saved paths will change.</source>
-        <translation>Les fichiers se trouvent déjà au nouvel emplacement. Seuls les chemins enregistrés changeront.</translation>
+        <translation type="vanished">Les fichiers se trouvent déjà au nouvel emplacement. Seuls les chemins enregistrés changeront.</translation>
     </message>
     <message>
-        <location line="+2"/>
         <source>%1 recorded files could not be found at either location. They will be skipped and marked for retry. Available files will move and the destination will update. Choose Download all videos afterward to fetch the missing videos again.</source>
-        <translation>%1 fichiers enregistrés sont introuvables aux deux emplacements. Ils seront ignorés et marqués pour une nouvelle tentative. Les fichiers disponibles seront déplacés et la destination mise à jour. Choisissez ensuite Télécharger toutes les vidéos pour récupérer les vidéos manquantes.</translation>
+        <translation type="vanished">%1 fichiers enregistrés sont introuvables aux deux emplacements. Ils seront ignorés et marqués pour une nouvelle tentative. Les fichiers disponibles seront déplacés et la destination mise à jour. Choisissez ensuite Télécharger toutes les vidéos pour récupérer les vidéos manquantes.</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -6924,7 +7340,7 @@ Merci aux auteurs des bibliothèques, icônes et autres ressources utilisées pa
         <translation>Annuler</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+13"/>
         <source>Merge</source>
         <translation>Fusionner</translation>
     </message>
@@ -6934,20 +7350,18 @@ Merci aux auteurs des bibliothèques, icônes et autres ressources utilisées pa
         <translation>Importer</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>Replace</source>
-        <translation>Remplacer</translation>
+        <translation type="vanished">Remplacer</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>Apply</source>
-        <translation>Appliquer</translation>
+        <translation type="vanished">Appliquer</translation>
     </message>
 </context>
 <context>
     <name>LicenseBridge</name>
     <message>
-        <location filename="../../../backend/license_bridge.py" line="+81"/>
+        <location filename="../../../backend/license_bridge.py" line="+75"/>
         <source>Lifetime / Never</source>
         <translation>À vie / Jamais</translation>
     </message>
@@ -7077,7 +7491,7 @@ Sans abonnement.</translation>
 <context>
     <name>LicenseStatus</name>
     <message>
-        <location filename="../../../licensing/service.py" line="+16"/>
+        <location filename="../../../licensing/service.py" line="+23"/>
         <source>This HTTPS check uses system DNS and bypasses all app network settings, including Tor, proxies and Strict mode.
 
 The license server and any backup used can see your IP address, license key and installation ID. This may activate your device.
@@ -7181,8 +7595,12 @@ Seule une autorisation signée renouvelle Premium. Vos réglages restent inchang
     </message>
     <message>
         <location line="+1"/>
+        <source>Deactivation is pending. Reconnect and refresh to confirm the seat is free before uninstalling or importing another license.</source>
+        <translation>La désactivation est en attente. Reconnectez-vous et actualisez le statut pour vérifier que la place est libre avant de désinstaller l’application ou d’importer une autre licence.</translation>
+    </message>
+    <message>
         <source>Deactivation is pending network access.</source>
-        <translation>Désactivation en attente de connexion.</translation>
+        <translation type="vanished">Désactivation en attente de connexion.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -7230,12 +7648,32 @@ Seule une autorisation signée renouvelle Premium. Vos réglages restent inchang
         <translation>Cette licence bêta appartient à un ancien système et n’est plus valable pour la version de production.</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+11"/>
+        <source>License files may not exceed 32 KiB.</source>
+        <translation>Les fichiers de licence ne doivent pas dépasser 32 Kio.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Could not read the selected license file.</source>
+        <translation>Impossible de lire le fichier de licence sélectionné.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Import a valid production license file or signed key.</source>
+        <translation>Importez un fichier de licence de production valide ou une clé signée.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The license operation could not be completed. Please try again.</source>
+        <translation>Impossible de terminer l’opération sur la licence. Réessayez.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
         <source>For help, contact support@echteralsfake.me.</source>
         <translation>Pour obtenir de l’aide, écrivez à support@echteralsfake.me.</translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location line="+48"/>
         <source>The backup at fallback.echteralsfake.me can only be reached without Tor. A guest check connects directly once.</source>
         <translation>Le serveur de secours fallback.echteralsfake.me est uniquement accessible sans Tor. La vérification en mode invité établit une connexion directe ponctuelle.</translation>
     </message>
@@ -7247,7 +7685,7 @@ Seule une autorisation signée renouvelle Premium. Vos réglages restent inchang
 <context>
     <name>LicenseWidget</name>
     <message>
-        <location filename="../../UI/LicenseWidget.qml" line="+63"/>
+        <location filename="../../UI/LicenseWidget.qml" line="+62"/>
         <source>License imported.</source>
         <translation>Licence importée.</translation>
     </message>
@@ -7463,12 +7901,12 @@ Seule une autorisation signée renouvelle Premium. Vos réglages restent inchang
 <context>
     <name>Main</name>
     <message>
-        <location filename="../../UI/Main.qml" line="+38"/>
+        <location filename="../../UI/Main.qml" line="+43"/>
         <source>Video Downloader</source>
         <translation>Téléchargeur de vidéos</translation>
     </message>
     <message>
-        <location line="+244"/>
+        <location line="+247"/>
         <source>Version:</source>
         <translation>Version :</translation>
     </message>
@@ -7483,7 +7921,7 @@ Seule une autorisation signée renouvelle Premium. Vos réglages restent inchang
         <translation>Journal des modifications :</translation>
     </message>
     <message>
-        <location line="+52"/>
+        <location line="+54"/>
         <source>Hide update dialogs (keep checking for updates)</source>
         <translation>Masquer les fenêtres de mise à jour (continuer les vérifications)</translation>
     </message>
@@ -7493,36 +7931,44 @@ Seule une autorisation signée renouvelle Premium. Vos réglages restent inchang
         <translation>Plus tard</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="-29"/>
+        <source>Cancelling…</source>
+        <translation>Annulation…</translation>
+    </message>
+    <message>
+        <location line="+38"/>
+        <source>Cancel download</source>
+        <translation>Annuler le téléchargement</translation>
+    </message>
+    <message>
+        <location line="+11"/>
         <source>Open release page ↗</source>
         <translation>Ouvrir la page de la version ↗</translation>
     </message>
     <message>
-        <location line="+35"/>
-        <location line="+21"/>
+        <location filename="../../UI/AndroidDownloadsPage.qml" line="-81"/>
+        <location filename="../../UI/AndroidMain.qml" line="-2"/>
+        <location filename="../../UI/Main.qml" line="+72"/>
         <source>Queue</source>
         <translation>File</translation>
     </message>
     <message>
-        <location line="-20"/>
-        <location line="+34"/>
+        <location filename="../../UI/Main.qml" line="+14"/>
         <source>Insights</source>
         <translation>Statistiques</translation>
     </message>
     <message>
-        <location line="-34"/>
-        <location line="+36"/>
+        <location line="+2"/>
         <source>About</source>
         <translation>À propos</translation>
     </message>
     <message>
-        <location line="-36"/>
-        <location line="+39"/>
+        <location line="+3"/>
         <source>Transfers</source>
         <translation>Transferts</translation>
     </message>
     <message>
-        <location line="-221"/>
+        <location line="-252"/>
         <source>Update available</source>
         <translation>Mise à jour disponible</translation>
     </message>
@@ -7532,7 +7978,7 @@ Seule une autorisation signée renouvelle Premium. Vos réglages restent inchang
         <translation>Version installée : %1</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+14"/>
         <source>Download size: %1</source>
         <translation>Taille du téléchargement : %1</translation>
     </message>
@@ -7546,7 +7992,7 @@ Seule une autorisation signée renouvelle Premium. Vos réglages restent inchang
         <translation type="vanished">Ne plus afficher les fenêtres de mise à jour</translation>
     </message>
     <message>
-        <location line="+110"/>
+        <location line="+124"/>
         <source>Preparing update…</source>
         <translation>Préparation de la mise à jour…</translation>
     </message>
@@ -7560,7 +8006,7 @@ Seule une autorisation signée renouvelle Premium. Vos réglages restent inchang
         <translation type="vanished">Ouvrir les téléchargements</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+13"/>
         <source>Starting update…</source>
         <translation>Lancement de la mise à jour…</translation>
     </message>
@@ -7569,8 +8015,7 @@ Seule une autorisation signée renouvelle Premium. Vos réglages restent inchang
         <translation type="vanished">Téléchargements</translation>
     </message>
     <message>
-        <location line="+26"/>
-        <location line="+22"/>
+        <location line="+60"/>
         <source>Account</source>
         <translation>Compte</translation>
     </message>
@@ -7579,8 +8024,7 @@ Seule une autorisation signée renouvelle Premium. Vos réglages restent inchang
         <translation type="vanished">Statistiques</translation>
     </message>
     <message>
-        <location line="-21"/>
-        <location line="+35"/>
+        <location line="+14"/>
         <source>Settings</source>
         <translation>Paramètres</translation>
     </message>
@@ -7597,8 +8041,7 @@ Seule une autorisation signée renouvelle Premium. Vos réglages restent inchang
         <translation type="vanished">Gestionnaire de téléchargements</translation>
     </message>
     <message>
-        <location line="-36"/>
-        <location line="+25"/>
+        <location line="-11"/>
         <source>Creators</source>
         <translation>Créateurs</translation>
     </message>
@@ -7624,14 +8067,14 @@ Seule une autorisation signée renouvelle Premium. Vos réglages restent inchang
         <translation>Exiger une connexion protégée</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+13"/>
         <source>Pause downloads if the route fails. Use Tor for all traffic, an app proxy or a bound network interface. Local lookups require encrypted DNS. Environment proxies alone cannot protect this route.</source>
         <translation>Suspend les téléchargements si la connexion échoue. Utilisez Tor pour tout le trafic, un proxy de l’application ou une interface réseau imposée. Les requêtes locales exigent un DNS chiffré. Les seuls proxys d’environnement ne suffisent pas.</translation>
     </message>
     <message>
-        <location line="+9"/>
-        <source>Connection paused. Choose a route above or bind an interface with encrypted DNS.</source>
-        <translation>Connexion en pause. Choisissez un trajet ci-dessus ou liez une interface avec DNS chiffré.</translation>
+        <location line="+7"/>
+        <source>Connection paused. Use Tor for all traffic, a proxy or a network interface. Enable encrypted DNS unless your proxy resolves names and uses an IP address.</source>
+        <translation>Connexion suspendue. Utilisez Tor pour tout le trafic, un proxy ou une interface réseau. Activez le DNS chiffré, sauf si le proxy résout les noms et utilise une adresse IP.</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -7780,7 +8223,7 @@ Seule une autorisation signée renouvelle Premium. Vos réglages restent inchang
 <context>
     <name>NetworkMigration</name>
     <message>
-        <location filename="../../UI/NetworkMigration.qml" line="+93"/>
+        <location filename="../../UI/NetworkMigration.qml" line="+121"/>
         <source>Choose your connection</source>
         <translation>Choisissez votre connexion</translation>
     </message>
@@ -7810,22 +8253,22 @@ Seule une autorisation signée renouvelle Premium. Vos réglages restent inchang
         <translation>Utiliser ma connexion habituelle</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+7"/>
         <source>Use Tor for all app traffic</source>
         <translation>Utiliser Tor pour toute l’application</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+7"/>
         <source>Require ECH for media</source>
         <translation>Exiger ECH pour les médias</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+6"/>
         <source>Set up an HTTPS proxy</source>
         <translation>Configurer un proxy HTTPS</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+9"/>
         <source>HTTPS proxy address</source>
         <translation>Adresse du proxy HTTPS</translation>
     </message>
@@ -7868,12 +8311,12 @@ Seule une autorisation signée renouvelle Premium. Vos réglages restent inchang
         <translation>Les mises à jour et les licences continueront de passer par Tor.</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+24"/>
         <source>Exit</source>
         <translation>Quitter</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+18"/>
         <source>Continue</source>
         <translation>Continuer</translation>
     </message>
@@ -7881,7 +8324,7 @@ Seule une autorisation signée renouvelle Premium. Vos réglages restent inchang
 <context>
     <name>NotificationCenter</name>
     <message>
-        <location filename="../../../backend/notifications.py" line="+99"/>
+        <location filename="../../../backend/notifications.py" line="+177"/>
         <source>The operation could not be completed. Please try again.</source>
         <translation>L’opération n’a pas abouti. Réessayez.</translation>
     </message>
@@ -7906,12 +8349,27 @@ Seule une autorisation signée renouvelle Premium. Vos réglages restent inchang
         <translation>Informations</translation>
     </message>
     <message>
-        <location line="+45"/>
+        <location line="-9"/>
         <source>Downloads completed this session: %s. Files are saved to your configured output folder.</source>
         <translation>Téléchargements terminés pendant cette session : %s. Les fichiers sont dans le dossier de destination configuré.</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="-113"/>
+        <source>An asynchronous network operation is unsupported by QtAsyncio. Check whether scripts/patch_qtasyncio.py was applied to the virtual environment.</source>
+        <translation>QtAsyncio ne prend pas en charge une opération réseau asynchrone. Vérifiez si scripts/patch_qtasyncio.py a été appliqué à l’environnement virtuel.</translation>
+    </message>
+    <message>
+        <location line="+180"/>
+        <source>Free preview: only the first %s videos from this model, channel or playlist can be loaded. Activate a premium license for bulk downloading. Account collections are not limited by this preview.</source>
+        <translation>Aperçu gratuit : seules les %s premières vidéos de ce modèle, de cette chaîne ou de cette playlist peuvent être chargées. Activez Premium pour le téléchargement groupé. Les collections de compte ne sont pas soumises à cette limite.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Bulk downloading</source>
+        <translation>Téléchargement groupé</translation>
+    </message>
+    <message>
+        <location line="+7"/>
         <source>Download complete</source>
         <translation>Téléchargement terminé</translation>
     </message>
@@ -7922,17 +8380,18 @@ Seule une autorisation signée renouvelle Premium. Vos réglages restent inchang
     </message>
     <message>
         <location line="+1"/>
-        <location line="+49"/>
+        <location line="+76"/>
         <source>Download failed</source>
         <translation>Échec du téléchargement</translation>
     </message>
     <message>
-        <location line="-45"/>
+        <location line="-188"/>
+        <location line="+116"/>
         <source>Error ID: %s</source>
         <translation>Identifiant de l’erreur : %s</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+15"/>
         <source>Restart required. Your settings will take effect after restarting.</source>
         <translation>Redémarrage requis pour appliquer vos paramètres.</translation>
     </message>
@@ -7945,17 +8404,17 @@ Seule une autorisation signée renouvelle Premium. Vos réglages restent inchang
         <translation type="vanished">Redémarrez Porn Fetch pour appliquer les modifications.</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+8"/>
         <source>Closing. Stopping downloads and saving application state.</source>
         <translation>Fermeture. Arrêt des téléchargements et enregistrement de l’état de l’application.</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+37"/>
         <source>Copied to clipboard.</source>
         <translation>Copié dans le presse-papiers.</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+6"/>
         <source>Lookup failed</source>
         <translation>Échec de la recherche</translation>
     </message>
@@ -7965,7 +8424,7 @@ Seule une autorisation signée renouvelle Premium. Vos réglages restent inchang
         <translation>Modifiez le lien ou réessayez dans la file.</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+2"/>
         <source>Link lookup</source>
         <translation>Recherche du lien</translation>
     </message>
@@ -7975,7 +8434,7 @@ Seule une autorisation signée renouvelle Premium. Vos réglages restent inchang
         <translation>Consultez les résultats dans la file.</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+2"/>
         <source>Download finished</source>
         <translation>Téléchargement terminé</translation>
     </message>
@@ -7985,12 +8444,12 @@ Seule une autorisation signée renouvelle Premium. Vos réglages restent inchang
         <translation>Ouvrez Transferts pour trouver le fichier.</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+2"/>
         <source>Check the queue and retry.</source>
         <translation>Vérifiez la file et réessayez.</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+2"/>
         <source>Download skipped</source>
         <translation>Téléchargement ignoré</translation>
     </message>
@@ -8000,17 +8459,21 @@ Seule une autorisation signée renouvelle Premium. Vos réglages restent inchang
         <translation>Un fichier existant a été conservé.</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+2"/>
         <source>Free preview</source>
         <translation>Aperçu gratuit</translation>
     </message>
     <message>
         <location line="+0"/>
-        <source>Up to five items per link.</source>
-        <translation>Jusqu’à cinq éléments par lien.</translation>
+        <source>Up to %s items per link.</source>
+        <translation>Jusqu’à %s éléments par lien.</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <source>Up to five items per link.</source>
+        <translation type="vanished">Jusqu’à cinq éléments par lien.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>Application update</source>
         <translation>Mise à jour de l’application</translation>
     </message>
@@ -8028,43 +8491,43 @@ Seule une autorisation signée renouvelle Premium. Vos réglages restent inchang
 <context>
     <name>NotificationPanel</name>
     <message>
-        <location filename="../../UI/NotificationPanel.qml" line="+58"/>
+        <location filename="../../UI/NotificationPanel.qml" line="-259"/>
         <source>Application notifications</source>
         <translation>Notifications de l’application</translation>
     </message>
     <message>
-        <location line="+76"/>
+        <location line="+120"/>
         <source>Recent activity (%1)</source>
         <translation>Activité récente (%1)</translation>
     </message>
     <message>
-        <location line="-121"/>
-        <location line="+8"/>
+        <location line="-165"/>
+        <location line="+60"/>
         <source>Restart required</source>
         <translation>Redémarrage requis</translation>
     </message>
     <message>
-        <location line="-8"/>
+        <location line="+1"/>
         <source>Restart Porn Fetch to apply your changed settings.</source>
         <translation>Redémarrez Porn Fetch pour appliquer les modifications.</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="-60"/>
         <source>Restart to apply your changes. Your queue is saved. Transfers stay paused. Finish or stop active work first.</source>
         <translation>Redémarrez pour appliquer les changements. La file est enregistrée, les transferts restent en pause. Terminez ou arrêtez les tâches en cours d’abord.</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+9"/>
         <source>Later</source>
         <translation>Plus tard</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+7"/>
         <source>Restart now</source>
         <translation>Redémarrer maintenant</translation>
     </message>
     <message>
-        <location line="+97"/>
+        <location line="+147"/>
         <source>Activity (%1)</source>
         <translation>Activité (%1)</translation>
     </message>
@@ -8074,28 +8537,28 @@ Seule une autorisation signée renouvelle Premium. Vos réglages restent inchang
         <translation>Voir les messages et erreurs</translation>
     </message>
     <message>
-        <location line="+34"/>
+        <location line="+79"/>
         <source>Recent activity</source>
         <translation>Activité récente</translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+117"/>
         <source>Messages are kept for this session only. Downloaded videos use the output folder in Settings.</source>
         <translation>Les messages ne sont conservés que pour cette session. Les vidéos téléchargées se trouvent dans le dossier de destination défini dans les paramètres.</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="-38"/>
         <source>Recent application messages</source>
         <translation>Messages récents de l’application</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+61"/>
         <source> (%1 occurrences)</source>
         <translation> (%1 occurrences)</translation>
     </message>
     <message>
-        <location line="+23"/>
-        <location line="+1"/>
+        <location line="+27"/>
+        <location line="+2"/>
         <source>Copy message</source>
         <translation>Copier le message</translation>
     </message>
@@ -8105,39 +8568,62 @@ Seule une autorisation signée renouvelle Premium. Vos réglages restent inchang
         <translation>Copié</translation>
     </message>
     <message>
+        <location line="+0"/>
+        <location line="+6"/>
+        <source>Copy failed</source>
+        <translation>Échec de la copie</translation>
+    </message>
+    <message>
         <location line="+16"/>
         <source>Retry failed downloads</source>
         <translation>Relancer les téléchargements en échec</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="+3"/>
         <source>Open output folder</source>
         <translation>Ouvrir le dossier de destination</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-1"/>
         <source>Review update</source>
         <translation>Examiner la mise à jour</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-1"/>
         <source>Retry metadata export</source>
         <translation>Réessayer l’exportation des métadonnées</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="-82"/>
         <source>No messages yet.</source>
         <translation>Aucun message pour l’instant.</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+104"/>
+        <source>Refresh (%1)</source>
+        <translation>Actualiser (%1)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <location line="+1"/>
         <source>Refresh messages</source>
         <translation>Actualiser les messages</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="-1"/>
+        <source>Refresh</source>
+        <translation>Actualiser</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <location line="+1"/>
         <source>Clear messages</source>
         <translation>Effacer les messages</translation>
+    </message>
+    <message>
+        <location line="-1"/>
+        <source>Clear</source>
+        <translation>Effacer</translation>
     </message>
     <message>
         <location line="+24"/>
@@ -8145,6 +8631,14 @@ Seule une autorisation signée renouvelle Premium. Vos réglages restent inchang
 Stopping downloads and saving application state.</source>
         <translation>Fermeture…
 Arrêt des téléchargements et enregistrement de l’état de l’application.</translation>
+    </message>
+</context>
+<context>
+    <name>PickerWarning</name>
+    <message>
+        <location filename="../../UI/PickerWarning.qml" line="+6"/>
+        <source>The selection is outside the folder shown. Choose a different folder and try again.</source>
+        <translation>La sélection se trouve en dehors du dossier affiché. Choisissez un autre dossier et réessayez.</translation>
     </message>
 </context>
 <context>
@@ -8170,7 +8664,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Strict</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+14"/>
         <source>Require verified TLS 1.3 with hybrid key exchange. Block incompatible sites, videos and DNS lookups.</source>
         <translation>Exige TLS 1.3 vérifié avec un échange de clés hybride. Bloque les sites, vidéos et requêtes DNS incompatibles.</translation>
     </message>
@@ -8203,49 +8697,158 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
 <context>
     <name>ProcessVideos</name>
     <message>
-        <location filename="../../../backend/video_processor.py" line="+248"/>
-        <source>A network error prevented this item from loading. Check your connection and submit the URL again. Continuing with the next item.</source>
-        <translation>Une erreur réseau a empêché le chargement. Vérifiez la connexion et soumettez à nouveau l’URL. Passage à l’élément suivant.</translation>
+        <location filename="../../../backend/video_processor.py" line="+170"/>
+        <source>A network error prevented this item from loading. Check your connection and submit the URL again.</source>
+        <translation>Une erreur réseau a empêché le chargement. Vérifiez la connexion et soumettez à nouveau l’URL.</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+2"/>
         <source>The item could not be found. Check that the URL is correct and the item is still available.</source>
         <translation>Élément introuvable. Vérifiez l’URL et assurez-vous que l’élément est toujours disponible.</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+2"/>
         <source>This item is disabled or awaiting review and cannot be downloaded yet.</source>
         <translation>Cet élément est désactivé ou en attente de vérification. Il ne peut pas encore être téléchargé.</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+2"/>
         <source>The website&apos;s verification challenge could not be completed. Try again later or contact support with the error ID.</source>
         <translation>Impossible de terminer la vérification du site. Réessayez plus tard ou communiquez l’identifiant de l’erreur à l’assistance.</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+2"/>
         <source>The website is limiting requests. Wait before trying again, or reduce request concurrency in Settings.</source>
         <translation>Le site limite les requêtes. Patientez avant de réessayer ou réduisez le nombre de requêtes simultanées dans les paramètres.</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+2"/>
         <source>The website returned incomplete information. Try again later or contact support with the error ID.</source>
         <translation>Le site a renvoyé des informations incomplètes. Réessayez plus tard ou communiquez l’identifiant de l’erreur à l’assistance.</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+2"/>
         <source>The website denied access. Check your account or connection and try again later.</source>
         <translation>Le site a refusé l’accès. Vérifiez votre compte ou votre connexion et réessayez plus tard.</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+3"/>
         <source>The item could not be loaded. Try again or contact support with the error ID.</source>
         <translation>Impossible de charger l’élément. Réessayez ou communiquez l’identifiant de l’erreur à l’assistance.</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+8"/>
         <source>Error ID: %s</source>
         <translation>Identifiant de l’erreur : %s</translation>
+    </message>
+</context>
+<context>
+    <name>ProxyProbe</name>
+    <message>
+        <location filename="../../../shared/proxy_probe.py" line="+31"/>
+        <source>Your connection settings blocked this test. Check the network route and DNS settings.</source>
+        <translation>Vos paramètres de connexion ont bloqué ce test. Vérifiez le routage réseau et les paramètres DNS.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The proxy test timed out. Check the address and port and try again.</source>
+        <translation>Le délai du test a expiré. Vérifiez l’adresse et le port, puis réessayez.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Certificate verification failed. Check the proxy address and trusted certificate.</source>
+        <translation>La vérification du certificat a échoué. Vérifiez l’adresse du proxy et le certificat de confiance.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Could not read the trusted certificate file. Check the PEM file and try again.</source>
+        <translation>Impossible de lire le fichier du certificat de confiance. Vérifiez le fichier PEM et réessayez.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>TLS handshake failed. Check the proxy protocol and port.</source>
+        <translation>Échec de la négociation TLS. Vérifiez le protocole et le port du proxy.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The TLS configuration is unsupported or incomplete. Check your proxy settings.</source>
+        <translation>La configuration TLS est incomplète ou incompatible. Vérifiez les paramètres du proxy.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Could not connect through this proxy. Check the address and credentials.</source>
+        <translation>Impossible de se connecter via ce proxy. Vérifiez l’adresse et les identifiants.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Enter a proxy address.</source>
+        <translation>Saisissez l’adresse du proxy.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Remove whitespace, control characters and backslashes from the proxy address.</source>
+        <translation>Supprimez les espaces, les caractères de contrôle et les barres obliques inverses de l’adresse du proxy.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <location line="+18"/>
+        <source>The proxy host or port is malformed.</source>
+        <translation>L’hôte ou le port du proxy est mal formé.</translation>
+    </message>
+    <message>
+        <location line="-15"/>
+        <source>Choose HTTP, HTTPS, SOCKS4, SOCKS4A, SOCKS5, or SOCKS5H.</source>
+        <translation>Choisissez HTTP, HTTPS, SOCKS4, SOCKS4A, SOCKS5 ou SOCKS5H.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>A proxy URL cannot contain a path, query, or fragment.</source>
+        <translation>L’URL du proxy ne doit contenir ni chemin, ni requête, ni fragment.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Enter a proxy host.</source>
+        <translation>Saisissez l’hôte du proxy.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Enter a proxy username and URL-encode special characters in the credentials.</source>
+        <translation>Saisissez le nom d’utilisateur du proxy et appliquez l’encodage URL aux caractères spéciaux des identifiants.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Enter a proxy port.</source>
+        <translation>Saisissez le port du proxy.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The proxy port must be between 1 and 65535.</source>
+        <translation>Le port du proxy doit être compris entre 1 et 65535.</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Tor handles all app traffic. Choose another Tor mode before testing a proxy.</source>
+        <translation>Tor gère tout le trafic de l’application. Choisissez un autre mode Tor avant de tester un proxy.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Required ECH cannot be used with a custom proxy. Keep ECH or choose a proxy.</source>
+        <translation>L’exigence d’ECH est incompatible avec un proxy personnalisé. Conservez ECH ou choisissez un proxy.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Strict post-quantum mode blocks custom proxies. Review your connection settings.</source>
+        <translation>Le mode post-quantique strict bloque les proxys personnalisés. Vérifiez les paramètres de connexion.</translation>
+    </message>
+    <message>
+        <location line="+29"/>
+        <source>The proxy returned an incomplete or oversized test response.</source>
+        <translation>La réponse du proxy au test est incomplète ou trop volumineuse.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Unexpected proxy response. Check for a sign-in page or network filter and try again.</source>
+        <translation>Réponse inattendue du proxy. Vérifiez si une page de connexion ou un filtre réseau intervient, puis réessayez.</translation>
     </message>
 </context>
 <context>
@@ -8257,12 +8860,12 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
     </message>
     <message>
         <location line="+7"/>
-        <location line="+142"/>
+        <location line="+162"/>
         <source>Enter the proxy details below.</source>
         <translation>Saisissez les coordonnées du proxy ci-dessous.</translation>
     </message>
     <message>
-        <location line="-131"/>
+        <location line="-151"/>
         <source>Choose a trusted proxy CA certificate</source>
         <translation>Choisir un certificat d’autorité fiable pour le proxy</translation>
     </message>
@@ -8272,7 +8875,12 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Choisissez un certificat PEM valide de 256 Kio au plus.</translation>
     </message>
     <message>
-        <location line="+39"/>
+        <location line="+25"/>
+        <source>Connection settings changed. Test the proxy again.</source>
+        <translation>Les paramètres de connexion ont changé. Testez à nouveau le proxy.</translation>
+    </message>
+    <message>
+        <location line="+26"/>
         <source>Enter a proxy host.</source>
         <translation>Saisissez l’hôte du proxy.</translation>
     </message>
@@ -8280,6 +8888,11 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <location line="+2"/>
         <source>The host cannot contain whitespace.</source>
         <translation>Le nom d’hôte ne peut pas contenir d’espaces.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Enter only a hostname or IP address in the host field.</source>
+        <translation>Saisissez uniquement un nom d’hôte ou une adresse IP dans le champ de l’hôte.</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -8292,7 +8905,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Saisissez le nom d’utilisateur pour l’authentification.</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+18"/>
         <source>Format looks valid. Waiting to test…</source>
         <translation>Format valide. En attente du test…</translation>
     </message>
@@ -8367,17 +8980,15 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Tester sans vérifier</translation>
     </message>
     <message>
-        <location line="+31"/>
         <source>Configure proxy</source>
-        <translation>Configurer le proxy</translation>
+        <translation type="vanished">Configurer le proxy</translation>
     </message>
     <message>
-        <location line="+7"/>
         <source>Connection details are checked as you type. The connection test runs after a short pause.</source>
-        <translation>Les valeurs sont vérifiées pendant la saisie. La connexion est testée après une courte pause.</translation>
+        <translation type="vanished">Les valeurs sont vérifiées pendant la saisie. La connexion est testée après une courte pause.</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+61"/>
         <source>Protocol</source>
         <translation>Protocole</translation>
     </message>
@@ -8474,53 +9085,108 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Importer un certificat de proxy…</translation>
     </message>
     <message>
-        <location line="+47"/>
         <source>Response time</source>
-        <translation>Temps de réponse</translation>
+        <translation type="vanished">Temps de réponse</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+50"/>
         <source>Connection time</source>
         <translation>Durée de connexion</translation>
     </message>
     <message>
-        <location line="+2"/>
         <source>Transfer speed</source>
-        <translation>Vitesse de transfert</translation>
+        <translation type="vanished">Vitesse de transfert</translation>
     </message>
     <message>
-        <location line="+2"/>
         <source>SSL status</source>
-        <translation>État SSL</translation>
+        <translation type="vanished">État SSL</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>Unknown</source>
-        <translation>Inconnu</translation>
+        <translation type="vanished">Inconnu</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+5"/>
         <source>HTTP status</source>
         <translation>Statut HTTP</translation>
     </message>
     <message>
-        <location line="+2"/>
         <source>Remote IP</source>
-        <translation>IP distante</translation>
+        <translation type="vanished">IP distante</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+46"/>
         <location line="+1"/>
         <source>Disable proxy</source>
         <translation>Désactiver le proxy</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="-7"/>
         <source>Review certificate risks…</source>
         <translation>Examiner les risques…</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="-203"/>
+        <source>Certificate verification failed.</source>
+        <translation>Échec de la vérification du certificat.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Proxy test failed.</source>
+        <translation>Échec du test du proxy.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The connection test runs automatically after a short pause.</source>
+        <translation>Le test de connexion démarre automatiquement après une courte pause.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>View result</source>
+        <translation>Résultat</translation>
+    </message>
+    <message>
+        <location line="+147"/>
+        <source>Time to first byte</source>
+        <translation>Délai avant le premier octet</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Download speed (estimate)</source>
+        <translation>Débit de téléchargement estimé</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Unavailable</source>
+        <translation>Indisponible</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Certificate checks</source>
+        <translation>Vérification du certificat</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Verification disabled</source>
+        <translation>Vérification désactivée</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Verified</source>
+        <translation>Vérifié</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Not verified</source>
+        <translation>Non vérifié</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Proxy server IP</source>
+        <translation>IP du proxy</translation>
+    </message>
+    <message>
+        <location line="+64"/>
         <source>Save unverified proxy</source>
         <translation>Enregistrer sans vérifier</translation>
     </message>
@@ -8529,13 +9195,13 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation type="vanished">Ignorer la vérification SSL et réessayer</translation>
     </message>
     <message>
-        <location line="-8"/>
+        <location line="-9"/>
         <location line="+1"/>
         <source>Test again</source>
         <translation>Tester à nouveau</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+8"/>
         <source>Use proxy</source>
         <translation>Utiliser le proxy</translation>
     </message>
@@ -8543,7 +9209,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
 <context>
     <name>QualityComboBox</name>
     <message>
-        <location filename="../../UI/QualityComboBox.qml" line="+129"/>
+        <location filename="../../UI/QualityComboBox.qml" line="+128"/>
         <source>Best available</source>
         <translation>Meilleure disponible</translation>
     </message>
@@ -8561,7 +9227,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
 <context>
     <name>RemoteNavigation</name>
     <message>
-        <location filename="../../UI/RemoteNavigation.qml" line="+425"/>
+        <location filename="../../UI/RemoteNavigation.qml" line="+436"/>
         <source>Use the arrows to adjust. Press Back when finished.</source>
         <translation>Réglez avec les flèches. Appuyez sur Retour pour terminer.</translation>
     </message>
@@ -8584,7 +9250,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
 <context>
     <name>ScrollableMessageDialog</name>
     <message>
-        <location filename="../../UI/ScrollableMessageDialog.qml" line="+45"/>
+        <location filename="../../UI/ScrollableMessageDialog.qml" line="+49"/>
         <location line="+1"/>
         <source>Copy text</source>
         <translation>Copier le texte</translation>
@@ -8626,7 +9292,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Porn Fetch via Tor</translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location line="+41"/>
         <source>Turn off Tor for Porn Fetch</source>
         <translation>Désactiver Tor pour Porn Fetch</translation>
     </message>
@@ -8639,12 +9305,17 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
 <context>
     <name>SettingsManager</name>
     <message>
-        <location filename="../../../backend/config.py" line="+264"/>
+        <location filename="../../../backend/config.py" line="+199"/>
+        <source>Could not save settings. Check folder permissions and try again.</source>
+        <translation>Impossible d’enregistrer les paramètres. Vérifiez les autorisations du dossier et réessayez.</translation>
+    </message>
+    <message>
+        <location line="+57"/>
         <source>Select a connection to continue.</source>
         <translation>Choisissez une connexion pour continuer.</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+9"/>
         <source>Enter an HTTPS proxy address with a host and port.</source>
         <translation>Saisissez une adresse de proxy HTTPS avec un hôte et un port.</translation>
     </message>
@@ -8659,7 +9330,9 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>L’obligation d’utiliser ECH est incompatible avec votre proxy enregistré. Choisissez Tor ou un proxy HTTPS.</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+13"/>
+        <location line="+553"/>
+        <location filename="../../../backend/network_controller.py" line="+4"/>
         <source>Could not save your connection. Check that the settings folder is writable.</source>
         <translation>Impossible d’enregistrer votre connexion. Vérifiez que vous pouvez écrire dans le dossier des paramètres.</translation>
     </message>
@@ -8667,13 +9340,13 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
 <context>
     <name>SettingsPage</name>
     <message>
-        <location filename="../../UI/SettingsPage.qml" line="+117"/>
-        <location line="+361"/>
+        <location filename="../../UI/SettingsPage.qml" line="-106"/>
+        <location line="+246"/>
         <source>Choose video output folder</source>
         <translation>Choisir le dossier de destination des vidéos</translation>
     </message>
     <message>
-        <location line="-346"/>
+        <location line="-232"/>
         <source>Choose a PocketBase data folder</source>
         <translation>Choisir un dossier de données PocketBase</translation>
     </message>
@@ -8683,12 +9356,12 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Utiliser ce dossier</translation>
     </message>
     <message>
-        <location line="+62"/>
+        <location line="+35"/>
         <source>Performance</source>
         <translation>Performances</translation>
     </message>
     <message>
-        <location line="+824"/>
+        <location line="+714"/>
         <source>Privacy</source>
         <translation>Confidentialité</translation>
     </message>
@@ -8698,7 +9371,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Réinitialiser les paramètres</translation>
     </message>
     <message>
-        <location line="-587"/>
+        <location line="-490"/>
         <source>Clear temporary files</source>
         <translation>Effacer les fichiers temporaires</translation>
     </message>
@@ -8707,37 +9380,37 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation type="vanished">Redémarrez Porn Fetch pour appliquer les modifications.</translation>
     </message>
     <message>
-        <location line="-35"/>
+        <location line="-38"/>
         <source>Settings sections</source>
         <translation>Rubriques des paramètres</translation>
     </message>
     <message>
-        <location line="-139"/>
+        <location line="-123"/>
         <source>Appearance</source>
         <translation>Apparence</translation>
     </message>
     <message>
-        <location line="+202"/>
+        <location filename="../../UI/DefaultQualityComboBox.qml" line="+10"/>
         <source>Quality</source>
         <translation>Qualité</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+5"/>
         <source>Best available</source>
         <translation>Meilleure disponible</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="+1"/>
         <source>Middle quality</source>
         <translation>Qualité intermédiaire</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="+1"/>
         <source>Lowest quality</source>
         <translation>Qualité la plus basse</translation>
     </message>
     <message>
-        <location line="+110"/>
+        <location filename="../../UI/SettingsPage.qml" line="+222"/>
         <source>Model Videos</source>
         <translation>Vidéos du modèle</translation>
     </message>
@@ -8766,7 +9439,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Nombre maximal de résultats</translation>
     </message>
     <message>
-        <location line="-80"/>
+        <location line="-63"/>
         <source>Output Path</source>
         <translation>Chemin de sortie</translation>
     </message>
@@ -8776,7 +9449,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Dossier où sont enregistrées les vidéos téléchargées</translation>
     </message>
     <message>
-        <location line="+95"/>
+        <location line="+78"/>
         <location line="+3"/>
         <source>Write metadata</source>
         <translation>Écrire les métadonnées</translation>
@@ -8802,7 +9475,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation type="vanished">Suivre les vidéos (PocketBase)</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+9"/>
         <source>PocketBase Data Folder</source>
         <translation>Dossier de données PocketBase</translation>
     </message>
@@ -8812,29 +9485,29 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Dossier où sont stockés les fichiers de données PocketBase</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+2"/>
         <source>Choose PocketBase data folder</source>
         <translation>Choisir le dossier de données PocketBase</translation>
     </message>
     <message>
-        <location line="+55"/>
+        <location line="+49"/>
         <location line="+5"/>
         <source>Download workers</source>
         <translation>Tâches de téléchargement</translation>
     </message>
     <message>
-        <location line="+48"/>
+        <location line="+50"/>
         <source>Network delay</source>
         <translation>Délai réseau</translation>
     </message>
     <message>
-        <location line="-84"/>
+        <location line="-86"/>
         <location line="+5"/>
         <source>Parallel Downloads</source>
         <translation>Téléchargements simultanés</translation>
     </message>
     <message>
-        <location line="+44"/>
+        <location line="+45"/>
         <location line="+5"/>
         <source>Maximum retries</source>
         <translation>Nombre maximal de nouvelles tentatives</translation>
@@ -8844,17 +9517,17 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation type="vanished">Délai d’attente maximal</translation>
     </message>
     <message>
-        <location line="+45"/>
+        <location line="+46"/>
         <source>Processing Delay</source>
         <translation>Délai de traitement</translation>
     </message>
     <message>
-        <location line="-78"/>
+        <location line="-80"/>
         <source>Speed Limit</source>
         <translation>Limite de vitesse</translation>
     </message>
     <message>
-        <location line="-599"/>
+        <location line="-507"/>
         <source>track tracking history local PocketBase</source>
         <translation>suivi historique local PocketBase</translation>
     </message>
@@ -8864,12 +9537,12 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>thème sombre clair couleurs</translation>
     </message>
     <message>
-        <location line="+293"/>
+        <location line="+302"/>
         <source>Reset text size (%1)</source>
         <translation>Réinitialiser la taille du texte (%1)</translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location line="+26"/>
         <source>Cleanup in progress…</source>
         <translation>Nettoyage en cours…</translation>
     </message>
@@ -8884,19 +9557,17 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Redémarrer pour appliquer…</translation>
     </message>
     <message>
-        <location line="+103"/>
-        <location line="+126"/>
+        <location line="-237"/>
         <source>Change…</source>
         <translation>Modifier…</translation>
     </message>
     <message>
-        <location line="-122"/>
-        <location line="+126"/>
+        <location line="+6"/>
         <source>Open</source>
         <translation>Ouvrir</translation>
     </message>
     <message>
-        <location line="-97"/>
+        <location line="+287"/>
         <source>Uploaded and featured videos</source>
         <translation>Vidéos mises en ligne et à la une</translation>
     </message>
@@ -8907,23 +9578,24 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Enregistrer l’historique des téléchargements sur cet appareil</translation>
     </message>
     <message>
-        <location line="+68"/>
+        <location filename="../../UI/AndroidSettingsPage.qml" line="-6"/>
+        <location filename="../../UI/SettingsPage.qml" line="+46"/>
         <source>Speed limit (MB/s) · 0 means unlimited</source>
         <translation>Vitesse limite (Mo/s) · 0 sans limite</translation>
     </message>
     <message>
-        <location line="+93"/>
+        <location filename="../../UI/SettingsPage.qml" line="+95"/>
         <location line="+5"/>
         <source>Videos Concurrency</source>
         <translation>Vidéos traitées en parallèle</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+16"/>
         <source>Pages Concurrency</source>
         <translation>Pages traitées en parallèle</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+14"/>
         <location line="+5"/>
         <source>Response cache size (MB)</source>
         <translation>Taille du cache des réponses (Mo)</translation>
@@ -8981,7 +9653,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation type="vanished">Afficher une fenêtre si une mise à jour est disponible</translation>
     </message>
     <message>
-        <location line="+43"/>
+        <location line="+44"/>
         <location line="+2"/>
         <source>Reduce repeated error announcements</source>
         <translation>Limiter les annonces d’erreurs répétées</translation>
@@ -8996,17 +9668,17 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Ajouter ou supprimer des composants</translation>
     </message>
     <message>
-        <location line="-49"/>
+        <location line="-50"/>
         <source>Check for app updates</source>
         <translation>Rechercher une mise à jour de l’application</translation>
     </message>
     <message>
-        <location line="+427"/>
+        <location line="+393"/>
         <source>Language</source>
         <translation>Langue</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+12"/>
         <source>Premium active</source>
         <translation>Premium actif</translation>
     </message>
@@ -9024,7 +9696,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Obtenir Premium à vie</translation>
     </message>
     <message>
-        <location line="-439"/>
+        <location line="-406"/>
         <source>System notifications when the app is inactive</source>
         <translation>Notifications système lorsque l’application est inactive</translation>
     </message>
@@ -9037,7 +9709,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation type="vanished">Inclure les traces Python complètes et les URL des vidéos</translation>
     </message>
     <message>
-        <location line="+206"/>
+        <location line="+204"/>
         <source>Trust Environment</source>
         <translation>Faire confiance à l’environnement</translation>
     </message>
@@ -9047,7 +9719,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Faire confiance à l’environnement (avancé)</translation>
     </message>
     <message>
-        <location line="-139"/>
+        <location line="-136"/>
         <source>Enable Debug Mode</source>
         <translation>Activer le mode débogage</translation>
     </message>
@@ -9062,12 +9734,12 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Niveau de journalisation</translation>
     </message>
     <message>
-        <location line="+47"/>
+        <location line="+51"/>
         <source>Full adds filtered tracebacks. Both levels exclude video URLs and exception messages and send timing samples for 1% of successful lookups.</source>
         <translation>Le niveau complet ajoute des traces filtrées. Les deux niveaux excluent les URL de vidéos et les messages d’exception et envoient les durées de 1 % des recherches réussies.</translation>
     </message>
     <message>
-        <location line="+95"/>
+        <location line="+87"/>
         <source>HTTP Version</source>
         <translation>Version HTTP</translation>
     </message>
@@ -9077,7 +9749,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Versions HTTP possibles : v1, v2, v3</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+13"/>
         <source>Browser Impersonation Target</source>
         <translation>Navigateur à imiter</translation>
     </message>
@@ -9087,12 +9759,12 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Par exemple : &apos;chrome&apos;, &apos;safari&apos;, &apos;edge&apos;</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+13"/>
         <source>Custom JA3 String</source>
         <translation>Chaîne JA3 personnalisée</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+15"/>
         <source>Network Interface or IP</source>
         <translation>Interface réseau ou adresse IP</translation>
     </message>
@@ -9106,13 +9778,13 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation type="vanished">Mode anonyme</translation>
     </message>
     <message>
-        <location line="-1070"/>
-        <location line="+1206"/>
+        <location line="-906"/>
+        <location line="+1036"/>
         <source>Manage license</source>
         <translation>Gérer la licence</translation>
     </message>
     <message>
-        <location line="-1161"/>
+        <location line="-1017"/>
         <source>Downloads</source>
         <translation>Téléchargements</translation>
     </message>
@@ -9132,12 +9804,12 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Licence</translation>
     </message>
     <message>
-        <location line="+90"/>
+        <location line="+73"/>
         <source>Settings</source>
         <translation>Paramètres</translation>
     </message>
     <message>
-        <location line="+105"/>
+        <location line="+109"/>
         <source>Download defaults</source>
         <translation>Réglages de téléchargement par défaut</translation>
     </message>
@@ -9147,7 +9819,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Qualité par défaut</translation>
     </message>
     <message>
-        <location line="+63"/>
+        <location line="+5"/>
         <source>Save videos to</source>
         <translation>Enregistrer les vidéos dans</translation>
     </message>
@@ -9156,7 +9828,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation type="vanished">Parcourir…</translation>
     </message>
     <message>
-        <location line="+49"/>
+        <location line="+27"/>
         <source>Video preferences</source>
         <translation>Préférences vidéo</translation>
     </message>
@@ -9191,7 +9863,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Dossier de l’historique</translation>
     </message>
     <message>
-        <location line="+44"/>
+        <location line="+22"/>
         <source>Download speed</source>
         <translation>Vitesse de téléchargement</translation>
     </message>
@@ -9200,7 +9872,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation type="vanished">Limite de vitesse (Mo/s)</translation>
     </message>
     <message>
-        <location line="+49"/>
+        <location line="+50"/>
         <source>Requests</source>
         <translation>Demandes</translation>
     </message>
@@ -9211,7 +9883,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Délai maximal (secondes)</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+11"/>
         <source>Delay between requests (seconds)</source>
         <translation>Délai entre les requêtes (secondes)</translation>
     </message>
@@ -9221,12 +9893,12 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Délai de traitement (secondes)</translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+31"/>
         <source>Pages concurrency</source>
         <translation>Pages traitées en parallèle</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+17"/>
         <source>Cache</source>
         <translation>Cache</translation>
     </message>
@@ -9251,7 +9923,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Notifications</translation>
     </message>
     <message>
-        <location line="+32"/>
+        <location line="+33"/>
         <source>Maintenance</source>
         <translation>Maintenance</translation>
     </message>
@@ -9308,7 +9980,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Complet</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+16"/>
         <source>Connection protection</source>
         <translation>Protection de la connexion</translation>
     </message>
@@ -9323,13 +9995,13 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Essayer Encrypted Client Hello (ECH)</translation>
     </message>
     <message>
-        <location line="+32"/>
+        <location line="+27"/>
         <location line="+2"/>
         <source>DNS over HTTPS</source>
         <translation>DNS via HTTPS</translation>
     </message>
     <message>
-        <location line="-20"/>
+        <location line="-17"/>
         <source>Require ECH for media</source>
         <translation>Exiger ECH pour les médias</translation>
     </message>
@@ -9378,7 +10050,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation type="vanished">Profil d’obfuscation SNI stricte</translation>
     </message>
     <message>
-        <location line="+31"/>
+        <location line="+26"/>
         <source>Routing</source>
         <translation>Routage</translation>
     </message>
@@ -9408,22 +10080,22 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Version HTTP</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+15"/>
         <source>Browser impersonation target</source>
         <translation>Navigateur à imiter</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+15"/>
         <source>Custom JA3 string</source>
         <translation>Chaîne JA3 personnalisée</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+15"/>
         <source>Network interface or IP</source>
         <translation>Interface réseau ou adresse IP</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+18"/>
         <source>Theme</source>
         <translation>Thème</translation>
     </message>
@@ -9463,7 +10135,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Réduire les animations</translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+18"/>
         <source>Free plan</source>
         <translation>Offre gratuite</translation>
     </message>
@@ -9473,7 +10145,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Importez une licence ou collez une clé. Actualisez ou gérez cet appareil.</translation>
     </message>
     <message>
-        <location line="-28"/>
+        <location line="-29"/>
         <source>High contrast</source>
         <translation>Contraste élevé</translation>
     </message>
@@ -9535,7 +10207,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Violet</translation>
     </message>
     <message>
-        <location line="-315"/>
+        <location line="-280"/>
         <source>Reset Porn Fetch to default settings</source>
         <translation>Rétablir les paramètres par défaut de Porn Fetch</translation>
     </message>
@@ -9558,32 +10230,32 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Écran de démarrage de Porn Fetch</translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="+25"/>
         <source>Initializing...</source>
         <translation>Initialisation…</translation>
     </message>
     <message>
-        <location filename="../../../backend/application.py" line="-2100"/>
+        <location filename="../../../backend/application_startup.py" line="+126"/>
         <source>Importing (General).</source>
         <translation>Importation des modules généraux.</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+138"/>
         <source>Importing (Qt)</source>
         <translation>Importation de Qt</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+4"/>
         <source>Importing (Backend)</source>
         <translation>Importation du moteur</translation>
     </message>
     <message>
-        <location line="+48"/>
+        <location line="+25"/>
         <source>Importing (Frontend).</source>
         <translation>Importation de l’interface.</translation>
     </message>
     <message>
-        <location line="+2758"/>
+        <location line="+99"/>
         <source>Loading Window...</source>
         <translation>Chargement de la fenêtre…</translation>
     </message>
@@ -9591,27 +10263,25 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
 <context>
     <name>StatisticsPage</name>
     <message>
-        <location filename="../../UI/StatisticsPage.qml" line="+59"/>
         <source>No downloads recorded yet</source>
-        <translation>Aucun téléchargement enregistré</translation>
+        <translation type="vanished">Aucun téléchargement enregistré</translation>
     </message>
     <message>
-        <location line="+52"/>
+        <location filename="../../UI/StatisticsPage.qml" line="+167"/>
         <source>Download insights</source>
         <translation>Statistiques de téléchargement</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+5"/>
         <source>PREVIEW</source>
         <translation>APERÇU</translation>
     </message>
     <message>
-        <location line="+9"/>
         <source>A quick look at your local download history</source>
-        <translation>Votre historique local de téléchargement en un coup d’œil</translation>
+        <translation type="vanished">Votre historique local de téléchargement en un coup d’œil</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+19"/>
         <source>Refresh</source>
         <translation>Actualiser</translation>
     </message>
@@ -9620,7 +10290,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation type="vanished">Le suivi des téléchargements est désactivé. Activez-le dans les paramètres et redémarrez l’application pour commencer à alimenter ce tableau de bord.</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+14"/>
         <source>Tracking starts after restart.</source>
         <translation>Le suivi commencera après redémarrage.</translation>
     </message>
@@ -9630,14 +10300,72 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Le suivi cessera après redémarrage.</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>History is on. Your first recorded transfer will appear here.</source>
-        <translation>Historique activé. Votre premier transfert enregistré apparaîtra ici.</translation>
+        <translation type="vanished">Historique activé. Votre premier transfert enregistré apparaîtra ici.</translation>
+    </message>
+    <message>
+        <source>Download history is off. Save download history on this device to see totals and trends. Transfers shows this session.</source>
+        <translation type="vanished">Historique désactivé. Enregistrez-le sur cet appareil pour voir les totaux et tendances. Transferts affiche la session actuelle.</translation>
+    </message>
+    <message>
+        <location line="-22"/>
+        <source>The latest recorded status for each item in your local history.</source>
+        <translation>Dernier état enregistré pour chaque élément de votre historique local.</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Refreshing…</source>
+        <translation>Actualisation…</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Try again</source>
+        <translation>Réessayer</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Download history is off</source>
+        <translation>Historique des téléchargements désactivé</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>Download history is off. Save download history on this device to see totals and trends. Transfers shows this session.</source>
-        <translation>Historique désactivé. Enregistrez-le sur cet appareil pour voir les totaux et tendances. Transferts affiche la session actuelle.</translation>
+        <source>Loading download history…</source>
+        <translation>Chargement de l’historique des téléchargements…</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Could not load download history</source>
+        <translation>Impossible de charger l’historique des téléchargements</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>History is on</source>
+        <translation>Historique activé</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Showing the previous totals. Check your PocketBase settings and try again.</source>
+        <translation>Les totaux précédents sont affichés. Vérifiez vos paramètres PocketBase et réessayez.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Check your PocketBase settings and try again.</source>
+        <translation>Vérifiez vos paramètres PocketBase et réessayez.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Restart the app to apply your history settings.</source>
+        <translation>Redémarrez l’application pour appliquer les paramètres de l’historique.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Your first recorded transfer will appear here.</source>
+        <translation>Votre premier transfert enregistré s’affichera ici.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Save download history on this device to see totals and outcomes. Open Transfers to see this session.</source>
+        <translation>Enregistrez l’historique des téléchargements sur cet appareil pour voir les totaux et les résultats. Ouvrez «&#xa0;Transferts&#xa0;» pour voir la session en cours.</translation>
     </message>
     <message>
         <location line="+10"/>
@@ -9645,99 +10373,181 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Ouvrir les réglages de l’historique</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+7"/>
         <source>Restart…</source>
         <translation>Redémarrer…</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+6"/>
         <source>Transfers</source>
         <translation>Transferts</translation>
     </message>
     <message>
-        <location line="+13"/>
-        <source>Tracked videos</source>
-        <translation>Vidéos suivies</translation>
+        <location line="+14"/>
+        <source>Tracked items</source>
+        <translation>Éléments suivis</translation>
     </message>
     <message>
         <location line="+2"/>
-        <source>all database records</source>
-        <translation>toutes les entrées de la base</translation>
+        <source>Unique records</source>
+        <translation>Entrées uniques</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Completed downloads</source>
+        <translation>Téléchargements terminés</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Downloads to revisit</source>
+        <translation>Téléchargements à revoir</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Finished items (%1)</source>
+        <translation>Éléments terminés (%1)</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>No finished items</source>
+        <translation>Aucun élément terminé</translation>
+    </message>
+    <message>
+        <location line="+28"/>
+        <source>%1 successful, %2 failed, %3 other</source>
+        <translation>%1 réussis, %2 en échec, %3 autres</translation>
+    </message>
+    <message>
+        <location line="+47"/>
+        <source>Tracked</source>
+        <translation>Suivis</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Other or pending</source>
+        <translation>Autres ou en attente</translation>
+    </message>
+    <message>
+        <location line="+29"/>
+        <source>%1 GiB</source>
+        <translation>%1 Gio</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>%1 MiB</source>
+        <translation>%1 Mio</translation>
     </message>
     <message>
         <location line="+6"/>
-        <location line="+132"/>
+        <source>Sizes reflect the files at the time each status was saved.</source>
+        <translation>Les tailles indiquées correspondent à celles des fichiers au moment de l’enregistrement de chaque état.</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Sources %1–%2 of %3</source>
+        <translation>Sources %1–%2 sur %3</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Previous</source>
+        <translation>Précédent</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Next</source>
+        <translation>Suivant</translation>
+    </message>
+    <message>
+        <location line="+31"/>
+        <source>%1 total · %2 successful · %3 failed · %4 other</source>
+        <translation>%1 au total · %2 réussis · %3 en échec · %4 autres</translation>
+    </message>
+    <message>
+        <source>Tracked videos</source>
+        <translation type="vanished">Vidéos suivies</translation>
+    </message>
+    <message>
+        <source>all database records</source>
+        <translation type="vanished">toutes les entrées de la base</translation>
+    </message>
+    <message>
+        <location line="-204"/>
+        <location line="+101"/>
         <source>Successful</source>
         <translation>Réussis</translation>
     </message>
     <message>
-        <location line="-130"/>
         <source>completed downloads</source>
-        <translation>téléchargements terminés</translation>
+        <translation type="vanished">téléchargements terminés</translation>
     </message>
     <message>
-        <location line="+6"/>
-        <location line="+130"/>
+        <location line="-94"/>
+        <location line="+95"/>
         <source>Failed</source>
         <translation>Échec</translation>
     </message>
     <message>
-        <location line="-128"/>
         <source>downloads to revisit</source>
-        <translation>téléchargements à revoir</translation>
+        <translation type="vanished">téléchargements à revoir</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="-88"/>
         <source>Success rate</source>
         <translation>Taux de réussite</translation>
     </message>
     <message>
-        <location line="+2"/>
         <source>finished attempts</source>
-        <translation>tentatives terminées</translation>
+        <translation type="vanished">tentatives terminées</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+14"/>
+        <location line="+15"/>
         <source>Download outcomes</source>
         <translation>Résultats des téléchargements</translation>
     </message>
     <message>
-        <location line="+75"/>
         <source>attempts</source>
-        <translation>tentatives</translation>
+        <translation type="vanished">tentatives</translation>
     </message>
     <message>
-        <location line="+0"/>
         <source>attempt</source>
-        <translation>tentative</translation>
+        <translation type="vanished">tentative</translation>
     </message>
     <message>
-        <location line="+24"/>
         <source>Other / pending</source>
-        <translation>Autres / en attente</translation>
+        <translation type="vanished">Autres / en attente</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+66"/>
         <source>At a glance</source>
         <translation>En un coup d’œil</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+3"/>
         <source>Last activity</source>
         <translation>Dernière activité</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+3"/>
+        <source>Hidden in anonymous mode</source>
+        <translation>Masqué en mode anonyme</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Date unavailable</source>
+        <translation>Date indisponible</translation>
+    </message>
+    <message>
+        <location line="+12"/>
         <source>Recorded file size</source>
         <translation>Taille de fichier enregistrée</translation>
     </message>
     <message>
-        <location line="+16"/>
         <source>Statistics stay on this device in your configured PocketBase data folder.</source>
-        <translation>Les statistiques restent sur cet appareil dans le dossier de données PocketBase configuré.</translation>
+        <translation type="vanished">Les statistiques restent sur cet appareil dans le dossier de données PocketBase configuré.</translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+17"/>
         <source>Downloads by source</source>
         <translation>Téléchargements par source</translation>
     </message>
@@ -9746,22 +10556,20 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation type="vanished">Noms des itérateurs · sans URL</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+50"/>
         <source>Hidden source</source>
         <translation>Source masquée</translation>
     </message>
     <message>
-        <location line="+7"/>
         <source>%1 videos</source>
-        <translation>%1 vidéos</translation>
+        <translation type="vanished">%1 vidéos</translation>
     </message>
     <message>
-        <location line="+0"/>
         <source>1 video</source>
-        <translation>1 vidéo</translation>
+        <translation type="vanished">1 vidéo</translation>
     </message>
     <message>
-        <location line="+49"/>
+        <location line="+39"/>
         <source>Source activity will appear here after tracked downloads.</source>
         <translation>L’activité par source apparaîtra ici après les premiers téléchargements suivis.</translation>
     </message>
@@ -9769,27 +10577,31 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
 <context>
     <name>StatusStrip</name>
     <message>
-        <location filename="../../UI/StatusStrip.qml" line="+14"/>
         <source>Free preview · Up to 5 videos per channel or playlist, up to 720p.</source>
-        <translation>Aperçu gratuit · Jusqu’à 5 vidéos par chaîne ou playlist en 720p maximum.</translation>
+        <translation type="vanished">Aperçu gratuit · Jusqu’à 5 vidéos par chaîne ou playlist en 720p maximum.</translation>
     </message>
     <message>
-        <location line="+39"/>
+        <location filename="../../UI/StatusStrip.qml" line="+86"/>
         <source>Proxy</source>
         <translation>Proxy</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="+1"/>
         <source>ECH required</source>
         <translation>ECH obligatoire</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-2"/>
         <source>Route unavailable</source>
         <translation>Route indisponible</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-71"/>
+        <source>Free preview · Up to %1 videos per channel or playlist, up to %2p.</source>
+        <translation>Aperçu gratuit · Jusqu’à %1 vidéos par chaîne ou playlist en %2p maximum.</translation>
+    </message>
+    <message>
+        <location line="+73"/>
         <source>Default route</source>
         <translation>Route par défaut</translation>
     </message>
@@ -9860,11 +10672,15 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
     </message>
     <message>
         <location line="+1"/>
-        <source>Free · 720p · 5 per list</source>
-        <translation>Gratuit · 720p · 5 par liste</translation>
+        <source>Free · %1p · %2 per list</source>
+        <translation>Gratuit · %1p · %2 par liste</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <source>Free · 720p · 5 per list</source>
+        <translation type="vanished">Gratuit · 720p · 5 par liste</translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>Free</source>
         <translation>Gratuit</translation>
     </message>
@@ -9889,7 +10705,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>%1 %2/%3 requêtes</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+5"/>
         <source>Sign-in failed</source>
         <translation>Échec de la connexion</translation>
     </message>
@@ -9904,7 +10720,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Connecté</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+2"/>
         <source>Completed requests out of those started so far.</source>
         <translation>Requêtes terminées sur le total lancé jusqu’ici.</translation>
     </message>
@@ -9929,7 +10745,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Données reçues pour tous les téléchargements Porn Fetch en cours, mesurées chaque seconde.</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+17"/>
         <source>Save to %1</source>
         <translation>Enregistrer dans %1</translation>
     </message>
@@ -9937,7 +10753,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
 <context>
     <name>SupportedWebsitesPage</name>
     <message>
-        <location filename="../../UI/SupportedWebsitesPage.qml" line="+58"/>
+        <location filename="../../UI/SupportedWebsitesPage.qml" line="+70"/>
         <source>Back</source>
         <translation>Retour</translation>
     </message>
@@ -9947,22 +10763,26 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Revenir de la liste des sites compatibles</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+9"/>
         <source>Supported websites</source>
         <translation>Sites pris en charge</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+10"/>
         <source>Find your website. See which links you can use.</source>
         <translation>Trouvez votre site et les liens utilisables.</translation>
     </message>
     <message>
-        <location line="+14"/>
         <source>Filter by website name or domain</source>
-        <translation>Filtrer par nom de site ou domaine</translation>
+        <translation type="vanished">Filtrer par nom de site ou domaine</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+17"/>
+        <source>Name or domain</source>
+        <translation>Nom ou domaine</translation>
+    </message>
+    <message>
+        <location line="+14"/>
         <source>All websites</source>
         <translation>Tous les sites</translation>
     </message>
@@ -9982,12 +10802,17 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Filtrer par type de lien compatible</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+34"/>
         <source>%1 of %2 websites · Select a card for link guidance</source>
         <translation>%1 sites sur %2 · Sélectionnez une fiche pour savoir quels liens utiliser</translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location line="+0"/>
+        <source>%1 of %2 websites</source>
+        <translation>%1 sites sur %2</translation>
+    </message>
+    <message>
+        <location line="+9"/>
         <source>No matching websites. Try another name or domain.</source>
         <translation>Aucun site trouvé. Essayez un autre nom ou domaine.</translation>
     </message>
@@ -9997,12 +10822,12 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Aucun site correspondant. Essayez un autre nom ou sélectionnez Tous les sites.</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+29"/>
         <source>Activate to show supported link guidance</source>
         <translation>Activer pour afficher les liens compatibles</translation>
     </message>
     <message>
-        <location line="+66"/>
+        <location line="+77"/>
         <source>Videos</source>
         <translation>Vidéos</translation>
     </message>
@@ -10017,20 +10842,134 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Playlists / collections</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+29"/>
+        <source>Paste a video, profile or collection link in Queue. Website homepages and keyword searches are not supported.</source>
+        <translation>Colle un lien de vidéo, de profil ou de collection dans File. Les pages d’accueil et les recherches par mot-clé ne sont pas prises en charge.</translation>
+    </message>
+    <message>
         <source>Use Video URL for individual videos, Model URL for profiles or channels, and Playlist/Collection URL for supported lists. Website homepages and keyword search are not download sources.</source>
-        <translation>Utilisez URL de vidéo pour une vidéo, URL de modèle pour un profil ou une chaîne et URL de playlist/collection pour une liste compatible. Les pages d’accueil et les recherches par mot-clé ne sont pas des sources de téléchargement.</translation>
+        <translation type="vanished">Utilisez URL de vidéo pour une vidéo, URL de modèle pour un profil ou une chaîne et URL de playlist/collection pour une liste compatible. Les pages d’accueil et les recherches par mot-clé ne sont pas des sources de téléchargement.</translation>
+    </message>
+    <message>
+        <location filename="../../../shared/supported_websites.py" line="+10"/>
+        <source>Videos and creator pages. Connect an account to browse personal lists and import followed creators.</source>
+        <translation>Vidéos et pages de créateurs. Connecte un compte pour consulter tes listes personnelles et importer les créateurs que tu suis.</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Videos and creator profiles. Connect an account for Watch Later, history, likes, favorites, playlists and subscription imports.</source>
+        <translation>Vidéos et profils de créateurs. Connecte un compte pour accéder à la liste À regarder plus tard, à l’historique, aux mentions J’aime, aux favoris et aux playlists et importer tes abonnements.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Videos, user uploads, performers and channels. Connect an account to browse personal lists and import subscriptions.</source>
+        <translation>Vidéos, contenus des utilisateurs, artistes et chaînes. Connecte un compte pour consulter tes listes personnelles et importer tes abonnements.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Videos use /scene/&lt;id&gt;. Channels, performers and collections share /&lt;slug&gt;.</source>
+        <translation>Les vidéos utilisent /scene/&lt;id&gt;. Les chaînes, artistes et collections utilisent tous /&lt;slug&gt;.</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Individual videos and Shorts, model, pornstar, user and channel pages, and public playlists.</source>
+        <translation>Vidéos individuelles et Shorts, pages de modèles, de stars du porno, d’utilisateurs et de chaînes, et playlists publiques.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Videos, playlists, models, channels and member uploads. Connect an account to access favorites, albums and subscriptions.</source>
+        <translation>Vidéos, playlists, modèles, chaînes et contenus des membres. Connecte un compte pour accéder aux favoris, albums et abonnements.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Watch, embed and direct MP4 links. Users have profiles. Niches and public user collections are lists. Account likes, collections and followed creators include GIFs and still images.</source>
+        <translation>Liens de lecture, d’intégration et liens MP4 directs. Les utilisateurs ont des profils. Les niches et collections publiques des utilisateurs sont des listes. Les mentions J’aime, collections et créateurs suivis du compte incluent des GIF et des images fixes.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Individual videos, pornstar, channel, amateur and user pages, and public playlists.</source>
+        <translation>Vidéos individuelles, pages de stars du porno, de chaînes, d’amateurs et d’utilisateurs, et playlists publiques.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Individual videos and pornstar, creator, profile or channel pages.</source>
+        <translation>Vidéos individuelles et pages de stars du porno, de créateurs, de profils ou de chaînes.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Individual videos, pornstar, channel and amateur pages, and public playlists.</source>
+        <translation>Vidéos individuelles, pages de stars du porno, de chaînes et d’amateurs, et playlists publiques.</translation>
+    </message>
+    <message>
+        <location line="-44"/>
+        <source>Use /videos/&lt;id&gt; for videos and /channels/&lt;handle&gt; or /performers/&lt;handle&gt; for profiles.</source>
+        <translation>Utilise /videos/&lt;id&gt; pour les vidéos et /channels/&lt;handle&gt; ou /performers/&lt;handle&gt; pour les profils.</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Use /watch/&lt;id&gt; for videos and /pornstars-profile/&lt;slug&gt; or /channel-profile/&lt;slug&gt; for profiles.</source>
+        <translation>Utilise /watch/&lt;id&gt; pour les vidéos et /pornstars-profile/&lt;slug&gt; ou /channel-profile/&lt;slug&gt; pour les profils.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Use /video/&lt;slug&gt; for videos and /models/&lt;slug&gt; or /sites/&lt;slug&gt; for profiles. Also accepts pornhat.one.</source>
+        <translation>Utilise /video/&lt;slug&gt; pour les vidéos et /models/&lt;slug&gt; ou /sites/&lt;slug&gt; pour les profils. pornhat.one est aussi accepté.</translation>
+    </message>
+    <message>
+        <location line="+28"/>
+        <source>Use profile links for creators and channels, and collection links for featured categories. Connect an account for Watch Later, history, likes, favorites, playlists and subscription imports.</source>
+        <translation>Utilise les liens de profil pour les créateurs et chaînes, et les liens de collection pour les catégories à la une. Connecte un compte pour accéder à la liste À regarder plus tard, à l’historique, aux mentions J’aime, aux favoris et aux playlists et importer tes abonnements.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Videos and profiles on tube8.com, tube8.fr and tube8.es. Connect a tube8.com account for favorites, watch history and subscription imports.</source>
+        <translation>Vidéos et profils sur tube8.com, tube8.fr et tube8.es. Connecte un compte tube8.com pour accéder aux favoris et à l’historique de lecture et importer tes abonnements.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Individual video links.</source>
+        <translation>Liens vers des vidéos individuelles.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Individual videos and Moments, pornstar, creator, user and channel pages.</source>
+        <translation>Vidéos individuelles et Moments, pages de stars du porno, de créateurs, d’utilisateurs et de chaînes.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Individual videos and public user profiles. Connect your XNXX account to load liked videos and watch history from your browser.</source>
+        <translation>Vidéos individuelles et profils publics. Connecte ton compte XNXX pour charger les vidéos aimées et l’historique de lecture depuis ton navigateur.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Individual videos, pornstar/model and channel pages, and public playlists. Quickies are not supported.</source>
+        <translation>Vidéos individuelles, pages de stars du porno, de modèles et de chaînes, et playlists publiques. Les Quickies ne sont pas pris en charge.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Videos, public user uploads and verified performer links. Connect your account for favorites and history from your YouJizz tab. Numbered popular, newest, top-rated, trending and HD lists are collections. General search is unsupported.</source>
+        <translation>Vidéos, contenus publics des utilisateurs et liens d’artistes vérifiés. Connecte ton compte pour accéder aux favoris et à l’historique de ton onglet YouJizz. Les listes numérotées de vidéos populaires, récentes, les mieux notées, tendance et HD sont des collections. La recherche générale n’est pas prise en charge.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Individual videos, pornstar pages, channels and public video collections.</source>
+        <translation>Vidéos individuelles, pages de stars du porno, chaînes et collections publiques de vidéos.</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Only videos that play directly on Porn.com are supported. I couldn’t confirm that downloads still work.</source>
+        <translation>Seules les vidéos qui se lisent directement sur Porn.com sont prises en charge. Je n’ai pas pu vérifier si les téléchargements fonctionnent toujours.</translation>
     </message>
 </context>
 <context>
     <name>SystemNotifications</name>
     <message>
-        <location filename="../../../backend/system_notifications.py" line="+45"/>
+        <location filename="../../../backend/system_notifications.py" line="+130"/>
         <source>Download notifications</source>
         <translation>Notifications de téléchargement</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+9"/>
         <source>System notifications are off. Messages remain in Recent activity.</source>
         <translation>Les notifications système sont désactivées. Les messages restent dans l’activité récente.</translation>
     </message>
@@ -10038,6 +10977,11 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <location line="+2"/>
         <source>System notifications are enabled. Content is always private.</source>
         <translation>Notifications système activées. Le contenu reste toujours privé.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Notifications appear quietly in Notification Center.</source>
+        <translation>Les notifications s’affichent discrètement dans le centre de notifications.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -10065,18 +11009,18 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Vérification de l’autorisation des notifications…</translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+59"/>
         <source>Some downloads need attention. Open the application to review them.</source>
         <translation>Certains téléchargements nécessitent votre attention. Ouvrez l’application pour les vérifier.</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+1"/>
         <source>Downloads finished. Files use your configured output folder.</source>
         <translation>Téléchargements terminés. Les fichiers se trouvent dans le dossier de destination configuré.</translation>
     </message>
     <message>
-        <location line="+5"/>
-        <location line="+21"/>
+        <location line="-5"/>
+        <location line="+83"/>
         <source>Downloads</source>
         <translation>Téléchargements</translation>
     </message>
@@ -10084,7 +11028,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
 <context>
     <name>TitleFormatField</name>
     <message>
-        <location filename="../../UI/TitleFormatField.qml" line="+18"/>
+        <location filename="../../UI/TitleFormatField.qml" line="+22"/>
         <source>Custom title formatting</source>
         <translation>Format de titre personnalisé</translation>
     </message>
@@ -10149,9 +11093,85 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
     </message>
 </context>
 <context>
+    <name>TorStatus</name>
+    <message>
+        <location filename="../../../backend/tor_status.py" line="+21"/>
+        <source>Tor starts when a routed request needs it.</source>
+        <translation>Tor démarre dès qu’une requête doit passer par Tor.</translation>
+    </message>
+    <message>
+        <location line="+33"/>
+        <source>Tor is unavailable. No direct connection was attempted.</source>
+        <translation>Tor est indisponible. Aucune connexion directe n’a été tentée.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Connected through Tor.</source>
+        <translation>Connexion établie via Tor.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Tor is stopped.</source>
+        <translation>Tor est arrêté.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Connecting to Tor… %1%</source>
+        <translation>Connexion à Tor… %1 %</translation>
+    </message>
+    <message>
+        <location filename="../../../shared/service_transport.py" line="+76"/>
+        <source>Tor could not start or connect for Porn Fetch updates and licensing.</source>
+        <translation>Tor n’a pas pu démarrer ou se connecter pour les mises à jour et les licences de Porn Fetch.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Porn Fetch&apos;s update or licensing server could not be reached through Tor. The onion service or Tor connection may be unavailable.</source>
+        <translation>Le serveur de mises à jour ou de licences de Porn Fetch est inaccessible via Tor. Le service onion ou la connexion à Tor est peut-être indisponible.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Porn Fetch&apos;s update or licensing server returned a temporary error over Tor. Tor itself may still be connected.</source>
+        <translation>Le serveur de mises à jour ou de licences de Porn Fetch a renvoyé une erreur temporaire via Tor. Tor lui-même peut toujours être connecté.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Porn Fetch&apos;s update server did not return readable signed update metadata over Tor. The onion gateway or update repository may be misconfigured. No update was installed.</source>
+        <translation>Le serveur de mises à jour de Porn Fetch n’a pas fourni de métadonnées de mise à jour signées et lisibles via Tor. La passerelle onion ou le dépôt de mises à jour est peut-être mal configuré. Aucune mise à jour n’a été installée.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>No direct connection was attempted. Retry, or turn off Tor by selecting Off under Tor routing in Privacy settings and retry using a direct connection.</source>
+        <translation>Aucune connexion directe n’a été tentée. Réessayez ou sélectionnez « Désactivé » sous « Routage Tor » dans les paramètres de confidentialité pour réessayer avec une connexion directe.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>If All app traffic is selected, video downloads and third-party websites also require Tor.</source>
+        <translation>Si vous sélectionnez « Tout le trafic de l’application », les téléchargements de vidéos et les sites tiers nécessitent également Tor.</translation>
+    </message>
+    <message>
+        <location filename="../../../shared/tor_runtime.py" line="+23"/>
+        <source>Porn Fetch could not launch Tor. Check the executable, local application policy and data folder permissions. No direct connection was attempted.</source>
+        <translation>Porn Fetch n’a pas pu lancer Tor. Vérifiez l’exécutable, la stratégie locale des applications et les autorisations du dossier de données. Aucune connexion directe n’a été tentée.</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>The Tor executable could not be found. Tor may be missing from this build, or PORNFETCH_TOR_BINARY may point to a missing file.
+
+Use a build that includes Tor. For source runs, install Tor and set PORNFETCH_TOR_BINARY to the full path of its executable before starting Porn Fetch.
+
+No direct connection was attempted. To use your normal connection instead, select Off under Tor routing in Privacy settings.</source>
+        <translation>L’exécutable de Tor est introuvable. Cette version ne contient peut-être pas Tor ou PORNFETCH_TOR_BINARY pointe vers un fichier inexistant.
+
+Utilisez une version qui inclut Tor. Si vous exécutez Porn Fetch à partir des sources, installez Tor et définissez PORNFETCH_TOR_BINARY sur le chemin complet de son exécutable avant de lancer Porn Fetch.
+
+Aucune connexion directe n’a été tentée. Pour utiliser votre connexion habituelle, sélectionnez « Désactivé » sous « Routage Tor » dans les paramètres de confidentialité.</translation>
+    </message>
+</context>
+<context>
     <name>UiTranslation</name>
     <message>
-        <location filename="../../../backend/ui_translation.py" line="+60"/>
+        <location filename="../../../backend/ui_translation.py" line="+93"/>
         <source>System default</source>
         <extracomment>Option in Appearance settings. Follow the operating system&apos;s preferred UI languages.</extracomment>
         <translation>Valeur par défaut du système</translation>
@@ -10260,7 +11280,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
 <context>
     <name>VideoSelection</name>
     <message>
-        <location filename="../../UI/VideoSelection.qml" line="+15"/>
+        <location filename="../../UI/VideoSelection.qml" line="+18"/>
         <source>Title</source>
         <translation>Titre</translation>
     </message>
@@ -10290,13 +11310,13 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Date de publication</translation>
     </message>
     <message>
-        <location line="+3"/>
-        <location line="+271"/>
+        <location line="+4"/>
+        <location line="+289"/>
         <source>All list entries</source>
         <translation>Toutes les entrées de la liste</translation>
     </message>
     <message>
-        <location line="-270"/>
+        <location line="-288"/>
         <source>Check positions %1–%2</source>
         <translation>Vérifier les positions %1 à %2</translation>
     </message>
@@ -10337,12 +11357,12 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
     </message>
     <message>
         <location line="+1"/>
-        <location line="+183"/>
+        <location line="+200"/>
         <source>Choose a resolution.</source>
         <translation>Choisissez une résolution.</translation>
     </message>
     <message>
-        <location line="-182"/>
+        <location line="-199"/>
         <source>Check this value.</source>
         <translation>Vérifiez cette valeur.</translation>
     </message>
@@ -10351,7 +11371,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation type="vanished">Sélection des vidéos</translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location line="+40"/>
         <source>Choose which videos to include.</source>
         <translation>Choisissez les vidéos à inclure.</translation>
     </message>
@@ -10371,7 +11391,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Toutes les vidéos sont incluses.</translation>
     </message>
     <message>
-        <location line="+79"/>
+        <location line="+84"/>
         <source>Remove filter</source>
         <translation>Supprimer le filtre</translation>
     </message>
@@ -10442,7 +11462,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Borne inférieure</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+26"/>
         <source>min</source>
         <comment>minutes</comment>
         <translation>min</translation>
@@ -10473,22 +11493,22 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>^Studio correspond à un début de texte. A|B accepte l’une ou l’autre possibilité.</translation>
     </message>
     <message>
-        <location line="-165"/>
+        <location line="-173"/>
         <source>Add filter</source>
         <translation>Ajouter un filtre</translation>
     </message>
     <message>
-        <location line="-16"/>
+        <location line="-18"/>
         <source>Load filters</source>
         <translation>Filtres de chargement</translation>
     </message>
     <message>
-        <location line="+53"/>
+        <location line="+58"/>
         <source>Remove all filters</source>
         <translation>Supprimer tous les filtres</translation>
     </message>
     <message>
-        <location line="+139"/>
+        <location line="+145"/>
         <source>List range</source>
         <translation>Plage de la liste</translation>
     </message>
@@ -10523,7 +11543,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Les filtres sont appliqués au chargement.</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-301"/>
         <source>Apply the list range to load videos.</source>
         <translation>Appliquez la plage pour charger les vidéos.</translation>
     </message>
@@ -10533,7 +11553,7 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
         <translation>Modifications en attente. Corrigez les valeurs ou annulez les modifications pour charger les vidéos.</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+304"/>
         <source>Undo changes</source>
         <translation>Annuler les modifications</translation>
     </message>
@@ -10541,18 +11561,16 @@ Arrêt des téléchargements et enregistrement de l’état de l’application.<
 <context>
     <name>main</name>
     <message>
-        <location filename="../../../backend/shared_gui.py" line="+38"/>
         <source>Done! Please restart.</source>
-        <translation>Terminé ! Veuillez redémarrer.</translation>
+        <translation type="vanished">Terminé ! Veuillez redémarrer.</translation>
     </message>
     <message>
-        <location line="+47"/>
         <source>
 Debug mode is only intended for developing with Porn Fetch or for very specific error traceback. It will print a lot of things,
 that are going on into your Terminal and will save VERY detailed log files that can contain sensitive information.
 
 If you are using only the GUI this will not affect your user experience, but may slow down your system.</source>
-        <translation>
+        <translation type="vanished">
 Le mode débogage est destiné au développement de Porn Fetch ou à l’analyse précise d’une erreur. Il affiche de nombreux détails dans le terminal
 et enregistre des journaux TRÈS détaillés pouvant contenir des informations sensibles.
 
@@ -10562,23 +11580,12 @@ Si vous utilisez uniquement l’interface graphique, son fonctionnement reste le
 <context>
     <name>model</name>
     <message>
-        <location filename="../../../backend/account_diagnostics.py" line="+392"/>
-        <location filename="../../../backend/profile_diagnostics.py" line="+233"/>
         <source>%d min</source>
-        <translation>%d min</translation>
+        <translation type="vanished">%d min</translation>
     </message>
     <message>
-        <location line="+0"/>
         <source>Image</source>
-        <translation>Image</translation>
-    </message>
-</context>
-<context>
-    <name>PickerWarning</name>
-    <message>
-        <location filename="../../UI/PickerWarning.qml" line="+6"/>
-        <source>The selection is outside the folder shown. Choose a different folder and try again.</source>
-        <translation>La sélection se trouve en dehors du dossier affiché. Choisissez un autre dossier et réessayez.</translation>
+        <translation type="vanished">Image</translation>
     </message>
 </context>
 </TS>

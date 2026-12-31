@@ -34,12 +34,16 @@ Component.prototype.createOperations = function()
         // Optional tools carry their executable permissions in their own packages.
         component.addOperation("Execute", "chmod", "0755", "@TargetDir@/Porn Fetch");
 
-        // Desktop shortcut on Linux
-        component.addOperation("Mkdir", "@HomeDir@/.local/share/applications");
+        // Desktop launchers ignore relative XDG paths and use the per-user default.
+        var dataHome = installer.environmentVariable("XDG_DATA_HOME");
+        if (!dataHome || dataHome.charAt(0) !== "/")
+            dataHome = "@HomeDir@/.local/share";
+        var applications = dataHome + "/applications";
+        component.addOperation("Mkdir", applications);
         component.addOperation(
             "CreateDesktopEntry",
-            "@HomeDir@/.local/share/applications/pornfetch.desktop",
-            "Type=Application\nExec=\"@TargetDir@/Porn Fetch\"\nPath=@TargetDir@\nName=Porn Fetch\nIcon=@TargetDir@/logo_transparent.png\nCategories=AudioVideo;Utility;\nTerminal=false"
+            applications + "/pornfetch.desktop",
+            "Type=Application\nExec=\"@TargetDir@/Porn Fetch\"\nPath=@TargetDir@\nName=Porn Fetch\nIcon=@TargetDir@/logo_transparent.png\nCategories=AudioVideo;Video;\nTerminal=false"
         );
     } else if (isMacOS) {
         var app = installer.value("TargetDir") + "/Porn Fetch.app";

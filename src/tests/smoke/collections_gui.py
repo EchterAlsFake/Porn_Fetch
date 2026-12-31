@@ -31,7 +31,7 @@ class CollectionProbe:
     def __enter__(self):
         from base_api import Helper
 
-        from src.backend.video_processor import ProcessVideos
+        from src.backend.video_processor import ProcessVideos, listing_video
         page_method, item_method = Helper._process_page, Helper._process_item
         prepare_method = ProcessVideos.process_single_video
 
@@ -69,7 +69,16 @@ class CollectionProbe:
                                     "page_index": self.items.get((stage, id(source)))})
             return source, video
 
+        def listed(source, provider):
+            video = listing_video(source, provider)
+            if video is not None:
+                self.candidates.append({"stage": self.stage, "url": video.url, "title": video.title,
+                                        "author": video.author, "minutes": video.length,
+                                        "page_index": self.items.get((self.stage, id(source)))})
+            return video
+
         from unittest.mock import patch
+        self.stack.enter_context(patch("src.backend.video_processor.listing_video", listed))
         self.stack.enter_context(patch.object(Helper, "_process_page", page))
         self.stack.enter_context(patch.object(Helper, "_process_item", item))
         self.stack.enter_context(patch.object(ProcessVideos, "process_single_video", staticmethod(prepare)))
@@ -185,20 +194,25 @@ class CollectionChecks:
     async def verify_rows(self):
         from PySide6.QtCore import QMetaObject, Qt
 
-        from src.backend.account_diagnostics import visual_items
+        from src.tests.support.qml_helpers import visual_items
         expected = jobs(self.gui)
         QMetaObject.invokeMethod(self.gui.control("downloadList"), "forceLayout", Qt.ConnectionType.DirectConnection)
         self.gui.pump()
         rows = []
         for index, job in enumerate(expected):
             video = self.model.get_video(job)
-            assert video is not None and video.output_path is not None, "Prepared row lost its media/path"
-            require(video.source_video is not None, "Prepared row lost its native video")
+            assert video is not None, "Prepared row lost its media"
+            if video.pending_template:
+                require(video.title and video.source_video is None and video.output_path is None and not video.qualities,
+                        "A listing row should have display data and defer player preparation")
+            else:
+                require(video.source_video is not None and video.output_path is not None and not video.output_path.exists(),
+                        "Prepared row lost its native video or started a transfer")
             require(video.origin_iterator_url == self.case["url"] and bool(video.origin_iterator_name), "Source identity was lost")
-            require(self.model.get_status(job) == "pending" and not video.output_path.exists(), "Preparation started a media transfer")
+            require(self.model.get_status(job) == "pending", "Preparation started a media transfer")
             await self.gui.wait(lambda: bool(self.gui.controls("downloadRow", job)), "Source delegate did not render")
             labels = [item.property("text") for item in visual_items(self.gui.control("downloadRow", job))]
-            require(f"{index + 1}) {video.title}" in labels and video.author in labels, "Rendered source metadata differs")
+            require(f"{index + 1}) {video.title}" in labels and (video.author or "—") in labels, "Rendered source metadata differs")
             duration = self.model.tr("%d min") % int(video.length) if video.length is not None else "N/A"
             require(self.model.data(self.model.index(index, 0), self.model.DurationRole) == duration and duration in labels,
                     "Rendered duration differs from the prepared video")
@@ -208,6 +222,15 @@ class CollectionChecks:
         require(len({video.url for video in rows}) == len(rows), "Source inserted duplicate video URLs")
         require(not self.gui.warnings and not self.dashboard.warnings, "Production QML emitted binding warnings")
         return rows
+
+    async def resolve(self, video):
+        if video.pending_template:
+            job = video.identifier
+            self.gui.click("loadQualityOptions", job)
+            await self.gui.wait(lambda: job not in self.gui.backend._preparation.tasks, "Quality lookup timed out")
+            require(self.model.get_video(job) is video and not video.pending_template, "Quality lookup lost its row")
+            require(video.source_video is not None and video.output_path is not None and not video.output_path.exists(),
+                    "Loading qualities must resolve the player without transferring media")
 
     async def workflow(self, result):
         baseline = await self.finish(await self.start("baseline"))
@@ -236,6 +259,7 @@ class CollectionChecks:
         # Exercise actual GUI filtering; calculate the expectation from unchanged
         # real candidates rather than calling the production matcher in the test.
         target = baseline[0]
+        await self.resolve(target)
         matching = await self.finish(await self.start("filter-match", title=r"\A" + re.escape(target.title) + r"\Z",
                                                       author=r"\A" + re.escape(target.author) + r"\Z"))
         candidates = [row for row in self.probe.candidates if row["stage"] == "filter-match"]
@@ -248,6 +272,8 @@ class CollectionChecks:
         ranged = await self.finish(await self.start("range", start=2, end=3))
         if first["items"] >= 3:
             require([video.index for video in ranged] == [2, 3], "Inclusive GUI range did not select original positions 2/3")
+            for video in ranged:
+                await self.resolve(video)
             require([video.output_path.name[:2] for video in ranged] == ["02", "03"], "Original range indexes were lost in filenames")
         result["range"] = {"positions": [video.index for video in ranged]}
         # Delay is a real app setting and guarantees the user can cancel after
@@ -306,6 +332,8 @@ class CollectionChecks:
         self.progress("selected-download-and-history")
         from src.database.constants import ORIGIN_COLLECTION, VIDEO_COLLECTION
         from src.tests.smoke.download_queue import NativeDownloads
+        for row in rows:
+            await self.resolve(row)
         candidates = [row for row in rows if any(quality <= 720 for quality in row.qualities)]
         require(candidates, "Source exposed no downloadable quality at or below 720p")
         # Prefer the shortest available real source video; never replace it with
@@ -355,11 +383,11 @@ async def run(args, directory):
     from PySide6.QtCore import QSettings
 
     from src.backend import clients
-    from src.backend.account_diagnostics import AccountAccessGuard, extend_timeout_for_wait
     from src.backend.config import app_settings
     from src.database.bridge import DatabaseBridge
     from src.tests.smoke.download_gui import DownloadWindow
     from src.tests.smoke.statistics_gui import Dashboard
+    from src.tests.support.access_guard import AccountAccessGuard, extend_timeout_for_wait
     previous = app_settings._settings, app_settings._custom_settings
     disk = QSettings(str(directory / "settings.ini"), QSettings.Format.IniFormat)
     for key, value in {"Video/track_videos": True, "Video/write_metadata": False,
@@ -370,7 +398,7 @@ async def run(args, directory):
                        "Performance/pages_concurrency": 1, "Performance/retries": 2, "Performance/timeout": 25}.items():
         disk.setValue(key, value)
     app_settings.set_settings_storage(disk)
-    gui = DownloadWindow(args.timeout, premium=args.access == "premium")
+    gui = DownloadWindow(args.timeout, directory, premium=args.access == "premium")
     gui.backend.load_clients()
     report = {"scope": "Actual public model/playlist GUI pagination, selected media and source history",
               "access": args.access, "planned_sources": args.cases, "results": []}
@@ -412,7 +440,7 @@ async def run(args, directory):
                     print("  " + case["id"] + " " + stage, file=console, flush=True)
                 probe = None
                 try:
-                    with redirect_stdout(log), redirect_stderr(log), guard:
+                    with redirect_stdout(log), redirect_stderr(log), guard.monitor():
                         active_timeout = asyncio.timeout(args.timeout)
                         async with active_timeout:
                             current = directory / case["id"]
@@ -509,7 +537,7 @@ async def offline_contract(args, directory):
         report["http_attempts"] += 1
         raise AssertionError("Source validation attempted HTTP")
 
-    gui = DownloadWindow(args.timeout)
+    gui = DownloadWindow(args.timeout, directory)
     try:
         with patch.object(BaseCore, "request", forbidden), patch.object(AsyncSession, "request", forbidden):
             for kind in ("model", "playlist"):

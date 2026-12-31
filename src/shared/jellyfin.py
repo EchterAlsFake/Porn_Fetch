@@ -6,7 +6,7 @@ import os
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from urllib.parse import urlsplit
 
-from .library_export import _atomic_write
+from .file_io import atomic_write
 from .network_policy import Connection, is_loopback, require_https, require_network_choice
 from .paths import shared_data_dir
 from .post_quantum import mode_for
@@ -15,15 +15,19 @@ from .route_guard import guard_for
 _batches: dict[tuple, tuple[list[str], asyncio.Task]] = {}
 
 
+def _valid_token(token: str) -> bool:
+    return token.isascii() and token.isprintable() and not any(c in token for c in '"\\')
+
+
 def save_api_key(token: str) -> None:
     path = shared_data_dir() / "jellyfin-api-key"
     path.parent.mkdir(parents=True, exist_ok=True)
     if not token.strip():
         path.unlink(missing_ok=True)
         return
-    if any(char in token for char in '\r\n"'):
+    if not _valid_token(token):
         raise ValueError("Invalid Jellyfin API key")
-    _atomic_write(path, token.strip().encode())
+    atomic_write(path, token.strip().encode())
     if os.name != "nt":
         path.chmod(0o600)
 
@@ -33,7 +37,7 @@ def api_key() -> str:
     path = shared_data_dir() / "jellyfin-api-key"
     if not token and path.is_file():
         token = path.read_text().strip()
-    if not token or any(char in token for char in '\r\n"'):
+    if not token or not _valid_token(token):
         raise ValueError("Configure a Jellyfin API key")
     return token
 
@@ -45,6 +49,8 @@ def server_path(path: Path, local_root: str, remote_root: str) -> str:
     root = PureWindowsPath(remote_root) if "\\" in remote_root or ":" in remote_root else PurePosixPath(remote_root)
     if not root.is_absolute():
         raise ValueError("Jellyfin's server path must be absolute")
+    if isinstance(root, PureWindowsPath) and any("\\" in part or ":" in part for part in relative.parts):
+        raise ValueError("This filename cannot be mapped to a Windows Jellyfin path")
     return str(root.joinpath(*relative.parts))
 
 
@@ -61,7 +67,8 @@ def _route(settings, local):
 async def notify_jellyfin(path: Path, settings) -> None:
     url = settings.jellyfin_url.strip().rstrip("/")
     parsed = urlsplit(url)
-    if parsed.scheme not in {"http", "https"} or not parsed.netloc or parsed.username or parsed.password or parsed.query or parsed.fragment:
+    if (parsed.scheme not in {"http", "https"} or not parsed.hostname or parsed.username is not None
+            or parsed.query or parsed.fragment or any(c.isspace() for c in parsed.netloc)):
         raise ValueError("Enter a Jellyfin HTTP(S) server URL without credentials or query parameters")
     mapped = server_path(path, settings.jellyfin_local_root, settings.jellyfin_server_root)
     token = api_key()
@@ -116,4 +123,12 @@ async def notify_jellyfin(path: Path, settings) -> None:
         _batches[key] = pending, task
     pending, task = _batches[key]
     pending.append(mapped)
-    await asyncio.shield(task)
+    try:
+        await asyncio.shield(task)
+    except asyncio.CancelledError:
+        if key in _batches and _batches[key][1] is task:
+            pending.remove(mapped)
+            if not pending:
+                _batches.pop(key)
+                task.cancel()
+        raise

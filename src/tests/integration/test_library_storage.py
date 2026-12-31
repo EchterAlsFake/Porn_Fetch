@@ -276,3 +276,80 @@ class LibraryStorageTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual((await repo.client.request("GET", "/api/settings"))["batch"]["maxRequests"], 100)
         finally:
             await other.close()
+
+    async def test_integrity_does_not_save_a_stale_baseline(self):
+        from src.database.integrity import verify_downloads
+
+        history = (await self.repo.page("video_records"))["items"][0]
+        await self.repo.put("video_records", history["id"], {"sha256": "", "integrity": ""})
+
+        def replace_when_hashed(done, total):
+            if done:
+                self.file.write_bytes(b"replacement between hash and save")
+
+        result = await verify_downloads(self.repo, asyncio.Lock(), self.tracker._save_lock, threading.Event(),
+                                        progress=replace_when_hashed)
+        self.assertIsNotNone(result)
+        self.assertEqual((result["skipped"], result["checked"], result["baselines"]), (1, 0, 0))
+        for table, row in ((VIDEOS, self.video), ("video_records", history)):
+            self.assertFalse((await self.repo.get(table, row["id"]))["sha256"])
+
+    async def test_interrupted_retry_with_old_hash_is_not_a_completed_file(self):
+        from src.database.integrity import verify_downloads
+
+        await self.repo.put(VIDEOS, self.video["id"], {
+            "status": "failed", "error": "Retry failed", "progress": 10, "integrity": "ok",
+        })
+        await verify_downloads(self.repo, asyncio.Lock(), self.tracker._save_lock, threading.Event())
+        row = await self.repo.get(VIDEOS, self.video["id"])
+        self.assertEqual((row["status"], row["error"], row["progress"]), ("failed", "Retry failed", 10))
+
+    async def test_replacement_drops_machine_local_fingerprints_and_rehashes(self):
+        from src.database.integrity import verify_downloads
+
+        async def verify():
+            return await verify_downloads(self.repo, asyncio.Lock(), self.tracker._save_lock, threading.Event())
+
+        await verify()
+        tables = await records(self.repo)
+        expected = tables[VIDEOS][0]["sha256"]
+        self.assertTrue(tables[VIDEOS][0]["file_fingerprint"])
+        await import_library(self.repo, tables, "replace")
+        for table in (VIDEOS, "video_records"):
+            row = (await self.repo.page(table))["items"][0]
+            self.assertFalse(row["file_fingerprint"])
+            self.assertEqual(row["sha256"], expected)
+        result = await verify()
+        self.assertEqual((result["hashed"], result["unchanged"]), (1, 0))
+
+    async def test_merge_keeps_a_local_partial_and_its_recovery_snapshot(self):
+        tables = await records(self.repo)
+        snapshot = {"output_path": str(self.file), "progress": 41}
+        await self.repo.put(VIDEOS, self.video["id"], {
+            "status": "paused", "progress": 41, "snapshot": snapshot, "job": "local",
+        })
+        await import_library(self.repo, tables, "merge")
+        row = await self.repo.get(VIDEOS, self.video["id"])
+        self.assertEqual((row["status"], row["progress"], row["job"], row["snapshot"]),
+                         ("paused", 41, "local", snapshot))
+
+    async def test_move_with_mismatched_hash_keeps_source_and_database(self):
+        self.file.write_bytes(b"other media")
+        destination = self.root / "other"
+        plan = await plan_relocation(self.repo, str(self.old), str(destination), "move")
+        with self.assertRaisesRegex(ValueError, "saved checksum"):
+            await apply_relocation(self.repo, plan)
+        self.assertEqual(self.file.read_bytes(), b"other media")
+        self.assertFalse((destination / self.file.relative_to(self.old)).exists())
+        self.assertEqual((await self.repo.get(VIDEOS, self.video["id"]))["output_path"], str(self.file))
+
+    async def test_export_is_private_and_never_overwrites_an_existing_archive(self):
+        destination = self.root / "library.zip"
+        await export_library(self.repo, self.tracker.data_path, destination)
+        original = destination.read_bytes()
+        if os.name != "nt":
+            self.assertEqual(destination.stat().st_mode & 0o077, 0)
+        with self.assertRaises(FileExistsError):
+            await export_library(self.repo, self.tracker.data_path, destination)
+        self.assertEqual(destination.read_bytes(), original)
+        self.assertFalse(await self.repo.client.request("GET", "/api/backups"))

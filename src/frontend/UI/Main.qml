@@ -29,24 +29,27 @@ ApplicationWindow {
 
     background: Rectangle { color: Theme.background }
 
-    width: 1350
-    height: 720
-    minimumWidth: 900
-    minimumHeight: 600
+    // Leave room for window decorations even on a scaled, single-screen desktop.
+    readonly property int usableWidth: screen && screen.width > 0
+        ? Math.max(1, Math.min(screen.width, screen.desktopAvailableWidth || screen.width) - 24) : 1350
+    readonly property int usableHeight: screen && screen.height > 0
+        ? Math.max(1, Math.min(screen.height, screen.desktopAvailableHeight || screen.height) - 48) : 720
+    minimumWidth: Math.min(900, usableWidth)
+    minimumHeight: Math.min(600, usableHeight)
+    width: Math.min(1350, usableWidth)
+    height: Math.min(720, usableHeight)
 
     visible: true
     title: qsTr("Video Downloader")
     property alias safeToClose: shutdownController.safeToClose
-    property bool startupContinued: false
-    property bool firstSession: false
+    readonly property bool onboardingActive: startup.onboardingActive
     property bool showingWebsites: false
-    readonly property bool onboardingActive: setupWizard.active || migration.pending || migration.visible
 
-    ServiceTorFailureDialog { id: torFailure; presentationBlocked: window.onboardingActive }
+    ServiceTorFailureDialog { id: torFailure; presentationBlocked: startup.blocked }
     GuestLicenseCheck {
         automatic: true
         managingLicense: settingsPage.licenseDialogVisible
-        presentationBlocked: !window.active || window.onboardingActive || torFailure.visible || updateDialog.visible
+        presentationBlocked: !window.active || startup.blocked || torFailure.visible || updateDialog.visible
     }
 
     ActivityEdge {
@@ -54,15 +57,14 @@ ApplicationWindow {
         parent: Overlay.overlay
         anchors.fill: parent
         z: 100
-        enabled: appSettings.activity_glow_enabled && !appSettings.reduced_motion
         active: backend.activityActive
-        accentColor: appSettings.accent_color || "#6366f1"
+        accentColor: Theme.accent
         animationAllowed: window.visibility !== Window.Minimized && window.visibility !== Window.Hidden
     }
 
     NavigationHistory {
         id: history
-        enabled: !window.onboardingActive
+        enabled: !startup.blocked
         location: ({
             page: window.showingWebsites ? 7 : navigation.currentIndex,
             section: !window.showingWebsites && navigation.currentIndex === 4 ? settingsPage.section : -1,
@@ -83,8 +85,8 @@ ApplicationWindow {
             window.showingWebsites = true
             websitesPage.focusInitial()
         } else {
-            window.showingWebsites = false
             navigation.currentIndex = index
+            window.showingWebsites = false
             navigation.itemAt(index).forceActiveFocus(Qt.ShortcutFocusReason)
             if (index === 2) creatorsPage.focusInitial()
         }
@@ -92,6 +94,7 @@ ApplicationWindow {
 
     DesktopActions {
         id: actions
+        enabled: !startup.blocked
         shell: window
         tabs: navigation
         downloads: downloadsPage
@@ -101,26 +104,25 @@ ApplicationWindow {
         pageHistory: history
     }
 
-    function continueStartup() {
-        if (startupContinued)
-            return
-        if (appSettings.smoke_test || migration.pending || !appSettings.setup_completed) return
-        startupContinued = true
-        backend.start_configured_services()
-        if (appSettings.update_checks)
-            backend.check_for_updates_background()
+    ApplicationStartup {
+        id: startup
+        migrationDialog: migration
+        setupDialog: setupWizard
+        shutdown: shutdownController
+        onImportRequested: Qt.callLater(function() {
+            if (shutdownController.closing) return
+            window.openDesktopPage(4)
+            settingsPage.manageLicense()
+        })
     }
 
     Component.onCompleted: Qt.callLater(function() {
-        if (migration.pending) migration.open()
-        else if (!setupWizard.begin()) window.continueStartup()
+        startup.begin()
     })
 
     NetworkMigration {
         id: migration
         settings: appSettings
-        onSaved: if (!setupWizard.begin()) window.continueStartup()
-        onQuitRequested: backend.initiate_shutdown()
     }
 
     FirstRunSetup {
@@ -128,15 +130,6 @@ ApplicationWindow {
         settings: appSettings
         licenseText: applicationLicenseText
         reportDisclosure: backend.errorReportDisclosure
-        onFinished: {
-            window.firstSession = true
-            window.continueStartup()
-            if (importAfterSetup) Qt.callLater(function() {
-                window.openDesktopPage(4)
-                settingsPage.manageLicense()
-            })
-        }
-        onQuitRequested: backend.initiate_shutdown()
     }
 
     ApplicationShutdown {
@@ -147,13 +140,21 @@ ApplicationWindow {
 
     Connections {
         target: typeof systemNotifier !== "undefined" ? systemNotifier : null
-        function onActivated() { navigation.currentIndex = 0; window.show(); window.raise(); window.requestActivate() }
+        function onActivated() {
+            if (shutdownController.closing) return
+            if (!window.onboardingActive) window.openDesktopPage(0)
+            window.show()
+            window.raise()
+            window.requestActivate()
+        }
     }
 
     Connections {
         target: backend
 
         function onUpdateAvailable(details) {
+            if (updateDialog.updateInProgress || shutdownController.closing)
+                return
             updateDialog.version = (details.version || "") + " " + (details.channel || "")
             updateDialog.downloadSize = details.download_size || 0
             updateDialog.installAllowed = details.install_allowed === true
@@ -168,7 +169,7 @@ ApplicationWindow {
             updateDialog.statusMessage = ""
             updateDialog.downloadedBytes = 0
             updateDialog.totalBytes = 0
-            if (!details.automatic || (appSettings.update_prompts && !window.firstSession && !window.onboardingActive))
+            if (startup.shouldShowUpdate(details.automatic))
                 updateDialog.open()
         }
 
@@ -176,6 +177,10 @@ ApplicationWindow {
             // Set the range before the value so ProgressBar does not clamp it.
             updateDialog.totalBytes = total
             updateDialog.downloadedBytes = current
+        }
+
+        function onUpdateHandoffStarted() {
+            updateDialog.handoffStarted = true
         }
 
         function onUpdateStatus(status) {
@@ -205,6 +210,8 @@ ApplicationWindow {
         property real downloadedBytes: 0
         property real totalBytes: 0
         property bool updateInProgress: false
+        property bool handoffStarted: false
+        property bool cancelling: false
 
         function formatBytes(bytes) {
             if (!bytes || bytes <= 0)
@@ -262,6 +269,7 @@ ApplicationWindow {
                     Label {
                         Layout.fillWidth: true
                         text: updateDialog.entitlementMessage
+                        visible: text !== ""
                         wrapMode: Text.WordWrap
                         color: Theme.ink
                     }
@@ -342,9 +350,11 @@ ApplicationWindow {
             }
 
             Label {
+                objectName: "updateStatusText"
                 Layout.fillWidth: true
                 visible: text !== ""
-                text: updateDialog.statusMessage
+                text: updateDialog.updateInProgress && updateDialog.cancelling
+                      ? qsTr("Cancelling…") : updateDialog.statusMessage
                 color: Theme.ink
                 wrapMode: Text.Wrap
             }
@@ -374,12 +384,24 @@ ApplicationWindow {
 
                 AppButton {
                     text: qsTr("Later")
-                    enabled: !updateDialog.updateInProgress
+                    visible: !updateDialog.updateInProgress
                     onClicked: updateDialog.close()
                 }
 
                 AppButton {
+                    objectName: "cancelUpdateButton"
+                    visible: updateDialog.updateInProgress && !updateDialog.handoffStarted
+                    enabled: visible && !updateDialog.cancelling
+                    text: qsTr("Cancel download")
+                    onClicked: {
+                        updateDialog.cancelling = true
+                        backend.cancel_update()
+                    }
+                }
+
+                AppButton {
                     objectName: "installUpdateButton"
+                    visible: !updateDialog.updateInProgress || updateDialog.handoffStarted
                     text: updateDialog.updateInProgress ? qsTr("Preparing update…")
                           : updateDialog.installAllowed ? qsTr("Update now") : qsTr("Open release page ↗")
                     enabled: !updateDialog.updateInProgress
@@ -389,6 +411,10 @@ ApplicationWindow {
                             Qt.openUrlExternally(updateDialog.releaseUrl)
                             return
                         }
+                        updateDialog.handoffStarted = false
+                        updateDialog.cancelling = false
+                        updateDialog.downloadedBytes = 0
+                        updateDialog.totalBytes = 0
                         updateDialog.updateInProgress = true
                         updateDialog.statusMessage = qsTr("Starting update…")
                         backend.auto_update()
@@ -400,7 +426,7 @@ ApplicationWindow {
 
     ColumnLayout {
         visible: !window.onboardingActive
-        enabled: visible
+        enabled: visible && !shutdownController.closing
         anchors.fill: parent
         anchors.margins: 8
         spacing: 6
@@ -428,6 +454,7 @@ ApplicationWindow {
                 readonly property bool captions: width / count >= widestLabel + 52
                 component Destination: TabButton {
                     id: destination
+                    Material.accent: Theme.accentText(Theme.background)
                     readonly property TextMetrics caption: TextMetrics {
                         text: destination.text
                         font: destination.font
@@ -477,14 +504,14 @@ ApplicationWindow {
                 icon.color: "transparent"
                 display: AbstractButton.IconOnly
                 Accessible.name: actions.findLabel
-                ToolTip.visible: hovered
+                ToolTip.visible: hovered || visualFocus
                 ToolTip.text: actions.findLabel + "  " + actions.findKeys
                 onClicked: actions.present(false)
             }
             NotificationPanel {
                 id: activity
                 canRestart: true
-                blocked: window.onboardingActive
+                blocked: startup.blocked || torFailure.visible || updateDialog.visible
             }
         }
 
@@ -530,7 +557,10 @@ ApplicationWindow {
                 }
 
             }
-            DownloadManagerPage { cleanupOnStop: downloadsPage.cleanupOnStop }
+            DownloadManagerPage {
+                cleanupOnStop: downloadsPage.cleanupOnStop
+                onQueueRequested: { window.openDesktopPage(0); downloadsPage.focusInput("video") }
+            }
             CreatorsPage { id: creatorsPage; onWebsitesRequested: window.openDesktopPage(7) }
             SupportedWebsitesPage {
                 id: websitesPage
