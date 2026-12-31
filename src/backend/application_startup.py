@@ -415,6 +415,7 @@ def _run_smoke_loop(app):
 def _run_window(gui, args, backend_instance):
     import PySide6.QtAsyncio as QtAsyncio
     from PySide6.QtCore import QFile, QUrl
+    from shiboken6 import isValid
 
     from src.backend.license_bridge import load_production_config
 
@@ -443,25 +444,32 @@ def _run_window(gui, args, backend_instance):
         sys.exit(-1)
 
     from src.frontend.navigation_gestures import NavigationGestures
-    NavigationGestures(window_roots[0])
 
-    gui.finish_splash(window_roots[0])
-    disable_nuitka_splash()
+    window = window_roots[0]
+    gestures = NavigationGestures(window)
+    try:
+        gui.finish_splash(window)
+        disable_nuitka_splash()
 
-    if args.smoke_test:
-        # Only Qt runs here; asynchronous network, licensing and database startup is deferred below.
-        for root in window_roots:
-            root.setProperty("safeToClose", True)
-        _run_smoke_loop(app)
-        return
+        if args.smoke_test:
+            # Only Qt runs here; asynchronous network, licensing and database startup is deferred below.
+            for root in window_roots:
+                root.setProperty("safeToClose", True)
+            _run_smoke_loop(app)
+            return
 
-    async def start_async_services() -> None:
-        # This coroutine is first advanced by QtAsyncio after its loop is
-        # running. QML loading alone is not a safe asyncio startup boundary.
-        backend_instance.start_configured_services()
+        async def start_async_services() -> None:
+            # This coroutine is first advanced by QtAsyncio after its loop is
+            # running. QML loading alone is not a safe asyncio startup boundary.
+            backend_instance.start_configured_services()
 
-    QtAsyncio.run(start_async_services(), handle_sigint=True)
-    return backend_instance._restart_requested
+        QtAsyncio.run(start_async_services(), handle_sigint=True)
+        return backend_instance._restart_requested
+    finally:
+        # Cocoa may deliver WindowDeactivate while deleting a window, after
+        # the QML navigation item's methods have disappeared.
+        if isValid(window) and isValid(gestures):
+            window.removeEventFilter(gestures)
 
 
 def print_runtime_version_info():
