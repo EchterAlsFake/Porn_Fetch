@@ -1030,8 +1030,8 @@ async def run_effects(gui, args, report, save, log):
                                 await baseline(gui)
                                 trust_lab = operation in {network, timeout_and_delay, retry, cache, speed, errors}
                                 ca_file = gui.directory / "cert.pem"
-                                if operation is errors:
-                                    # Both a real HTTPS provider and the private report receiver.
+                                if operation in {cache, errors}:
+                                    # These checks contact both a public provider and the private HTTPS lab.
                                     import certifi
                                     bundled = gui.directory / "test-roots.pem"
                                     bundled.write_bytes(Path(certifi.where()).read_bytes() + b"\n" + ca_file.read_bytes())

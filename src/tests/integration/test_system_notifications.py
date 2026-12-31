@@ -122,8 +122,10 @@ class SystemNotificationTests(unittest.TestCase):
         self.assertIn(str(self.directory), watcher.directories())
         self.settings.system_notifications = True
         request = self.consume("enable")
+        # macOS coalesces file events. Wait for the restored watch to fire.
+        changed = QSignalSpy(watcher.directoryChanged)
         self.state.write_text(json.dumps(dict(request, state="allowed")))
-        QTest.qWait(60)
+        self.assertTrue(changed.count() or changed.wait(2500))
         self.assertIn("enabled", notifier.status)
 
     def test_ios_watch_registration_retried_on_return(self):

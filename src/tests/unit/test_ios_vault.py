@@ -19,8 +19,11 @@ class IOSVaultTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.native = Mock(return_value=1)
-        self.enterContext(patch("src.shared.session_vault.mobile.ctypes.CDLL",
-                                return_value=SimpleNamespace(pf_vault_key=self.native)))
+        # macOS also loads system libraries through ctypes when FIDO2 is imported.
+        # Stub the iOS bridge's loader without replacing CDLL process-wide.
+        bridge_ctypes = SimpleNamespace(**vars(ctypes))
+        bridge_ctypes.CDLL = Mock(return_value=SimpleNamespace(pf_vault_key=self.native))
+        self.enterContext(patch("src.shared.session_vault.mobile.ctypes", bridge_ctypes))
 
     def test_status_contract_and_buffer_cleanup(self):
         for result, issue in ((0, "unavailable"), (-1, "cancelled"), (-2, "locked"), (-3, "missing"),

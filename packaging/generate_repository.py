@@ -92,13 +92,15 @@ def prepare_staging_directory(
     config_xml_text = config_xml_text.replace("@TARGET_REPO@", BUILD_CHANNEL + "/" + repo_tag)
     config_xml_text = config_xml_text.replace("<Version>3.9.0</Version>", f"<Version>{version}</Version>")
     if target_platform == "darwin":
+        # binarycreator copies existing file paths into its resources, rewriting
+        # /usr/bin/open as _usr_bin_open. Resolve the root slash at install time.
         config_xml_text = config_xml_text.replace(
             "</Installer>",
-            "    <RunProgram>/usr/bin/open</RunProgram>\n"
+            "    <RunProgram>@RootDir@usr/bin/open</RunProgram>\n"
             "    <RunProgramArguments>\n"
             "        <Argument>@TargetDir@/Porn Fetch.app</Argument>\n"
             "    </RunProgramArguments>\n"
-            "    <RunProgramDescription>Open Porn Fetch</RunProgramDescription>\n"
+            "    <RunProgramDescription>Open %1</RunProgramDescription>\n"
             "</Installer>",
         )
     if macos_signed:

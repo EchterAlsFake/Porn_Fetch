@@ -324,7 +324,13 @@ class MacOSSigningTests(unittest.TestCase):
         self.assertTrue((core / "data/Porn Fetch.app/Contents/MacOS/alias").is_symlink())
         self.assertFalse((core / "data/Porn Fetch.app/Contents/MacOS/third_party/ffmpeg").exists())
         self.assertEqual(list((core / "data").rglob("ffmpeg.sha256")), [])
-        self.assertEqual(ET.parse(config).findtext("MaintenanceToolName"), "maintenancetool")
+        installer = ET.parse(config)
+        self.assertEqual(installer.findtext("MaintenanceToolName"), "maintenancetool")
+        launcher = installer.findtext("RunProgram")
+        self.assertIn("@RootDir@", launcher)
+        self.assertEqual(launcher.replace("@RootDir@", "/"), "/usr/bin/open")
+        self.assertEqual([a.text for a in installer.findall("RunProgramArguments/Argument")],
+                         ["@TargetDir@/Porn Fetch.app"])
         self.assertEqual(
             ET.parse(core / "meta/package.xml").findtext("Dependencies"), "to.pornfetch.echteralsfake.maintenance"
         )

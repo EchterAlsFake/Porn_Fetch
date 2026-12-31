@@ -10,6 +10,7 @@ import json
 import os
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 
 async def run(args, workspace, report, pump):
@@ -82,20 +83,23 @@ async def run(args, workspace, report, pump):
                 source = await bridge.repo.create(SUBSCRIPTIONS, {"url": "https://www.bellesa.co/channels/live" if provider == "bellesa" else "https://www.redgifs.com/users/demo",
                     "provider": provider, "name": "Native transfer check", "folder": str(workspace / provider), "quality": "best" if args.free else "480"})
                 await bridge.repo.remember_many(source, [{"identity": identity(provider, url), "url": url, "provider": provider, "title": "Native transfer"}], "2026-11-16")
-                await bridge.library.queue(source["id"], "download")
-                paused = False
                 if args.resume:
-                    row = await wait_video(provider, lambda v: v["status"] == "completed" or v["progress"] > 0)
-                    assert row["status"] != "completed", "Transfer finished before the stop checkpoint could be tested"
-                    bridge.bulk(source["id"], "pause")
-                    row = await wait_video(provider, lambda v: v["status"] == "paused")
-                    previous_job, previous_path = row["job"], row["output_path"]
-                    await close_session()
+                    # The per-connection cap is fixed when a provider session opens.
+                    # Leave time for one progress flush, then resume at normal speed.
+                    await clients.close_all_clients()
+                    with patch.multiple(clients.config, max_workers_download=1, videos_concurrency=1, max_bandwidth_mb=0.25):
+                        await bridge.library.queue(source["id"], "download")
+                        row = await wait_video(provider, lambda v: v["status"] == "completed" or v["progress"] > 0)
+                        assert row["status"] != "completed", "Transfer finished before the stop checkpoint could be tested"
+                        bridge.bulk(source["id"], "pause")
+                        row = await wait_video(provider, lambda v: v["status"] == "paused")
+                        previous_job, previous_path = row["job"], row["output_path"]
+                        await close_session()
+                        await clients.close_all_clients()
                     await open_session()
-                    await bridge.library.queue(source["id"], "download")
-                    paused = True
+                await bridge.library.queue(source["id"], "download")
                 row = await wait_video(provider, lambda v: v["status"] == "completed")
-                if paused:
+                if args.resume:
                     assert (row["job"], row["output_path"]) == (previous_job, previous_path)
                 output = Path(row["output_path"])
                 if args.free:
@@ -108,7 +112,7 @@ async def run(args, workspace, report, pump):
                     stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE)
                 _, stderr = await process.communicate()
                 assert process.returncode == 0, stderr.decode(errors="replace")
-                report.append({"check": "native_transfer", "provider": provider, "transport": transport, "status": "PASS", "free_preview": args.free, "quality": row["quality"], "close_reopen_resume": paused, "bytes": output.stat().st_size})
+                report.append({"check": "native_transfer", "provider": provider, "transport": transport, "status": "PASS", "free_preview": args.free, "quality": row["quality"], "close_reopen_resume": args.resume, "bytes": output.stat().st_size})
                 print(json.dumps(report[-1]), flush=True)
         finally:
             await close_session()
