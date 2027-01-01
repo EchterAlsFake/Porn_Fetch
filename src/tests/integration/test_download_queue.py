@@ -24,6 +24,51 @@ def video(identifier):
 
 
 class RevealDownloadTests(unittest.TestCase):
+    def test_windows_releases_the_absolute_shell_item_even_if_selection_fails(self):
+        import ctypes
+
+        from src.backend.application import _select_windows_file
+
+        path = Path("clip 日本.mp4").absolute()
+
+        def parse(name, context, output, flags, attributes):
+            self.assertEqual(name.value, str(path))
+            ctypes.cast(output, ctypes.POINTER(ctypes.c_void_p))[0] = 123
+            return 0
+
+        shell, ole = Mock(), Mock()
+        ole.CoInitialize.return_value = 1  # COM already initialized by Qt
+        shell.SHParseDisplayName.side_effect = parse
+        shell.SHOpenFolderAndSelectItems.return_value = -1
+        with patch("ctypes.WinDLL", create=True, side_effect=[shell, ole]):
+            self.assertFalse(_select_windows_file(path))
+        item = ole.CoTaskMemFree.call_args.args[0]
+        self.assertEqual(item.value, 123)
+        shell.SHOpenFolderAndSelectItems.assert_called_once_with(item, 0, None, 0)
+        ole.CoUninitialize.assert_called_once_with()
+
+    def test_windows_prefers_native_selection_then_explorer_then_folder(self):
+        from PySide6.QtCore import QUrl
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "clip, #1 日本.mp4"
+            owner = SimpleNamespace(_result_paths={"job": path})
+            for native, launched in ((True, False), (False, True), (False, False)):
+                with (self.subTest(native=native, launched=launched), patch("sys.platform", "win32"),
+                      patch("src.backend.application._select_windows_file", return_value=native) as select,
+                      patch("PySide6.QtCore.QProcess") as process, patch("PySide6.QtGui.QDesktopServices.openUrl") as open_url):
+                    process.startDetached.return_value = (launched, 0)
+                    Backend.show_in_folder(owner, "job")
+                    select.assert_called_once_with(path)
+                    if native:
+                        process.startDetached.assert_not_called()
+                    else:
+                        process.startDetached.assert_called_once_with("explorer", ["/select,", str(path)])
+                    if native or launched:
+                        open_url.assert_not_called()
+                    else:
+                        open_url.assert_called_once_with(QUrl.fromLocalFile(str(path.parent)))
+
     def test_macos_reveal_uses_folder_only_when_the_helper_fails(self):
         from PySide6.QtCore import QProcess, QUrl
         from PySide6.QtGui import QDesktopServices

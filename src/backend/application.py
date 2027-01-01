@@ -88,6 +88,29 @@ from src.shared.update_channels import UpdateUnavailable
 FORCE_DISABLE_AV = not has_ffmpeg()
 
 
+def _select_windows_file(path: Path) -> bool:
+    """Explorer /select can lose the selection on the first visit to a folder."""
+    import ctypes
+
+    try:
+        shell = ctypes.WinDLL("shell32")
+        ole = ctypes.WinDLL("ole32")
+        if ole.CoInitialize(None) < 0:
+            return False
+        item = ctypes.c_void_p()
+        try:
+            if shell.SHParseDisplayName(ctypes.c_wchar_p(str(path)), None, ctypes.byref(item), 0, None) < 0:
+                return False
+            # With a count of zero the absolute item ID identifies the file.
+            return shell.SHOpenFolderAndSelectItems(item, 0, None, 0) == 0
+        finally:
+            if item:
+                ole.CoTaskMemFree(item)
+            ole.CoUninitialize()
+    except OSError:
+        return False
+
+
 class DownloadStopEvent(asyncio.Event):
     """An asyncio stop flag whose identity survives API config copies."""
     def __deepcopy__(self, memo: dict[int, object]) -> "DownloadStopEvent":
@@ -675,8 +698,9 @@ class Backend(QObject):
                          "--dest=org.freedesktop.FileManager1", "/org/freedesktop/FileManager1",
                          "org.freedesktop.FileManager1.ShowItems", "array:string:" + path.as_uri(), "string:"]
         else:
-            if sys.platform == "win32" and QProcess.startDetached("explorer", ["/select,", str(path)])[0]:
-                return
+            if sys.platform == "win32":
+                if _select_windows_file(path) or QProcess.startDetached("explorer", ["/select,", str(path)])[0]:
+                    return
             QDesktopServices.openUrl(folder)
             return
 
