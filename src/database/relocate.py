@@ -10,7 +10,7 @@ import threading
 import time
 from pathlib import Path, PureWindowsPath
 
-from src.shared.file_integrity import file_digest, stat_fingerprint
+from src.shared.file_integrity import file_digest, file_sha256, stat_fingerprint
 from src.shared.file_io import run_worker
 from src.shared.output_targets import output_paths
 
@@ -50,7 +50,8 @@ async def plan_relocation(repo, old_folder, new_folder, mode):
         raise ValueError("Moving or locating files requires local filesystem folders.")
     rows = [entry async for entry in tracked_files(repo)]
     subscriptions = [row async for row in repo.all(SUBSCRIPTIONS)]
-    return await run_worker(_plan, rows, subscriptions, old_folder, new_folder, mode)
+    stop = threading.Event()
+    return await run_worker(_plan, rows, subscriptions, old_folder, new_folder, mode, stop, on_cancel=stop.set)
 
 
 def _check_path(path):
@@ -71,7 +72,7 @@ def _is_file(path):
         return False
 
 
-def _plan(rows, subscriptions, old_folder, new_folder, mode):
+def _plan(rows, subscriptions, old_folder, new_folder, mode, stop):
     old = source_path(old_folder)
     new = Path(new_folder).expanduser()
     if not old.is_absolute() or not new.is_absolute():
@@ -144,9 +145,16 @@ def _plan(rows, subscriptions, old_folder, new_folder, mode):
             _check_path(target)
             if target.exists():
                 raise ValueError(f"The destination already contains {target.name}. No files were changed.")
+    # Windows can reuse the same last-write timestamp for consecutive writes.
+    # Preview legacy files and sidecars without a stored digest by content.
+    preview = {}
+    if os.name == "nt":
+        for path in fingerprints:
+            if not checksums.get(path) and not relinks.get(path):
+                preview[path] = file_sha256(path, stop)
     return {"operations": operations, "files": files, "relinks": relinks, "videos": len(completed_paths), "folders": folders,
             "missing": sorted(missing), "mode": mode, "old": str(old), "new": str(new),
-            "fingerprints": fingerprints, "checksums": checksums}
+            "fingerprints": fingerprints, "checksums": checksums, "preview": preview}
 
 
 def _unchanged(path, expected):
@@ -176,6 +184,8 @@ def _copy_files(plan, copied, stop, report):
     original = plan["fingerprints"]
     for target, expected in plan["relinks"].items():
         _unchanged(target, original[target])
+        if target in plan["preview"] and file_sha256(target, stop) != plan["preview"][target]:
+            raise ValueError(f"The file changed during the operation: {target.name}.")
         if expected and expected != {file_digest(target, stop)[0]}:
             raise ValueError(f"The file at the new location does not match its saved checksum: {target.name}.")
     total = sum(int(original[path]["size"]) for path in plan["files"])
@@ -209,6 +219,8 @@ def _copy_files(plan, copied, stop, report):
         _refresh_copy(target, copied)
         _unchanged(source, original[source])
         expected = plan["checksums"].get(source)
+        if source in plan["preview"] and plan["preview"][source] != digest.hexdigest():
+            raise ValueError(f"The file changed during the operation: {source.name}.")
         if expected and expected != {digest.hexdigest()}:
             raise ValueError(f"The original file does not match its saved checksum: {source.name}.")
         if file_digest(target, stop)[0] != digest.hexdigest():
@@ -225,11 +237,20 @@ def _copy_files(plan, copied, stop, report):
     report(done, total)
 
 
-def _remove_originals(plan, copied):
+def _remove_originals(plan, copied, stop):
     retained = 0
     for source, target in plan["files"].items():
         try:
             _unchanged(target, copied[target])
+            if os.name == "nt":
+                # The database transaction can take time. Keep both copies on
+                # any doubt, including a same-size edit with a preserved mtime.
+                expected = plan["checksums"].get(source) or {plan["preview"][source]}
+                _unchanged(source, plan["fingerprints"][source])
+                if {file_sha256(source, stop), file_sha256(target, stop)} != expected:
+                    retained += 1
+                    continue
+                _unchanged(target, copied[target])
         except (OSError, ValueError):
             retained += 1
             continue
@@ -264,4 +285,4 @@ async def apply_relocation(repo, plan, *, progress=lambda done, total: None, pat
         raise ValueError("The path update could not be confirmed. Original files and any new copies were kept. Check the library paths before retrying; Locate moved files can finish relinking.") from error
     if paths_updated is not None:
         await paths_updated()
-    return await run_worker(_remove_originals, plan, copied)
+    return await run_worker(_remove_originals, plan, copied, stop, on_cancel=stop.set)

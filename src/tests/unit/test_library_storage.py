@@ -76,11 +76,42 @@ class LibraryFilesTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_change_after_preview_stops_move(self):
         plan = await self.plan()
+        before = self.source.stat()
         self.source.write_bytes(b"changed")
+        os.utime(self.source, ns=(before.st_atime_ns, before.st_mtime_ns))
         with self.assertRaisesRegex(ValueError, "changed"):
             await apply_relocation(self.repo, plan)
         self.batch.assert_not_awaited()
         self.assertFalse(self.target.exists())
+
+    @unittest.skipUnless(os.name == "nt", "Windows last-write timestamp reuse")
+    async def test_same_size_edit_after_commit_keeps_both_files(self):
+        for path in (self.source, self.target):
+            with self.subTest(path=path):
+                async def edit():
+                    before = path.stat()
+                    path.write_bytes(b"changed")
+                    os.utime(path, ns=(before.st_atime_ns, before.st_mtime_ns))
+
+                retained = await apply_relocation(self.repo, await self.plan(), paths_updated=edit)
+                self.assertEqual(retained, 1)
+                self.assertTrue(self.source.exists())
+                self.assertTrue(self.target.exists())
+                self.assertEqual(path.read_bytes(), b"changed")
+                self.target.unlink()
+                self.source.write_bytes(b"fixture")
+
+    @unittest.skipUnless(os.name == "nt", "Windows last-write timestamp reuse")
+    async def test_locate_rechecks_a_legacy_file_without_a_saved_checksum(self):
+        self.target.parent.mkdir(parents=True)
+        self.source.rename(self.target)
+        plan = await self.plan("locate")
+        before = self.target.stat()
+        self.target.write_bytes(b"changed")
+        os.utime(self.target, ns=(before.st_atime_ns, before.st_mtime_ns))
+        with self.assertRaisesRegex(ValueError, "changed"):
+            await apply_relocation(self.repo, plan)
+        self.batch.assert_not_awaited()
 
     async def test_rollback_leaves_an_unrelated_replacement_alone(self):
         def replace(path, stop):
