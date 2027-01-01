@@ -93,6 +93,11 @@ def prepare_staging_directory(
     config_xml_text = config_xml_text.replace("@WIZARD_WIDTH@", "1024" if target_platform == "windows" else "800")
     config_xml_text = config_xml_text.replace("@TARGET_REPO@", BUILD_CHANNEL + "/" + repo_tag)
     config_xml_text = config_xml_text.replace("<Version>3.9.0</Version>", f"<Version>{version}</Version>")
+    if target_platform == "windows":
+        # The default @HomeDir@ can itself contain non-ASCII characters.
+        config_xml_text = config_xml_text.replace(
+            "</Installer>", "    <AllowNonAsciiCharacters>true</AllowNonAsciiCharacters>\n</Installer>"
+        )
     if target_platform == "darwin":
         # binarycreator copies existing file paths into its resources, rewriting
         # /usr/bin/open as _usr_bin_open. Resolve the root slash at install time.

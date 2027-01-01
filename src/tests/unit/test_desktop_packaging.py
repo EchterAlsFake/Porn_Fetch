@@ -255,8 +255,10 @@ assert tree.viewport().height() >= row_height > 0
                 width = int(settings.findtext("WizardDefaultWidth"))
                 if platform == "windows":
                     self.assertGreaterEqual(width, 1000)
+                    self.assertEqual(settings.findtext("AllowNonAsciiCharacters"), "true")
                 else:
                     self.assertEqual(width, 800)
+                    self.assertIsNone(settings.find("AllowNonAsciiCharacters"))
                 self.assertTrue((config.parent / settings.findtext("StyleSheet")).is_file())
                 self.assertEqual(settings.findtext("RemoteRepositories/Repository/Url"),
                                  f"https://api.pornfetch.to/repo/stable/{platform}_amd64")
