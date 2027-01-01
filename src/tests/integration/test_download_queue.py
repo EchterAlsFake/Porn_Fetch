@@ -466,6 +466,35 @@ class QueueLifecycleTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(backend._downloads_model.rowCount(), 0)
             self.assertIsNone(backend.download_manager.get_video("job"))
 
+    async def test_desktop_unremuxed_stream_keeps_the_correct_path_on_repeat(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        data = (Path(__file__).parents[1] / "fixtures/ffmpeg/sample.ts").read_bytes()
+        settings = SimpleNamespace(processing_delay=0, skip_existing_files=True, write_metadata=False)
+
+        async def transfer(configuration):
+            configuration.path.write_bytes(data)
+            return SimpleNamespace(status="completed")
+
+        download = AsyncMock(side_effect=transfer)
+        with (patch("src.backend.application.app_settings", settings),
+              patch("src.backend.application.FORCE_DISABLE_AV", True),
+              patch("src.backend.application.TEMP_DIRECTORY_STATES", root / "states"),
+              patch("src.backend.application.TEMP_DIRECTORY_SEGMENTS", root / "segments"),
+              patch("src.shared.output_targets.shared_data_dir", return_value=root / "private")):
+            for expected in ("completed", "skipped"):
+                item = video("job")
+                item.output_path = root / "clip.mp4"
+                item.source_video = SimpleNamespace(download=download)
+                backend = self.backend(item)
+                backend._downloads_model.set_status("job", "queued")
+                await Backend._download_video(backend, "job", item, asyncio.Event(), False)
+                self.assertEqual(item.output_path, root / "clip.ts")
+                self.assertEqual(item.output_path.read_bytes(), data)
+                entry, = backend._downloads_model.session_history._items
+                self.assertEqual(entry["status"], expected)
+                self.assertEqual(entry["filename"], "clip.ts")
+        download.assert_awaited_once()
+
     async def test_completion_without_an_output_file_stays_failed_and_retryable(self):
         with tempfile.TemporaryDirectory() as directory:
             item = video("job")

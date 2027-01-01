@@ -12,6 +12,7 @@ from src.shared.download_recovery import check_destination, prepare_public_check
 from src.shared.download_transfer import RAW_VIDEO_MODULES as RAW_VIDEO_MODULES
 from src.shared.download_transfer import (
     completed_download,
+    may_save_transport_stream,
     nonempty_file,
     original_output,
     successful_report,
@@ -19,7 +20,14 @@ from src.shared.download_transfer import (
 )
 from src.shared.file_io import run_worker, wait_for_writer
 from src.shared.library_export import ExportOptions
-from src.shared.output_targets import check_owner, record_video, video_destination, video_owner_keys
+from src.shared.output_targets import (
+    OutputTargets,
+    check_owner,
+    finish_unremuxed,
+    record_video,
+    video_destination,
+    video_owner_keys,
+)
 from src.shared.provider_routing import media_provider
 
 from .download_progress import DownloadProgress, ProgressCallback
@@ -127,20 +135,23 @@ def _stopped(controller, target):
     return DownloadOutcome(controller.state.value, target)
 
 
-def _prepare_destination(controller, target, metadata, options, ready):
+def _prepare_destination(controller, target, metadata, options, ready, unremuxed, skip_existing):
     root, url = controller.state_directory, controller.url or ""
     paused = controller.paused_store.load()
+    owners = video_owner_keys(getattr(metadata, "url", None) or url)
     if not ready:
         def has_state(path: Path) -> bool:
             return check_paused(paused, url, path, "video") or has_resume_state(path, state_directory=root)
 
-        target, _ = video_destination(target, metadata, options, has_state)
+        target, fixed = video_destination(target, metadata, options, has_state)
+        if unremuxed and target.suffix.lower() == ".mp4" and target.with_suffix(".ts").exists():
+            target = OutputTargets().reserve(target, owner=owners[0], aliases=owners[1:], exact=True,
+                                             unremuxed=True, reuse_stream=skip_existing and not fixed)
     check_paused(paused, url, target, "video")
     target.parent.mkdir(parents=True, exist_ok=True)
     state, segments = get_resume_paths(target, state_directory=root)
     check_destination(target, state, url)
     partial = has_resume_state(target, state_directory=root)
-    owners = video_owner_keys(getattr(metadata, "url", None) or url)
     if not partial:
         check_owner(target, *owners)
     return target, state, segments, owners[0], not partial and nonempty_file(target)
@@ -158,8 +169,10 @@ async def _download(video, target, quality, settings, premium, event, progress, 
     controller.url = controller.url or source
     url = controller.url
     options = ExportOptions.from_settings(settings) if premium else ExportOptions()
+    remux = has_ffmpeg()
+    unremuxed = may_save_transport_stream(video, remux)
     target, state, segments, owner, reusable = await run_worker(
-        _prepare_destination, controller, target, metadata, options, destination_ready,
+        _prepare_destination, controller, target, metadata, options, destination_ready, unremuxed, settings.skip_existing,
     )
     controller.target = target
     if event.is_set():
@@ -201,12 +214,13 @@ async def _download(video, target, quality, settings, premium, event, progress, 
         return await transfer_media(
             video, target, configuration_quality, key, event, state_path=state, segment_dir=segments,
             workers=settings.download_workers, timeout=settings.timeout, retries=settings.request_attempts,
-            remux=has_ffmpeg(), metadata=metadata if settings.write_metadata else None,
+            remux=remux, metadata=metadata if settings.write_metadata else None,
             progress=progress.for_unit, remux_progress=progress.for_unit("remux"),
             keep_segment_dir=True, eporner_account=eporner_account if premium else None,
         )
 
     async def write_output():
+        nonlocal target
         complete = False
         with controller.transferring():
             try:
@@ -217,9 +231,12 @@ async def _download(video, target, quality, settings, premium, event, progress, 
                 if original is None and not complete:
                     await run_worker(remember_partial, target, state, url)
             if complete:
-                controller.set_state(DownloadState.COMPLETED)
                 store.remove_job(url, target)
                 await run_worker(clear_resume_state, target, state_directory=root, completed=True)
+                if unremuxed:
+                    target = await run_worker(finish_unremuxed, target)
+                    controller.target = target
+                controller.set_state(DownloadState.COMPLETED)
             return result
 
     # Providers use worker threads for preallocation, assembly and FFmpeg.

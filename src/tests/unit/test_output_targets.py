@@ -16,7 +16,7 @@ from src.shared.download_recovery import prepare_public_checkpoint
 from src.shared.library_export import ExportOptions, export_library_bundle, export_paths
 from src.shared.library_metadata import LibraryMetadata
 from src.shared.media import VideoObject
-from src.shared.output_targets import record_video, source_key
+from src.shared.output_targets import finish_unremuxed, record_video, source_key
 
 
 def media(key, title="Clip"):
@@ -33,6 +33,36 @@ class DestinationTests(unittest.IsolatedAsyncioTestCase):
         self.enterContext(patch("src.shared.output_targets.shared_data_dir", return_value=self.private))
         self.enterContext(patch("src.cli.download_state.data_dir", return_value=self.private))
         self.settings = CliSettings(output_path=str(self.root), write_metadata=False)
+
+    def test_unremuxed_output_never_replaces_a_sibling_and_keeps_real_mp4(self):
+        existing = self.root / "Clip.ts"
+        existing.write_bytes(b"unrelated")
+        item = media("abc")
+        with patch("src.shared.ffmpeg.has_ffmpeg", return_value=False):
+            path = output_path_for(item, self.settings)
+            self.assertEqual(path.name, "Clip (2).mp4")
+            path.write_bytes(b"\0\0\0\x18ftypisom" + bytes(1024))
+            self.assertEqual(finish_unremuxed(path), path)
+            path.write_bytes((Path(__file__).parents[1] / "fixtures/ffmpeg/sample.ts").read_bytes())
+            late = path.with_suffix(".ts")
+            late.write_bytes(b"appeared during transfer")
+            with self.assertRaises(FileExistsError):
+                finish_unremuxed(path)
+            self.assertEqual(late.read_bytes(), b"appeared during transfer")
+            late.unlink()
+            stream = finish_unremuxed(path)
+            record_video(stream, source_key(item.url))
+            self.assertEqual(output_path_for(item, self.settings), stream)
+            stream.write_bytes(b"changed")
+            self.assertEqual(output_path_for(item, self.settings).name, "Clip (3).mp4")
+        self.assertEqual(existing.read_bytes(), b"unrelated")
+
+    def test_raw_mp4_does_not_reserve_transport_stream_name(self):
+        (self.root / "Clip.ts").write_bytes(b"unrelated")
+        item = media("abc")
+        item.source_video = type("Video", (), {"__module__": "eporner_api"})()
+        with patch("src.shared.ffmpeg.has_ffmpeg", return_value=False):
+            self.assertEqual(output_path_for(item, self.settings).name, "Clip.mp4")
 
     async def test_repeat_batch_in_reverse_reuses_correct_files_even_with_renamed_urls(self):
         first, second = media("abc"), media("def")

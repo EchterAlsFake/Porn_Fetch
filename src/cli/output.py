@@ -4,6 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from src.shared.download_options import video_file_path, video_output_path
+from src.shared.download_transfer import may_save_transport_stream
 from src.shared.library_export import ExportOptions
 from src.shared.media import VideoObject
 from src.shared.output_targets import OutputTargets as SharedTargets
@@ -45,7 +46,11 @@ class OutputTargets(SharedTargets):
         def has_state(path: Path) -> bool:
             return resume is not None or (bool(saved) and path.resolve() in saved) or has_resume_state(path)
 
-        return self.reserve_video(original, media, options, has_state, blocked=tuple(blocked))
+        from src.shared.ffmpeg import has_ffmpeg
+
+        return self.reserve_video(original, media, options, has_state, blocked=tuple(blocked),
+                                  unremuxed=may_save_transport_stream(media.source_video, has_ffmpeg()),
+                                  skip_existing=settings.skip_existing)
 
 
 def output_path_for(media: VideoObject, settings: CliSettings, *, premium: bool = False,

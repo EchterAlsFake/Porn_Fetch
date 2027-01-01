@@ -175,6 +175,24 @@ class MediaRecoveryTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.file.read_bytes(), self.segment)
         self.assertFalse(has_resume_state(self.file, state_directory=self.root))
 
+    async def test_cli_hls_without_ffmpeg_returns_the_transport_stream_path(self):
+        self.segment = (Path(__file__).parents[1] / "fixtures/ffmpeg/sample.ts").read_bytes()
+        controller = DownloadController(url=self.item.url, target=self.file, state_directory=self.root)
+        with (patch("src.shared.ffmpeg.has_ffmpeg", return_value=False),
+              patch("src.shared.output_targets.shared_data_dir", return_value=self.root)):
+            outcome = await download_video(self.item, self.file, 240, CliSettings(write_metadata=False),
+                                           has_premium=False, controller=controller, available_qualities=[240])
+            again = await download_video(self.item, self.file, 240, CliSettings(write_metadata=False),
+                                         has_premium=False, controller=controller, available_qualities=[240])
+            self.assertTrue(again.skipped)
+            self.assertEqual(again.path, outcome.path)
+        self.assertEqual(outcome.status, "completed")
+        self.assertEqual(outcome.path, self.file.with_suffix(".ts"))
+        self.assertEqual(controller.target, outcome.path)
+        self.assertEqual(self.file.with_suffix(".ts").read_bytes(), self.segment)
+        self.assertFalse(self.file.exists())
+        self.assertFalse(has_resume_state(self.file, state_directory=self.root))
+
     @unittest.skipUnless(os.environ.get("PORN_FETCH_TEST_FFMPEG"), "Requires an FFmpeg executable")
     async def test_cli_remux_replaces_existing_file_only_after_success(self):
         self.core.configuration.ffmpeg_path = os.environ["PORN_FETCH_TEST_FFMPEG"]

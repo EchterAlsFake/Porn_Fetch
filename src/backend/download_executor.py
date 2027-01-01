@@ -29,6 +29,7 @@ from src.shared.download_recovery import (
 )
 from src.shared.download_transfer import (
     completed_download,
+    may_save_transport_stream,
     nonempty_file,
     original_output,
     successful_report,
@@ -40,7 +41,7 @@ from src.shared.media import VideoObject, quality_requires_premium, select_allow
 from src.shared.media_qualities import provider_quality
 from src.shared.media_routing import checkpoint_scope
 from src.shared.metadata import write_tags
-from src.shared.output_targets import record_video, source_key
+from src.shared.output_targets import finish_unremuxed, record_video, source_key
 from src.shared.provider_routing import media_provider
 from src.shared.public_media import (
     PublicMediaUnavailableError,
@@ -144,6 +145,9 @@ class DownloadExecutor:
                     await enrichment
                 public_checkpoint_marker(self.state_path).unlink(missing_ok=True)
                 partial_marker(self.state_path).unlink(missing_ok=True)
+                if not self.mobile and may_save_transport_stream(video.source_video, self.can_remux):
+                    output_path = await run_worker(finish_unremuxed, output_path)
+                    video.output_path = output_path
                 await self._finish(job_id, video, output_path, result, stop_event, options)
                 await run_worker(record_video, output_path, owner)
                 backend._record_result(job_id, output_path)
@@ -219,7 +223,9 @@ class DownloadExecutor:
         def has_state(path: Path) -> bool:
             return fixed or Path(f"{path}.raw-state.json").exists()
 
-        path = targets.reserve_video(original, video, options, has_state, job=job_id, blocked=blocked)
+        path = targets.reserve_video(original, video, options, has_state, job=job_id, blocked=blocked,
+                                     unremuxed=not self.mobile and may_save_transport_stream(video.source_video, self.can_remux),
+                                     skip_existing=self.settings.skip_existing_files)
         path.parent.mkdir(parents=True, exist_ok=True)
         check_destination(path, self.state_path, video.url)
         reusable = not has_state(path) and nonempty_file(path)

@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from PySide6.QtCore import SIGNAL, QCoreApplication, QEvent, QObject, QSettings, QUrl
+from PySide6.QtCore import SIGNAL, QCoreApplication, QEvent, QObject, QSettings, QTimer, QUrl
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtTest import QSignalSpy
 
@@ -86,7 +86,9 @@ class ServiceTorNotificationTests(unittest.TestCase):
             marker.touch()
             self.assertTrue(backend._watch_android_network())
             changed = QSignalSpy(backend._network_watcher.fileChanged)
-            marker.touch()
+            # Give the native watch thread time to start, then change the size
+            # even on filesystems with coarse timestamps.
+            QTimer.singleShot(100, lambda: marker.write_bytes(b"network changed"))
             self.assertTrue(changed.count() or changed.wait(2000))
             reconnect.assert_called()
             refresh.assert_not_called()  # Tor for services only.

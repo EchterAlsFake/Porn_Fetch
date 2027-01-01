@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 from .creator_urls import identity
 from .download_options import MEDIA_NAME_BYTES, bounded_media_path, filename_component
 from .file_integrity import file_fingerprint
-from .file_io import atomic_write
+from .file_io import atomic_write, media_export_name
 from .library_export import ExportOptions, export_paths, library_video_path, load_export
 from .media_identity import legacy_identities
 from .paths import shared_data_dir
@@ -102,6 +102,20 @@ def record_video(path: Path, owner: str) -> None:
         logging.getLogger(__name__).warning("Video saved, but its destination record could not be updated.")
 
 
+def finish_unremuxed(path: Path) -> Path:
+    """Keep the checkpoint name until the HLS transfer (or MP4 fallback) succeeds."""
+    destination = path.with_name(media_export_name(path))
+    if destination == path:
+        return path
+    # Never overwrite a file that appeared after destination selection.
+    if os.name == "nt":
+        path.rename(destination)
+    else:
+        os.link(path, destination)
+        path.unlink()
+    return destination
+
+
 def video_destination(original: Path, media, options: ExportOptions,
                       has_state: Callable[[Path], bool]) -> tuple[Path, bool]:
     """Look for legacy and current checkpoints before applying an optional layout."""
@@ -162,15 +176,17 @@ class OutputTargets:
             self._known.clear()
 
     def reserve_video(self, original: Path, media, options: ExportOptions, has_state: Callable[[Path], bool],
-                      *, blocked: tuple[Path, ...] = (), job: str | None = None) -> Path:
+                      *, blocked: tuple[Path, ...] = (), job: str | None = None,
+                      unremuxed: bool = False, skip_existing: bool = False) -> Path:
         path, fixed = video_destination(original, media, options, has_state)
         layout = options.layout if options.mode == "jellyfin" else None
         owner, *aliases = video_owner_keys(media.url)
         return self.reserve(path, owner=owner, aliases=tuple(aliases), layout=layout, exact=fixed,
-                            blocked=blocked, job=job)
+                            blocked=blocked, job=job, unremuxed=unremuxed, reuse_stream=skip_existing and not fixed)
 
     def reserve(self, path: Path, *, exact: bool = False, owner: str = "", aliases: tuple[str, ...] = (), gallery: bool = False,
-                layout: str | None = None, job: str | None = None, blocked: tuple[Path, ...] = ()) -> Path:
+                layout: str | None = None, job: str | None = None, blocked: tuple[Path, ...] = (),
+                unremuxed: bool = False, reuse_stream: bool = False) -> Path:
         # Resolve the shared parent once. Leaf symlinks are never valid targets.
         base = path.parent.resolve() / path.name
         unavailable = {p.resolve() for p in blocked}
@@ -186,6 +202,22 @@ class OutputTargets:
             while True:
                 candidate = _numbered(base, number, gallery)
                 keys = output_paths(candidate, layout)
+                # Until the bytes arrive, HLS may produce TS or an actual MP4.
+                # Reserve both names. Only reuse a TS we recorded for this video.
+                if unremuxed and candidate.suffix.lower() == ".mp4":
+                    stream = candidate.with_suffix(".ts")
+                    keys = (*keys, stream)
+                    if stream.exists() or stream.is_symlink():
+                        saved = _owner(stream, False) if not stream.is_symlink() and stream.is_file() else None
+                        if saved and saved not in owners:
+                            self._known[base, saved] = number
+                        if (not reuse_stream or not saved or saved not in owners or candidate.exists()
+                                or candidate.is_symlink() or Path(f"{stream}.raw-state.json").exists()):
+                            if exact:
+                                raise ValueError("The transport stream destination is already in use")
+                            number += 1
+                            continue
+                        candidate = stream
                 conflict = not self._used.isdisjoint(keys) or not unavailable.isdisjoint(keys)
                 if not conflict:
                     if candidate.is_symlink():
@@ -213,4 +245,4 @@ class OutputTargets:
                 self._jobs[job] = keys
             if not exact:
                 self._next[base] = max(number + 1, self._next.get(base, 1))
-            return _numbered(path, number, gallery)
+            return path.with_name(candidate.name)

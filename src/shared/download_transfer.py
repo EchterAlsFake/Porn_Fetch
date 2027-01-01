@@ -12,6 +12,10 @@ RAW_PROVIDERS = frozenset({"eporner", "porntrex", "xfreehd", "empflix", "tnaflix
 RAW_VIDEO_MODULES = frozenset(PROVIDER_MODULES[name] for name in RAW_PROVIDERS)
 
 
+def may_save_transport_stream(video, remux: bool) -> bool:
+    return not remux and media_provider(video) not in RAW_PROVIDERS
+
+
 def check_stop(stop_event):
     if stop_event is not None and stop_event.is_set():
         from base_api.modules.errors import DownloadCancelled
