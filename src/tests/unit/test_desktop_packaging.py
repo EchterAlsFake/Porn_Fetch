@@ -3,6 +3,7 @@ import configparser
 import os
 import plistlib
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -165,6 +166,30 @@ class DesktopPackagingSpecTests(unittest.TestCase):
 
 
 class QtIFWStagingTests(unittest.TestCase):
+    def test_summary_tree_fits_the_row_height_allocated_by_ifw(self):
+        # Other tests use QCoreApplication. The native widget needs its own QApplication.
+        stylesheet = PROJECT_ROOT / "packaging/installer/config/dark.qss"
+        subprocess.run([sys.executable, "-c", """
+import sys
+from pathlib import Path
+from PySide6.QtWidgets import QApplication, QScrollArea, QTreeWidget, QTreeWidgetItem
+
+app = QApplication([])
+app.setStyleSheet(Path(sys.argv[1]).read_text(encoding="utf-8"))
+summary = QScrollArea()
+summary.setObjectName("ComponentSummaryScrollArea")
+tree = QTreeWidget()
+tree.setHeaderHidden(True)
+summary.setWidget(tree)
+QTreeWidgetItem(tree, ["Porn Fetch Core Application"])
+summary.show()
+app.processEvents()
+row_height = tree.sizeHintForRow(0)
+tree.setFixedHeight(row_height)
+app.processEvents()
+assert tree.viewport().height() >= row_height > 0
+""", str(stylesheet)], env=dict(os.environ, QT_QPA_PLATFORM="offscreen"), check=True, timeout=30)
+
     def test_linux_launcher_follows_the_desktop_data_directory(self):
         from PySide6.QtCore import QCoreApplication
         from PySide6.QtQml import QJSEngine
@@ -227,13 +252,18 @@ class QtIFWStagingTests(unittest.TestCase):
                 )
                 settings = ET.parse(config)
                 self.assertEqual(settings.findtext("WizardStyle"), "Modern")
+                width = int(settings.findtext("WizardDefaultWidth"))
+                if platform == "windows":
+                    self.assertGreaterEqual(width, 1000)
+                else:
+                    self.assertEqual(width, 800)
                 self.assertTrue((config.parent / settings.findtext("StyleSheet")).is_file())
                 self.assertEqual(settings.findtext("RemoteRepositories/Repository/Url"),
                                  f"https://api.pornfetch.to/repo/stable/{platform}_amd64")
                 data = packages / core / "data"
                 relative_app = app_dir.relative_to(dist) / f"Porn Fetch{suffix}"
                 self.assertEqual((data / relative_app).read_bytes(), b"application")
-                if platform == "linux":
+                if platform == "linux" and os.name == "posix":
                     self.assertEqual((data / relative_app).stat().st_mode & 0o777, 0o755)
                 self.assertFalse(any(p.name.startswith(("pocketbase", "ffmpeg")) for p in data.rglob("*")
                                      if p.is_file()))
@@ -248,7 +278,7 @@ class QtIFWStagingTests(unittest.TestCase):
                     self.assertEqual(metadata.findtext("Version"), "3.9.123")
                     binary = component / "data/third_party" / (tool + suffix)
                     self.assertEqual(binary.read_bytes(), tool.encode())
-                    if platform != "windows":
+                    if platform != "windows" and os.name == "posix":
                         self.assertEqual(binary.stat().st_mode & 0o777, 0o755)
 
     def test_macos_optional_tools_are_found_beside_app(self):

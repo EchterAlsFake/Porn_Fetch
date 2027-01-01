@@ -12,7 +12,7 @@
     <WizardStyle>Modern</WizardStyle>
     <StyleSheet>dark.qss</StyleSheet>
     <TitleColor>#f1f5f9</TitleColor>
-    <WizardDefaultWidth>800</WizardDefaultWidth>
+    <WizardDefaultWidth>@WIZARD_WIDTH@</WizardDefaultWidth>
     <WizardDefaultHeight>560</WizardDefaultHeight>
     <RemoteRepositories>
         <Repository>

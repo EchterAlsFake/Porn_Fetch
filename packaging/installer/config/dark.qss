@@ -19,6 +19,8 @@ QLineEdit:focus, QTextEdit:focus, QAbstractItemView:focus {
     border-color: #a59bff;
 }
 QAbstractItemView::item { padding: 5px; }
+/* IFW fixes the summary tree height to the sum of its rows. */
+#ComponentSummaryScrollArea QTreeView { padding: 0; border: none; }
 QAbstractItemView::item:selected { background-color: #5145a8; color: #ffffff; }
 QHeaderView::section {
     background-color: #2a3142;

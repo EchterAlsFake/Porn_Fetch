@@ -89,6 +89,8 @@ def prepare_staging_directory(
     # 1. Render config.xml
     repo_tag = f"{target_platform}_{target_arch}"
     config_xml_text = template_config.read_text(encoding="utf-8")
+    # Leave room for both translated disk space labels beside the Windows sidebar.
+    config_xml_text = config_xml_text.replace("@WIZARD_WIDTH@", "1024" if target_platform == "windows" else "800")
     config_xml_text = config_xml_text.replace("@TARGET_REPO@", BUILD_CHANNEL + "/" + repo_tag)
     config_xml_text = config_xml_text.replace("<Version>3.9.0</Version>", f"<Version>{version}</Version>")
     if target_platform == "darwin":
