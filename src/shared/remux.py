@@ -14,7 +14,7 @@ from threading import Event, Thread
 from base_api.modules.errors import DownloadCancelled
 
 from .download_transfer import nonempty_file, successful_report
-from .ffmpeg import find_ffmpeg
+from .ffmpeg import find_ffmpeg, remux_ts_to_mp4
 from .file_integrity import file_fingerprint
 
 # Our minimal FFmpeg build only includes the file protocol. Read the regular
@@ -84,6 +84,26 @@ class RemuxProgress:
         if target.is_symlink() or target.resolve() == Path(source).resolve():
             raise ValueError("Remux requires a separate regular output file")
         target.parent.mkdir(parents=True, exist_ok=True)
+        with ExitStack() as files:
+            with NamedTemporaryFile(dir=target.parent, suffix=target.suffix or ".mp4", delete=False) as tmp:
+                staged = Path(tmp.name)
+                files.callback(_remove_temporary, staged)
+            if sys.platform == "ios":
+                # The iOS FFmpeg path is a linked library. Use the packaged in-process adapter.
+                if not remux_ts_to_mp4(source, staged, ffmpeg, metadata=metadata, thumbnail=thumbnail):
+                    raise RuntimeError("Native FFmpeg remux failed")
+                tagged = metadata is not None or thumbnail is not None
+            else:
+                tagged = self._convert_with_process(source, staged, ffmpeg, metadata, thumbnail)
+            if not staged.stat().st_size:
+                raise RuntimeError("FFmpeg produced an empty remux")
+            if self.stopped():
+                raise DownloadCancelled("Remux cancelled")
+            staged.replace(target)
+        self.report(1, 1)
+        return tagged
+
+    def _convert_with_process(self, source, staged, ffmpeg, metadata, thumbnail):
         tagged = False
         with ExitStack() as files:
             args = [str(ffmpeg), "-nostdin", "-y", "-hide_banner", "-stats", "-stats_period", "0.15",
@@ -95,7 +115,7 @@ class RemuxProgress:
                 cover = _extract_thumbnail_bytes(metadata, thumbnail)
                 if cover:
                     suffix = ".png" if cover.startswith(b"\x89PNG") else ".jpg"
-                    with NamedTemporaryFile(dir=target.parent, suffix=suffix, delete=False) as tmp:
+                    with NamedTemporaryFile(dir=staged.parent, suffix=suffix, delete=False) as tmp:
                         files.callback(_remove_temporary, Path(tmp.name))
                         tmp.write(cover)
                     args += ["-i", tmp.name, "-map", "0:v:0", "-map", "0:a?", "-map", "1:v:0",
@@ -104,17 +124,8 @@ class RemuxProgress:
                 tagged = bool(cover or fields)
                 for key, value in fields.items():
                     args += ["-metadata", f"{key}={value}"]
-            with NamedTemporaryFile(dir=target.parent, suffix=target.suffix or ".mp4", delete=False) as tmp:
-                staged = Path(tmp.name)
-                files.callback(_remove_temporary, staged)
             args += ["-c", "copy", "-movflags", "+faststart", str(staged)]
             self._run(args)
-            if not staged.stat().st_size:
-                raise RuntimeError("FFmpeg produced an empty remux")
-            if self.stopped():
-                raise DownloadCancelled("Remux cancelled")
-            staged.replace(target)
-        self.report(1, 1)
         return tagged
 
     def _run(self, args):

@@ -379,6 +379,12 @@ class SettingsManager(QObject, SettingsStorage):
     system_notifications = setting("UI/system_notifications", False, systemNotificationsChanged)
 
     def _get_output_path(self) -> str:
+        if sys.platform == "ios":
+            # An update can change the app container. Older profiles saved its absolute path.
+            saved = self.get_str("Video/output_path")
+            if not saved or ("/Containers/Data/Application/" in saved and saved.endswith("/Documents/Downloads")):
+                return QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DownloadLocation) or "./"
+            return saved
         default = (
             str(Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppDataLocation)) / "downloads")
             if IS_ANDROID
@@ -515,7 +521,8 @@ class SettingsManager(QObject, SettingsStorage):
             self.parallelDownloadsChanged.emit(self.parallel_downloads)
 
     download_workers = setting(
-        "Performance/download_workers", 20, downloadWorkersChanged, bounds=(1, MAX_CONCURRENCY), reload_clients=True
+        "Performance/download_workers", 3 if sys.platform == "ios" else 20, downloadWorkersChanged,
+        bounds=(1, MAX_CONCURRENCY), reload_clients=True,
     )
     network_delay = setting(
         "Performance/network_delay", 0, networkDelayChanged, bounds=(0, _PERFORMANCE_LIMITS["network_delay"]), reload_clients=True
@@ -618,7 +625,7 @@ class SettingsManager(QObject, SettingsStorage):
         if self.setup_completed:
             return True
         changes: dict[str, bool | str] = {"Onboarding/setup_completed": True}
-        if not IS_ANDROID and not self._settings.contains("Video/output_path"):
+        if not IS_ANDROID and sys.platform != "ios" and not self._settings.contains("Video/output_path"):
             downloads = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DownloadLocation)
             if downloads:
                 changes["Video/output_path"] = downloads

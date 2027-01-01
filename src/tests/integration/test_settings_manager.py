@@ -22,6 +22,16 @@ class TestSettingsManagerComprehensive(unittest.TestCase):
     def tearDown(self) -> None:
         self.temp_dir.cleanup()
 
+    def test_ios_download_directory_follows_app_container_after_update(self):
+        downloads = "/var/mobile/Containers/Data/Application/new/Documents/Downloads"
+        with (patch("src.backend.config.sys.platform", "ios"),
+              patch("src.backend.config.QStandardPaths.writableLocation", return_value=downloads)):
+            self.assertEqual(self.manager.output_path, downloads)
+            self.qsettings.setValue("Video/output_path", downloads.replace("/new/", "/old/"))
+            self.assertEqual(self.manager.output_path, downloads)
+            self.manager.output_path = "/custom"
+            self.assertEqual(self.manager.output_path, "/custom")
+
     def test_invalid_storage_values_are_safe_without_rewriting_the_profile(self):
         for value in (" 1 ", "YES", "On", " true "):
             self.qsettings.setValue("Test/bool", value)

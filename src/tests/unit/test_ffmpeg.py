@@ -171,6 +171,60 @@ print('Windowless remux and metadata passed')
                 self.assertLess(data.index(b"moov"), data.index(b"mdat"))
 
 
+class IOSQueueRemuxTests(unittest.TestCase):
+    def setUp(self):
+        from base_api.modules.config import RuntimeConfig
+
+        from src.shared.remux import RemuxProgress
+        from src.shared.tor_transport import MediaCore
+
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.target = Path(temp.name) / "clip.mp4"
+        self.target.write_bytes(b"old")
+        self.core = MediaCore(RuntimeConfig())
+        self.events = []
+        self.stop = threading.Event()
+        self.callback = RemuxProgress(lambda *event: self.events.append(event), self.stop.is_set)
+        self.enterContext(patch.object(sys, "platform", "ios"))
+        self.enterContext(patch("src.shared.remux.find_ffmpeg", return_value=Path("native.so")))
+        self.enterContext(patch("src.shared.remux.subprocess.Popen", side_effect=AssertionError("spawned on iOS")))
+        self.native = self.enterContext(patch("src.shared.ffmpeg._base_remux_ts_to_mp4"))
+
+    def convert(self, **kwargs):
+        return self.core._convert_ts_to_mp4(FIXTURES / "sample.ts", self.target, self.callback, **kwargs)
+
+    def test_queue_uses_native_adapter_and_publishes_only_after_success(self):
+        def native(source, staged, **kwargs):
+            self.assertEqual(self.target.read_bytes(), b"old")
+            self.assertEqual(source, FIXTURES / "sample.ts")
+            self.assertEqual(kwargs["metadata"], {"title": "clip"})
+            self.assertEqual(kwargs["thumbnail"], b"cover")
+            Path(staged).write_bytes(b"mp4")
+            return True
+
+        self.native.side_effect = native
+        self.assertTrue(self.convert(metadata={"title": "clip"}, thumbnail=b"cover"))
+        self.assertEqual(self.events, [(0, 0), (1, 1)])
+        self.assertEqual(self.target.read_bytes(), b"mp4")
+        self.assertEqual(list(self.target.parent.iterdir()), [self.target])
+
+    def test_cancellation_during_native_call_preserves_destination(self):
+        from base_api.modules.errors import DownloadCancelled
+
+        def native(source, staged, **kwargs):
+            Path(staged).write_bytes(b"mp4")
+            self.stop.set()
+            return True
+
+        self.native.side_effect = native
+        with self.assertRaises(DownloadCancelled):
+            self.convert()
+        self.assertEqual(self.events, [(0, 0)])
+        self.assertEqual(self.target.read_bytes(), b"old")
+        self.assertEqual(list(self.target.parent.iterdir()), [self.target])
+
+
 class RemuxDestinationTests(unittest.IsolatedAsyncioTestCase):
     async def test_external_edit_is_preserved_and_provider_path_is_restored(self):
         from src.shared.remux import replace_existing_remux
