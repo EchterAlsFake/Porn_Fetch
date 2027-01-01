@@ -1,5 +1,7 @@
 """Check Porn Fetch startup files and the complete iOS toolchain inventory."""
 import argparse
+import plistlib
+import subprocess
 import sys
 from pathlib import Path
 
@@ -31,9 +33,27 @@ def check_app(path, manifest=None):
     verify.check_app(path, manifest, check_required)
 
 
+def check_linkage(app: Path) -> None:
+    # Qt can name the linked executable PornFetch_bin even in PornFetch.app.
+    name = plistlib.loads((app / "Info.plist").read_bytes()).get("CFBundleExecutable")
+    if not isinstance(name, str) or not name or Path(name).name != name or not (app / name).is_file():
+        raise ValueError(f"Invalid or missing iOS bundle executable: {name!r}")
+    binary = app / name
+    symbols = subprocess.check_output(["xcrun", "nm", "-gU", binary], text=True)
+    if not any(line.split()[-1:] == ["_pf_vault_key"] for line in symbols.splitlines()):
+        raise ValueError("Missing exported iOS account vault entry point")
+    libraries = subprocess.check_output(["xcrun", "otool", "-L", binary], text=True)
+    for framework in ("UserNotifications", "LocalAuthentication", "Security"):
+        if f"/{framework}.framework/{framework} " not in libraries:
+            raise ValueError(f"Missing iOS framework: {framework}")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("app", type=Path, help="Built .app directory or packaged .ipa")
     parser.add_argument("--manifest", type=Path, required=True)
+    parser.add_argument("--check-linkage", action="store_true", help="Inspect a linked .app with Xcode tools")
     args = parser.parse_args()
+    if args.check_linkage:
+        check_linkage(args.app)
     check_app(args.app, args.manifest)

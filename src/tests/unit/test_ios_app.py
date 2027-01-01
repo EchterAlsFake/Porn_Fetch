@@ -1,4 +1,4 @@
-"""Reject iOS artifacts missing the PyJWT package used during startup."""
+"""Validate iOS native linkage and bundled startup dependencies."""
 
 import plistlib
 import runpy
@@ -6,12 +6,41 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest.mock import call, patch
 
 ROOT = Path(__file__).resolve().parents[3]
-check_app = runpy.run_path(str(ROOT / "packaging/check_ios_app.py"))["check_app"]
+checks = runpy.run_path(str(ROOT / "packaging/check_ios_app.py"))
+check_app = checks["check_app"]
+check_linkage = checks["check_linkage"]
 
 
 class IOSAppTests(unittest.TestCase):
+    def test_linkage_uses_plist_executable_and_requires_vault_and_frameworks(self):
+        libraries = "".join(f"/System/Library/Frameworks/{name}.framework/{name} (compatibility version 1.0)\n"
+                            for name in ("Security", "LocalAuthentication", "UserNotifications"))
+        symbol = "000000010234abcd T _pf_vault_key\n"
+        with tempfile.TemporaryDirectory() as temporary, patch("subprocess.check_output") as run:
+            app = Path(temporary) / "PornFetch.app"
+            app.mkdir()
+            binary = app / "PornFetch_bin"
+            (app / "Info.plist").write_bytes(plistlib.dumps({"CFBundleExecutable": binary.name}, fmt=plistlib.FMT_BINARY))
+            with self.assertRaisesRegex(ValueError, "missing iOS bundle executable"):
+                check_linkage(app)
+            run.assert_not_called()
+            binary.touch()
+            run.side_effect = [symbol, libraries]
+            check_linkage(app)
+            self.assertEqual(run.call_args_list, [
+                call(["xcrun", "nm", "-gU", binary], text=True),
+                call(["xcrun", "otool", "-L", binary], text=True),
+            ])
+            run.side_effect = [symbol.replace("_key", "_key_other")]
+            with self.assertRaisesRegex(ValueError, "vault entry point"):
+                check_linkage(app)
+            run.side_effect = [symbol, libraries.replace("Security", "Other")]
+            with self.assertRaisesRegex(ValueError, "framework: Security"):
+                check_linkage(app)
+
     def test_pyjwt_reaches_the_app_and_ipa_with_distribution_metadata(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
