@@ -60,6 +60,28 @@ class NativeVaultTests(unittest.TestCase):
         for buffer in buffers:
             self.assertEqual(ctypes.string_at(buffer, ctypes.sizeof(buffer)), bytes(ctypes.sizeof(buffer)))
 
+    def test_windows_deletion_uses_default_flags_and_releases_handle_once(self):
+        for rollback in (False, True):
+            key = ctypes.c_void_p(1)
+            deleted = []
+
+            def native(name, types, *args):
+                if name == "Encrypt":
+                    raise OSError("enrollment failed")
+                if name == "DeleteKey":
+                    deleted.append((args[0].value, args[1]))
+
+            with (self.subTest(rollback=rollback),
+                  patch.object(windows, "handles", return_value=nullcontext(key)),
+                  patch.object(windows, "call", side_effect=native)):
+                if rollback:
+                    with self.assertRaisesRegex(OSError, "enrollment failed"):
+                        windows.protect("12345678", None)
+                else:
+                    windows.forget({"name": "a" * 32})
+                self.assertEqual(deleted, [(1, 0)])
+                self.assertIsNone(key.value)
+
     def test_windows_frees_provider_even_when_key_cleanup_fails(self):
         released = []
 

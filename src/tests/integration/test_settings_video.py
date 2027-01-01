@@ -106,7 +106,7 @@ class TestVideoTabGUI(SettingsGUITestBase):
         self.assert_file_value("Video/output_path", test_path)
 
     def test_output_folder_dialog(self) -> None:
-        test_path = "/home/user/Videos/PornFetch"
+        test_path = str(self.ini_path.parent / "Videos" / "PornFetch")
         self.simulate_folder_dialog("outputFolderDialog", test_path)
         self.assertEqual(self.settings_manager.output_path, test_path)
         self.assert_file_value("Video/output_path", test_path)
@@ -145,7 +145,7 @@ class TestVideoTabGUI(SettingsGUITestBase):
         self.assert_file_value("Video/pocketbase_data_path", test_path)
 
     def test_pocketbase_folder_dialog(self) -> None:
-        test_path = "/opt/pocketbase_store"
+        test_path = str(self.ini_path.parent / "pocketbase_store")
         self.simulate_folder_dialog("pocketbaseFolderDialog", test_path)
         self.assertEqual(self.settings_manager.pocketbase_data_path, test_path)
         self.assert_file_value("Video/pocketbase_data_path", test_path)

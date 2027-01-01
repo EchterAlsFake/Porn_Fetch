@@ -54,6 +54,17 @@ class DownloadOptionsTests(unittest.TestCase):
         self.assertEqual(filename_component("NUL.txt"), "_NUL.txt")
         self.assertEqual(filename_component("..."), "untitled")
 
+    def test_windows_device_names_are_safe_with_extensions_and_without_an_index(self):
+        with tempfile.TemporaryDirectory() as directory:
+            for title in ("NUL .mp4", "com¹.mp4", "LPT².mp4", "CONIN$.mp4", "conout$.mp4"):
+                with self.subTest(title=title):
+                    path = video_file_path(video_output_path(self.video(title), 1, "$title", directory))
+                    self.assertEqual(path.name, "_" + title)
+                    path.write_bytes(b"fixture")
+                    self.assertEqual(path.read_bytes(), b"fixture")
+        for ordinary in ("COM10.mp4", "console.mp4", "AUXiliary"):
+            self.assertEqual(filename_component(ordinary), ordinary)
+
     def test_long_titles_remain_distinct_after_truncation(self):
         prefix = "長い題名🙂" * 120
         self.assertNotEqual(filename_component(prefix + "a"), filename_component(prefix + "b"))

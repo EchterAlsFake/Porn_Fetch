@@ -191,8 +191,10 @@ ApplicationWindow {
         elif isinstance(value, (int, float)) and not isinstance(value, bool):
             require(float(raw) == float(value), f"Disk value differs for {setting.prop}")
         else:
-            # QSettings quotes strings containing commas/semicolons.
-            require(raw.strip('"') == expected, f"Disk value differs for {setting.prop}: {raw!r}")
+            # QSettings quotes strings containing commas/semicolons and
+            # doubles literal backslashes in Windows paths.
+            decoded = raw.strip('"').replace("\\\\", "\\")
+            require(decoded == expected, f"Disk value differs for {setting.prop}: {raw!r}")
         from src.backend.config import SettingsManager
         restored = SettingsManager(QSettings(str(self.path), QSettings.Format.IniFormat))
         require(getattr(restored, setting.prop) == value, f"Reload lost {setting.prop}")

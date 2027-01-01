@@ -138,24 +138,26 @@ class TestInputMaskingAndValidation(SettingsGUITestBase):
         db_tf = self.find_control("databasePathInput")
 
         # Path with surrounding spaces gets trimmed
-        out_tf.setProperty("text", "   /custom/videos/path   ")
+        videos = str(self.ini_path.parent / "custom videos")
+        database = str(self.ini_path.parent / "custom database")
+        out_tf.setProperty("text", f"   {videos}   ")
         out_tf.editingFinished.emit()
-        self.assertEqual(self.settings_manager.output_path, "/custom/videos/path")
+        self.assertEqual(self.settings_manager.output_path, videos)
 
-        db_tf.setProperty("text", "   /custom/pb/path   ")
+        db_tf.setProperty("text", f"   {database}   ")
         db_tf.editingFinished.emit()
-        self.assertEqual(self.settings_manager.pocketbase_data_path, "/custom/pb/path")
+        self.assertEqual(self.settings_manager.pocketbase_data_path, database)
 
         # Empty or whitespace-only path is rejected and restored to previous valid path
         out_tf.setProperty("text", "   ")
         out_tf.editingFinished.emit()
-        self.assertEqual(self.settings_manager.output_path, "/custom/videos/path")
-        self.assertEqual(out_tf.property("text"), "/custom/videos/path")
+        self.assertEqual(self.settings_manager.output_path, videos)
+        self.assertEqual(out_tf.property("text"), videos)
 
         db_tf.setProperty("text", "   ")
         db_tf.editingFinished.emit()
-        self.assertEqual(self.settings_manager.pocketbase_data_path, "/custom/pb/path")
-        self.assertEqual(db_tf.property("text"), "/custom/pb/path")
+        self.assertEqual(self.settings_manager.pocketbase_data_path, database)
+        self.assertEqual(db_tf.property("text"), database)
 
 
 class TestVideoPicker(SettingsGUITestBase):

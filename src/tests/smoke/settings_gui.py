@@ -139,6 +139,8 @@ def main():
             return 130
         finally:
             os.chdir(original_directory)
+            from src.backend.packaging_smoke import _close_smoke_logs
+            _close_smoke_logs(directory)
 
 
 if __name__ == "__main__":

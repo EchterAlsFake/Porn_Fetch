@@ -66,7 +66,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--error-reporting",
         action=argparse.BooleanOptionalAction,
         default=None,
-        help="save your choice for private GlitchTip errors and 1% sampling of video lookup duration",
+        help="save your choice for private GlitchTip errors and 1%% sampling of video lookup duration",
     )
     parser.add_argument("--error-reporting-full-traceback", action=argparse.BooleanOptionalAction, default=None,
                         help="include or exclude sanitized Python tracebacks in reports")

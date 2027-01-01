@@ -50,6 +50,13 @@ def handles(params, create=False):
             call("FreeObject", [P], provider)
 
 
+def _delete_key(key):
+    # The Platform Crypto Provider rejects NCRYPT_SILENT_FLAG on deletion
+    # with NTE_BAD_FLAGS. Successful deletion also frees the handle.
+    call("DeleteKey", [P, D], key, 0)
+    key.value = None
+
+
 def protect(pin, params):
     creating = params is None
     if creating:
@@ -86,8 +93,7 @@ def protect(pin, params):
             return output[:32], params
         except BaseException:
             if finalized:
-                call("DeleteKey", [P, D], key, SILENT)
-                key.value = None
+                _delete_key(key)
             raise
         finally:
             c.memset(output, 0, len(output))
@@ -95,5 +101,4 @@ def protect(pin, params):
 
 def forget(params):
     with handles(params) as key:
-        call("DeleteKey", [P, D], key, SILENT)
-        key.value = None
+        _delete_key(key)

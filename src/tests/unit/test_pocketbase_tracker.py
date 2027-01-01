@@ -274,7 +274,7 @@ class PocketBaseDashboardStatsTests(unittest.TestCase):
 
 class LegacySQLiteReaderTests(unittest.TestCase):
     def test_read_legacy_sqlite(self):
-        with tempfile.NamedTemporaryFile(suffix=".db") as tmp_db:
+        with tempfile.NamedTemporaryFile(suffix=".db", delete_on_close=False) as tmp_db:
             with closing(sqlite3.connect(tmp_db.name)) as conn:
                 conn.execute("CREATE TABLE originiterator (url TEXT PRIMARY KEY, name TEXT)")
                 conn.execute(

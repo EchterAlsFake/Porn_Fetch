@@ -43,6 +43,11 @@ class FakeQuestionaryPrompt:
 
 
 class WizardDualModeTests(unittest.TestCase):
+    def test_help_shows_literal_sampling_rate(self):
+        help_text = " ".join(build_parser().format_help().split())
+        self.assertIn("1% sampling of video lookup duration", help_text)
+        self.assertNotIn("option_strings", help_text)
+
     def test_argument_parser_flags(self):
         parser = build_parser()
         args = parser.parse_args(["--quality", "720", "--output", "/tmp/out", "--url", "https://example.com/v"])

@@ -1,4 +1,5 @@
 import errno
+import io
 import logging
 import os
 import tempfile
@@ -56,6 +57,19 @@ class LoggingSetupTests(unittest.TestCase):
             handler.stream.close()
             text = (Path(directory) / "logs" / "console.log").read_text()
             self.assertEqual(text.count("activation diagnostic"), 2)
+
+    def test_windows_reconfiguration_keeps_independent_log_streams(self):
+        logger = logging.getLogger("test.windows.capture")
+        self.addCleanup(logger.handlers.clear)
+        with patch("src.shared.logging_setup.sys.platform", "win32"):
+            configure_app_logging(logger_name=logger.name)
+            stream = io.StringIO()
+            capture = logging.StreamHandler(stream)
+            logger.addHandler(capture)
+            configure_app_logging(logger_name=logger.name, level=logging.DEBUG)
+            logger.debug("captured diagnostic")
+            self.assertIn(capture, logger.handlers)
+            self.assertEqual(stream.getvalue().count("captured diagnostic"), 1)
 
     def test_reconfiguration_does_not_duplicate_console_output(self):
         logger = logging.getLogger("test.windows.console")

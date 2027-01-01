@@ -17,6 +17,7 @@ import traceback
 from src.backend.config import app_settings, SettingsManager
 from PySide6.QtCore import QSettings
 assert app_settings._settings.format() == QSettings.IniFormat
+app_settings.language = 1  # Assertions below check the English UI copy.
 app_settings.update_checks = False
 app_settings.track_videos = False
 app_settings.mark_license_offer_seen()

@@ -57,7 +57,9 @@ def configure_app_logging(logger_name: str | None = None, log_file: str | None =
         for target in (logger, logging.getLogger()):
             existing = next((handler for handler in target.handlers if isinstance(handler, ConsoleHandler)), None)
             for handler in tuple(target.handlers):
-                if type(handler) is logging.StreamHandler:
+                # Only consolidate console output. A caller may also be
+                # collecting records in a separate stream.
+                if type(handler) is logging.StreamHandler and handler.stream in (sys.stderr, sys.stdout):
                     if existing is not None:
                         target.removeHandler(handler)
                         continue

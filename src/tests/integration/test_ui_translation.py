@@ -245,7 +245,11 @@ Item {
         directory = Path(self.temp.name) / "translations"
         directory.mkdir()
         for code in ("en", *RELEASE_LOCALES):
-            self.assertTrue(QFile.copy(f":/translations/{code}.qm", str(directory / f"{code}.qm")))
+            resource = QFile(f":/translations/{code}.qm")
+            self.assertTrue(resource.open(QFile.OpenModeFlag.ReadOnly))
+            # QFile.copy preserves the resource's read-only attribute on Windows.
+            (directory / f"{code}.qm").write_bytes(bytes(resource.readAll()))
+            resource.close()
         self.enterContext(patch("src.backend.ui_translation._CATALOG_DIR", str(directory)))
         return directory
 
