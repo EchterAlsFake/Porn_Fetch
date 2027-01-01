@@ -121,6 +121,36 @@ else:
 """)
         self.assertNotIn("GUI smoke test passed", output)
 
+    def test_window_deactivation_during_teardown_does_not_call_navigation_history(self):
+        self.run_isolated("-c", """
+import sys
+from unittest.mock import patch
+sys.argv = ["main.py", "--smoke-test"]
+from PySide6.QtCore import QCoreApplication, QEvent
+from src.backend import application_startup as startup, qml_lifecycle
+from src.frontend.navigation_gestures import NavigationGestures
+
+gui = startup.initialize_gui()
+destroy = qml_lifecycle.destroy_qml_engine
+observed = []
+
+def deactivate():
+    window, gestures = next((w, g) for w in gui.engine.rootObjects()
+                            if (g := w.findChild(NavigationGestures)) is not None)
+    gestures.touch_blocked = False
+    QCoreApplication.sendEvent(window, QEvent(QEvent.Type.WindowDeactivate))
+    observed.append(gestures.touch_blocked)
+
+def teardown(engine):
+    deactivate()
+    destroy(engine)
+
+with patch.object(startup, "_run_smoke_loop", side_effect=lambda app: deactivate()), \\
+     patch.object(qml_lifecycle, "destroy_qml_engine", side_effect=teardown):
+    startup.main(gui)
+assert observed == [True, False], observed
+""")
+
     def test_early_runtime_diagnostic_reaches_the_window_and_hook_is_restored(self):
         self.run_isolated("-c", """
 import sys
