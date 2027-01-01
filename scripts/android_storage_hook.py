@@ -76,8 +76,8 @@ def patch_automotive_activity(source: str) -> str:
     return source
 
 
-def prepare_tv_manifest(source: str) -> str:
-    """Expose the shared Qt activity in both phone and Android TV launchers."""
+def prepare_activity_manifest(source: str) -> str:
+    """Configure the shared Qt activity for phones and Android TV."""
     namespace = "http://schemas.android.com/apk/res/android"
     ET.register_namespace("android", namespace)
     android = "{" + namespace + "}"
@@ -92,6 +92,23 @@ def prepare_tv_manifest(source: str) -> str:
     activity = application.find(f"activity[@{android}name='org.kivy.android.PythonActivity']")
     if activity is None:
         raise ValueError("Cannot locate Qt activity for Android TV launcher")
+    # Qt otherwise blocks the QtAsyncio loop as soon as the activity is hidden.
+    # Android can still suspend or reclaim the process under its normal policy.
+    name = "android.app.background_running"
+    background = activity.find(f"meta-data[@{android}name='{name}']")
+    if background is None:
+        background = ET.SubElement(activity, "meta-data", {android + "name": name})
+    background.set(android + "value", "true")
+    for permission in ("FOREGROUND_SERVICE", "FOREGROUND_SERVICE_DATA_SYNC"):
+        name = "android.permission." + permission
+        if manifest.find(f"uses-permission[@{android}name='{name}']") is None:
+            manifest.insert(0, ET.Element("uses-permission", {android + "name": name}))
+    service = "org.kivy.android.PornFetchDownloadService"
+    if application.find(f"service[@{android}name='{service}']") is None:
+        ET.SubElement(application, "service", {
+            android + "name": service, android + "foregroundServiceType": "dataSync",
+            android + "exported": "false", android + "stopWithTask": "true",
+        })
     application.set(android + "banner", "@drawable/tv_banner")
     category = "android.intent.category.LEANBACK_LAUNCHER"
     if activity.find(f"intent-filter/category[@{android}name='{category}']") is None:
@@ -298,7 +315,7 @@ def before_apk_assemble(toolchain) -> None:
     helper = Path(__file__).parent / "android" / "PornFetchDisplay.java"
     (activity.parent / helper.name).write_text(helper.read_text(encoding="utf-8"), encoding="utf-8")
     for name in ("PornFetchPlatform.java", "PornFetchUpdateProvider.java", "PornFetchNotifications.java", "PornFetchStorage.java",
-                 "PornFetchAutomotive.java", "PornFetchCarService.java", "PornFetchVault.java"):
+                 "PornFetchAutomotive.java", "PornFetchCarService.java", "PornFetchVault.java", "PornFetchDownloadService.java"):
         helper = Path(__file__).parent / "android" / name
         (activity.parent / name).write_text(helper.read_text(encoding="utf-8"), encoding="utf-8")
     for manifest in (Path(toolchain._dist.dist_dir) / "src/main/AndroidManifest.xml",
@@ -318,7 +335,7 @@ def before_apk_assemble(toolchain) -> None:
             text = re.sub(r'android:extractNativeLibs="[^"]*"', 'android:extractNativeLibs="true"', text)
             if 'android:extractNativeLibs=' not in text:
                 text = text.replace("<application", '<application android:extractNativeLibs="true"', 1)
-            manifest.write_text(prepare_automotive_manifest(prepare_tv_manifest(text)), encoding="utf-8")
+            manifest.write_text(prepare_automotive_manifest(prepare_activity_manifest(text)), encoding="utf-8")
     # The public car API is supplied by the SDK and optional at runtime. No car-ui
     # Maven dependencies or platform signing privileges are needed for this bridge.
     gradle = dist_dir / "app/build.gradle"

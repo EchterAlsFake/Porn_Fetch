@@ -278,17 +278,42 @@ class QueueLifecycleTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(backend._downloads_model.session_history._items[0]["status"], "failed")
 
     async def test_shared_downloads_routes_to_native_export_and_reports_failure(self):
-        source = Path('/private/completed.mp4')
+        source = Path(self.enterContext(tempfile.TemporaryDirectory())) / "completed.mp4"
+        source.write_bytes((b"\x47\x40\x00\x10" + bytes(184)) * 5)
         backend = SimpleNamespace(logger=Mock())
         settings = SimpleNamespace(android_output_folder=SHARED_DOWNLOADS, skip_existing_files=True)
         with patch('src.backend.application.app_settings', settings), \
              patch('src.backend.application.save_shared_download', new_callable=AsyncMock) as export:
             stop = asyncio.Event()
             await Backend._save_to_output_folder(backend, source, stop_event=stop)
-            export.assert_awaited_once_with(source, True, stop_event=stop)
+            export.assert_awaited_once_with(source, True, display_name="completed.ts", stop_event=stop)
             export.side_effect = OSError('Storage unavailable')
             with self.assertRaises(OutputFolderError):
                 await Backend._save_to_output_folder(backend, source)
+        with patch("src.backend.application.app_settings", settings), \
+                patch("src.backend.application.copy_to_folder", new_callable=AsyncMock) as copy:
+            await Backend._save_to_output_folder(backend, source, "content://example/tree/test")
+            copy.assert_awaited_once_with(source, "content://example/tree/test/completed.ts", True, None)
+
+    async def test_android_service_follows_first_and_last_job_even_after_cancellation(self):
+        backend = self.backend(video("one"))
+        backend._is_shutting_down = False
+        backend._spawn = asyncio.create_task
+        backend._run_transfer = lambda *args: asyncio.sleep(60)
+        other = video("two")
+        backend._downloads_model.add_video(other, "720")
+        backend.download_manager.add_video(other)
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        marker = root / "downloads-active"
+        with patch.dict(os.environ, ANDROID_PRIVATE=str(root)), patch("src.backend.application._native_android", True):
+            Backend.download_video(backend, "one")
+            self.assertEqual(marker.read_text(), "Downloading")
+            Backend.download_video(backend, "two")
+            for job in ("one", "two"):
+                task = backend._download_tasks[job]
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
+                self.assertEqual(marker.exists(), job == "one")
 
     def backend(self, item):
         model = DownloadListModel()
@@ -670,7 +695,8 @@ class QueueLifecycleTests(unittest.IsolatedAsyncioTestCase):
             settings = SimpleNamespace(processing_delay=0, skip_existing_files=False, write_metadata=False,
                                        android_output_folder=SHARED_DOWNLOADS)
 
-            async def export(source, skip_existing, *, stop_event):
+            async def export(source, skip_existing, *, display_name, stop_event):
+                self.assertEqual(display_name, source.name)
                 self.assertIs(stop_event, stop)
                 backend.stop_download("job")
                 raise asyncio.CancelledError

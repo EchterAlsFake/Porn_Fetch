@@ -8,6 +8,7 @@ from pathlib import Path
 from PySide6.QtCore import QFile, QIODevice, QUrl
 
 from src.backend.android_storage import SHARED_DOWNLOADS, folder_destination, save_shared_download
+from src.shared.file_io import media_export_name
 
 
 @dataclass(frozen=True)
@@ -27,6 +28,16 @@ def snapshot(path, export=""):
 def plan_cleanup(cache: Path, output: Path, private: Path | None, destination: str):
     """Include only recognized download artifacts. Never recurse through a user's library."""
     files = []
+    if private is not None:
+        # Android can alias /data/user/0 to /data/data. Resolve only the system
+        # AppDataLocation, never links inside it or a user-selected output path.
+        root = private.parent
+        canonical = root.resolve(strict=True)
+        private = canonical / private.name
+        if cache.is_relative_to(root):
+            cache = canonical / cache.relative_to(root)
+        if output.is_relative_to(root):
+            output = canonical / output.relative_to(root)
 
     def add(path, export=""):
         if not path.is_symlink() and path.is_file():
@@ -92,14 +103,27 @@ def matches_export(source, target, stop):
         remote.close()
 
 
+def unchanged(item):
+    path = item.path
+    return (not any(p.is_symlink() for p in path.parents) and not path.is_symlink()
+            and path.is_file() and snapshot(path, item.export) == item
+            and (not item.export or not Path(f"{path}.raw-state.json").exists()))
+
+
+def export_names(item):
+    if not unchanged(item):
+        return ()
+    # Older Android builds exported transport streams under the private .mp4
+    # name. Both names still require a complete byte-for-byte match.
+    name = media_export_name(item.path)
+    return (name,) if name == item.path.name else (name, item.path.name)
+
+
 def remove_checked(item, stop, target=None):
     path = item.path
-    if any(p.is_symlink() for p in path.parents) or path.is_symlink():
+    if item.export and (not target or not unchanged(item) or not matches_export(path, target, stop)):
         return 0
-    if item.export and (not target or Path(f"{path}.raw-state.json").exists()
-                        or not matches_export(path, target, stop)):
-        return 0
-    if stop.is_set() or snapshot(path, item.export) != item:
+    if stop.is_set() or not unchanged(item):
         return 0
     path.unlink()
     if path.name.startswith("seg_") and path.parent.parent.name == "segments":
@@ -133,12 +157,21 @@ async def clean(files, stop):
         if stop.is_set():
             break
         try:
-            target = None
-            if item.export == SHARED_DOWNLOADS:
-                target = await save_shared_download(item.path, True, lookup_only=True)
-            elif item.export:
-                target = folder_destination(QUrl(item.export), item.path.name)
-            freed += await asyncio.to_thread(remove_checked, item, stop, target)
-        except (ValueError, OSError):
-            continue  # Keep inaccessible files and copies we cannot verify.
+            names = await asyncio.to_thread(export_names, item)
+        except OSError:
+            continue
+        for candidate in names:
+            if stop.is_set():
+                break
+            try:
+                if item.export == SHARED_DOWNLOADS:
+                    target = await save_shared_download(item.path, True, lookup_only=True, display_name=candidate)
+                else:
+                    target = folder_destination(QUrl(item.export), candidate)
+                removed = await asyncio.to_thread(remove_checked, item, stop, target)
+                if removed:
+                    freed += removed
+                    break
+            except (ValueError, OSError):
+                continue  # Keep inaccessible files and copies we cannot verify.
     return freed

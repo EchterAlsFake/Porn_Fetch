@@ -46,6 +46,20 @@ def atomic_write(path: Path, data: bytes, *, durable: bool = False) -> None:
         Path(temporary).unlink(missing_ok=True)
 
 
+def media_export_name(path: Path) -> str:
+    """Keep the queue path stable, but identify unremuxed MPEG-TS by its packet headers."""
+    if path.suffix.lower() == ".mp4":
+        # HLS can also carry fragmented MP4. Only relabel a run of five complete
+        # 188-byte transport packets with a sync byte and valid adaptation control.
+        with path.open("rb") as stream:
+            data = stream.read(5 * 188)
+        if len(data) == 5 * 188 and all(
+            data[i] == 0x47 and data[i + 3] & 0x30 for i in range(0, len(data), 188)
+        ):
+            return path.with_suffix(".ts").name
+    return path.name
+
+
 def image_extension(data: bytes) -> str | None:
     if data.startswith(b"\xff\xd8\xff"):
         return ".jpg"

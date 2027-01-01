@@ -161,10 +161,8 @@ ApplicationWindow {
             updateDialog.entitlementMessage = details.entitlement_message || ""
             updateDialog.releaseUrl = details.release_url || ""
             updateDialog.importantInfo = details.important_info || ""
-            // Clear old notes before switching between HTML and Markdown.
-            updateDialog.changelog = ""
-            updateDialog.changelogFormat = details.changelog_format || "html"
-            updateDialog.changelog = details.changelog || ""
+            changelogText.loadNotes(details)
+            updateScroll.contentItem.contentY = updateScroll.contentItem.originY
             updateDialog.updateInProgress = false
             updateDialog.statusMessage = ""
             updateDialog.downloadedBytes = 0
@@ -204,8 +202,6 @@ ApplicationWindow {
         property real downloadSize: 0
         property string releaseUrl: ""
         property string importantInfo: ""
-        property string changelog: ""
-        property string changelogFormat: "html"
         property string statusMessage: ""
         property real downloadedBytes: 0
         property real totalBytes: 0
@@ -322,20 +318,9 @@ ApplicationWindow {
                         font.bold: true
                     }
 
-                    TextArea {
+                    UpdateNotes {
                         id: changelogText
-                        objectName: "updateChangelogText"
                         Layout.fillWidth: true
-                        text: updateDialog.changelog
-                        color: Theme.ink
-                        textFormat: updateDialog.changelogFormat === "markdown" ? TextEdit.MarkdownText : TextEdit.RichText
-                        // Use native glyph rendering for long formatted notes.
-                        renderType: TextEdit.NativeRendering
-                        readOnly: true
-                        selectByMouse: true
-                        wrapMode: TextEdit.Wrap
-                        background: null
-                        onLinkActivated: (link) => Qt.openUrlExternally(link)
                     }
                 }
             }

@@ -88,6 +88,30 @@ class DownloadCleanupTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue((self.output / "missing.mp4").exists())
         self.assertTrue((self.output / "different.mp4").exists())
 
+    async def test_android_data_alias_preserves_checks_below_the_private_root(self):
+        alias = self.root.with_name("android-user")
+        try:
+            alias.symlink_to(self.root, target_is_directory=True)
+            (self.cache / "creator-downloads").symlink_to(self.output, target_is_directory=True)
+        except OSError:
+            self.skipTest("Links unavailable")
+        exported = self.root / "shared"
+        exported.mkdir()
+        data = (b"\x47\x40\x00\x10" + bytes(184)) * 5
+        for name in ("new", "legacy", "different"):
+            (self.output / f"{name}.mp4").write_bytes(data)
+        (exported / "new.ts").write_bytes(data)
+        (exported / "legacy.mp4").write_bytes(data)
+        (exported / "different.ts").write_bytes(b"x" * len(data))
+        (exported / "different.mp4").write_bytes(b"y" * len(data))
+        private = alias / "downloads"
+        plan = plan_cleanup(alias / "cache", private, private, exported.as_uri())
+        self.assertEqual(len(plan), 4)
+        self.assertEqual(await clean(plan, self.stop), 4 + 2 * len(data))
+        self.assertEqual(list(self.output.iterdir()), [self.output / "different.mp4"])
+        self.assertEqual((exported / "new.ts").read_bytes(), data)
+        self.assertEqual((exported / "legacy.mp4").read_bytes(), data)
+
     async def test_shared_downloads_lookup_is_read_only_and_preserves_resuming_files(self):
         from src.backend.android_storage import SHARED_DOWNLOADS
 
@@ -101,7 +125,7 @@ class DownloadCleanupTests(unittest.IsolatedAsyncioTestCase):
         Path(f"{resuming}.raw-state.json").write_text("{}")
         with patch("src.backend.download_cleanup.save_shared_download", return_value=str(exported)) as lookup:
             self.assertEqual(await clean(files, self.stop), 12)
-            lookup.assert_any_await(private, True, lookup_only=True)
+            lookup.assert_any_await(private, True, lookup_only=True, display_name=private.name)
         self.assertTrue(resuming.exists())
         self.assertFalse(private.exists())
         self.assertEqual(exported.read_bytes(), b"finished")

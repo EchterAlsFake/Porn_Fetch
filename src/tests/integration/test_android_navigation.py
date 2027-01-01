@@ -27,7 +27,7 @@ class AndroidNavigationTests(unittest.TestCase):
         self.directory = tempfile.TemporaryDirectory(prefix="android-navigation-")
         self.addCleanup(self.directory.cleanup)
         root = Path(self.directory.name)
-        for name in ("AndroidMain.qml", "ApplicationStartup.qml", "ApplicationShutdown.qml",
+        for name in ("AndroidMain.qml", "ApplicationStartup.qml", "ApplicationShutdown.qml", "UpdateNotes.qml",
                      "BackSwipeArea.qml", "RemoteNavigation.qml", "NavigationHistory.qml"):
             (root / name).write_text((UI / name).read_text())
         (root / "qmldir").write_text("singleton Theme 1.0 Theme.qml\n")

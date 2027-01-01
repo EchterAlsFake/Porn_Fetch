@@ -72,12 +72,16 @@ public final class PornFetchStorage {
                     java.nio.file.Files.readAllBytes(request.toPath()), java.nio.charset.StandardCharsets.UTF_8));
             java.io.File source = new java.io.File(command.getString("source")).getCanonicalFile();
             if (!source.isFile()) throw new java.io.IOException("The completed download is missing.");
+            String name = command.optString("displayName", source.getName());
+            if (name.isEmpty() || name.equals(".") || name.equals("..") || !new java.io.File(name).getName().equals(name)) {
+                throw new java.io.IOException("Invalid download name.");
+            }
             android.net.Uri collection = android.provider.MediaStore.Downloads.getContentUri(
                     android.provider.MediaStore.VOLUME_EXTERNAL_PRIMARY);
             if (command.optBoolean("skipExisting")) {
                 String selection = "_display_name = ? AND relative_path = ? AND owner_package_name = ? AND is_pending = 0";
                 try (android.database.Cursor cursor = resolver.query(collection, new String[]{"_id"},
-                        selection, new String[]{source.getName(), LOCATION, activity.getPackageName()}, null)) {
+                        selection, new String[]{name, LOCATION, activity.getPackageName()}, null)) {
                     if (cursor != null && cursor.moveToFirst()) {
                         result.put("ok", true);
                         result.put("uri", android.content.ContentUris.withAppendedId(collection, cursor.getLong(0)));
@@ -89,9 +93,9 @@ public final class PornFetchStorage {
             if (command.optBoolean("lookupOnly")) throw new java.io.IOException("No matching export.");
             if (!request.exists()) throw new java.io.IOException("Export cancelled.");
             android.content.ContentValues values = new android.content.ContentValues();
-            values.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, source.getName());
+            values.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, name);
             values.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, LOCATION);
-            String mime = java.net.URLConnection.guessContentTypeFromName(source.getName());
+            String mime = name.endsWith(".ts") ? "video/mp2t" : java.net.URLConnection.guessContentTypeFromName(name);
             values.put(android.provider.MediaStore.MediaColumns.MIME_TYPE,
                     mime == null ? "application/octet-stream" : mime);
             values.put(android.provider.MediaStore.MediaColumns.IS_PENDING, 1);

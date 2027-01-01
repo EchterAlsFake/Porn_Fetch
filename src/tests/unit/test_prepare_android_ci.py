@@ -51,7 +51,7 @@ class AndroidCIPreparationTests(unittest.TestCase):
             self.assertEqual(deploy["app"]["project_file"], "")
             self.assertNotIn("arch", deploy["buildozer"])
             self.assertIn("Svg", deploy["qt"]["modules"].split(","))
-            self.assertTrue({"src/frontend/UI/ApplicationStartup.qml", "src/frontend/UI/ApplicationShutdown.qml",
+            self.assertTrue({"src/frontend/UI/ApplicationStartup.qml", "src/frontend/UI/ApplicationShutdown.qml", "src/frontend/UI/UpdateNotes.qml",
                              "src/frontend/UI/FirstRunSetup.qml", "src/frontend/UI/InfoPage.qml",
                              "src/frontend/UI/FormScrollView.qml", "src/frontend/UI/SupportedWebsitesPage.qml",
                              "src/frontend/UI/NetworkMigration.qml", "src/frontend/UI/NetworkCheck.qml",

@@ -4,6 +4,7 @@ import json
 import os
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from threading import Event
 from types import SimpleNamespace
@@ -15,6 +16,7 @@ from scripts.android_storage_hook import (
     before_apk_assemble,
     before_apk_build,
     patch_activity,
+    prepare_activity_manifest,
     prepare_native_libraries,
     stage_arm_environment,
     stage_cached_qt_plugins,
@@ -22,6 +24,7 @@ from scripts.android_storage_hook import (
 )
 from src.backend import android_storage
 from src.backend.android_storage import copy_download_file, copy_to_folder, folder_destination, save_shared_download
+from src.shared.file_io import media_export_name
 
 ACTIVITY = '''public class PythonActivity extends QtActivity {
     public void onCreate(Bundle savedInstanceState) { super.onCreate(savedInstanceState); }
@@ -33,6 +36,25 @@ ACTIVITY = '''public class PythonActivity extends QtActivity {
 
 
 class AndroidActivityTests(unittest.TestCase):
+    def test_activity_allows_background_transfer_with_a_private_data_sync_service(self):
+        source = """<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+          <application><activity android:name="org.kivy.android.PythonActivity">
+            <meta-data android:name="android.app.background_running" android:value="false"/>
+          </activity></application></manifest>"""
+        result = prepare_activity_manifest(source)
+        self.assertEqual(prepare_activity_manifest(result), result)
+        root = ET.fromstring(result)
+        android = "{http://schemas.android.com/apk/res/android}"
+        option, = root.findall("application/activity/meta-data")
+        self.assertEqual(option.get(android + "name"), "android.app.background_running")
+        self.assertEqual(option.get(android + "value"), "true")
+        service, = root.findall("application/service")
+        self.assertEqual(service.get(android + "foregroundServiceType"), "dataSync")
+        self.assertEqual(service.get(android + "exported"), "false")
+        self.assertEqual(service.get(android + "stopWithTask"), "true")
+        self.assertEqual({p.get(android + "name") for p in root.findall("uses-permission")},
+                         {"android.permission.FOREGROUND_SERVICE", "android.permission.FOREGROUND_SERVICE_DATA_SYNC"})
+
     def test_arm_translation_gets_the_bootstrap_environment_even_on_warm_builds(self):
         source = """public void setEnvironmentVariable(String key, String value) {
             android.system.Os.setenv(key, value, true);
@@ -146,6 +168,7 @@ class AndroidActivityTests(unittest.TestCase):
             self.assertIn('PornFetchDisplay.install(this);', activity.read_text())
             self.assertTrue((activity.parent / 'PornFetchDisplay.java').exists())
             self.assertTrue((activity.parent / 'PornFetchStorage.java').exists())
+            self.assertTrue((activity.parent / 'PornFetchDownloadService.java').exists())
             self.assertIn('PornFetchStorage.install(this);', activity.read_text())
             self.assertLess(activity.read_text().index('PornFetchStorage.install(this);'),
                             activity.read_text().index('super.onCreate(savedInstanceState);'))
@@ -165,6 +188,17 @@ class AndroidActivityTests(unittest.TestCase):
 
 
 class StorageCopyTests(unittest.TestCase):
+    def test_export_name_identifies_transport_streams_without_changing_the_queue_file(self):
+        source = Path(self.enterContext(tempfile.TemporaryDirectory())) / "clip #1.MP4"
+        packet = b"\x47\x40\x00\x10" + bytes(184)
+        for data in (b"", b"\x00\x00\x00\x18ftypisom" + bytes(1100), packet * 4, b"G" + bytes(939),
+                     (b"G" + bytes(187)) * 5):
+            source.write_bytes(data)
+            self.assertEqual(media_export_name(source), source.name)
+        source.write_bytes(packet * 5)
+        self.assertEqual(media_export_name(source), "clip #1.ts")
+        self.assertEqual(source.read_bytes(), packet * 5)
+
     def test_picker_preserves_document_ids_and_rejects_malformed_destinations(self):
         for value in ("", "content://", "content://provider", "content:///tree/id", "content://provider/tree/%broken",
                       "https://example.test/other", "file:relative", "content://provider/tree/id?query=1"):
@@ -333,6 +367,18 @@ class SharedDownloadsTests(unittest.IsolatedAsyncioTestCase):
         response = request.with_name(request.name.replace(".request.json", ".result.json"))
         response.write_bytes(data)
         self.watcher.directoryChanged.connect.call_args.args[0]()
+
+    async def test_native_export_and_lookup_use_the_same_display_name(self):
+        for lookup in (False, True):
+            task = asyncio.create_task(save_shared_download(self.source, True, lookup_only=lookup, display_name="video.ts"))
+            await asyncio.sleep(0)
+            request, = self.directory.glob("*.request.json")
+            command = json.loads(request.read_text())
+            self.assertEqual(command["source"], str(self.source))
+            self.assertEqual(command["displayName"], "video.ts")
+            self.assertEqual(command.get("lookupOnly", False), lookup)
+            self.reply(request, json.dumps({"ok": True, "uri": self.uri}).encode())
+            self.assertEqual(await task, self.uri)
 
     async def test_native_result_is_awaited_and_export_errors_propagate(self):
         for result in ({"ok": True, "uri": self.uri}, {"ok": False, "error": "Storage unavailable"}):

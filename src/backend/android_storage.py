@@ -7,11 +7,27 @@ import uuid
 from pathlib import Path
 from threading import Event
 
-from PySide6.QtCore import QDir, QFile, QFileSystemWatcher, QIODevice, QSaveFile, QUrl
+from PySide6.QtCore import QCoreApplication, QDir, QFile, QFileSystemWatcher, QIODevice, QSaveFile, QUrl
+
+from src.shared.android_platform import android_private
+from src.shared.file_io import atomic_write
 
 SHARED_DOWNLOADS = "mediastore:Download/Porn Fetch"
 EXPORT_TIMEOUT_SECONDS = 3600
 LOOKUP_TIMEOUT_SECONDS = 30
+
+
+def set_downloads_active(active: bool) -> None:
+    """Signal the Android service without passing titles, URLs or account data."""
+    try:
+        marker = android_private() / "downloads-active"
+        if active:
+            title = QCoreApplication.translate("DownloadsPage", "Downloading")
+            atomic_write(marker, title.encode("utf-8"), durable=False)
+        else:
+            marker.unlink(missing_ok=True)
+    except (OSError, RuntimeError):
+        logging.getLogger(__name__).warning("Could not update the Android download service")
 
 
 def picker_folder(value: str) -> str:
@@ -120,7 +136,7 @@ async def _wait_for_export(future, stop_event: asyncio.Event | None):
 
 
 async def save_shared_download(source: Path, skip_existing: bool, *, lookup_only: bool = False,
-                               stop_event: asyncio.Event | None = None) -> str:
+                               display_name: str | None = None, stop_event: asyncio.Event | None = None) -> str:
     """Await the native export without blocking Qt or requesting broad storage access."""
     if stop_event is not None and stop_event.is_set():
         raise asyncio.CancelledError
@@ -135,6 +151,8 @@ async def save_shared_download(source: Path, skip_existing: bool, *, lookup_only
     watcher = _ResultWatcher.subscribe(response)
     try:
         command = {"source": str(source.resolve()), "skipExisting": skip_existing}
+        if display_name is not None and display_name != source.name:
+            command["displayName"] = display_name
         if lookup_only:
             command["lookupOnly"] = True
         staged.write_text(json.dumps(command))

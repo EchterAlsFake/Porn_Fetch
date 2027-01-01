@@ -23,9 +23,13 @@ public final class PornFetchPlatform {
         // root observer so notifications cannot replace the installer callback.
         if (observer != null) observer.stopWatching();
         observer = new android.os.FileObserver(activity.getFilesDir().getAbsolutePath(),
-                android.os.FileObserver.MOVED_TO | android.os.FileObserver.CLOSE_WRITE) {
+                android.os.FileObserver.MOVED_TO | android.os.FileObserver.CLOSE_WRITE | android.os.FileObserver.DELETE) {
             @Override public void onEvent(int event, String path) {
-                if ("install-update.json".equals(path)) {
+                if (PornFetchDownloadService.MARKER.equals(path)) {
+                    activity.runOnUiThread(() -> PornFetchDownloadService.refresh(activity));
+                } else if (event == android.os.FileObserver.DELETE) {
+                    return;
+                } else if ("install-update.json".equals(path)) {
                     activity.runOnUiThread(() -> requestInstall(activity));
                 } else if ("notifications-request.json".equals(path)) {
                     activity.runOnUiThread(() -> PornFetchNotifications.consume(activity));

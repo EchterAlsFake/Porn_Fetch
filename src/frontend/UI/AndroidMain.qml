@@ -668,73 +668,89 @@ ApplicationWindow {
         parent: Overlay.overlay
         anchors.centerIn: parent
         width: Math.min(window.width - 32, 520)
-        height: Math.min(window.height - 48, 600)
+        height: Math.min(window.height - 56, 700)
+        topPadding: 0
+        bottomPadding: 0
         modal: true
         focus: true
         title: qsTr("Porn Fetch update")
         standardButtons: Dialog.Close
         onRejected: if (busy) backend.cancel_update()
         contentItem: ColumnLayout {
-            spacing: 16
-            Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: androidUpdateDialog.details.version ? qsTr("Version %1 is available").arg(androidUpdateDialog.details.version + " " + (androidUpdateDialog.details.channel || "")) : qsTr("App updates") }
-            Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTr("Installed: %1").arg(backend.installed_release) }
-            Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: androidUpdateDialog.details.entitlement_message || "" }
-            Label {
-                objectName: "updateDownloadSizeText"
-                Layout.fillWidth: true
-                wrapMode: Text.WordWrap
-                text: androidUpdateDialog.details.download_size > 0
-                    ? qsTr("Download size: %1").arg((androidUpdateDialog.details.download_size / 1000000).toFixed(1) + " MB")
-                    : qsTr("Download size: unavailable")
-            }
+            spacing: 8
             ScrollView {
                 id: androidUpdateScroll
+                objectName: "androidUpdateScroll"
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                Layout.minimumHeight: 0
                 clip: true
                 contentWidth: availableWidth
+                rightPadding: ScrollBar.vertical.width + 4
                 ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
-                TextArea {
-                    id: androidChangelogText
-                    objectName: "updateChangelogText"
-                    width: androidUpdateScroll.availableWidth
-                    renderType: TextEdit.NativeRendering
-                    color: Theme.ink
-                    readOnly: true
-                    selectByMouse: true
-                    wrapMode: TextEdit.Wrap
-                    background: null
-                    onLinkActivated: (link) => Qt.openUrlExternally(link)
+
+                // Keep one scrollable document even on a short landscape screen.
+                ColumnLayout {
+                    width: Math.max(1, androidUpdateScroll.availableWidth)
+                    spacing: 8
+                    ProgressBar {
+                        objectName: "androidUpdateProgressBar"
+                        Layout.fillWidth: true
+                        visible: androidUpdateDialog.busy || androidUpdateDialog.downloadedBytes > 0
+                        from: 0
+                        to: Math.max(1, androidUpdateDialog.totalBytes)
+                        value: androidUpdateDialog.downloadedBytes
+                        indeterminate: androidUpdateDialog.busy && androidUpdateDialog.totalBytes <= 0
+                        Accessible.name: qsTr("Update download progress")
+                    }
+                    Label {
+                        objectName: "androidUpdateProgressText"
+                        Layout.fillWidth: true
+                        visible: androidUpdateDialog.totalBytes > 0
+                        text: qsTr("%1 / %2 MB")
+                            .arg((androidUpdateDialog.downloadedBytes / 1000000).toFixed(1))
+                            .arg((androidUpdateDialog.totalBytes / 1000000).toFixed(1))
+                        horizontalAlignment: Text.AlignRight
+                        Accessible.name: text
+                    }
+                    Label { Layout.fillWidth: true; visible: text !== ""; wrapMode: Text.Wrap; text: androidUpdateDialog.status; textFormat: Text.PlainText }
+                    Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; visible: appSettings.service_transport !== "direct"; text: torStatus.text }
+                    Label {
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                        font.bold: true
+                        text: androidUpdateDialog.details.version
+                            ? qsTr("Version %1 is available").arg(androidUpdateDialog.details.version + " " + (androidUpdateDialog.details.channel || ""))
+                            : qsTr("App updates")
+                    }
+                    Label { Layout.fillWidth: true; wrapMode: Text.Wrap; text: qsTr("Installed: %1").arg(backend.installed_release) }
+                    Label {
+                        objectName: "updateDownloadSizeText"
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                        text: androidUpdateDialog.details.download_size > 0
+                            ? qsTr("Download size: %1").arg((androidUpdateDialog.details.download_size / 1000000).toFixed(1) + " MB")
+                            : qsTr("Download size: unavailable")
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        visible: text !== ""
+                        wrapMode: Text.Wrap
+                        text: androidUpdateDialog.details.entitlement_message || ""
+                    }
+                    UpdateNotes {
+                        id: androidChangelogText
+                        Layout.fillWidth: true
+                        Layout.topMargin: 8
+                    }
+                    CheckBox {
+                        objectName: "hideUpdatePromptsCheckBox"
+                        Layout.fillWidth: true
+                        text: qsTr("Don't show update dialogs again")
+                        checked: !appSettings.update_prompts
+                        onToggled: appSettings.update_prompts = !checked
+                    }
                 }
-            }
-            ProgressBar {
-                objectName: "androidUpdateProgressBar"
-                Layout.fillWidth: true
-                visible: androidUpdateDialog.busy || androidUpdateDialog.downloadedBytes > 0
-                from: 0
-                to: Math.max(1, androidUpdateDialog.totalBytes)
-                value: androidUpdateDialog.downloadedBytes
-                indeterminate: androidUpdateDialog.busy && androidUpdateDialog.totalBytes <= 0
-                Accessible.name: qsTr("Update download progress")
-            }
-            Label {
-                objectName: "androidUpdateProgressText"
-                Layout.fillWidth: true
-                visible: androidUpdateDialog.totalBytes > 0
-                text: qsTr("%1 / %2 MB")
-                    .arg((androidUpdateDialog.downloadedBytes / 1000000).toFixed(1))
-                    .arg((androidUpdateDialog.totalBytes / 1000000).toFixed(1))
-                horizontalAlignment: Text.AlignRight
-                Accessible.name: text
-            }
-            Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: androidUpdateDialog.status; textFormat: Text.PlainText }
-            Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; visible: appSettings.service_transport !== "direct"; text: torStatus.text }
-            CheckBox {
-                objectName: "hideUpdatePromptsCheckBox"
-                Layout.fillWidth: true
-                text: qsTr("Don't show update dialogs again")
-                checked: !appSettings.update_prompts
-                onToggled: appSettings.update_prompts = !checked
             }
             AppButton {
                 objectName: "installUpdateButton"
@@ -746,6 +762,7 @@ ApplicationWindow {
                         Qt.openUrlExternally(androidUpdateDialog.details.release_url || "https://pornfetch.to/download")
                         return
                     }
+                    androidUpdateScroll.contentItem.contentY = androidUpdateScroll.contentItem.originY
                     androidUpdateDialog.busy = true
                     androidUpdateDialog.status = qsTr("Preparing verified download…")
                     backend.auto_update()
@@ -762,10 +779,8 @@ ApplicationWindow {
             androidUpdateDialog.details = details
             androidUpdateDialog.busy = false
             androidUpdateDialog.status = ""
-            // Set the format before loading notes to avoid parsing Markdown as HTML.
-            androidChangelogText.clear()
-            androidChangelogText.textFormat = details.changelog_format === "markdown" ? TextEdit.MarkdownText : TextEdit.RichText
-            androidChangelogText.text = details.changelog || ""
+            androidChangelogText.loadNotes(details)
+            androidUpdateScroll.contentItem.contentY = androidUpdateScroll.contentItem.originY
             if (startup.shouldShowUpdate(details.automatic) && !window.vehicleBlocked)
                 androidUpdateDialog.open()
         }

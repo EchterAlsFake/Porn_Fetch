@@ -186,11 +186,26 @@ def verify_html():
     assert document.firstBlock().blockFormat().headingLevel() == 2, 'HTML heading was lost'
     fixed = document.find('Fixed updates')
     assert fixed.block().textList() and fixed.charFormat().fontWeight() >= QFont.Bold
-    state['backend'].updateAvailable.emit(dict(state['details'], automatic=False, install_allowed=False,
-        download_size=0, release_url='https://pornfetch.to/download/ios'))
+    details = dict(state['details'], automatic=False, install_allowed=False,
+                   download_size=0, release_url='https://pornfetch.to/download/ios')
+    del details['changelog_format']
+    details['changelog'] = '\ufeff' + details['changelog']
+    if mobile:
+        state['window'].resize(800, 360)
+    state['backend'].updateAvailable.emit(details)
     QTimer.singleShot(100, checked(verify_manual_download))
 
 def verify_manual_download():
+    notes = state['dialog'].findChild(QObject, 'updateChangelogText')
+    quick_document = notes.property('textDocument')
+    document = quick_document.textDocument()
+    assert document.firstBlock().blockFormat().headingLevel() == 1, 'Untagged Markdown after HTML'
+    assert document.find('Added RedTube').block().textList()
+    if mobile:
+        scroll = state['dialog'].findChild(QObject, 'androidUpdateScroll')
+        assert scroll.property('availableHeight') >= 80, 'Landscape lost the release notes'
+        assert scroll.property('contentHeight') > scroll.property('availableHeight')
+        assert notes.property('width') <= scroll.property('availableWidth') + 1
     size = state['dialog'].findChild(QObject, 'updateDownloadSizeText')
     assert size.property('text') == 'Download size: unavailable', 'Unknown size must clear the previous offer'
     button = state['dialog'].findChild(QObject, 'installUpdateButton')

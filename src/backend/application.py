@@ -34,6 +34,7 @@ from src.backend.android_storage import (
     folder_destination,
     picker_folder,
     save_shared_download,
+    set_downloads_active,
     shared_downloads_available,
 )
 from src.backend.app_constants import SMOKE_WORKSPACE
@@ -68,6 +69,7 @@ from src.shared.account_capabilities import ACCOUNT_PROVIDERS, account_provider_
 from src.shared.error_reporting import ERROR_REPORT_DISCLOSURE, ERROR_REPORT_EXAMPLE, report_exception
 from src.shared.errors import SNILeak
 from src.shared.ffmpeg import has_ffmpeg
+from src.shared.file_io import media_export_name
 from src.shared.logging_setup import configure_app_logging
 from src.shared.media import VideoFilters, VideoObject, quality_requires_premium
 from src.shared.network_policy import Connection
@@ -592,7 +594,7 @@ class Backend(QObject):
             "release_url": str(update.get("release_url") or GITHUB_RELEASES_URL),
             "important_info": str(update.get("important_info", "")),
             "changelog": str(update.get("changelog") or "Release notes are available on the GitHub releases page."),
-            "changelog_format": str(update.get("changelog_format", "html")),
+            "changelog_format": str(update.get("changelog_format") or ""),
         }
         self._update_check_manual = False
         self._verified_update = update
@@ -755,9 +757,14 @@ class Backend(QObject):
     async def _save_to_output_folder(self, source: Path, destination: str | None = None,
                                      *, stop_event: asyncio.Event | None = None) -> None:
         destination = destination or app_settings.android_output_folder
+        try:
+            name = await asyncio.to_thread(media_export_name, source)
+        except OSError as error:
+            raise OutputFolderError("Cannot read the completed download") from error
         if destination == SHARED_DOWNLOADS:
             try:
-                await save_shared_download(source, app_settings.skip_existing_files, stop_event=stop_event)
+                await save_shared_download(source, app_settings.skip_existing_files, display_name=name,
+                                           stop_event=stop_event)
             except Exception as error:
                 self.logger.exception("Could not save download to Android shared Downloads")
                 raise OutputFolderError("Android shared Downloads is unavailable") from error
@@ -765,7 +772,7 @@ class Backend(QObject):
         folder_url = QUrl(destination)
         if not folder_url.isValid() or folder_url.scheme() not in ("content", "file"):
             raise OutputFolderError("Choose a download destination in Settings")
-        target_path = folder_destination(folder_url, source.name)
+        target_path = folder_destination(folder_url, name)
         try:
             await copy_to_folder(source, target_path, app_settings.skip_existing_files, stop_event)
         except Exception as error:
@@ -1433,6 +1440,8 @@ class Backend(QObject):
             name=f"video-download-{job_id}",
         )
         self._download_tasks[job_id] = task
+        if _native_android and len(self._download_tasks) == 1:
+            set_downloads_active(True)
         task.add_done_callback(
             lambda completed_task, current_job_id=job_id: self._download_task_finished(
                 current_job_id, completed_task
@@ -1453,6 +1462,8 @@ class Backend(QObject):
                 self.download_manager.update_status(job_id, "cancelled")
             self._download_tasks.pop(job_id, None)
             self._download_stop_events.pop(job_id, None)
+            if _native_android and not self._download_tasks:
+                set_downloads_active(False)
             pending_limit = getattr(self, "_pending_parallel_limit", None)
             if pending_limit is not None and not self._download_tasks:
                 self.update_parallel_downloads(pending_limit)
