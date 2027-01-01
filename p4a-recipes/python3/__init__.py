@@ -11,6 +11,9 @@ UpstreamPython3Recipe = runpy.run_path(str(UPSTREAM_DIR / "__init__.py"))["Pytho
 
 class Python3Recipe(UpstreamPython3Recipe):
     version = "3.15.2"
+    # PyO3 extensions can link to CPython's stable ABI as well as the
+    # versioned runtime. Ship the target's forwarding library alongside it.
+    built_libraries = {**UpstreamPython3Recipe.built_libraries, "libpython3.so": "./android-build/"}
 
     def get_recipe_dir(self):
         # Keep using upstream patch files and other recipe assets.

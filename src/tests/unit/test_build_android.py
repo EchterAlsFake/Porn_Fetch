@@ -57,6 +57,7 @@ class TestPython315Recipe(unittest.TestCase):
     def test_only_superseded_python314_patches_are_skipped(self):
         class UpstreamRecipe:
             major_minor_version_string = "3.15"
+            built_libraries = {"libpythonbin.so": "./android-build/"}
 
             def __init__(self):
                 self.applied = []
@@ -74,6 +75,9 @@ class TestPython315Recipe(unittest.TestCase):
             recipe.apply_patch("patches/" + filename, "arm64-v8a", "/build")
         self.assertEqual(recipe.applied, [("patches/cpython-311-ctypes-find-library.patch", "arm64-v8a", "/build")])
         self.assertEqual(recipe.version, "3.15.2")
+        self.assertEqual(recipe.built_libraries, {
+            "libpythonbin.so": "./android-build/", "libpython3.so": "./android-build/",
+        })
         self.assertEqual(recipe.get_recipe_dir(), "/upstream/recipes/python3")
 
 
@@ -894,6 +898,11 @@ mode = onefile
                 path = archived / relative
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(b"cached")
+
+            # A pre-fix distribution used the same Python and NDK but omitted libpython3.so.
+            build_dir = archived / "android/platform/build-arm64-v8a"
+            (build_dir / ".porn-fetch-ndk").write_text(ANDROID_NDK_REVISION)
+            (build_dir / ".porn-fetch-python").write_text("3.15.2")
 
             def deploy(*args, **kwargs):
                 cache = root / ".buildozer"

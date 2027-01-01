@@ -76,6 +76,8 @@ ALL_CANONICAL_ARCHS = ["aarch64", "armv7a", "x86_64", "i686"]
 ANDROID_NDK_VERSION = "28c"
 ANDROID_NDK_REVISION = "28.2.13676358"
 ANDROID_PYTHON_VERSION = "3.15.2"
+# Older cached distributions lack CPython's stable ABI library.
+ANDROID_PYTHON_CACHE_TAG = ANDROID_PYTHON_VERSION + "-abi3"
 ANDROID_PYTHON_TAG = "cp" + "".join(ANDROID_PYTHON_VERSION.split(".")[:2])
 ANDROID_BUILDOZER_COMMIT = "fe2a18cfedd28d45329d47eae8545c81c6e8fe9a"
 ANDROID_BUILDOZER_REQUIREMENT = f"buildozer @ git+https://github.com/kivy/buildozer.git@{ANDROID_BUILDOZER_COMMIT}"
@@ -737,7 +739,7 @@ def build_single_arch(
     python_stamp = arch_build_dir / ".porn-fetch-python"
     cached_ndk = ndk_stamp.read_text(encoding="utf-8").strip() if ndk_stamp.is_file() else None
     cached_python = python_stamp.read_text(encoding="utf-8").strip() if python_stamp.is_file() else None
-    if (cached_ndk != ANDROID_NDK_REVISION or cached_python != ANDROID_PYTHON_VERSION) and any(
+    if (cached_ndk != ANDROID_NDK_REVISION or cached_python != ANDROID_PYTHON_CACHE_TAG) and any(
         directory.exists() for directory in (arch_build_dir / "build", arch_build_dir / "dists")
     ):
         build_output.message(f"Rebuilding native cache for Python {ANDROID_PYTHON_VERSION} / "
@@ -763,7 +765,7 @@ def build_single_arch(
 
     arch_build_dir.mkdir(parents=True, exist_ok=True)
     ndk_stamp.write_text(ANDROID_NDK_REVISION + "\n", encoding="utf-8")
-    python_stamp.write_text(ANDROID_PYTHON_VERSION + "\n", encoding="utf-8")
+    python_stamp.write_text(ANDROID_PYTHON_CACHE_TAG + "\n", encoding="utf-8")
     prepare_android_settings(project_root, venv_dir)
     from scripts.build_android_pocketbase import build as build_pocketbase
     build_pocketbase(project_root, canon_arch, ndk_path)

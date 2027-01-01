@@ -21,7 +21,7 @@ def check_python_bundle(archive: zipfile.ZipFile, abi: str) -> None:
     name = f"lib/{abi}/libpybundle.so"
     if name not in archive.namelist():
         raise ValueError(f"Missing Android Python bundle: {name}")
-    jwt = wrapper = binding = False
+    jwt = wrapper = binding = cryptography = False
     guard = b"pf_require_hybrid_tls"
     with archive.open(name) as stream, tarfile.open(fileobj=stream, mode="r|*") as bundle:
         for entry in bundle:
@@ -31,6 +31,9 @@ def check_python_bundle(archive: zipfile.ZipFile, abi: str) -> None:
             path = path.removeprefix("_python_bundle/site-packages/")
             if path in {"jwt/__init__.py", "jwt/__init__.pyc"}:
                 jwt = True
+            elif path == "cryptography/hazmat/bindings/_rust.so":
+                check_elf_abi(bundle.extractfile(entry).read(20), abi, path)
+                cryptography = True
             # A warm build can retain either half of the old curl_cffi recipe.
             # Check both markers here. Negotiation still needs an on-device test.
             elif path == "curl_cffi/_wrapper.so":
@@ -44,6 +47,8 @@ def check_python_bundle(archive: zipfile.ZipFile, abi: str) -> None:
     if not (wrapper and binding):
         missing = "curl_cffi/_wrapper.so" if not wrapper else "curl_cffi/curl.py"
         raise ValueError(f"Missing pf_require_hybrid_tls in {missing}. Rebuild the Android curl_cffi recipe.")
+    if not cryptography:
+        raise ValueError("Missing cryptography/hazmat/bindings/_rust.so in the Android Python bundle")
 
 
 def check_apk(apk: Path, abi: str) -> None:
@@ -58,7 +63,8 @@ def check_apk(apk: Path, abi: str) -> None:
         if invalid:
             raise ValueError(f"Invalid native libraries for Android {abi}: {', '.join(invalid)}")
         required = {f"lib/{abi}/{name}" for name in (
-            "libQtCore.abi3.so", "libpyside6.abi3.so", "libshiboken6.abi3.so", "libpython3.15.so", "libTor.so", "libpornfetch_pocketbase.so",
+            "libQtCore.abi3.so", "libpyside6.abi3.so", "libshiboken6.abi3.so",
+            "libpython3.so", "libpython3.15.so", "libTor.so", "libpornfetch_pocketbase.so",
             f"libQt6Svg_{abi}.so", f"libplugins_imageformats_qsvg_{abi}.so",
             f"libplugins_iconengines_qsvgicon_{abi}.so",
             f"libplugins_networkinformation_qandroidnetworkinformation_{abi}.so",
@@ -66,6 +72,10 @@ def check_apk(apk: Path, abi: str) -> None:
         missing = required - set(archive.namelist())
         if missing:
             raise ValueError(f"Missing native Android runtime libraries: {', '.join(sorted(missing))}")
+        stable_abi = archive.read(f"lib/{abi}/libpython3.so")
+        check_elf_abi(stable_abi, abi, "libpython3.so")
+        if b"libpython3.15.so\x00" not in stable_abi:
+            raise ValueError("libpython3.so must forward to the packaged libpython3.15.so")
         for name in ("libQtCore.abi3.so", "libpyside6.abi3.so", "libshiboken6.abi3.so"):
             references = set(re.findall(rb"libpython3\.[0-9]+\.so\x00", archive.read(f"lib/{abi}/{name}")))
             incompatible = references - {b"libpython3.15.so\x00"}
