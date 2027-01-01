@@ -757,6 +757,9 @@ class Backend(QObject):
     async def _save_to_output_folder(self, source: Path, destination: str | None = None,
                                      *, stop_event: asyncio.Event | None = None) -> None:
         destination = destination or app_settings.android_output_folder
+        if is_ios and not destination:
+            # With “Use app storage”, the verified file is already in the app's shared Documents.
+            return
         try:
             name = await asyncio.to_thread(media_export_name, source)
         except OSError as error:

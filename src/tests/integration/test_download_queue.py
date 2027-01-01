@@ -277,6 +277,51 @@ class QueueLifecycleTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(backend._downloads_model.get_status("job"), "failed")
         self.assertEqual(backend._downloads_model.session_history._items[0]["status"], "failed")
 
+    async def test_ios_app_storage_completes_new_download_and_reuses_it_without_an_export(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        path = root / "clip.mp4"
+        settings = SimpleNamespace(processing_delay=0, skip_existing_files=True, write_metadata=False,
+                                   android_output_folder="", enable_logging=False, error_reporting_full_traceback=False)
+
+        async def transfer(config):
+            config.path.write_bytes(b"completed video")
+            return SimpleNamespace(status="completed")
+
+        download = AsyncMock(side_effect=transfer)
+        for expected in ("completed", "skipped"):
+            item = video("job")
+            item.output_path = path
+            item.source_video = SimpleNamespace(download=download)
+            backend = self.backend(item)
+            backend._downloads_model.set_status("job", "queued")
+            backend._save_to_output_folder = MethodType(Backend._save_to_output_folder, backend)
+            with (self.subTest(expected=expected), patch("src.backend.application.is_mobile", True),
+                  patch("src.backend.application.is_ios", True), patch("src.backend.application.is_android", False),
+                  patch("src.backend.application.app_settings", settings),
+                  patch("src.backend.application.TEMP_DIRECTORY_STATES", root / "states"),
+                  patch("src.backend.application.TEMP_DIRECTORY_SEGMENTS", root / "segments"),
+                  patch("src.backend.application.report_exception", AsyncMock(return_value="error"))):
+                await Backend._download_video(backend, "job", item, asyncio.Event(), False)
+                self.assertEqual(backend._downloads_model.session_history._items[0]["status"], expected)
+                backend.notifications.download_failed.assert_not_called()
+                self.assertEqual(path.read_bytes(), b"completed video")
+                download.assert_awaited_once()
+
+    async def test_ios_honors_explicit_exports_and_android_requires_a_destination(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        source = root / "clip.mp4"
+        source.write_bytes(b"video")
+        backend = SimpleNamespace(logger=Mock())
+        settings = SimpleNamespace(android_output_folder="", skip_existing_files=True)
+        with (patch("src.backend.application.app_settings", settings),
+              patch("src.backend.application.copy_to_folder", new_callable=AsyncMock) as copy):
+            with patch("src.backend.application.is_ios", True):
+                await Backend._save_to_output_folder(backend, source, (root / "out").as_uri())
+                copy.assert_awaited_once()
+            with (patch("src.backend.application.is_ios", False), patch("src.backend.application.is_android", True),
+                  self.assertRaises(OutputFolderError)):
+                await Backend._save_to_output_folder(backend, source)
+
     async def test_shared_downloads_routes_to_native_export_and_reports_failure(self):
         source = Path(self.enterContext(tempfile.TemporaryDirectory())) / "completed.mp4"
         source.write_bytes((b"\x47\x40\x00\x10" + bytes(184)) * 5)
